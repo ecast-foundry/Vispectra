@@ -6,11 +6,12 @@ Operaciones que extraen información de un solo espectro (tipo `analyze`,
 ADR-0104). Devuelven un **resultado** (tabla, parámetros con
 incertidumbres, superposiciones para dibujar) y nunca modifican el espectro.
 
-**En la app.** Agrega la operación como un paso más. Sus resultados aparecen
-debajo de la gráfica, una tarjeta por paso y serie, cada valor con su error
+**En la app.** Agrega la operación como un paso más y selecciónala en la
+lista: sus parámetros se abren a la derecha y lo que encontró se dibuja en la
+gráfica (marcas de picos, tangente, bandas ajustadas; 👁 lo apaga). La
+pestaña *Resultados* muestra una tarjeta por serie, cada valor con su error
 estándar; *Copiar* los pone en el portapapeles como tabla para una hoja de
-cálculo. El botón 👁 del paso dibuja en la gráfica lo que encontró (marcas de
-picos, tangente, bandas ajustadas). Las regiones y semillas sugeridas
+cálculo. Las regiones y semillas sugeridas
 aparecen como notas en el paso: escríbelas en el paso para fijarlas.
 
 ---

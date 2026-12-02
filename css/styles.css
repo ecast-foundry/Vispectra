@@ -104,26 +104,6 @@ h1 {
   outline-offset: 1px;
 }
 
-/* --- Drop zone --- */
-#zonaDrop {
-  max-width: 1600px;
-  margin: var(--s-5) auto;
-  padding: var(--s-5);
-  border: 2px dashed var(--c-border-strong);
-  border-radius: var(--r-lg);
-  text-align: center;
-  cursor: pointer;
-  background: var(--c-surface);
-  color: var(--c-text-2);
-  font-weight: 500;
-  transition: all 200ms ease;
-}
-#zonaDrop:hover {
-  border-color: var(--c-primary);
-  background: var(--c-primary-light);
-  color: var(--c-primary);
-}
-
 /* --- Panels --- */
 .role-selector {
   background: var(--c-surface);
@@ -277,6 +257,46 @@ input[type="checkbox"] {
   color: var(--c-text-2);
   padding: var(--s-2) 0;
 }
+/* Step list: one compact row per step; the selected one opens in the inspector */
+.sci-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 6px;
+  margin-bottom: 3px;
+  border: 1px solid var(--c-border);
+  border-left: 3px solid #f59e0b;
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.sci-row:hover { background: #fffbf2; }
+.sci-row:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 1px; }
+.sci-row--selected { background: var(--c-primary-light); border-color: var(--c-primary); border-left-color: var(--c-primary); }
+.sci-row--disabled .sci-row__name { opacity: 0.5; text-decoration: line-through; }
+.sci-row--warn { border-left-color: var(--c-warning); }
+.sci-row--error { border-left-color: var(--c-danger); background: #fef2f2; }
+.sci-row__name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sci-row__summary {
+  flex: 0 1 auto; max-width: 45%;
+  font-family: var(--f-mono); font-size: 0.72rem; color: var(--c-text-2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sci-row--warn .sci-row__summary { color: #b45309; }
+.sci-row--error .sci-row__summary { color: var(--c-danger); }
+/* ▲ ▼ × only on the row under the pointer or the selected one: room for the name */
+.sci-row .sci-btn-icon { width: 20px; height: 20px; display: none; }
+.sci-row:hover .sci-btn-icon, .sci-row:focus-within .sci-btn-icon, .sci-row--selected .sci-btn-icon { display: inline-flex; }
+.sci-editor__num { font-weight: 600; color: var(--c-text-2); }
+.sci-editor {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  padding: var(--s-3);
+}
+.sci-steps > .sci-editor { margin: 0 0 var(--s-2) var(--s-3); }
+
 .sci-step {
   background: #fffbf2;
   border: 1px solid #fde5b8;
@@ -441,17 +461,7 @@ input[type="checkbox"] {
   font-display: swap;
 }
 /* --- Output / status --- */
-#salida {
-  padding: var(--s-3);
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-  font-family: var(--f-mono);
-  font-size: 0.78rem;
-  color: var(--c-text-2);
-  white-space: pre-wrap;
-  min-height: 60px;
-}
+
 
 /* --- Plot area --- */
 #plotWrapper {
@@ -561,37 +571,121 @@ input[type="checkbox"] {
 
 /* --- Responsive --- */
 @media (max-width: 960px) {
-  .header {
-    padding: var(--s-3) var(--s-4);
-  }
   h1 { font-size: 1.15rem; }
-  #zonaDrop { margin: var(--s-3); }
+  .topbar { flex-wrap: wrap; }
 }
 
-/* --- Page layout: options pane | plot pane ---
-   Wide screens: the page fits the window and each pane scrolls on its own,
-   so the plot stays in view while options are changed.
-   Narrow screens: one column, the page scrolls as a whole. */
+/* --- Workbench: options | plot | inspector ---
+   Wide screens (≥ 1100 px): the page fits the window, the side panes
+   scroll on their own and the plot fills the center, keeping the
+   proportions of its frame. Narrower: one column, the page scrolls. */
+[hidden] { display: none !important; }
+
+.topbar { gap: var(--s-4); padding: var(--s-2) var(--s-5); }
+.file-bar { display: flex; align-items: center; gap: var(--s-2); flex: 1; min-width: 0; }
+.file-bar button { padding: 6px 12px; font-size: 0.85rem; white-space: nowrap; flex: none; }
+/* One column (narrow screens): plot first, then options, then the inspector */
+@media (max-width: 1099px) {
+  .app-layout > .main-plot { order: -1; }
+}
+.btn-secondary { background: var(--c-surface); color: var(--c-text); border-color: var(--c-border-strong); }
+.btn-secondary:hover:not(:disabled) { background: var(--c-surface-alt); }
+.file-status {
+  font-family: var(--f-mono);
+  font-size: 0.8rem;
+  color: var(--c-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.file-status[data-kind="ok"]::before { content: '✓ '; color: var(--c-success, #16a34a); }
+.file-status[data-kind="warn"]::before { content: '⚠ '; color: var(--c-warning); }
+.file-status[data-kind="error"] { color: var(--c-danger); }
+.topbar__right { display: flex; align-items: center; gap: var(--s-2); }
+
 .app-layout {
   display: grid;
-  grid-template-columns: 340px 1fr;
-  gap: 24px;
-  padding: var(--s-4) 2rem 2rem;
-  max-width: 1600px;
+  grid-template-columns: 1fr;
+  gap: var(--s-4);
+  padding: var(--s-3);
   margin: 0 auto;
   align-items: start;
 }
-.main-plot {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: stretch;
-  min-width: 0;
+.main-plot { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+.plot-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--s-2); min-height: 0; }
+.plot-stage > #rangePanel { align-self: stretch; }
+#plotWrapper {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-md);
 }
-/* The pane scrolls; its children keep their size instead of being
-   squeezed when the results below the plot make it overflow. */
-.main-plot > * { flex-shrink: 0; }
-@media (min-width: 961px) {
+body:not(.has-data) #plotWrapper,
+body:not(.has-data) #rangePanel,
+body:not(.has-data) .inspector { display: none; }
+
+/* Drop zone: the empty state before a file is loaded, and a full-page
+   overlay while a file is dragged over the window. */
+.drop-zone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 320px;
+  padding: var(--s-6);
+  border: 2px dashed var(--c-border-strong);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  color: var(--c-text-2);
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+  transition: all 200ms ease;
+}
+.drop-zone:hover { border-color: var(--c-primary); background: var(--c-primary-light); color: var(--c-primary); }
+body.has-data .drop-zone { display: none; }
+body.is-dragging .drop-zone {
+  display: flex;
+  position: fixed;
+  inset: var(--s-4);
+  width: auto;
+  min-height: 0;
+  z-index: 2000;
+  font-size: 1.2rem;
+  border-color: var(--c-primary);
+  background: rgba(239, 246, 255, 0.94);
+  color: var(--c-primary);
+}
+
+/* Inspector (right pane) */
+.inspector { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+.inspector__tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--c-border); position: sticky; top: 0; background: var(--c-bg); z-index: 1; }
+.inspector__tab {
+  flex: 1;
+  padding: 8px 10px;
+  font-size: 0.85rem;
+  background: transparent;
+  color: var(--c-text-2);
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+.inspector__tab:hover:not(:disabled) { background: var(--c-surface-alt); color: var(--c-text); }
+.inspector__tab[aria-selected="true"] { color: var(--c-primary); border-bottom-color: var(--c-primary); font-weight: 600; }
+.inspector__count:not(:empty) {
+  display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--c-primary); color: #fff; font-size: 0.7rem; line-height: 18px;
+}
+.sci-results__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+
+/* Export section (end of the left pane) */
+#exportGroup { display: flex; flex-direction: column; gap: var(--s-2); }
+.export-row { display: flex; gap: var(--s-2); align-items: center; }
+.export-row select { flex: 1; min-width: 0; }
+.export-row button { flex: 1; }
+
+@media (min-width: 1100px) {
   body {
     height: 100vh;
     height: 100dvh;
@@ -599,19 +693,19 @@ input[type="checkbox"] {
     flex-direction: column;
     overflow: hidden;
   }
-  body > .header, body > #zonaDrop, body > #filePanel { flex: none; }
-  body > #zonaDrop, body > #filePanel { width: calc(100% - 2 * var(--s-6)); box-sizing: border-box; }
-  body > #zonaDrop { margin: var(--s-3) auto 0; padding: var(--s-3); }
+  body > .header { flex: none; position: static; }
   .app-layout {
     flex: 1 1 auto;
     min-height: 0;
     width: 100%;
     box-sizing: border-box;
+    grid-template-columns: 300px minmax(0, 1fr);
     align-items: stretch;
-    padding-bottom: 0;
+    padding: var(--s-3) var(--s-4) var(--s-3);
   }
+  body.has-data .app-layout { grid-template-columns: 300px minmax(0, 1fr) 360px; }
   .app-layout > .sidebar,
-  .app-layout > .main-plot {
+  .app-layout > .inspector {
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -619,9 +713,15 @@ input[type="checkbox"] {
     scrollbar-gutter: stable;
   }
   .app-layout > .sidebar { padding-right: var(--s-2); }
+  .main-plot { min-height: 0; }
+  .plot-stage { flex: 1 1 auto; overflow: hidden; }
+  .drop-zone { min-height: 100%; }
+  #rangePanel { flex: none; }
+  /* Long series lists scroll inside their box */
+  #checkboxesY { max-height: 34vh; overflow-y: auto; }
 }
-@media (max-width: 960px) {
-  .app-layout { grid-template-columns: 1fr; padding: var(--s-3); }
+@media (min-width: 1100px) and (max-width: 1365px) {
+  body.has-data .app-layout { grid-template-columns: 270px minmax(0, 1fr) 320px; gap: var(--s-3); }
 }
 
 /* --- Scrollbars (webkit) --- */

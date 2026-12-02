@@ -4,8 +4,15 @@ export default {
 
   status_waiting: "Waiting for files...",
   status_processing: "Processing...",
+  status_files_ready: "{n} file(s) ready",
+  status_loaded: "{name} · {cols} columns · {rows} rows",
+  status_loaded_detail: "Status: {status}\nColumns: {cols} (from {from})\nRows: {rows} (failed: {failed})",
+  status_failed: "{name}: could not be read",
+  status_error: "Unexpected error: {message}",
 
   btn_process: "Process File",
+  btn_open: "Open file",
+  export_title: "Export",
   btn_export_csv_raw: "Raw CSV",
   btn_update_plot: "Update Plot",
   btn_export_graph: "Export Graph",

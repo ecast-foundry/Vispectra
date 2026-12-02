@@ -398,4 +398,14 @@ export default {
   'sci.result.strength': 'f',
   'sci.result.iterations': 'Iterations',
   'sci.result.snr': 'Signal/noise',
+
+  // ── Workbench: inspector ──
+  'sci.ui.tab_step': 'Step',
+  'sci.ui.tab_results': 'Results',
+  'sci.ui.no_selection': 'Select a step on the left to edit it here.',
+  'sci.ui.no_results': 'Analysis results (peaks, band gap, fits…) appear here. Add an analysis step.',
+  'sci.ui.show_on_plot': 'Show on the plot what this step finds',
+  'sci.ui.results_of_step': 'Results of step {n}',
+  'sci.ui.all_results': 'Show all results',
+  'sci.ui.change_op': 'Operation',
 };

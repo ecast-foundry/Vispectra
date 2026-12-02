@@ -6,11 +6,11 @@ Operations that extract information from one spectrum (`analyze` kind,
 ADR-0104). They return a **result** (table, parameters with uncertainties,
 overlays to draw) and never modify the spectrum.
 
-**In the app.** Add the operation as a step like any other. Its results
-appear below the plot, one card per step and series, each value with its
-standard error; *Copy* puts them on the clipboard as a table for a
-spreadsheet. The 👁 button on the step draws what it found on the plot
-(peak marks, tangent, fitted bands). Suggested regions and seeds appear as
+**In the app.** Add the operation as a step like any other and select it
+in the list: its parameters open on the right, and what it found is drawn on
+the plot (peak marks, tangent, fitted bands; 👁 turns that off). The
+*Results* tab shows one card per series, each value with its standard
+error; *Copy* puts them on the clipboard as a table for a spreadsheet. Suggested regions and seeds appear as
 notes on the step: write them in the step to fix them.
 
 ---

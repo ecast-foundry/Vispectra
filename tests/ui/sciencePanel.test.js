@@ -59,3 +59,12 @@ test('formatDiagnostic localizes units, parameters and percentages', () => {
   assert.equal(formatDiagnostic(bad), 'Falta: Anclas (x).');
   setLanguage('en');
 });
+
+test('stepSummary: one short value per analysis, first series', async () => {
+  const { stepSummary } = await import('../../src/ui/sciencePanel.js');
+  assert.equal(stepSummary([]), null);
+  const eg = { result: { values: { band_gap: { value: 3.2049, stderr: 0.0123, unit: 'eV' }, slope: { value: 1, stderr: 0.1 } } } };
+  assert.deepEqual(stepSummary([eg]), { field: 'band_gap', text: '3.205 ± 0.012 eV' });
+  assert.equal(stepSummary([eg, eg]).text, '3.205 ± 0.012 eV …');
+  assert.equal(stepSummary([{ result: { values: { components: [{}, {}, {}] } } }]).text, '3');
+});

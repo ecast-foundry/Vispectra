@@ -8,53 +8,27 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/svg2pdf.js/2.2.0/svg2pdf.min.js"></script>
 
-    <style>
-      @media (max-width: 960px) {
-        .container { grid-template-columns: 1fr !important; }
-        .main-plot { position: static !important; }
-      }
-    </style>
 </head>
 <body>
 
-<div class="header">
-    <h1 data-i18n="app_title">Vispectra</h1>
+<!-- Top bar: file and language. Export lives at the end of the left pane. -->
+<header class="header topbar">
+  <h1 data-i18n="app_title">Vispectra</h1>
+  <div class="file-bar">
+    <button id="btnOpen" type="button" data-i18n="btn_open">Open file</button>
+    <button id="botonProcesar" type="button" class="btn-secondary" data-i18n="btn_process" hidden>Process File</button>
+    <div id="salida" class="file-status" aria-live="polite"></div>
+  </div>
+  <div class="topbar__right">
     <select id="langSelector">
-  <option value="en">🇬🇧 EN</option>
-  <option value="es">🇲🇽 ES</option>
-</select>
-</div>
-
-<div id="zonaDrop" data-i18n="drop_zone">
-  Drag your spectra here or click to browse
-</div>
+      <option value="en">🇬🇧 EN</option>
+      <option value="es">🇲🇽 ES</option>
+    </select>
+  </div>
+</header>
 <input type="file" id="entradaArchivos" multiple accept=".txt,.csv,.tsv,.dat,.asc,.xlsx,text/plain,text/csv" style="display: none;">
 
-<!-- File panel — full width, horizontal -->
-<div id="filePanel" style="max-width: 1600px; margin: 12px auto; padding: 12px 24px; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; background: #f8f9fa; border: 1px solid #ddd; border-radius: 8px;">
-  <div id="fileActions" style="display: flex; gap: 8px; align-items: center; flex-shrink: 0;">
-    <button id="botonProcesar" data-i18n="btn_process">Process File</button>
-  </div>
-  <div id="salida" data-i18n="status_waiting" style="flex: 1; min-width: 150px; font-size: 0.85rem; color: #555;">Waiting for files...</div>
-  <div id="exportGroup" style="display: none; gap: 8px; align-items: center; flex-shrink: 0; padding: 6px 12px; background: #fff; border: 1px solid #ddd; border-radius: 6px;">
-    <select id="selectFormat" style="min-width: 120px;">
-      <option value="svg">SVG (Vector)</option>
-      <option value="png">PNG (High Res)</option>
-      <option value="jpeg">JPEG</option>
-      <option value="pdf">PDF (Vector)</option>
-    </select>
-    <label id="exportTransparentLabel" class="export-option">
-      <input type="checkbox" id="exportTransparent">
-      <span data-i18n="export_transparent">Transparent</span>
-    </label>
-    <button id="botonExportar" data-i18n="btn_export_graph">Export</button>
-    <span class="export-divider" aria-hidden="true"></span>
-    <button id="botonExportCsvProcessed" style="background: #555;" data-i18n="btn_export_csv_proc">CSV</button>
-    <button id="botonExportCsvRaw" style="background: #777; display: none;" data-i18n="btn_export_csv_raw">Raw CSV</button>
-  </div>
-</div>
-
-<div class="container app-layout">
+<div class="container app-layout workbench">
 
   <!-- ============================================================ -->
   <!-- COLUMNA IZQUIERDA: Controles                                 -->
@@ -152,21 +126,61 @@
         </label>
         <div id="appearancePanel" style="display: none; margin-top: 10px; font-size: 0.85rem;"></div>
       </div>
+
+      <!-- Export: the last step of the work -->
+      <div class="role-selector export-section">
+        <label>💾 <span data-i18n="export_title">Export</span></label>
+        <div id="exportGroup">
+          <div class="export-row">
+            <select id="selectFormat">
+              <option value="svg">SVG (Vector)</option>
+              <option value="png">PNG (High Res)</option>
+              <option value="jpeg">JPEG</option>
+              <option value="pdf">PDF (Vector)</option>
+            </select>
+            <label id="exportTransparentLabel" class="export-option">
+              <input type="checkbox" id="exportTransparent">
+              <span data-i18n="export_transparent">Transparent</span>
+            </label>
+          </div>
+          <button id="botonExportar" type="button" data-i18n="btn_export_graph">Export</button>
+          <div class="export-row">
+            <button id="botonExportCsvProcessed" type="button" class="btn-secondary" data-i18n="btn_export_csv_proc">CSV</button>
+            <button id="botonExportCsvRaw" type="button" class="btn-secondary" data-i18n="btn_export_csv_raw">Raw CSV</button>
+          </div>
+        </div>
+      </div>
     </div>
 
   </div>
 
   <!-- ============================================================ -->
-  <!-- COLUMNA DERECHA: Plot + range panel                          -->
+  <!-- CENTER: plot (fills the pane, keeps the frame's proportions)  -->
   <!-- ============================================================ -->
   <div class="main-plot">
-    <div id="plotWrapper" style="position: relative; width: 100%; border: 1px solid #eee; border-radius: 8px; overflow: hidden; background: #fff;">
-      <svg id="spectrumSvg" xmlns="http://www.w3.org/2000/svg" style="display: block; width: 100%; height: 100%;"></svg>
+    <div id="plotStage" class="plot-stage">
+      <!-- Empty state before a file is loaded; full-page overlay while dragging a file -->
+      <div id="zonaDrop" class="drop-zone" data-i18n="drop_zone">Drag your spectra here or click to browse</div>
+      <div id="plotWrapper" style="position: relative; width: 100%; overflow: hidden;">
+        <svg id="spectrumSvg" xmlns="http://www.w3.org/2000/svg" style="display: block; width: 100%; height: 100%;"></svg>
+      </div>
+      <div id="rangePanel"></div>
     </div>
-    <div id="rangePanel" style="padding: 8px; background: #f8f9fa; border: 1px solid #eee; border-radius: 6px; font-family: monospace; font-size: 0.8rem; color: #555; display: flex; flex-direction: column; gap: 4px; overflow-x: auto;"></div>
-    <!-- Results of analysis steps — built by src/ui/resultsPanel.js (id: RESULTS_PANEL_IDS) -->
-    <section id="sciResults" class="sci-results" hidden></section>
   </div>
+
+  <!-- ============================================================ -->
+  <!-- RIGHT: inspector of the selected step                         -->
+  <!-- ============================================================ -->
+  <aside class="inspector" id="inspector">
+    <div class="inspector__tabs" role="tablist">
+      <button type="button" role="tab" class="inspector__tab" data-tab="step" data-i18n="sci.ui.tab_step">Step</button>
+      <button type="button" role="tab" class="inspector__tab" data-tab="results"><span data-i18n="sci.ui.tab_results">Results</span> <span id="resultsCount" class="inspector__count"></span></button>
+    </div>
+    <!-- Editor of the selected step — built by src/ui/sciencePanel.js (SCIENCE_PANEL_IDS.editor) -->
+    <div id="sciStepEditor" class="inspector__pane" data-pane="step"></div>
+    <!-- Analysis results — built by src/ui/resultsPanel.js (RESULTS_PANEL_IDS.results) -->
+    <section id="sciResults" class="inspector__pane sci-results" data-pane="results"></section>
+  </aside>
 
 </div>
 

@@ -390,4 +390,14 @@ export default {
   'sci.result.strength': 'f',
   'sci.result.iterations': 'Iteraciones',
   'sci.result.snr': 'Señal/ruido',
+
+  // ── Workbench: inspector ──
+  'sci.ui.tab_step': 'Paso',
+  'sci.ui.tab_results': 'Resultados',
+  'sci.ui.no_selection': 'Selecciona un paso a la izquierda para editarlo aquí.',
+  'sci.ui.no_results': 'Aquí aparecen los resultados de análisis (picos, band gap, ajustes…). Agrega un paso de análisis.',
+  'sci.ui.show_on_plot': 'Mostrar en la gráfica lo que encuentra este paso',
+  'sci.ui.results_of_step': 'Resultados del paso {n}',
+  'sci.ui.all_results': 'Ver todos los resultados',
+  'sci.ui.change_op': 'Operación',
 };

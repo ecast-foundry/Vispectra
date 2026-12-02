@@ -61,7 +61,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
 
   svg.setAttribute('viewBox', `0 0 ${totalWidth} ${totalHeight}`);
   const wrapper = svg.parentNode;
-  wrapper.style.maxWidth = `${totalWidth}px`;
+  // Its width is set by the page (ui.js fitPlot) to fill the plot pane.
   wrapper.style.aspectRatio = `${totalWidth} / ${totalHeight}`;
 
   // ── Canvas ──

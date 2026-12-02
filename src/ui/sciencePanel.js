@@ -7,7 +7,9 @@
 // soon as its strings exist in locales/science.<lang>.js.
 //
 // HTML contract (ids are defaults, override with initSciencePanel({ ids })):
-//   steps        #pipelineContainer   list of step cards (required)
+//   steps        #pipelineContainer   compact list of steps, one row each (required)
+//   editor       #sciStepEditor       editor of the selected step (optional:
+//                                     without it the editor opens under its row)
 //   addButton    #btnAddOp            adds a step
 //   xUnit        #sciXUnit            <select> for the x unit
 //   yQuantity    #sciYQuantity        <select> for the y quantity
@@ -21,23 +23,30 @@
 // (sci.op.*, sci.param.*, sci.enum.*, sci.unit.*, sci.qty.*,
 // sci.diag.*, sci.ui.*). Static labels in the HTML use data-i18n.
 //
-// CSS hooks: .sci-step, .sci-step--disabled|--error|--warn,
+// CSS hooks: .sci-row, .sci-row--selected|--disabled|--error|--warn,
+// .sci-row__name|__summary|__status, .sci-editor,
 // .sci-step__head|__op|__help|__params|__diags, .sci-field,
 // .sci-field--invalid, .sci-diag--error|--warn|--info, .sci-hint,
 // .sci-empty, .sci-btn-icon, [aria-pressed] on the preview button.
 //
-// State: state.science = { xUnit, yQuantity, pipeline[], preview }.
+// State: state.science = { xUnit, yQuantity, pipeline[], preview, selected }.
+// Selecting a step opens it in the editor and, when the step draws
+// something (baseline, peak marks, fitted bands), previews it on the
+// plot; the 👁 button in the editor turns that off and on.
 // The panel only edits state and calls onChange(); the caller runs
 // the pipeline and feeds results back through setDiagnostics(),
-// setXValues() and setOutputUnits().
+// setResults(), setXValues() and setOutputUnits(). onSelect(index)
+// tells the caller which step is open.
 // ============================================================
 
 import { t, hasTranslation } from '../i18n.js';
 import { listOperations, getOperation, X_UNITS, Y_QUANTITIES, suggestXUnit } from '../science/index.js';
 import { state } from '../plot/state.js';
+import { formatNumber, unitSymbol } from './resultsPanel.js';
 
 export const SCIENCE_PANEL_IDS = {
   steps: 'pipelineContainer',
+  editor: 'sciStepEditor',
   addButton: 'btnAddOp',
   xUnit: 'sciXUnit',
   yQuantity: 'sciYQuantity',
@@ -147,10 +156,37 @@ export function formatDiagnostic(entry, columnLabel = (i) => `Col ${i}`) {
 
 const ICON = { error: '✗', warn: '⚠', info: 'ℹ' };
 
-export function initSciencePanel({ ids = {}, onChange = () => {}, debounceMs = 200 } = {}) {
+/** Fields that sum up an analysis in one short value, in order of preference. */
+const SUMMARY_FIELDS = ['band_gap', 'onset', 'urbach_energy_meV', 'count', 'area', 'scale', 'components'];
+
+/**
+ * One short text for a step's results (first series), e.g. "3.21 ± 0.02 eV"
+ * or "4"; null when there is nothing to sum up. Exported for tests.
+ */
+export function stepSummary(results) {
+  if (!results?.length) return null;
+  const v = results[0].result?.values || {};
+  for (const k of SUMMARY_FIELDS) {
+    const val = v[k];
+    if (val === undefined || val === null) continue;
+    let text;
+    if (Array.isArray(val)) text = String(val.length);
+    else if (typeof val === 'object' && 'value' in val) {
+      text = formatNumber(val.value, val.stderr);
+      const u = unitSymbol(val.unit);
+      if (u) text += ` ${u}`;
+    } else if (typeof val === 'number') text = formatNumber(val);
+    else continue;
+    return { field: k, text: results.length > 1 ? `${text} …` : text };
+  }
+  return null;
+}
+
+export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () => {}, debounceMs = 200 } = {}) {
   const id = { ...SCIENCE_PANEL_IDS, ...ids };
   const el = (k) => document.getElementById(id[k]);
   let diagnostics = [];
+  let results = [];
   let xValues = null;
   let timer = null;
 
@@ -165,8 +201,7 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, debounceMs = 2
     add.dataset.sciBound = '1';
     add.addEventListener('click', () => {
       sc().pipeline.push({ type: DEFAULT_OPERATION, ...defaultParams(DEFAULT_OPERATION) });
-      renderSteps();
-      changed();
+      select(sc().pipeline.length - 1);
     });
   }
   for (const [key, field, values, prefix] of [
@@ -230,6 +265,21 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, debounceMs = 2
     box.append(text, use);
   }
 
+  function selectedIndex() {
+    const k = sc().selected;
+    return Number.isInteger(k) && k >= 0 && k < sc().pipeline.length ? k : null;
+  }
+
+  /** Opens step i in the editor; previews it when it draws on the plot. */
+  function select(i) {
+    sc().selected = i;
+    const op = i === null ? null : getOperation(sc().pipeline[i]?.type);
+    sc().preview = op?.overlays?.length && sc().pipeline[i].enabled !== false ? i : null;
+    renderSteps();
+    onSelect(i);
+    changed();
+  }
+
   function renderSteps() {
     const box = el('steps');
     if (!box) return;
@@ -240,9 +290,22 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, debounceMs = 2
       empty.className = 'sci-empty';
       empty.textContent = t('sci.ui.no_steps');
       box.append(empty);
-      return;
     }
-    steps.forEach((step, i) => box.append(stepCard(step, i)));
+    steps.forEach((step, i) => {
+      box.append(stepRow(step, i));
+      if (!el('editor') && i === selectedIndex()) box.append(editor(step, i));
+    });
+    const ed = el('editor');
+    if (ed) {
+      ed.innerHTML = '';
+      const k = selectedIndex();
+      if (k === null) {
+        const empty = document.createElement('div');
+        empty.className = 'sci-empty';
+        empty.textContent = t('sci.ui.no_selection');
+        ed.append(empty);
+      } else ed.append(editor(steps[k], k));
+    }
     paintStepDiagnostics();
   }
 
@@ -253,35 +316,94 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, debounceMs = 2
     b.textContent = symbol;
     b.title = t(titleKey);
     b.setAttribute('aria-label', t(titleKey));
-    b.addEventListener('click', onClick);
+    b.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
     return b;
   }
 
-  function stepCard(step, i) {
-    const op = getOperation(step.type);
+  /** Compact row: enable · n. name · summary/status · ▲ ▼ ×. Click selects. */
+  function stepRow(step, i) {
     const steps = sc().pipeline;
-    const card = document.createElement('div');
-    card.className = 'sci-step';
-    card.dataset.step = String(i);
-    card.classList.toggle('sci-step--disabled', step.enabled === false);
-
-    // Header: enable · operation · preview · ▲ ▼ ×
-    const head = document.createElement('div');
-    head.className = 'sci-step__head';
+    const row = document.createElement('div');
+    row.className = 'sci-row';
+    row.dataset.step = String(i);
+    row.tabIndex = 0;
+    row.setAttribute('role', 'button');
+    row.setAttribute('aria-pressed', String(selectedIndex() === i));
+    row.classList.toggle('sci-row--selected', selectedIndex() === i);
+    row.classList.toggle('sci-row--disabled', step.enabled === false);
+    row.addEventListener('click', () => select(selectedIndex() === i ? null : i));
+    row.addEventListener('keydown', (e) => {
+      if (e.target === row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); row.click(); }
+    });
 
     const enabled = document.createElement('input');
     enabled.type = 'checkbox';
     enabled.className = 'sci-step__enabled';
     enabled.checked = step.enabled !== false;
     enabled.title = t('sci.ui.enabled');
+    enabled.addEventListener('click', (e) => e.stopPropagation());
     enabled.addEventListener('change', () => {
       if (enabled.checked) delete step.enabled; else step.enabled = false;
-      card.classList.toggle('sci-step--disabled', !enabled.checked);
+      if (!enabled.checked && sc().preview === i) sc().preview = null;
+      if (enabled.checked && selectedIndex() === i && getOperation(step.type)?.overlays?.length) sc().preview = i;
+      row.classList.toggle('sci-row--disabled', !enabled.checked);
       changed();
     });
 
-    const select = document.createElement('select');
-    select.className = 'sci-step__op';
+    const name = document.createElement('span');
+    name.className = 'sci-row__name';
+    name.textContent = `${i + 1}. ${getOperation(step.type) ? t(`sci.op.${step.type}`) : step.type}`;
+
+    const summary = document.createElement('span');
+    summary.className = 'sci-row__summary';
+
+    const move = (delta) => () => {
+      const j = i + delta;
+      if (j < 0 || j >= steps.length) return;
+      [steps[i], steps[j]] = [steps[j], steps[i]];
+      for (const key of ['preview', 'selected']) {
+        if (sc()[key] === i) sc()[key] = j;
+        else if (sc()[key] === j) sc()[key] = i;
+      }
+      renderSteps();
+      changed();
+    };
+    row.append(
+      enabled, name, summary,
+      iconButton('▲', 'sci.ui.move_up', move(-1)),
+      iconButton('▼', 'sci.ui.move_down', move(+1)),
+      iconButton('×', 'sci.ui.remove', () => {
+        steps.splice(i, 1);
+        for (const key of ['preview', 'selected']) {
+          const p = sc()[key];
+          if (p === i) sc()[key] = null;
+          else if (p !== null && p > i) sc()[key] = p - 1;
+        }
+        renderSteps();
+        onSelect(selectedIndex());
+        changed();
+      }, 'sci-step__remove'),
+    );
+    return row;
+  }
+
+  /** Editor of one step: operation, 👁, help, parameters, its diagnostics. */
+  function editor(step, i) {
+    const op = getOperation(step.type);
+    const steps = sc().pipeline;
+    const card = document.createElement('div');
+    card.className = 'sci-editor';
+    card.dataset.step = String(i);
+
+    const head = document.createElement('div');
+    head.className = 'sci-step__head';
+    const num = document.createElement('span');
+    num.className = 'sci-editor__num';
+    num.textContent = `${i + 1}.`;
+
+    const opSelect = document.createElement('select');
+    opSelect.className = 'sci-step__op';
+    opSelect.title = t('sci.ui.change_op');
     for (const [family, opIds] of menuGroups()) {
       const group = document.createElement('optgroup');
       group.label = t(`sci.group.${family}`);
@@ -291,28 +413,25 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, debounceMs = 2
         o.textContent = t(`sci.op.${opId}`);
         group.append(o);
       }
-      select.append(group);
+      opSelect.append(group);
     }
     if (!op) { // unknown id (e.g. from a YAML of a newer version): keep it visible
       const o = document.createElement('option');
       o.value = step.type;
       o.textContent = step.type;
-      select.prepend(o);
+      opSelect.prepend(o);
     }
-    select.value = step.type;
-    select.addEventListener('change', () => {
-      const next = { type: select.value, ...defaultParams(select.value) };
+    opSelect.value = step.type;
+    opSelect.addEventListener('change', () => {
+      const next = { type: opSelect.value, ...defaultParams(opSelect.value) };
       if (step.enabled === false) next.enabled = false;
       steps[i] = next;
-      if (sc().preview === i && !getOperation(select.value)?.overlays?.length) sc().preview = null;
-      renderSteps();
-      changed();
+      select(i);
     });
-
-    head.append(enabled, select);
+    head.append(num, opSelect);
 
     if (op?.overlays?.length) {
-      const preview = iconButton('👁', 'sci.ui.preview', () => {
+      const preview = iconButton('👁', 'sci.ui.show_on_plot', () => {
         sc().preview = sc().preview === i ? null : i;
         renderSteps();
         changed();
@@ -320,28 +439,6 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, debounceMs = 2
       preview.setAttribute('aria-pressed', String(sc().preview === i));
       head.append(preview);
     }
-
-    const move = (delta) => () => {
-      const j = i + delta;
-      if (j < 0 || j >= steps.length) return;
-      [steps[i], steps[j]] = [steps[j], steps[i]];
-      if (sc().preview === i) sc().preview = j;
-      else if (sc().preview === j) sc().preview = i;
-      renderSteps();
-      changed();
-    };
-    head.append(
-      iconButton('▲', 'sci.ui.move_up', move(-1)),
-      iconButton('▼', 'sci.ui.move_down', move(+1)),
-      iconButton('×', 'sci.ui.remove', () => {
-        steps.splice(i, 1);
-        const p = sc().preview;
-        if (p === i) sc().preview = null;
-        else if (p !== null && p > i) sc().preview = p - 1;
-        renderSteps();
-        changed();
-      }, 'sci-step__remove'),
-    );
     card.append(head);
 
     if (op) {
@@ -479,13 +576,26 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, debounceMs = 2
     const box = el('steps');
     if (!box) return;
     const grouped = groupDiagnostics(diagnostics);
-    box.querySelectorAll('.sci-step').forEach((card) => {
-      const list = grouped.get(Number(card.dataset.step)) || [];
+    const byStep = new Map();
+    results.forEach((r) => { if (!byStep.has(r.step)) byStep.set(r.step, []); byStep.get(r.step).push(r); });
+    box.querySelectorAll('.sci-row').forEach((row) => {
+      const i = Number(row.dataset.step);
+      const list = grouped.get(i) || [];
+      const error = list.some((e) => e.severity === 'error');
+      const warn = !error && list.some((e) => e.severity === 'warn');
+      row.classList.toggle('sci-row--error', error);
+      row.classList.toggle('sci-row--warn', warn);
+      const summary = row.querySelector('.sci-row__summary');
+      const sum = error ? null : stepSummary(byStep.get(i));
+      summary.textContent = (error ? ICON.error : warn ? `${ICON.warn} ` : '') + (sum ? sum.text : '');
+      summary.title = [sum && t(`sci.result.${sum.field}`), ...list.filter((e) => e.severity !== 'info').map((e) => formatDiagnostic(e, columnLabel))]
+        .filter(Boolean).join('\n');
+    });
+    const scope = el('editor') || box;
+    scope.querySelectorAll('.sci-editor').forEach((card) => {
       const ul = card.querySelector('.sci-step__diags');
       ul.innerHTML = '';
-      list.forEach((e) => ul.append(diagItem(e)));
-      card.classList.toggle('sci-step--error', list.some((e) => e.severity === 'error'));
-      card.classList.toggle('sci-step--warn', !list.some((e) => e.severity === 'error') && list.some((e) => e.severity === 'warn'));
+      (grouped.get(Number(card.dataset.step)) || []).forEach((e) => ul.append(diagItem(e)));
     });
   }
 
@@ -517,6 +627,13 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, debounceMs = 2
       xValues = values || null;
       renderHint();
     },
+    /** Analysis results (applyPipelineDetailed().results), summed up on each row. */
+    setResults(list) {
+      results = list || [];
+      paintStepDiagnostics();
+    },
+    /** Index of the step open in the editor, or null. */
+    selected: () => selectedIndex(),
     /** Units after the pipeline (from applyPipelineDetailed().units). */
     setOutputUnits(units) {
       const box = el('outputUnits');

@@ -7,7 +7,10 @@
 // with its standard error).
 //
 // HTML contract (ids are defaults, override with initResultsPanel({ ids })):
-//   results  #sciResults   container (hidden while there is nothing to show)
+//   results  #sciResults   container (shows a short note while there is nothing)
+//
+// setResults(results, { columnLabel, step }): with `step`, only that
+// step's results are shown (with a link back to all of them).
 //
 // i18n keys: sci.ui.results_*, sci.result.<field>, sci.op.<id>,
 // sci.enum.<value>. Field names without a string are shown as is.
@@ -166,17 +169,31 @@ function miniPlot({ x, y, lines = [], region = null, xLabel = '', yLabel = '' })
 export function initResultsPanel({ ids = {} } = {}) {
   const id = { ...RESULTS_PANEL_IDS, ...ids };
   const box = () => document.getElementById(id.results);
-  let last = { results: [], columnLabel: (i) => `Col ${i}` };
+  let last = { results: [], columnLabel: (i) => `Col ${i}`, step: null };
+  let showAll = false;
 
   function render() {
     const root = box();
     if (!root) return;
     root.innerHTML = '';
-    const { results, columnLabel } = last;
-    root.hidden = !results.length;
-    if (!results.length) return;
+    const { columnLabel, step } = last;
+    const mine = last.results.filter((r) => r.step === step);
+    const filtered = !showAll && mine.length > 0;
+    const results = filtered ? mine : last.results;
+    if (!results.length) {
+      root.append(el('div', 'sci-empty', t('sci.ui.no_results')));
+      return;
+    }
 
-    root.append(el('h3', 'sci-results__title', t('sci.ui.results_title')));
+    const title = el('div', 'sci-results__bar');
+    title.append(el('h3', 'sci-results__title', filtered ? t('sci.ui.results_of_step', { n: step + 1 }) : t('sci.ui.results_title')));
+    if (filtered && mine.length < last.results.length) {
+      const all = el('button', 'sci-copy', t('sci.ui.all_results'));
+      all.type = 'button';
+      all.addEventListener('click', () => { showAll = true; render(); });
+      title.append(all);
+    }
+    root.append(title);
     const bySteps = new Map();
     results.forEach((r) => { if (!bySteps.has(r.step)) bySteps.set(r.step, []); bySteps.get(r.step).push(r); });
 
@@ -240,8 +257,9 @@ export function initResultsPanel({ ids = {} } = {}) {
 
   return {
     /** results: applyPipelineDetailed().results; columnLabel(i) → series name. */
-    setResults(results, { columnLabel } = {}) {
-      last = { results: results || [], columnLabel: columnLabel || last.columnLabel };
+    setResults(results, { columnLabel, step = null } = {}) {
+      if (step !== last.step) showAll = false;
+      last = { results: results || [], columnLabel: columnLabel || last.columnLabel, step };
       render();
     },
     render,

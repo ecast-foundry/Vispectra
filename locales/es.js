@@ -3,8 +3,15 @@ export default {
   drop_zone: "Arrastra tus espectros aquí o haz clic para explorar",
 
   status_waiting: "Esperando archivos...",
+  status_files_ready: "{n} archivo(s) listos",
+  status_loaded: "{name} · {cols} columnas · {rows} filas",
+  status_loaded_detail: "Estado: {status}\nColumnas: {cols} (de {from})\nFilas: {rows} (fallidas: {failed})",
+  status_failed: "{name}: no se pudo leer",
+  status_error: "Error inesperado: {message}",
   status_processing: "Procesando...",
 
+  btn_open: "Abrir archivo",
+  export_title: "Exportar",
   btn_process: "Procesar Archivo",
   btn_export_csv_raw: "CSV Crudo",
   btn_update_plot: "Actualizar Gráfico",

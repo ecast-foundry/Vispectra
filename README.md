@@ -52,7 +52,7 @@ Pure logic the UI consumes.
 Modular DOM components.
 - `rolePanel.js` — Y-series selection, colors, styles, widths, inline labels
 - `sciencePanel.js` — processing panel built from the scientific operation registry (units, steps, preview, diagnostics)
-- `resultsPanel.js` — analysis results below the plot (values ± error, tables, mini plots, TSV copy)
+- `resultsPanel.js` — analysis results in the inspector (values ± error, tables, mini plots, TSV copy)
 - `axesPanel.js` — axis scale, mode, format, minors, invert
 - `framePanel.js` — canvas presets, custom dimensions, frame modes
 - `configPanel.js` — YAML save/load/apply

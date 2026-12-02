@@ -5,6 +5,7 @@ import { exportarCSV, exportarPlot } from './services/export.js';
 import { openDisambiguationModal } from './ui/disambiguationModal.js';
 import { openColumnsModal } from './ui/columnsModal.js';
 import { prepararRolePanel, recompactSeriesConfig, refreshRolePanelFromState } from './ui/rolePanel.js';
+import { getOperation } from './science/index.js';
 import { initSciencePanel } from './ui/sciencePanel.js';
 import { initResultsPanel } from './ui/resultsPanel.js';
 import { initAxesPanel } from './ui/axesPanel.js';
@@ -49,11 +50,24 @@ export function initUI(procesarFn, graficarFn) {
   const exportTransparentLabel = document.getElementById('exportTransparentLabel');
   const salida = document.getElementById('salida');
   const rolePanel = document.getElementById('rolePanel');
-  const exportGroup = document.getElementById('exportGroup');
   const toggleAutoPlot = document.getElementById('toggleAutoPlot');
   const langSelector = document.getElementById('langSelector');
 
   if (!zona || !input || !botonProcesar) return;
+
+  // ── File status: one line in the top bar, details in its tooltip ──
+  // Kept as i18n keys so a language change re-renders it.
+  let status = { key: 'status_waiting', params: {}, detail: null, kind: '' };
+  const renderStatus = () => {
+    salida.textContent = t(status.key, status.params);
+    salida.title = status.detail ? t(status.detail.key, status.detail.params) + (status.detail.extra || '') : '';
+    salida.dataset.kind = status.kind;
+  };
+  const setStatus = (key, params = {}, { detail = null, kind = '' } = {}) => {
+    status = { key, params, detail, kind };
+    renderStatus();
+  };
+  renderStatus();
 
   const getActiveYIndices = () => {
     return Array.from(document.querySelectorAll('.checkbox-y:checked'))
@@ -73,10 +87,49 @@ export function initUI(procesarFn, graficarFn) {
   };
 
   // Scientific processing panel (units, pipeline steps, diagnostics).
-  const science = initSciencePanel({ onChange: onSelectionChange });
+  const science = initSciencePanel({ onChange: onSelectionChange, onSelect: (i) => onStepSelected(i) });
   const resultsPanel = initResultsPanel();
   const seriesLabel = (i) => state.seriesConfig[i]?.label || `${t('col_prefix')} ${i}`;
   const scienceOptions = () => ({ xUnit: state.science.xUnit, yQuantity: state.science.yQuantity });
+
+  // ── Inspector (right pane): tabs "Step" | "Results" ──
+  const inspector = document.getElementById('inspector');
+  const showTab = (name) => {
+    if (!inspector) return;
+    inspector.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+    inspector.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== name; });
+  };
+  inspector?.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  showTab('step');
+  // A transform has nothing to show under "Results": open its parameters.
+  function onStepSelected(i) {
+    const step = i === null ? null : state.science.pipeline[i];
+    if (step && getOperation(step.type)?.kind !== 'analyze') showTab('step');
+  }
+
+  // ── Plot fills the center pane, keeping the frame's proportions ──
+  const stage = document.getElementById('plotStage');
+  const plotWrapper = document.getElementById('plotWrapper');
+  const fitsWindow = window.matchMedia('(min-width: 1100px)');
+  function fitPlot() {
+    if (!stage || !plotWrapper) return false;
+    const [w0, h0] = (plotWrapper.style.aspectRatio || '8 / 5').split('/').map(Number);
+    const ratio = w0 > 0 && h0 > 0 ? w0 / h0 : 1.6;
+    // The range panel sits under the plot inside the stage.
+    const range = document.getElementById('rangePanel');
+    const free = stage.clientHeight - (range && stage.contains(range) ? range.offsetHeight + 8 : 0);
+    const width = Math.floor(fitsWindow.matches ? Math.min(stage.clientWidth, free * ratio) : stage.clientWidth);
+    const before = plotWrapper.getBoundingClientRect().width;
+    plotWrapper.style.width = `${Math.max(200, width)}px`;
+    return Math.abs(before - Math.max(200, width)) > 1;
+  }
+  if (stage && 'ResizeObserver' in window) {
+    let pending = null;
+    new ResizeObserver(() => {
+      cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(() => { if (fitPlot() && columnasGlobales) actualizarGrafico(); });
+    }).observe(stage);
+  }
 
   const onSeriesToggle = () => {
     const active = getActiveYIndices();
@@ -141,6 +194,7 @@ export function initUI(procesarFn, graficarFn) {
     langSelector.addEventListener('change', (e) => {
       setLanguage(e.target.value);
       translateDOM();
+      renderStatus();
       initAxesPanel(() => actualizarGrafico());
       initFramePanel(() => actualizarGrafico());
       initConfigPanel(() => { refreshRolePanelFromState(); science.render(); actualizarGrafico(); });
@@ -168,39 +222,65 @@ export function initUI(procesarFn, graficarFn) {
     });
   }
 
-  // ── Drag & Drop ──
-  zona.addEventListener('click', () => input.click());
+  // ── Open: button, empty-state click, or drop anywhere on the page ──
+  const openPicker = () => input.click();
+  document.getElementById('btnOpen')?.addEventListener('click', openPicker);
+  zona.addEventListener('click', openPicker);
+  const takeFiles = (files) => {
+    archivos = Array.from(files || []);
+    if (!archivos.length) return setStatus('status_waiting');
+    setStatus('status_files_ready', { n: archivos.length });
+    procesar();
+  };
   input.addEventListener('change', (e) => {
-    actualizarArchivos(e.target.files, salida);
+    takeFiles(e.target.files);
     input.value = '';
   });
-  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(ev =>
-    zona.addEventListener(ev, e => e.preventDefault())
-  );
-  zona.addEventListener('drop', (e) => actualizarArchivos(e.dataTransfer.files, salida));
+  let dragDepth = 0;
+  const hasFiles = (e) => Array.from(e.dataTransfer?.types || []).includes('Files');
+  window.addEventListener('dragenter', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth++;
+    document.body.classList.add('is-dragging');
+  });
+  window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener('dragleave', (e) => {
+    if (!hasFiles(e)) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (!dragDepth) document.body.classList.remove('is-dragging');
+  });
+  window.addEventListener('drop', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth = 0;
+    document.body.classList.remove('is-dragging');
+    takeFiles(e.dataTransfer.files);
+  });
 
-  // ── Process ──
-  botonProcesar.addEventListener('click', async () => {
-    if (archivos.length === 0) return (salida.textContent = t('status_waiting'));
-    salida.textContent = t('status_processing');
+  // ── Process (automatic when a file arrives; the button re-runs it) ──
+  botonProcesar.addEventListener('click', () => procesar());
+  async function procesar() {
+    if (archivos.length === 0) return setStatus('status_waiting');
+    const name = archivos[0].name;
+    setStatus('status_processing');
 
     try {
       let result = await onProcesar(archivos[0], {});
 
       if (result && result.status === 'needs_disambiguation') {
         const resolutions = await openDisambiguationModal(result.ambiguities);
-        if (!resolutions) return (salida.textContent = `✗ Disambiguation cancelled\n`);
-        salida.textContent = t('status_processing');
+        if (!resolutions) return setStatus('status_failed', { name }, { kind: 'error' });
+        setStatus('status_processing');
         result = await onProcesar(archivos[0], { resolutions });
       }
 
       if (!result || result.status === 'failed') {
-        salida.textContent = `✗ ${archivos[0].name}: failed\n`;
-        if (result && result.diagnostics) {
-          const errors = result.diagnostics.filter(d => d.severity === 'error').slice(0, 5);
-          for (const e of errors) salida.textContent += `    ${e.code}\n`;
-        }
-        return;
+        const codes = (result?.diagnostics || []).filter((d) => d.severity === 'error').slice(0, 5).map((d) => d.code);
+        return setStatus('status_failed', { name }, {
+          kind: 'error',
+          detail: codes.length ? { key: 'status_failed', params: { name }, extra: `\n${codes.join('\n')}` } : null,
+        });
       }
 
       if (result.status === 'ok' || result.status === 'partial') {
@@ -227,24 +307,26 @@ export function initUI(procesarFn, graficarFn) {
         currentOriginalIndices = finalIndices;
         resetView();
 
-        salida.textContent =
-          `✓ ${archivos[0].name}\n` +
-          `  status: ${result.status}\n` +
-          `  columns: ${finalColumns.length} (from ${result.columns.length})\n` +
-          `  rows: ${result.totalRows} (failed: ${result.failedRows})\n`;
+        setStatus('status_loaded', { name, cols: finalColumns.length, rows: result.totalRows }, {
+          kind: result.status === 'ok' ? 'ok' : 'warn',
+          detail: {
+            key: 'status_loaded_detail',
+            params: { status: result.status, cols: finalColumns.length, from: result.columns.length, rows: result.totalRows, failed: result.failedRows },
+          },
+        });
 
         prepararRolePanel(finalColumns.length, finalIndices, autoSelect, onSelectionChange, finalColumns, onSeriesToggle);
 
         if (rolePanel) rolePanel.style.display = 'flex';
-        if (exportGroup) exportGroup.style.display = 'flex';
-        if (botonExportCsvRaw) botonExportCsvRaw.style.display = 'block';
+        document.body.classList.add('has-data');
+        fitPlot();
         if (toggleAutoPlot && toggleAutoPlot.checked) actualizarGrafico();
       }
     } catch (err) {
       console.error(err);
-      salida.textContent = `✗ Error inesperado: ${err.message}`;
+      setStatus('status_error', { message: err.message }, { kind: 'error' });
     }
-  });
+  }
 
   if (toggleAutoPlot) {
     toggleAutoPlot.addEventListener('change', (e) => {
@@ -260,23 +342,24 @@ export function initUI(procesarFn, graficarFn) {
 
   if (botonExportar) {
     botonExportar.addEventListener('click', async () => {
-      const prevText = salida.textContent;
+      const prevStatus = status;
       botonExportar.disabled = true;
-      salida.textContent = t('export_preparing');
+      setStatus('export_preparing');
 
       try {
         state.exportMode = true;
         actualizarGrafico();
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
-        salida.textContent = t('export_exporting');
+        setStatus('export_exporting');
         const svg = document.getElementById('spectrumSvg');
         const transparent = !!(exportTransparent && exportTransparent.checked);
         exportarPlot(svg, selectFormat.value, { transparent });
-        salida.textContent = prevText;
+        status = prevStatus;
+        renderStatus();
       } catch (err) {
         console.error('Export failed:', err);
-        salida.textContent = `${t('export_failed')}: ${err.message}`;
+        setStatus('status_error', { message: `${t('export_failed')}: ${err.message}` }, { kind: 'error' });
       } finally {
         botonExportar.disabled = false;
         state.exportMode = false;
@@ -325,8 +408,11 @@ export function initUI(procesarFn, graficarFn) {
     const overlays = previewing ? full.overlays.filter((o) => o.step === k) : [];
 
     science.setDiagnostics(full.diagnostics);
+    science.setResults(full.results);
     science.setOutputUnits(previewing ? null : full.units);
-    resultsPanel.setResults(full.results, { columnLabel: seriesLabel });
+    resultsPanel.setResults(full.results, { columnLabel: seriesLabel, step: science.selected() });
+    const count = document.getElementById('resultsCount');
+    if (count) count.textContent = full.results.length ? String(new Set(full.results.map((r) => r.step)).size) : '';
 
     // Overlays become extra plotted columns, styled from their parent series.
     const plotColumns = [...columns];
@@ -345,6 +431,9 @@ export function initUI(procesarFn, graficarFn) {
       };
     }
     onGraficar(plotColumns, xIndex, plotY);
+    // The frame's proportions may have changed (legend, frame preset):
+    // refit, and redraw once at the new size so the canvas stays sharp.
+    if (fitPlot()) onGraficar(plotColumns, xIndex, plotY);
   }
 }
 
@@ -358,9 +447,3 @@ const OVERLAY_STYLE = {
   edge_baseline: 'dashdot',
   sticks_spectrum: 'dashdot',
 };
-
-function actualizarArchivos(fileList, salida) {
-  archivos = Array.from(fileList);
-  if (archivos.length === 0) return (salida.textContent = t('status_waiting'));
-  salida.textContent = `${archivos.length} file(s) ready.`;
-}

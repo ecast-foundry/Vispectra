@@ -46,8 +46,9 @@ export const state = {
 
   // ── Scientific processing (src/science/, ADR-0110) ──
   // pipeline: steps as in YAML { type, ...params, enabled? }
-  // preview:  index of the step whose input + baseline is shown, or null
-  science: { xUnit: 'unknown', yQuantity: 'unknown', pipeline: [], preview: null },
+  // preview:  index of the step whose input + curves are shown, or null
+  // selected: index of the step open in the inspector, or null
+  science: { xUnit: 'unknown', yQuantity: 'unknown', pipeline: [], preview: null, selected: null },
   // Styles for curves drawn by the pipeline (baselines), keyed like seriesConfig.
   overlayConfig: {},
 
@@ -158,7 +159,7 @@ export function applyConfigPatch(patch) {
 
   if (patch.seriesConfig)               state.seriesConfig       = { ...patch.seriesConfig };
   if (patch.science) {
-    state.science = { ...state.science, ...patch.science, preview: null };
+    state.science = { ...state.science, ...patch.science, preview: null, selected: null };
   }
   if ('seriesConfigLocked' in patch)    state.seriesConfigLocked = patch.seriesConfigLocked;
   if ('seriesWidthLocked' in patch)     state.seriesWidthLocked  = patch.seriesWidthLocked;

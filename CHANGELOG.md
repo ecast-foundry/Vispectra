@@ -37,7 +37,7 @@ against SciPy and pybaselines.
   SciPy 1.18.1 / pybaselines 1.2.1 on synthetic data and on real files from
   `examples/`. Worst relative differences: Savitzky–Golay 2e-12,
   Whittaker 1e-12, AsLS 1e-9, arPLS/airPLS 5e-9, ModPoly/IModPoly 1e-13.
-- Tests: 152 new (282 total), including automatic checks of the layering
+- Tests: 153 new (283 total), including automatic checks of the layering
   rules (ADR-0102), that every operation is documented and that every
   result field has a label.
 - Docs: ADR-0101–0112 and the objectives catalogue in `docs/science/`, in
@@ -120,17 +120,31 @@ against SciPy and pybaselines.
 - Long correlation warnings are summarized: count plus the three strongest
   pairs.
 
-**Layout**
-- On wide screens the page fits the window: the options pane and the plot
-  pane scroll independently, so the plot stays in view while options change.
-  Narrow screens keep a single scrolling column.
+**Layout: workbench in three zones**
+- On wide screens (≥ 1100 px) the page fits the window: options on the
+  left, the plot in the center, and an inspector on the right. The side
+  panes scroll independently, so the plot stays in view. The plot grows to
+  fill the center while keeping its frame's proportions, with the X/Y range
+  right under it.
+- The top bar is a single slim line: *Open file*, the file status (details
+  in its tooltip) and the language. A file is processed as soon as it is
+  opened. Before that, the center shows the drop zone; while a file is
+  dragged, the whole page accepts it.
+- Steps are compact rows with their outcome at a glance (e.g. `5.557 ±
+  0.019 eV`, ⚠). Selecting one opens its parameters and notes in the
+  inspector and, when it draws something, shows that on the plot; 👁 turns
+  it off. The *Results* tab shows the selected step's results, or all of
+  them.
+- Export (image and CSV) moved to the end of the left pane.
+- Narrow screens: one column, with the plot first.
 
 ### Fixed
 - YAML: numbers in scientific notation (`1e-7`) were read as text, and empty
   lists (`[]`) came back as the string `"[]"`.
 - Resampling ignored blank cells of the x column as if they were 0, which
   stretched the grid down to x = 0.
-- Changing the language reset the X/Y selection and the series styles.
+- Changing the language reset the X/Y selection and the series styles, and
+  replaced the file status with “Waiting for files…”.
 - The plot shrank to nothing when the content below it overflowed the
   plot pane.
 - The automatic linear region (Tauc, Urbach) could keep growing along a
