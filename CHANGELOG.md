@@ -5,6 +5,43 @@ All notable changes to Vispectra will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Focus: phase S1 of the scientific module (`src/science/`): numerical core,
+data model, typed pipeline, and the preprocessing toolset, validated
+against SciPy and pybaselines.
+
+### Added
+
+**Scientific module (engine only; UI wiring comes next)**
+- Numerical core without dependencies: banded Cholesky, Householder QR,
+  least squares with parameter covariance, polynomial fitting, linear and
+  natural cubic spline interpolation, NaN-aware statistics.
+- `Spectrum` model with units and quantities (ADR-0103): ascending x,
+  `NaN` for missing values inside the module and `null` outside (R100),
+  original row order preserved.
+- Typed pipeline with registry, up-front validation of every step, unit and
+  quantity requirements, and provenance with resolved parameters
+  (ADR-0104, ADR-0107, ADR-0110).
+- Operations: `smooth.savgol`, `smooth.whittaker`, `smooth.median`,
+  `smooth.gaussian`, `derivative.savgol` (orders 1–4), `noise.estimate`,
+  `baseline.offset`, `baseline.polynomial` (ModPoly/IModPoly),
+  `baseline.asls`, `baseline.arpls`, `baseline.airpls`,
+  `baseline.rubberband`, `baseline.spline`, `baseline.scatter` (λ⁻ⁿ with
+  standard errors), `correct.step`, `normalize.*` (max, minmax, at, area,
+  vector, SNV), `interpolate.uniform`, `convert.axis` (nm/eV/cm⁻¹, optional
+  Jacobian), `convert.*` between %T, A, R, α and ε.
+- `services/pipeline.js` accepts the new operation ids next to the legacy
+  ones and reports refusals through an `onDiagnostic` callback.
+- Golden references (ADR-0106): `tools/golden/` generates them with pinned
+  SciPy 1.18.1 / pybaselines 1.2.1 on synthetic data and on real files from
+  `examples/`. Worst relative differences: Savitzky–Golay 2e-12,
+  Whittaker 1e-12, AsLS 1e-9, arPLS/airPLS 5e-9, ModPoly/IModPoly 1e-13.
+- Tests: 81 new (211 total), including automatic checks of the layering
+  rules (ADR-0102) and that every operation is documented.
+- Docs: ADR-0101–0112 and the objectives catalogue in `docs/science/`, in
+  English and Spanish.
+
 ## [0.1.1-alpha] - 2026-11-11
 
 Focus: parser robustness (trailing commas, mixed notation, hard separators),

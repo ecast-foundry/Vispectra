@@ -12,3 +12,5 @@ examples/big_test.csv
 
 diff.txt
 gitlog.txt
+.venv-golden/
+__pycache__/

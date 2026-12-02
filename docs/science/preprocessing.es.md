@@ -123,6 +123,8 @@ deriva del instrumento. Todos los métodos devuelven el espectro corregido
 - **Úsalo cuando.** Hay una línea base suave y ancha bajo bandas bien
   separadas.
 - **Cuidado.** Los órdenes altos (> 5) siguen a las bandas y se las comen.
+  ModPoly tiende a quedar demasiado abajo cerca de los extremos del espectro;
+  IModPoly (la opción por defecto) lo corrige.
 - **Fase:** S1 · **Ref.** Lieber & Mahadevan-Jansen, *Appl. Spectrosc.* 57
   (2003) 1363; Zhao et al., *Appl. Spectrosc.* 61 (2007) 1225.
 
@@ -177,7 +179,9 @@ deriva del instrumento. Todos los métodos devuelven el espectro corregido
   sobreestiman la absorbancia y la concentración aparente del colorante, y la
   constante de velocidad sale sesgada.
 - **Cuidado.** Necesita una región claramente sin absorción, normalmente a
-  longitudes de onda largas. Reporta n. Si n cambia mucho entre alícuotas,
+  longitudes de onda largas. Incluso la cola de una banda dentro de la región
+  sesga n hacia arriba, y el error crece al extrapolar lejos hacia el UV.
+  Reporta n ± EE. Si n cambia mucho entre alícuotas,
   mejora el paso de separación en vez de depender de la corrección.
 - **Fase:** S1.
 
@@ -217,11 +221,30 @@ deriva del instrumento. Todos los métodos devuelven el espectro corregido
 
 ---
 
+## Remuestreo
+
+### `interpolate.uniform` — Malla uniforme
+
+- **Qué es.** Remuestrea el espectro sobre una malla de espaciado uniforme
+  (con el paso que elijas; por defecto, el paso medio) por interpolación
+  lineal o spline cúbico natural.
+- **Qué le hace a tus datos.** Lo vuelve utilizable para los métodos que
+  suponen espaciado uniforme (Savitzky–Golay, derivadas, FFT). Los huecos de
+  más de `max_gap` pasos se quedan como faltantes en vez de rellenarse.
+- **Úsalo cuando.** Vispectra rechaza una operación con
+  `SCI_NONUNIFORM_GRID`. Los instrumentos reales lo provocan: la exportación de
+  la Cary 60 en `examples/` varía ±3 % en el paso.
+- **Cuidado.** La interpolación suaviza un poco los rasgos angostos. Elige un
+  paso cercano al original.
+- **Fase:** S1.
+
+---
+
 ## Conversiones
 
 ### `convert.axis` — nm ↔ eV ↔ cm⁻¹
 
-- **Qué es.** E (eV) = 1239.84193 / λ (nm); ν̃ (cm⁻¹) = 10⁷ / λ (nm).
+- **Qué es.** E (eV) = 1239.841984 / λ (nm); ν̃ (cm⁻¹) = 10⁷ / λ (nm).
 - **Qué le hace a tus datos.** Expresa el eje x de otra forma. Para la
   **absorbancia, la transmitancia y la reflectancia** solo cambia el eje,
   porque son cocientes medidos en cada punto. Para las **densidades
@@ -234,7 +257,7 @@ deriva del instrumento. Todos los métodos devuelven el espectro corregido
 - **Fase:** S1 · **Ref.** Mooney & Kambhampati, *J. Phys. Chem. Lett.* 4
   (2013) 3316.
 
-### `convert.transmittance_to_absorbance` (y su inversa)
+### `convert.transmittance_to_absorbance` / `convert.absorbance_to_transmittance`
 
 - A = 2 − log₁₀(%T) = −log₁₀(T). Los puntos con T ≤ 0 se marcan como
   faltantes, con un diagnóstico.

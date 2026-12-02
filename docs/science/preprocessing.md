@@ -113,7 +113,9 @@ the estimated baseline as an overlay.
 - **What it is.** Fits a polynomial, then iteratively replaces the points
   above it by the fit, so that peaks stop pulling the baseline up.
 - **Use it when.** A smooth, broad baseline under well-separated bands.
-- **Watch out.** High orders (> 5) follow the bands and eat them.
+- **Watch out.** High orders (> 5) follow the bands and eat them. ModPoly
+  tends to sit too low near the ends of the spectrum; IModPoly (the default)
+  corrects this.
 - **Phase:** S1 · **Ref.** Lieber & Mahadevan-Jansen, *Appl. Spectrosc.* 57
   (2003) 1363; Zhao et al., *Appl. Spectrosc.* 61 (2007) 1225.
 
@@ -166,7 +168,8 @@ the estimated baseline as an overlay.
   apparent dye concentration are overestimated, and the rate constant is
   biased.
 - **Watch out.** It needs a clearly non-absorbing region, usually at long
-  wavelengths. Report n. If n varies wildly between aliquots, improve the
+  wavelengths. Even the tail of a band inside the region biases n upward,
+  and the error grows when extrapolating far into the UV. Report n ± SE. If n varies wildly between aliquots, improve the
   separation step rather than relying on the correction.
 - **Phase:** S1.
 
@@ -203,11 +206,30 @@ the estimated baseline as an overlay.
 
 ---
 
+## Resampling
+
+### `interpolate.uniform` — Evenly spaced grid
+
+- **What it is.** Resamples the spectrum onto an evenly spaced grid (step
+  of your choice, default: the mean step) by linear or natural cubic spline
+  interpolation.
+- **What it does to your data.** Makes it usable by methods that assume even
+  spacing (Savitzky–Golay, derivatives, FFT). Gaps wider than `max_gap`
+  steps stay missing instead of being bridged.
+- **Use it when.** Vispectra refuses an operation with `SCI_NONUNIFORM_GRID`.
+  Real instruments do this: the Cary 60 export in `examples/` varies by ±3 %
+  in step.
+- **Watch out.** Interpolation slightly smooths sharp features. Choose a
+  step close to the original one.
+- **Phase:** S1.
+
+---
+
 ## Conversions
 
 ### `convert.axis` — nm ↔ eV ↔ cm⁻¹
 
-- **What it is.** E (eV) = 1239.84193 / λ (nm); ν̃ (cm⁻¹) = 10⁷ / λ (nm).
+- **What it is.** E (eV) = 1239.841984 / λ (nm); ν̃ (cm⁻¹) = 10⁷ / λ (nm).
 - **What it does to your data.** Re-expresses the x axis. For **absorbance,
   transmittance and reflectance** only the axis changes, because these are
   ratios measured at each point. For **spectral densities** (emission, photon
@@ -220,7 +242,7 @@ the estimated baseline as an overlay.
 - **Phase:** S1 · **Ref.** Mooney & Kambhampati, *J. Phys. Chem. Lett.* 4
   (2013) 3316.
 
-### `convert.transmittance_to_absorbance` (and inverse)
+### `convert.transmittance_to_absorbance` / `convert.absorbance_to_transmittance`
 
 - A = 2 − log₁₀(%T) = −log₁₀(T). Points with T ≤ 0 become missing, with a
   diagnostic.

@@ -147,11 +147,17 @@ Operations are pure functions in `src/processor.js` (per
 `docs/processing_rules.md`).
 
 **Core operations (v0.2.0):**
-- [ ] Savitzky-Golay smoothing (currently only Gaussian)
-- [ ] Baseline correction: interactive anchors (click on plot)
-- [ ] Peak detection with prominence
-- [ ] Derivative (1st, 2nd)
-- [ ] Normalization: min-max, max-peak, area, vector
+- [x] Savitzky-Golay smoothing (engine; S1)
+- [x] Whittaker smoothing, median despiking, noise estimation (engine; S1)
+- [x] Baselines: polynomial, AsLS/arPLS/airPLS, rubberband, offset,
+      spline anchors, λ⁻ⁿ scattering, changeover step (engine; S1)
+- [ ] Baseline correction: interactive anchors (click on plot; UI)
+- [ ] Peak detection with prominence (S2)
+- [x] Derivative, orders 1–4 via Savitzky–Golay (engine; S1)
+- [x] Normalization: min-max, max, at x, area, vector, SNV (engine; S1)
+- [x] Axis and quantity conversions, uniform resampling (engine; S1)
+- [ ] UI for the scientific operations (unit selection, parameters,
+      baseline overlays)
 - [ ] Pipeline configuration in YAML (extend the current schema with a
       `pipeline:` block)
 
