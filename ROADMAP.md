@@ -33,8 +33,9 @@ Last updated: 2026-11-12.
   `docs/rules.md` (R1-R109), `docs/examples.md`, `docs/processing_rules.md`,
   `docs/origen.md`, `CHANGELOG.md`.
 
-**Not yet started:** scientific pipeline (smoothing, baseline, peak
-detection), calibration, batch processing, multi-technique validation.
+**In progress:** scientific pipeline (S1 preprocessing and S2
+single-spectrum analysis done). **Not yet started:** calibration, batch
+processing, multi-technique validation.
 
 ## How to read this roadmap
 
@@ -152,7 +153,9 @@ Operations are pure functions in `src/processor.js` (per
 - [x] Baselines: polynomial, AsLS/arPLS/airPLS, rubberband, offset,
       spline anchors, λ⁻ⁿ scattering, changeover step (engine; S1)
 - [ ] Baseline correction: interactive anchors (click on plot; UI)
-- [x] Peak detection with prominence (engine; S2)
+- [x] Peak detection with prominence (engine and UI; S2)
+- [x] Band gap (Tauc, Makuła), Urbach, onset, integration, band fitting
+      with SE, results panel with TSV copy (S2)
 - [x] Derivative, orders 1–4 via Savitzky–Golay (engine; S1)
 - [x] Normalization: min-max, max, at x, area, vector, SNV (engine; S1)
 - [x] Axis and quantity conversions, uniform resampling (engine; S1)

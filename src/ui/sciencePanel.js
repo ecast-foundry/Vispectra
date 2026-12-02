@@ -47,7 +47,10 @@ export const SCIENCE_PANEL_IDS = {
 };
 
 /** Menu order follows a typical workflow; unknown families go last. */
-export const FAMILY_ORDER = ['interpolate', 'convert', 'optical', 'correct', 'baseline', 'smooth', 'derivative', 'normalize'];
+export const FAMILY_ORDER = [
+  'interpolate', 'convert', 'correct', 'baseline', 'smooth', 'derivative', 'normalize',
+  'peaks', 'integrate', 'optical', 'fit', 'noise',
+];
 export const DEFAULT_OPERATION = 'smooth.savgol';
 
 // ── Pure helpers (exported for tests) ────────────────────────
@@ -80,11 +83,11 @@ export function parseNumberList(text) {
   return items.some((v) => !Number.isFinite(v)) ? NaN : items;
 }
 
-/** Operations offered in the menu, grouped by family in FAMILY_ORDER. */
+/** Operations offered in the menu (transforms and analyses), grouped by family in FAMILY_ORDER. */
 export function menuGroups() {
   const groups = new Map();
   for (const op of listOperations()) {
-    if (op.kind !== 'transform') continue; // analyses get their own panel (phase S2)
+    if (op.kind === 'series') continue; // multi-spectrum operations get their own panel (phase S3)
     const family = op.id.split('.')[0];
     if (!groups.has(family)) groups.set(family, []);
     groups.get(family).push(op.id);

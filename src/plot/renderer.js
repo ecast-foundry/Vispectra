@@ -389,6 +389,26 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
       if (sConf.style === 'dotted') dashArray = '2 4';
       if (sConf.style === 'dashdot') dashArray = '6 4 2 4';
 
+      if (sConf.style === 'markers') {
+        // Point marks (peaks, onsets…): open circles, no line.
+        const r = 3 + (sConf.width || 1.5);
+        // Markers are sparse: never downsample them away.
+        for (let i = 0; i < drawableDataPoints.length; i++) {
+          const xVal = drawableDataPoints[i].x;
+          const yVal = drawableDataPoints[i].ys[j];
+          if (yVal === null || (isLogY && yVal <= 0) || (isLogX && xVal <= 0)) continue;
+          const c = document.createElementNS(SVG_NS, 'circle');
+          c.setAttribute('cx', mapX(xVal).toFixed(2));
+          c.setAttribute('cy', mapY(yVal).toFixed(2));
+          c.setAttribute('r', r);
+          c.setAttribute('fill', 'none');
+          c.setAttribute('stroke', sConf.color);
+          c.setAttribute('stroke-width', 1.5);
+          clippedGroup.appendChild(c);
+        }
+        continue;
+      }
+
       let pathData = '';
       let penDown = false;
       for (let i = 0; i < sourceData.length; i++) {
@@ -432,6 +452,22 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
         const colorIdx = originalIndex % state.defaultColors.length;
         const styleIdx = Math.floor(originalIndex / state.defaultColors.length) % state.defaultStyles.length;
         const sConf = seriesConf(originalIndex) || { color: state.defaultColors[colorIdx], style: state.defaultStyles[styleIdx], width: 1.5 };
+        if (sConf.style === 'markers') {
+          ctx.setLineDash([]);
+          ctx.strokeStyle = sConf.color;
+          ctx.lineWidth = 1.5;
+          const r = 3 + (sConf.width || 1.5);
+          // Markers are sparse: use the full data, not the downsampled one.
+          for (let i = 0; i < drawableDataPoints.length; i++) {
+            const xVal = drawableDataPoints[i].x;
+            const yVal = drawableDataPoints[i].ys[j];
+            if (yVal === null || (isLogY && yVal <= 0) || (isLogX && xVal <= 0)) continue;
+            ctx.beginPath();
+            ctx.arc(mapX(xVal), mapY(yVal), r, 0, 2 * Math.PI);
+            ctx.stroke();
+          }
+          continue;
+        }
         ctx.beginPath();
         ctx.strokeStyle = sConf.color;
         ctx.lineWidth = sConf.width;
@@ -470,12 +506,20 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
       if (conf.style === 'dotted') dashArray = '2 4';
       if (conf.style === 'dashdot') dashArray = '6 4 2 4';
 
-      const line = document.createElementNS(SVG_NS, 'line');
-      line.setAttribute('x1', x); line.setAttribute('y1', y);
-      line.setAttribute('x2', x + 25); line.setAttribute('y2', y);
-      line.setAttribute('stroke', conf.color); line.setAttribute('stroke-width', conf.width);
-      line.setAttribute('stroke-dasharray', dashArray);
-      group.appendChild(line);
+      if (conf.style === 'markers') {
+        const c = document.createElementNS(SVG_NS, 'circle');
+        c.setAttribute('cx', x + 12.5); c.setAttribute('cy', y);
+        c.setAttribute('r', 3 + (conf.width || 1.5));
+        c.setAttribute('fill', 'none'); c.setAttribute('stroke', conf.color); c.setAttribute('stroke-width', 1.5);
+        group.appendChild(c);
+      } else {
+        const line = document.createElementNS(SVG_NS, 'line');
+        line.setAttribute('x1', x); line.setAttribute('y1', y);
+        line.setAttribute('x2', x + 25); line.setAttribute('y2', y);
+        line.setAttribute('stroke', conf.color); line.setAttribute('stroke-width', conf.width);
+        line.setAttribute('stroke-dasharray', dashArray);
+        group.appendChild(line);
+      }
 
       const text = document.createElementNS(SVG_NS, 'text');
       text.setAttribute('x', x + 30); text.setAttribute('y', y + 4);

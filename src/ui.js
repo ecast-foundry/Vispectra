@@ -6,6 +6,7 @@ import { openDisambiguationModal } from './ui/disambiguationModal.js';
 import { openColumnsModal } from './ui/columnsModal.js';
 import { prepararRolePanel, recompactSeriesConfig, refreshRolePanelFromState } from './ui/rolePanel.js';
 import { initSciencePanel } from './ui/sciencePanel.js';
+import { initResultsPanel } from './ui/resultsPanel.js';
 import { initAxesPanel } from './ui/axesPanel.js';
 import { initFramePanel } from './ui/framePanel.js';
 import { initConfigPanel } from './ui/configPanel.js';
@@ -73,6 +74,8 @@ export function initUI(procesarFn, graficarFn) {
 
   // Scientific processing panel (units, pipeline steps, diagnostics).
   const science = initSciencePanel({ onChange: onSelectionChange });
+  const resultsPanel = initResultsPanel();
+  const seriesLabel = (i) => state.seriesConfig[i]?.label || `${t('col_prefix')} ${i}`;
   const scienceOptions = () => ({ xUnit: state.science.xUnit, yQuantity: state.science.yQuantity });
 
   const onSeriesToggle = () => {
@@ -309,12 +312,13 @@ export function initUI(procesarFn, graficarFn) {
 
     science.setXValues(columnasGlobales[xIndex]);
 
-    // Preview of a baseline step: plot that step's *input* with the
-    // baseline it fits; otherwise plot the output of the whole pipeline.
+    // The whole pipeline always runs (diagnostics, analysis results).
+    // Preview (👁) of step k plots that step's *input* with the curves
+    // it produced (baseline, fit components, peak marks…).
     const steps = state.science.pipeline;
     const k = state.science.preview;
     const previewing = Number.isInteger(k) && steps[k] && steps[k].enabled !== false;
-    const full = applyPipelineDetailed(columnasGlobales, xIndex, yIndices, previewing ? steps.slice(0, k + 1) : steps, scienceOptions());
+    const full = applyPipelineDetailed(columnasGlobales, xIndex, yIndices, steps, scienceOptions());
     const columns = previewing
       ? applyPipelineDetailed(columnasGlobales, xIndex, yIndices, steps.slice(0, k), scienceOptions()).columns
       : full.columns;
@@ -322,6 +326,7 @@ export function initUI(procesarFn, graficarFn) {
 
     science.setDiagnostics(full.diagnostics);
     science.setOutputUnits(previewing ? null : full.units);
+    resultsPanel.setResults(full.results, { columnLabel: seriesLabel });
 
     // Overlays become extra plotted columns, styled from their parent series.
     const plotColumns = [...columns];
@@ -334,14 +339,25 @@ export function initUI(procesarFn, graficarFn) {
       const parent = state.seriesConfig[o.column] || {};
       state.overlayConfig[index] = {
         color: parent.color || '#888888',
-        style: 'dashed',
+        style: o.marker ? 'markers' : (OVERLAY_STYLE[o.name] || 'dashed'),
         width: parent.width || 1,
-        label: t(`sci.overlay.${o.name}`, { series: parent.label || `Col ${o.column}` }),
+        label: t(`sci.overlay.${o.name}`, { series: seriesLabel(o.column), index: o.index ?? '' }),
       };
     }
     onGraficar(plotColumns, xIndex, plotY);
   }
 }
+
+/** Line style of curves drawn by pipeline steps (markers are separate). */
+const OVERLAY_STYLE = {
+  baseline: 'dashed',
+  fit_total: 'dotted',
+  fit_component: 'dashed',
+  fit_baseline: 'dashdot',
+  tangent: 'dashed',
+  edge_baseline: 'dashdot',
+  sticks_spectrum: 'dashdot',
+};
 
 function actualizarArchivos(fileList, salida) {
   archivos = Array.from(fileList);

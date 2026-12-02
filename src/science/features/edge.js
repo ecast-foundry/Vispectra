@@ -6,7 +6,7 @@
 //    (a local fit is far less noisy than a point derivative).
 // 2. Baseline: a straight-line fit over `baseline_range`, or, if not
 //    given, a horizontal line at the minimum of the low side of the
-//    edge (reported as the method used).
+//    edge. baseline_method reports which: 'fitted' or 'horizontal_min'.
 // 3. Onset = intersection of the two lines, with its standard error
 //    from the fit covariances (delta method).
 // Works on any spacing. The onset is reported in the native axis and,
@@ -47,13 +47,13 @@ export function absorptionOnset(s, p = {}) {
     const [b0, b1] = indices(s.x, p.baseline_range, op);
     baseline = linfit(s.x, s.y, b0, b1);
     if (!baseline) throw new ScienceError('SCI_TOO_FEW_POINTS', { op, n: b1 - b0 + 1, required: 3 });
-    baselineMethod = 'line fitted over baseline_range';
+    baselineMethod = 'fitted';
   } else {
     const [a, b] = lowRight ? [tangent.i1, i1] : [i0, tangent.i0];
     let min = Infinity;
     for (let i = a; i <= b; i++) if (s.y[i] < min) min = s.y[i];
     baseline = { a: 0, b: min, varA: 0, varB: 0, covAB: 0 };
-    baselineMethod = 'horizontal at the minimum of the low side';
+    baselineMethod = 'horizontal_min';
   }
 
   const onset = intersect(tangent, baseline);

@@ -31,9 +31,9 @@ test('defaultParams resolves every default of the operation', () => {
   assert.ok(Object.keys(defaultParams(DEFAULT_OPERATION)).length > 0);
 });
 
-test('menuGroups offers every transform exactly once, in workflow order', () => {
+test('menuGroups offers every transform and analysis exactly once, in workflow order', () => {
   const offered = menuGroups().flatMap(([, ids]) => ids).sort();
-  const transforms = listOperations().filter((o) => o.kind === 'transform').map((o) => o.id).sort();
+  const transforms = listOperations().filter((o) => o.kind !== 'series').map((o) => o.id).sort();
   assert.deepEqual(offered, transforms);
   assert.equal(menuGroups()[0][0], 'interpolate');
 });

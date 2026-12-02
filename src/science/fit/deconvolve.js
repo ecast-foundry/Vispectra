@@ -207,7 +207,11 @@ export function deconvolve(s, p) {
   if (pairs.length) {
     diagnostics.push({
       severity: 'warn', code: 'SCI_CORRELATED_PARAMETERS',
-      params: { pairs: pairs.map((q) => `${q.a} ↔ ${q.b} (${q.r.toFixed(2)})`) },
+      // The strongest three in the message; all of them are in the correlation matrix.
+      params: {
+        count: pairs.length,
+        pairs: [...pairs].sort((p1, p2) => Math.abs(p2.r) - Math.abs(p1.r)).slice(0, 3).map((q) => `${q.a} ↔ ${q.b} (${q.r.toFixed(2)})`),
+      },
     });
   }
   const baseline = base.length

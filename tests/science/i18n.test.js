@@ -66,3 +66,41 @@ test('t(): interpolation, arrays, fallback to English, visible missing keys', ()
   assert.equal(t('no.such.key'), 'no.such.key');
   setLanguage('en');
 });
+
+// Every field an analysis returns has a label in the results panel.
+test('i18n: every analysis result field has a sci.result.* label', async () => {
+  const { createSpectrum, runPipeline } = await import('../../src/science/index.js');
+  const HC = 1239.841984;
+  const g = (u, c, w) => Math.exp(-4 * Math.LN2 * ((u - c) / w) ** 2);
+  const x = Array.from({ length: 401 }, (_, i) => 350 + i);
+  const bands = createSpectrum({
+    x, y: x.map((l) => 0.9 * g(HC / l, 2.3, 0.28) + 0.45 * g(HC / l, 2.75, 0.3) + 0.01 * Math.sin(l)), xUnit: 'nm', yQuantity: 'absorbance',
+  });
+  const E = Array.from({ length: 441 }, (_, i) => 2.2 + i * 0.005);
+  const gap = createSpectrum({ x: E.map((e) => HC / e), y: E.map((e) => (e > 3.2 ? Math.sqrt(e - 3.2) / e + 0.02 : 0.02 * Math.exp((e - 3.2) / 0.05))), xUnit: 'nm', yQuantity: 'absorbance' });
+  const runs = [
+    [bands, [{ type: 'peaks.find' }, { type: 'peaks.shoulders' }, { type: 'integrate.area' }, { type: 'noise.estimate' },
+      { type: 'optical.absorption_onset', range: [600, 700] }, { type: 'fit.deconvolve', baseline: 'linear', profile: 'voigt' },
+      { type: 'fit.deconvolve', profile: 'skew_gaussian', centers: [540], domain: 'native' },
+      { type: 'fit.sticks', energies: [2.3, 2.7], strengths: [0.1, 0.05] }]],
+    [gap, [{ type: 'optical.tauc', transition: 'direct' }, { type: 'optical.tauc_baseline_corrected', transition: 'direct' }, { type: 'optical.urbach' }]],
+  ];
+  const fields = new Set(['residuals', 'correlation']);
+  const walk = (v) => {
+    for (const [k, val] of Object.entries(v || {})) {
+      if (k.endsWith('_se')) continue;
+      fields.add(k);
+      if (Array.isArray(val) && val.length && typeof val[0] === 'object') val.forEach(walk);
+      else if (val && typeof val === 'object' && !('value' in val) && !Array.isArray(val) && k !== 'correlation') walk(val);
+    }
+  };
+  for (const [s, steps] of runs) {
+    const r = runPipeline(s, steps);
+    assert.ok(r.ok, JSON.stringify(r.diagnostics.filter((d) => d.severity === 'error')));
+    r.results.forEach(({ result }) => walk(result.values));
+  }
+  for (const lang of availableLanguages()) {
+    const table = localeTable(lang);
+    assert.deepEqual([...fields].filter((f) => !(`sci.result.${f}` in table)), [], lang);
+  }
+});

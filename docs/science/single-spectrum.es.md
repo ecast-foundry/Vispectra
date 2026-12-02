@@ -6,6 +6,13 @@ Operaciones que extraen información de un solo espectro (tipo `analyze`,
 ADR-0104). Devuelven un **resultado** (tabla, parámetros con
 incertidumbres, superposiciones para dibujar) y nunca modifican el espectro.
 
+**En la app.** Agrega la operación como un paso más. Sus resultados aparecen
+debajo de la gráfica, una tarjeta por paso y serie, cada valor con su error
+estándar; *Copiar* los pone en el portapapeles como tabla para una hoja de
+cálculo. El botón 👁 del paso dibuja en la gráfica lo que encontró (marcas de
+picos, tangente, bandas ajustadas). Las regiones y semillas sugeridas
+aparecen como notas en el paso: escríbelas en el paso para fijarlas.
+
 ---
 
 ## Picos y rasgos
@@ -23,9 +30,12 @@ incertidumbres, superposiciones para dibujar) y nunca modifican el espectro.
 - **Úsalo cuando.** Quieres localizar λmax, seguir posiciones de bandas,
   contar bandas o dar valores iniciales para una deconvolución.
 - **Cuidado.** El ruido crea picos falsos. Fija el umbral de prominencia en
-  relación con el ruido. Si no das ninguno, Vispectra usa 10σ del ruido y
-  muestra el valor que usó: en un tramo plano largo el ruido solo puede llegar
-  a unas 7σ de prominencia, así que 5σ todavía deja pasar ruido. La posición
+  relación con el ruido. Si no das ninguno, Vispectra usa el mayor entre 10σ
+  del ruido y 0.5 % del rango de los datos, y muestra el valor que usó: en un
+  tramo plano largo el ruido solo puede llegar a unas 7σ de prominencia, así
+  que 5σ todavía deja pasar ruido, y después de suavizar σ parece mucho menor
+  de lo que es. El área se mide por encima de la recta que une las dos bases:
+  sobre un fondo curvo, corrige la línea base primero. La posición
   se refina más allá del paso de la malla con una parábola de mínimos
   cuadrados sobre la cima del pico (los puntos dentro del 10 % de su
   prominencia) y se reporta **± su error estándar**. Los umbrales de distancia

@@ -24,6 +24,12 @@
 //     the table gets new rows.
 //   - Units travel with the data: after convert.axis the next step sees
 //     eV; after %T → A it sees absorbance.
+//   - Analyses (kind 'analyze': peaks, Tauc, fits…) run per selected
+//     column on that step's input and never change the table. Their
+//     results come back in `results`; their curves are aligned to the
+//     table rows (linear interpolation along the curve, null outside it)
+//     and their point marks go to the nearest row, so the plot can draw
+//     them like any other series.
 //
 // Any step may carry `enabled: false` to be skipped (UI toggle); the
 // flag is never passed to the science module.
@@ -71,6 +77,7 @@ export function applyPipelineDetailed(columns, xIndex, yIndices, pipeline, optio
   let table = columns.map((col) => [...col]);
   const overlays = [];
   const diagnostics = [];
+  const results = [];
   let units = { xUnit: options.xUnit || 'unknown', yQuantity: options.yQuantity || 'unknown' };
 
   pipeline.forEach((raw, stepIndex) => {
@@ -117,6 +124,24 @@ export function applyPipelineDetailed(columns, xIndex, yIndices, pipeline, optio
       } else if (kindX === 'map') {
         newX = newX || toSourceXColumn(r.spectrum);
         newCols[idx] = toSourceColumn(r.spectrum);
+      } else if (def && def.kind === 'analyze') {
+        for (const { result } of r.results) {
+          results.push({ step: stepIndex, op: op.type, column: idx, result });
+          for (const o of result.overlays || []) {
+            overlays.push({
+              step: stepIndex, op: op.type, name: o.name, column: idx, index: o.index,
+              values: alignCurve(table[xIndex], o.x, o.y),
+            });
+          }
+          if (result.markers?.length) {
+            for (const kind of new Set(result.markers.map((m) => m.kind))) {
+              overlays.push({
+                step: stepIndex, op: op.type, name: kind, column: idx, marker: true,
+                values: alignMarkers(table[xIndex], result.markers.filter((m) => m.kind === kind)),
+              });
+            }
+          }
+        }
       } else {
         newCols[idx] = toSourceColumn(r.spectrum);
         r.overlays.forEach((o) => overlays.push({ step: stepIndex, op: op.type, name: o.name, column: idx, values: toSourceColumn(o.spectrum) }));
@@ -138,7 +163,38 @@ export function applyPipelineDetailed(columns, xIndex, yIndices, pipeline, optio
     if (nextUnits) units = nextUnits;
   });
 
-  return { columns: table, overlays, diagnostics, units };
+  return { columns: table, overlays, diagnostics, units, results };
+}
+
+const num = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
+
+/** A curve (px, py) as a column aligned to the x column: interpolated inside its span, null outside. */
+export function alignCurve(xColumn, px, py) {
+  const pts = px.map((x, i) => [x, py[i]]).filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y)).sort((a, b) => a[0] - b[0]);
+  if (pts.length < 2) return xColumn.map(() => null);
+  const lo = pts[0][0], hi = pts[pts.length - 1][0];
+  return xColumn.map((raw) => {
+    const x = num(raw);
+    if (!(x >= lo && x <= hi)) return null;
+    let a = 0, b = pts.length - 1;
+    while (b - a > 1) { const m = (a + b) >> 1; if (pts[m][0] <= x) a = m; else b = m; }
+    const [x0, y0] = pts[a], [x1, y1] = pts[b];
+    return x1 === x0 ? y0 : y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+  });
+}
+
+/** Point marks placed on the nearest row (within the data). */
+export function alignMarkers(xColumn, markers) {
+  const out = xColumn.map(() => null);
+  for (const m of markers) {
+    let best = -1, dist = Infinity;
+    xColumn.forEach((raw, r) => {
+      const d = Math.abs(num(raw) - m.x);
+      if (d < dist) { dist = d; best = r; }
+    });
+    if (best >= 0 && Number.isFinite(m.y)) out[best] = m.y;
+  }
+  return out;
 }
 
 /**
@@ -165,6 +221,7 @@ function runOne(xData, yData, step, units) {
     ok: r.ok,
     spectrum: r.spectrum,
     overlays: r.overlays,
+    results: r.results,
     diagnostics: r.diagnostics,
     units: { xUnit: r.spectrum.xUnit, yQuantity: r.spectrum.yQuantity },
   };

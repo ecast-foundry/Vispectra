@@ -15,10 +15,14 @@
 //     the cap of the peak (points within 10 % of the prominence of the
 //     top, at least 3), with its standard error; three points alone
 //     follow the noise on broad, flat-topped bands;
-//   - area of each peak above the straight line joining its bases;
+//   - area of each peak above the straight line joining its bases
+//     (only the part above the line counts: on a curved background the
+//     line can cut the curve — correct the baseline first);
 //   - position in eV when the axis is nm or cm⁻¹ (ADR-0109);
-//   - when no prominence is given, the threshold is k·σ of the noise
-//     (k = prominence_sigma, default 10) and the value used is reported.
+//   - when no prominence is given, the threshold is the larger of k·σ of
+//     the noise (k = prominence_sigma, default 10) and a fraction of the
+//     data range (prominence_floor, default 0.5 %), and is reported. The
+//     floor matters after smoothing, which makes σ look much smaller.
 //     10 rather than 5: over a flat stretch of N points the noise alone
 //     spans about 2σ·√(2 ln N) ≈ 7σ for N = 600, and that is the
 //     prominence a noise maximum can reach.
@@ -206,10 +210,13 @@ export function findPeaks(s, p = {}) {
   if (threshold === undefined || threshold === null) {
     const sigma = noiseSigma(y);
     const k = p.prominence_sigma ?? 10;
-    if (!(sigma > 0)) throw new ScienceError('SCI_TOO_FEW_POINTS', { op, n: x.length, required: 7 });
-    threshold = k * sigma;
-    thresholdMethod = `${k}·σ (noise)`;
-    diagnostics.push({ severity: 'info', code: 'SCI_PROMINENCE_FROM_NOISE', params: { k, sigma, threshold } });
+    const floor = p.prominence_floor ?? 0.005;
+    if (!Number.isFinite(sigma)) throw new ScienceError('SCI_TOO_FEW_POINTS', { op, n: x.length, required: 7 });
+    let lo = Infinity, hi = -Infinity;
+    for (const v of y) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    threshold = Math.max(k * sigma, floor * (hi - lo));
+    thresholdMethod = k * sigma >= floor * (hi - lo) ? `${k}·σ (noise)` : `${floor * 100} % of range`;
+    diagnostics.push({ severity: 'info', code: 'SCI_PROMINENCE_FROM_NOISE', params: { k, sigma, threshold, floor_pct: floor * 100 } });
   }
 
   let peaks = localMaxima(y);
@@ -241,7 +248,7 @@ export function findPeaks(s, p = {}) {
     const chord = (xx) => (xb === xa ? ya : ya + ((yb - ya) * (xx - xa)) / (xb - xa));
     let area = 0;
     for (let j = leftBase; j < rightBase; j++) {
-      area += 0.5 * (x[j + 1] - x[j]) * ((y[j] - chord(x[j])) + (y[j + 1] - chord(x[j + 1])));
+      area += 0.5 * (x[j + 1] - x[j]) * (Math.max(0, y[j] - chord(x[j])) + Math.max(0, y[j + 1] - chord(x[j + 1])));
     }
     return {
       x: pos,

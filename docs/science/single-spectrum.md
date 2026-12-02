@@ -6,6 +6,13 @@ Operations that extract information from one spectrum (`analyze` kind,
 ADR-0104). They return a **result** (table, parameters with uncertainties,
 overlays to draw) and never modify the spectrum.
 
+**In the app.** Add the operation as a step like any other. Its results
+appear below the plot, one card per step and series, each value with its
+standard error; *Copy* puts them on the clipboard as a table for a
+spreadsheet. The 👁 button on the step draws what it found on the plot
+(peak marks, tangent, fitted bands). Suggested regions and seeds appear as
+notes on the step: write them in the step to fix them.
+
 ---
 
 ## Peaks and features
@@ -22,9 +29,12 @@ overlays to draw) and never modify the spectrum.
 - **Use it when.** Locating λmax, following band positions, counting bands,
   and seeding initial guesses for deconvolution.
 - **Watch out.** Noise creates false peaks. Set the prominence threshold
-  relative to the noise. If you give none, Vispectra uses 10σ of the noise
-  and shows the value it used: over a long flat stretch the noise alone can
-  reach about 7σ of prominence, so 5σ still lets noise through. The position
+  relative to the noise. If you give none, Vispectra uses the larger of 10σ
+  of the noise and 0.5 % of the data range, and shows the value it used:
+  over a long flat stretch the noise alone can reach about 7σ of
+  prominence, so 5σ still lets noise through, and after smoothing σ looks
+  much smaller than it is. The area is measured above the line joining the
+  two bases: on a curved background correct the baseline first. The position
   is refined beyond the grid step with a least-squares parabola over the top
   of the peak (points within 10 % of its prominence), and is reported
   **± its standard error**. Distance and width thresholds are in x units, so

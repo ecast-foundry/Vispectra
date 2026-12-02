@@ -67,8 +67,10 @@ export function intersect(f1, f2) {
  *  2. pick the steepest as the seed;
  *  3. grow it one point at a time (the side whose new point fits
  *     better first) while the new point lies within `kSigma`·s of the
- *     current line, s being the residual standard deviation of the fit
- *     (with a floor of 1e-9 of the data range for noise-free data).
+ *     current line and R² stays ≥ minR2. s is the residual standard
+ *     deviation of the *seed* (floor: 1e-9 of the data range), kept
+ *     fixed: the s of the growing window inflates over a curved region
+ *     and would let it grow without end.
  * R² alone is not a growth criterion: it keeps rising as the window
  * lengthens, even across a curved region.
  * Indices are limited to [lo, hi]. Returns the fit or null.
@@ -83,15 +85,14 @@ export function steepestLinearWindow(x, y, { minPoints = 5, minR2 = 0.99, sign =
     if (!best || sign * f.a > sign * best.a) best = f;
   }
   if (!best) return null;
-  const floor = 1e-9 * (vmax - vmin);
+  const s = Math.max(best.s, 1e-9 * (vmax - vmin));
   for (;;) {
-    const s = Math.max(best.s, floor);
     const miss = (j) => (j < lo || j > hi || !Number.isFinite(y[j]) ? Infinity : Math.abs(y[j] - (best.a * x[j] + best.b)));
     const left = miss(best.i0 - 1), right = miss(best.i1 + 1);
     const goLeft = left <= right;
     if (Math.min(left, right) > kSigma * s) break;
     const f = goLeft ? linfit(x, y, best.i0 - 1, best.i1) : linfit(x, y, best.i0, best.i1 + 1);
-    if (!f || Math.sign(f.a) !== sign) break;
+    if (!f || Math.sign(f.a) !== sign || f.r2 < minR2) break;
     best = f;
   }
   return best;

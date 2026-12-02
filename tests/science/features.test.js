@@ -186,3 +186,13 @@ test('real data: peaks and onset on the Cary 60 t₀ spectrum', () => {
   const onset = absorptionOnset(s, { range: [250, 300] });
   assert.ok(onset.values.onset.value > 250 && onset.values.onset.value < 320, `onset ${onset.values.onset.value}`);
 });
+
+test('peaks.find: floor keeps smoothing ripples out; area is never negative on a convex slope', () => {
+  // A steep convex decline with one small real band and fine ripples.
+  const x = grid(200, 420, 1);
+  const y = x.map((v) => 2 * Math.exp(-(v - 200) / 30) + 0.05 * gauss(v, 300, 6) + 2e-4 * Math.sin(v * 1.7));
+  const r = findPeaks(spec(x, y), {});
+  assert.deepEqual(r.values.peaks.map((p) => Math.round(p.x / 10) * 10), [300]);
+  assert.ok(r.values.peaks.every((p) => p.area >= 0));
+  assert.match(r.values.threshold.method, /% of range/);
+});

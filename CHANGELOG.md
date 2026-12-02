@@ -37,8 +37,9 @@ against SciPy and pybaselines.
   SciPy 1.18.1 / pybaselines 1.2.1 on synthetic data and on real files from
   `examples/`. Worst relative differences: Savitzky–Golay 2e-12,
   Whittaker 1e-12, AsLS 1e-9, arPLS/airPLS 5e-9, ModPoly/IModPoly 1e-13.
-- Tests: 101 new (231 total), including automatic checks of the layering
-  rules (ADR-0102) and that every operation is documented.
+- Tests: 152 new (282 total), including automatic checks of the layering
+  rules (ADR-0102), that every operation is documented and that every
+  result field has a label.
 - Docs: ADR-0101–0112 and the objectives catalogue in `docs/science/`, in
   English and Spanish.
 
@@ -72,7 +73,8 @@ against SciPy and pybaselines.
   `scipy.signal.find_peaks` (golden-tested); distance and width in x units;
   position refined by a least-squares parabola over the peak top, with its
   standard error; area above the chord between bases; position in eV.
-  Without a threshold it uses 10σ of the noise and reports it.
+  Without a threshold it uses the larger of 10σ of the noise and 0.5 % of
+  the data range, and reports it; the area never goes below the chord.
 - `peaks.shoulders`: hidden bands from minima of the 2nd derivative.
 - `integrate.area`: trapezoid or Simpson (same numbers as SciPy, also on
   uneven grids), standard error from the noise, centroid, and oscillator
@@ -101,6 +103,23 @@ against SciPy and pybaselines.
 - Core: Faddeeva function (Weideman), exact Voigt profile and erf, agreeing
   with SciPy to 1e-14.
 
+**Analysis results (phase S2, UI)**
+- Analysis steps (peaks, integration, onset, Tauc, Urbach, fits, sticks) are
+  in the step menu next to the transforms. They run on each selected series
+  and never change the table.
+- `src/ui/resultsPanel.js`: below the plot, one card per analysis step with
+  values ± standard error (error rounded to 2 significant figures), tables
+  for peaks, shoulders, bands and fit quality, mini plots for Tauc, Urbach
+  and residuals, the correlation matrix on demand, and a button that copies
+  everything as TSV for a spreadsheet. Field names are translated
+  (`sci.result.*`).
+- Preview (👁) of an analysis step draws what it found on the plot: peak and
+  shoulder marks, the onset tangent, every fitted band, the total fit and the
+  calculated stick spectrum. The adapter aligns these curves to the table
+  rows.
+- Long correlation warnings are summarized: count plus the three strongest
+  pairs.
+
 **Layout**
 - On wide screens the page fits the window: the options pane and the plot
   pane scroll independently, so the plot stays in view while options change.
@@ -112,6 +131,10 @@ against SciPy and pybaselines.
 - Resampling ignored blank cells of the x column as if they were 0, which
   stretched the grid down to x = 0.
 - Changing the language reset the X/Y selection and the series styles.
+- The plot shrank to nothing when the content below it overflowed the
+  plot pane.
+- The automatic linear region (Tauc, Urbach) could keep growing along a
+  curve: it now stops when the R² drops below the minimum.
 
 ## [0.1.1-alpha] - 2026-11-11
 

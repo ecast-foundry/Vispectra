@@ -26,10 +26,11 @@ const r2 = (d) => ({ type: 'number', default: d, exclusiveMin: 0, max: 1 });
 const minPoints = { type: 'integer', default: 8, min: 3 };
 
 register({
-  id: 'peaks.find', kind: A, version: 1, missing: 'require-complete',
+  id: 'peaks.find', kind: A, version: 1, missing: 'require-complete', overlays: ['peak'],
   params: {
     prominence: positive,
     prominence_sigma: { type: 'number', default: 10, exclusiveMin: 0 },
+    prominence_floor: { type: 'number', default: 0.005, min: 0, max: 1 },
     height: { type: 'number' },
     distance: positive,
     width: positive,
@@ -39,7 +40,7 @@ register({
   run: findPeaks,
 });
 register({
-  id: 'peaks.shoulders', kind: A, version: 1, missing: 'require-complete',
+  id: 'peaks.shoulders', kind: A, version: 1, missing: 'require-complete', overlays: ['shoulder'],
   params: {
     window: { type: 'integer', default: 15, min: 5, odd: true },
     order: { type: 'integer', default: 3, min: 2, max: 6 },
@@ -58,6 +59,7 @@ register({
 });
 register({
   id: 'optical.absorption_onset', kind: A, version: 1, missing: 'require-complete',
+  overlays: ['tangent', 'edge_baseline', 'onset'],
   params: {
     range: { type: 'range' },
     window: { type: 'integer', default: 7, min: 3 },
@@ -99,6 +101,7 @@ register({
 // from peaks.find and peaks.shoulders and are reported, not hidden.
 register({
   id: 'fit.deconvolve', kind: A, version: 1, missing: 'require-complete',
+  overlays: ['fit_total', 'fit_component', 'fit_baseline'],
   params: {
     profile: { type: 'enum', values: PROFILE_NAMES, default: 'gaussian' },
     centers: { type: 'numbers' },
@@ -137,7 +140,7 @@ register({
   run: instrumentConvolve,
 });
 register({
-  id: 'fit.sticks', kind: A, version: 1, missing: 'propagate',
+  id: 'fit.sticks', kind: A, version: 1, missing: 'propagate', overlays: ['sticks_spectrum'],
   requires: { xUnit: SPECTRAL_X },
   params: {
     energies: { type: 'numbers', required: true },
@@ -149,19 +152,23 @@ register({
   run: sticks,
 });
 
-/** Peaks first (by prominence), then hidden shoulders; n_components or up to 8. */
+/**
+ * Peaks first (by prominence), then clear shoulders (≥ 10σ of the 2nd
+ * derivative); n_components of them, or at most 4. Deliberately
+ * conservative: a suggestion to edit, not an answer.
+ */
 function suggestSeeds(s, p) {
   const seeds = findPeaks(s, { range: p.range }).values.peaks
     .sort((a, b) => b.prominence - a.prominence)
     .map((r) => ({ center: r.x, fwhm: r.fwhm }));
   try {
-    for (const r of findShoulders(s, { range: p.range }).values.shoulders) {
+    for (const r of findShoulders(s, { range: p.range, min_sigma: 10 }).values.shoulders) {
       if (!r.is_peak) seeds.push({ center: r.x });
     }
   } catch (e) {
     if (!e.toDiagnostic) throw e; // uneven grid or too few points: peaks only
   }
-  const n = p.n_components ?? Math.min(seeds.length, 8);
+  const n = p.n_components ?? Math.min(seeds.length, 4);
   const chosen = seeds.slice(0, n).sort((a, b) => a.center - b.center);
   if (!chosen.length) throw new ScienceError('SCI_NO_COMPONENTS', { op: 'fit.deconvolve' });
   return chosen;
