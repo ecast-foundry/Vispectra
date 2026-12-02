@@ -51,7 +51,7 @@ export function aslsArray(y, { lambda = 1e6, p = 0.01, order = 2, maxIter = 50, 
     if (relativeDifference(w, nw) < tol) { converged = true; break; }
     w = nw;
   }
-  return { baseline: z, iterations, converged };
+  return { baseline: z, iterations, converged, maxIter };
 }
 
 export function arplsArray(y, { lambda = 1e5, order = 2, maxIter = 50, tol = 1e-3 } = {}) {
@@ -75,7 +75,7 @@ export function arplsArray(y, { lambda = 1e5, order = 2, maxIter = 50, tol = 1e-
     if (relativeDifference(w, nw) < tol) { converged = true; break; }
     w = nw;
   }
-  return { baseline: z, iterations, converged };
+  return { baseline: z, iterations, converged, maxIter };
 }
 
 export function airplsArray(y, { lambda = 1e6, order = 2, maxIter = 50, tol = 1e-3 } = {}) {
@@ -104,15 +104,15 @@ export function airplsArray(y, { lambda = 1e6, order = 2, maxIter = 50, tol = 1e
     if (Math.abs(negSum) / yL1 < tol) { converged = true; break; }
     w = nw;
   }
-  return { baseline: z, iterations, converged };
+  return { baseline: z, iterations, converged, maxIter };
 }
 
 function wrap(fn) {
   return (s, params) => {
-    const { baseline, iterations, converged } = fn(s.y, params);
+    const { baseline, iterations, converged, maxIter } = fn(s.y, params);
     const y = new Float64Array(s.y.length);
     for (let i = 0; i < y.length; i++) y[i] = Number.isFinite(s.y[i]) ? s.y[i] - baseline[i] : NaN;
-    const diagnostics = converged ? [] : [{ severity: 'warn', code: 'SCI_NOT_CONVERGED', params: { iterations } }];
+    const diagnostics = converged ? [] : [{ severity: 'warn', code: 'SCI_NOT_CONVERGED', params: { maxIter } }];
     return { y, overlays: [{ name: 'baseline', y: baseline }], report: { iterations, converged }, diagnostics };
   };
 }

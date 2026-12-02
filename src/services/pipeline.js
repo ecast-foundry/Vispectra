@@ -1,23 +1,32 @@
 // ============================================================
 // SERVICES — PIPELINE
 // ============================================================
-// Pure math pipeline. Applies a list of operations to selected
-// y-columns, returning NEW column arrays (no mutation).
+// Pure math pipeline over the column table. Returns NEW columns
+// (no mutation).
 //
 // Two families of operations:
 //
-//   Legacy (consumed from processor.js, used by the current UI):
-//     { type: 'smooth', window }
-//     { type: 'derivative' }
-//     { type: 'baseline', start, end }
-//     { type: 'minmax' }
-//     { type: 'max' }
+//   Legacy (processor.js; kept for API compatibility):
+//     { type: 'smooth', window } | { type: 'derivative' }
+//     { type: 'baseline', start, end } | { type: 'minmax' } | { type: 'max' }
 //
 //   Scientific module (ids with a dot, see docs/science/):
 //     { type: 'baseline.arpls', lambda: 1e5 }, { type: 'smooth.savgol', ... }
-//   Each is run through src/science/ on (x, column) and mapped back
-//   to the original row order. Operations that rewrite the x axis
-//   (changesX) cannot be expressed per column and are refused here.
+//
+// How science steps map onto the table:
+//   - Ordinary transforms run per selected y column, on (x, column),
+//     and come back in the original row order.
+//   - changesX: 'map' (convert.axis) rewrites x point by point. It is
+//     applied to every non-x column so the table stays consistent, and
+//     the x column is replaced.
+//   - changesX: 'resample' (interpolate.uniform) builds one grid from
+//     the x column's range and resamples every non-x column onto it:
+//     the table gets new rows.
+//   - Units travel with the data: after convert.axis the next step sees
+//     eV; after %T → A it sees absorbance.
+//
+// Any step may carry `enabled: false` to be skipped (UI toggle); the
+// flag is never passed to the science module.
 // ============================================================
 
 import {
@@ -27,73 +36,136 @@ import {
   normalizeMinMax,
   normalizeMax,
 } from '../processor.js';
-import { createSpectrum, runPipeline, getOperation, toSourceColumn } from '../science/index.js';
+import {
+  createSpectrum, runPipeline, getOperation, toSourceColumn, toSourceXColumn,
+} from '../science/index.js';
+
+const LEGACY = {
+  smooth: (x, y, op) => smoothGaussian(y, op.window),
+  derivative: (x, y) => derivative(x, y),
+  baseline: (x, y, op) => correctBaseline(x, y, op.start, op.end),
+  minmax: (x, y) => normalizeMinMax(y),
+  max: (x, y) => normalizeMax(y),
+};
+
+const hasData = (col) => Array.isArray(col) && col.some((v) => v !== null && v !== undefined && Number.isFinite(Number(v)));
 
 /**
- * Applies a pipeline of operations to the specified y-columns.
- * Returns a NEW array of columns; input is not mutated.
+ * Applies a pipeline and returns everything the UI needs.
  *
- * @param {object} [options]
- * @param {string} [options.xUnit]       unit of the x column (default 'unknown')
- * @param {string} [options.yQuantity]   quantity of the y columns (default 'unknown')
- * @param {(d: object) => void} [options.onDiagnostic]  receives science diagnostics
+ * @param {Array<Array<number|null>>} columns
+ * @param {number} xIndex
+ * @param {number[]} yIndices
+ * @param {object[]} pipeline   steps as in YAML: { type, ...params, enabled? }
+ * @param {object} [options]    { xUnit, yQuantity } of the input data
+ * @returns {{
+ *   columns: Array<Array<number|null>>,
+ *   overlays: { step: number, op: string, name: string, column: number, values: Array<number|null> }[],
+ *   diagnostics: { severity: string, code: string, params: object }[],
+ *   units: { xUnit: string, yQuantity: string }
+ * }}
+ *   Diagnostics carry params.step (index in `pipeline`) and params.column.
+ *   `units` are those of the output, after every step.
  */
-export function applyPipeline(columns, xIndex, yIndices, pipeline, options = {}) {
-  const processed = columns.map((col) => [...col]);
-  const xData = processed[xIndex];
+export function applyPipelineDetailed(columns, xIndex, yIndices, pipeline, options = {}) {
+  let table = columns.map((col) => [...col]);
+  const overlays = [];
+  const diagnostics = [];
+  let units = { xUnit: options.xUnit || 'unknown', yQuantity: options.yQuantity || 'unknown' };
 
-  for (const op of pipeline) {
-    for (const idx of yIndices) {
-      if (idx === xIndex) continue;
-      if (idx < 0 || idx >= processed.length) continue;
+  pipeline.forEach((raw, stepIndex) => {
+    if (!raw || raw.enabled === false) return;
+    const { enabled, ...op } = raw;
+    const tag = (d, column) => diagnostics.push({ ...d, params: { ...d.params, step: stepIndex, ...(column !== undefined ? { column } : {}) } });
 
-      const yData = [...processed[idx]];
-
-      if (typeof op.type === 'string' && op.type.includes('.')) {
-        processed[idx] = applyScience(xData, yData, op, idx, options);
-        continue;
+    if (!(typeof op.type === 'string' && op.type.includes('.'))) {
+      const fn = LEGACY[op.type];
+      if (!fn) return; // unknown legacy types are ignored (forward-compatible)
+      for (const idx of yIndices) {
+        if (idx !== xIndex && table[idx]) table[idx] = fn(table[xIndex], [...table[idx]], op);
       }
+      return;
+    }
 
-      switch (op.type) {
-        case 'smooth':
-          processed[idx] = smoothGaussian(yData, op.window);
-          break;
-        case 'derivative':
-          processed[idx] = derivative(xData, yData);
-          break;
-        case 'baseline':
-          processed[idx] = correctBaseline(xData, yData, op.start, op.end);
-          break;
-        case 'minmax':
-          processed[idx] = normalizeMinMax(yData);
-          break;
-        case 'max':
-          processed[idx] = normalizeMax(yData);
-          break;
-        // unknown types are silently ignored (forward-compatible)
+    const def = getOperation(op.type);
+    const kindX = def ? def.changesX : false;
+    const targets = kindX
+      ? table.map((_, i) => i).filter((i) => i !== xIndex)
+      : yIndices.filter((i) => i !== xIndex && i >= 0 && i < table.length);
+
+    // Shared grid for resampling: the x column's range.
+    let stepOp = op;
+    if (kindX === 'resample') {
+      // Empty cells are null, and Number(null) is 0: drop them before converting.
+      const xs = table[xIndex].filter((v) => v !== null && v !== '').map(Number).filter(Number.isFinite);
+      const lo = Math.min(...xs), hi = Math.max(...xs);
+      stepOp = { range: [lo, hi], step: (hi - lo) / Math.max(xs.length - 1, 1), ...op };
+    }
+
+    let newX = null;
+    let nextUnits = null;
+    const newCols = {};
+    for (const idx of targets) {
+      if (kindX && !hasData(table[idx])) continue;
+      const r = runOne(table[xIndex], table[idx], stepOp, units);
+      r.diagnostics.forEach((d) => tag(d, idx));
+      if (!r.ok) continue;
+      nextUnits = nextUnits || r.units;
+      if (kindX === 'resample') {
+        newX = newX || Array.from(r.spectrum.x);
+        newCols[idx] = Array.from(r.spectrum.y, (v) => (Number.isFinite(v) ? v : null));
+      } else if (kindX === 'map') {
+        newX = newX || toSourceXColumn(r.spectrum);
+        newCols[idx] = toSourceColumn(r.spectrum);
+      } else {
+        newCols[idx] = toSourceColumn(r.spectrum);
+        r.overlays.forEach((o) => overlays.push({ step: stepIndex, op: op.type, name: o.name, column: idx, values: toSourceColumn(o.spectrum) }));
       }
     }
-  }
 
-  return processed;
+    if (kindX) {
+      if (!newX) return; // nothing succeeded: table unchanged, diagnostics already reported
+      const rows = newX.length;
+      table = table.map((col, i) => {
+        if (i === xIndex) return newX;
+        if (newCols[i]) return newCols[i];
+        // Columns without data (or that failed) keep their shape as missing values.
+        return kindX === 'map' ? [...col] : new Array(rows).fill(null);
+      });
+    } else {
+      for (const [i, col] of Object.entries(newCols)) table[i] = col;
+    }
+    if (nextUnits) units = nextUnits;
+  });
+
+  return { columns: table, overlays, diagnostics, units };
 }
 
-/** Runs one scientific operation on (x, y). On refusal the column is returned unchanged. */
-function applyScience(xData, yData, step, column, { xUnit = 'unknown', yQuantity = 'unknown', onDiagnostic } = {}) {
-  const report = (d) => onDiagnostic && onDiagnostic({ ...d, params: { ...d.params, column } });
-  const op = getOperation(step.type);
-  if (op && op.changesX) {
-    report({ severity: 'error', code: 'SCI_CHANGES_X_NOT_SUPPORTED_PER_COLUMN', params: { op: step.type } });
-    return yData;
-  }
+/**
+ * Column-only API (export, legacy callers).
+ * @param {object} [options]  { xUnit, yQuantity, onDiagnostic }
+ */
+export function applyPipeline(columns, xIndex, yIndices, pipeline, options = {}) {
+  const r = applyPipelineDetailed(columns, xIndex, yIndices, pipeline, options);
+  if (options.onDiagnostic) r.diagnostics.forEach(options.onDiagnostic);
+  return r.columns;
+}
+
+/** Runs one scientific step on (x, y) with the current units. */
+function runOne(xData, yData, step, units) {
   let spectrum;
   try {
-    spectrum = createSpectrum({ x: xData, y: yData, xUnit, yQuantity });
+    spectrum = createSpectrum({ x: xData, y: yData, xUnit: units.xUnit, yQuantity: units.yQuantity });
   } catch (e) {
-    if (e.toDiagnostic) { report(e.toDiagnostic()); return yData; }
-    throw e;
+    if (!e.toDiagnostic) throw e;
+    return { ok: false, diagnostics: [e.toDiagnostic()] };
   }
   const r = runPipeline(spectrum, [step]);
-  r.diagnostics.forEach(report);
-  return r.ok ? toSourceColumn(r.spectrum) : yData;
+  return {
+    ok: r.ok,
+    spectrum: r.spectrum,
+    overlays: r.overlays,
+    diagnostics: r.diagnostics,
+    units: { xUnit: r.spectrum.xUnit, yQuantity: r.spectrum.yQuantity },
+  };
 }

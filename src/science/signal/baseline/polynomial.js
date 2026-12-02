@@ -37,7 +37,7 @@ export function modpolyArray(x, y, { order = 2, tol = 1e-3, maxIter = 250 } = {}
     baseline = fit.evaluate(x);
     if (relativeDifference(old, baseline) < tol) { converged = true; break; }
   }
-  return { baseline, iterations, converged };
+  return { baseline, iterations, converged, maxIter };
 }
 
 export function imodpolyArray(x, y, { order = 2, tol = 1e-3, maxIter = 250, numStd = 1 } = {}) {
@@ -63,14 +63,14 @@ export function imodpolyArray(x, y, { order = 2, tol = 1e-3, maxIter = 250, numS
     if (Math.abs(nd - deviation) / Math.max(Math.abs(nd), Number.MIN_VALUE) < tol) { converged = true; break; }
     deviation = nd;
   }
-  return { baseline, iterations, converged };
+  return { baseline, iterations, converged, maxIter };
 }
 
 function wrap(fn) {
   return (s, params) => {
-    const { baseline, iterations, converged } = fn(s.x, s.y, params);
+    const { baseline, iterations, converged, maxIter } = fn(s.x, s.y, params);
     const y = s.y.map((v, i) => v - baseline[i]);
-    const diagnostics = converged ? [] : [{ severity: 'warn', code: 'SCI_NOT_CONVERGED', params: { iterations } }];
+    const diagnostics = converged ? [] : [{ severity: 'warn', code: 'SCI_NOT_CONVERGED', params: { maxIter } }];
     return { y, overlays: [{ name: 'baseline', y: baseline }], report: { iterations, converged }, diagnostics };
   };
 }

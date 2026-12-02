@@ -13,7 +13,7 @@ against SciPy and pybaselines.
 
 ### Added
 
-**Scientific module (engine only; UI wiring comes next)**
+**Scientific module (engine)**
 - Numerical core without dependencies: banded Cholesky, Householder QR,
   least squares with parameter covariance, polynomial fitting, linear and
   natural cubic spline interpolation, NaN-aware statistics.
@@ -37,10 +37,42 @@ against SciPy and pybaselines.
   SciPy 1.18.1 / pybaselines 1.2.1 on synthetic data and on real files from
   `examples/`. Worst relative differences: Savitzky–Golay 2e-12,
   Whittaker 1e-12, AsLS 1e-9, arPLS/airPLS 5e-9, ModPoly/IModPoly 1e-13.
-- Tests: 81 new (211 total), including automatic checks of the layering
+- Tests: 101 new (231 total), including automatic checks of the layering
   rules (ADR-0102) and that every operation is documented.
 - Docs: ADR-0101–0112 and the objectives catalogue in `docs/science/`, in
   English and Spanish.
+
+**Processing panel (UI for the scientific module)**
+- `src/ui/sciencePanel.js` replaces `pipelinePanel.js`. The menu, the
+  parameter forms and the defaults come from the operation registry, so a
+  new operation appears in the UI as soon as it is registered and has strings.
+- Data units: x unit and y quantity selectors, with a suggestion of the x
+  unit from the data range and a “Use” button (never applied silently,
+  ADR-0107).
+- Steps can be enabled/disabled, reordered and removed. Number fields accept
+  `1e5` and decimal commas; lists accept `;` or spaces.
+- Baseline preview (👁): shows the input of that step with the fitted
+  baseline as a dashed curve in the color of its series.
+- Diagnostics are shown on the step that produced them, merged across
+  columns, with parameters, units and quantities translated.
+- HTML hooks: element ids are defaults of `SCIENCE_PANEL_IDS` and can be
+  overridden in `initSciencePanel({ ids })`; static text uses `data-i18n`.
+- i18n: `t(key, params)` with `{name}` interpolation and English fallback;
+  scientific strings live in `locales/science.{en,es}.js`. A test fails if
+  any operation, parameter, option, unit, quantity or diagnostic code lacks
+  a string, or if languages disagree on keys or placeholders.
+- YAML config stores `data: {x_unit, y_quantity}` and `pipeline:` with
+  resolved parameters (ADR-0110).
+- The adapter (`services/pipeline.js`) resamples or converts the x axis for
+  the whole table, carries units from step to step and returns the
+  baselines as overlays. CSV export uses the same units as the screen.
+
+### Fixed
+- YAML: numbers in scientific notation (`1e-7`) were read as text, and empty
+  lists (`[]`) came back as the string `"[]"`.
+- Resampling ignored blank cells of the x column as if they were 0, which
+  stretched the grid down to x = 0.
+- Changing the language reset the X/Y selection and the series styles.
 
 ## [0.1.1-alpha] - 2026-11-11
 

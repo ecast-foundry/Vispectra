@@ -97,6 +97,16 @@ export function toSourceColumn(s) {
   return out;
 }
 
+/** The x values back in source row order (null for dropped rows). */
+export function toSourceXColumn(s) {
+  const out = new Array(s.meta.sourceLength ?? s.x.length).fill(null);
+  for (let i = 0; i < s.x.length; i++) {
+    const row = s.meta.order ? s.meta.order[i] : i;
+    out[row] = s.x[i];
+  }
+  return out;
+}
+
 function freeze(s) {
   return Object.freeze(s);
 }

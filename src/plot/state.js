@@ -44,6 +44,13 @@ export const state = {
   seriesWidthLocked: true,
     masterWidth: 0.8,
 
+  // ── Scientific processing (src/science/, ADR-0110) ──
+  // pipeline: steps as in YAML { type, ...params, enabled? }
+  // preview:  index of the step whose input + baseline is shown, or null
+  science: { xUnit: 'unknown', yQuantity: 'unknown', pipeline: [], preview: null },
+  // Styles for curves drawn by the pipeline (baselines), keyed like seriesConfig.
+  overlayConfig: {},
+
   defaultColors: ['#000000', '#cc0000', '#0055cc', '#009933', '#6600cc', '#ff9900', '#00cccc', '#cc00cc'],
   defaultStyles: ['solid', 'dashed', 'dotted', 'dashdot']
 };
@@ -150,6 +157,9 @@ export function applyConfigPatch(patch) {
   }
 
   if (patch.seriesConfig)               state.seriesConfig       = { ...patch.seriesConfig };
+  if (patch.science) {
+    state.science = { ...state.science, ...patch.science, preview: null };
+  }
   if ('seriesConfigLocked' in patch)    state.seriesConfigLocked = patch.seriesConfigLocked;
   if ('seriesWidthLocked' in patch)     state.seriesWidthLocked  = patch.seriesWidthLocked;
   if (Number.isFinite(patch.masterWidth)) state.masterWidth      = patch.masterWidth;

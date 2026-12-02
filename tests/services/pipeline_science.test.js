@@ -1,7 +1,7 @@
 // services/pipeline_science.test.js — adapter between column UI and src/science/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyPipeline } from '../../src/services/pipeline.js';
+import { applyPipeline, applyPipelineDetailed } from '../../src/services/pipeline.js';
 
 const xDesc = [805, 804, 803, 802, 801, 800, 799, 798, 797, 796, 795];
 const y = xDesc.map((x) => 0.1 + 0.001 * (805 - x));
@@ -33,12 +33,75 @@ test('refusals leave the column unchanged and are reported, not thrown', () => {
     [{ type: 'baseline.scatter', region: [795, 805] }, { type: 'convert.axis', to: 'eV' }],
     { onDiagnostic: (d) => diags.push(d) });
   assert.deepEqual(out[1], y);
-  assert.deepEqual(diags.map((d) => d.code), ['SCI_UNIT_REQUIRED', 'SCI_CHANGES_X_NOT_SUPPORTED_PER_COLUMN']);
-  assert.equal(diags[0].params.column, 1);
+  assert.deepEqual(out[0], xDesc);
+  assert.deepEqual(diags.map((d) => [d.code, d.params.step, d.params.column]),
+    [['SCI_UNIT_REQUIRED', 0, 1], ['SCI_UNIT_REQUIRED', 1, 1]]);
+});
+
+test('disabled steps are skipped', () => {
+  const out = applyPipeline([xDesc, y], 0, [1], [{ type: 'normalize.max', enabled: false }]);
+  assert.deepEqual(out[1], y);
+});
+
+test('convert.axis rewrites the x column for the whole table, rows kept', () => {
+  const extra = xDesc.map(() => 0.5);
+  const r = applyPipelineDetailed([xDesc, y, extra], 0, [1], [{ type: 'convert.axis', to: 'eV' }], { xUnit: 'nm' });
+  assert.equal(r.columns[0].length, xDesc.length);
+  assert.ok(Math.abs(r.columns[0][0] - 1239.841984 / 805) < 1e-12); // row order kept
+  assert.deepEqual(r.columns[1], y);                                // absorbance: only the axis changes
+  assert.deepEqual(r.columns[2], extra);
+  assert.equal(r.units.xUnit, 'eV');
+});
+
+test('interpolate.uniform resamples every column onto one shared grid', () => {
+  const x = [200, 201.2, 201.9, 203.1, 204, 205.05, 206, 206.9, 208];
+  const a = x.map((v) => v / 100), b = x.map((v, i) => (i < 2 ? null : 1));
+  const r = applyPipelineDetailed([x, a, b], 0, [1], [{ type: 'interpolate.uniform', step: 1 }]);
+  assert.deepEqual(r.columns[0], [200, 201, 202, 203, 204, 205, 206, 207, 208]);
+  assert.ok(Math.abs(r.columns[1][3] - 2.03) < 1e-12);
+  assert.equal(r.columns[2][0], null);       // no extrapolation before column b's data
+  assert.equal(r.columns[2][4], 1);
+});
+
+test('resampling then Savitzky–Golay works on an uneven grid (Cary 60 case)', () => {
+  const x = Array.from({ length: 60 }, (_, i) => 400 + i + (i % 3 === 0 ? 0.03 : -0.02));
+  const yy = x.map((v) => Math.exp(-0.5 * ((v - 430) / 6) ** 2));
+  let r = applyPipelineDetailed([x, yy], 0, [1], [{ type: 'smooth.savgol', window: 7, order: 3 }]);
+  assert.equal(r.diagnostics[0].code, 'SCI_NONUNIFORM_GRID');
+  r = applyPipelineDetailed([x, yy], 0, [1], [{ type: 'interpolate.uniform', step: 1 }, { type: 'smooth.savgol', window: 7, order: 3 }]);
+  assert.equal(r.diagnostics.filter((d) => d.severity === 'error').length, 0);
+});
+
+test('units travel through the pipeline (%T → A, then A → α)', () => {
+  const T = xDesc.map(() => 10);
+  const r = applyPipelineDetailed([xDesc, T], 0, [1], [
+    { type: 'convert.transmittance_to_absorbance' },
+    { type: 'convert.absorbance_to_alpha', thickness_cm: 1 },
+  ], { xUnit: 'nm', yQuantity: 'transmittance_pct' });
+  assert.equal(r.diagnostics.filter((d) => d.severity === 'error').length, 0);
+  assert.ok(Math.abs(r.columns[1][0] - Math.LN10) < 1e-12);
+  assert.equal(r.units.yQuantity, 'alpha');
+});
+
+test('baseline steps return overlays aligned with the source rows', () => {
+  const r = applyPipelineDetailed([xDesc, y], 0, [1], [{ type: 'baseline.offset', at: 805 }]);
+  assert.equal(r.overlays.length, 1);
+  assert.deepEqual([r.overlays[0].step, r.overlays[0].name, r.overlays[0].column], [0, 'baseline', 1]);
+  assert.ok(r.overlays[0].values.every((v) => Math.abs(v - 0.1) < 1e-12));
 });
 
 test('units passed in options unlock unit-aware operations', () => {
   const out = applyPipeline([xDesc, y], 0, [1], [{ type: 'baseline.scatter', region: [795, 805] }],
     { xUnit: 'nm', yQuantity: 'absorbance' });
   assert.notDeepEqual(out[1], y);
+});
+
+test('resample: empty x cells do not stretch the grid down to 0', () => {
+  const x = [], y = [];
+  for (let i = 0; i < 50; i++) { x.push(300 + i * (i % 2 ? 1.02 : 0.98)); y.push(Math.sin(i / 5)); }
+  x.push(null, null); y.push(null, null);   // trailing blank rows, as in multi-block CSVs
+  const r = applyPipelineDetailed([x, y], 0, [1], [{ type: 'interpolate.uniform' }, { type: 'smooth.savgol', window: 5, order: 2 }]);
+  const xs = r.columns[0].filter((v) => v !== null);
+  assert.ok(Math.min(...xs) >= 300);
+  assert.deepEqual(r.diagnostics.filter((d) => d.severity === 'error'), []);
 });

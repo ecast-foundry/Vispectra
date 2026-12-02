@@ -126,13 +126,17 @@ function descargarArchivo(content, mimeType, extension) {
 // CSV EXPORT (sin cambios)
 // ============================================================
 
-export function exportarCSV(columnasGlobales, xIndex, yIndices, pipeline, procesar) {
+/**
+ * @param {object} [options]  { xUnit, yQuantity } of the input data, so
+ *   unit-aware scientific steps run the same as on screen.
+ */
+export function exportarCSV(columnasGlobales, xIndex, yIndices, pipeline, procesar, options = {}) {
   if (!columnasGlobales) return;
   if (yIndices.length === 0) return alert(t('alert_select_y'));
 
   let finalColumns = columnasGlobales;
   if (procesar) {
-    finalColumns = applyPipeline(columnasGlobales, xIndex, yIndices, pipeline);
+    finalColumns = applyPipeline(columnasGlobales, xIndex, yIndices, pipeline, options);
   }
 
   const xData = finalColumns[xIndex];

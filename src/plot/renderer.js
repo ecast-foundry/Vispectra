@@ -11,6 +11,15 @@ const getFontStack = (family) => {
   return "'KaTeX_Main', serif";
 };
 
+/**
+ * Style of a plotted column: a data series (state.seriesConfig) or a
+ * curve added by the scientific pipeline, e.g. a baseline
+ * (state.overlayConfig, filled by ui.js on every redraw).
+ */
+function seriesConf(index) {
+  return state.seriesConfig[index] || state.overlayConfig?.[index];
+}
+
 export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, baseHeight, yIndices) {
   const plotWidth = baseWidth - margin.left - margin.right;
   const plotHeight = baseHeight - margin.top - margin.bottom;
@@ -374,7 +383,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
       const originalIndex = yIndices[j];
       const colorIdx = originalIndex % state.defaultColors.length;
       const styleIdx = Math.floor(originalIndex / state.defaultColors.length) % state.defaultStyles.length;
-      const sConf = state.seriesConfig[originalIndex] || { color: state.defaultColors[colorIdx], style: state.defaultStyles[styleIdx], width: 1.5 };
+      const sConf = seriesConf(originalIndex) || { color: state.defaultColors[colorIdx], style: state.defaultStyles[styleIdx], width: 1.5 };
       let dashArray = 'none';
       if (sConf.style === 'dashed') dashArray = '6 4';
       if (sConf.style === 'dotted') dashArray = '2 4';
@@ -422,7 +431,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
         const originalIndex = yIndices[j];
         const colorIdx = originalIndex % state.defaultColors.length;
         const styleIdx = Math.floor(originalIndex / state.defaultColors.length) % state.defaultStyles.length;
-        const sConf = state.seriesConfig[originalIndex] || { color: state.defaultColors[colorIdx], style: state.defaultStyles[styleIdx], width: 1.5 };
+        const sConf = seriesConf(originalIndex) || { color: state.defaultColors[colorIdx], style: state.defaultStyles[styleIdx], width: 1.5 };
         ctx.beginPath();
         ctx.strokeStyle = sConf.color;
         ctx.lineWidth = sConf.width;
@@ -449,13 +458,13 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   // ── Legend ──
   if (showLegend) {
     const legendGroup = document.createElementNS(SVG_NS, 'g');
-    const labels = ySeries.map((_, j) => state.seriesConfig[yIndices[j]]?.label || `Col ${yIndices[j]}`);
+    const labels = ySeries.map((_, j) => seriesConf(yIndices[j])?.label || `Col ${yIndices[j]}`);
 
     const drawItem = (group, x, y, index) => {
       const origIdx = yIndices[index];
       const colorIdx = origIdx % state.defaultColors.length;
       const styleIdx = Math.floor(origIdx / state.defaultColors.length) % state.defaultStyles.length;
-      const conf = state.seriesConfig[origIdx] || { color: state.defaultColors[colorIdx], style: state.defaultStyles[styleIdx], width: 1.5 };
+      const conf = seriesConf(origIdx) || { color: state.defaultColors[colorIdx], style: state.defaultStyles[styleIdx], width: 1.5 };
       let dashArray = 'none';
       if (conf.style === 'dashed') dashArray = '6 4';
       if (conf.style === 'dotted') dashArray = '2 4';

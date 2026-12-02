@@ -1,4 +1,5 @@
 import { parseYAML, stringifyYAML } from './yaml.js';
+import { X_UNITS, Y_QUANTITIES } from '../science/index.js';
 
 /**
  * Reads a state object and returns a YAML-serializable config.
@@ -37,6 +38,14 @@ export function stateToConfig(state) {
     ),
     series_locked: state.seriesConfigLocked === true,
     view: { ...state.viewLimits },
+    // Scientific processing (ADR-0110): units of the input data and the
+    // pipeline with resolved parameters. `enabled` is written only when false.
+    data: {
+      x_unit:     state.science?.xUnit ?? 'unknown',
+      y_quantity: state.science?.yQuantity ?? 'unknown',
+    },
+    pipeline: (state.science?.pipeline || []).map(({ enabled, ...step }) =>
+      (enabled === false ? { ...step, enabled: false } : { ...step })),
   };
 }
 
@@ -108,6 +117,19 @@ export function configToStatePatch(config) {
       discard:   Array.isArray(config.columns.discard) ? config.columns.discard : [],
       selectedY: config.columns.selected_y ?? null,
     };
+  }
+
+  if (config.data || Array.isArray(config.pipeline)) {
+    const sc = {};
+    if (X_UNITS.includes(config.data?.x_unit))          sc.xUnit = config.data.x_unit;
+    if (Y_QUANTITIES.includes(config.data?.y_quantity)) sc.yQuantity = config.data.y_quantity;
+    if (Array.isArray(config.pipeline)) {
+      // Unknown ids are kept: the science module reports them as diagnostics.
+      sc.pipeline = config.pipeline
+        .filter((s) => s && typeof s === 'object' && typeof s.type === 'string')
+        .map((s) => ({ ...s }));
+    }
+    patch.science = sc;
   }
 
   if (config.view) {

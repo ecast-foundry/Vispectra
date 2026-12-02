@@ -7,7 +7,6 @@ export default {
 
   btn_process: "Process File",
   btn_export_csv_raw: "Raw CSV",
-  btn_add_op: "+ Add Operation",
   btn_update_plot: "Update Plot",
   btn_export_graph: "Export Graph",
   btn_export_csv_proc: "Processed CSV",
@@ -22,18 +21,7 @@ export default {
   show_empty: "Show empty",
   lock_styles: "Lock styles",
 
-  math_pipeline: "Math Pipeline (Top to Bottom):",
-  op_none: "None",
-  op_smooth: "Smooth (Gaussian)",
-  op_derivative: "Derivative",
-  op_baseline: "Baseline Correction",
-  op_minmax: "Normalize (Min-Max)",
-  op_max: "Normalize (Max)",
-  param_window: "Window:",
-  param_start: "Start:",
-  param_end: "End:",
 
-  panel_math: "Math Pipeline",
   panel_axes: "Axis Settings",
   panel_frame: "Canvas & Frame",
   panel_config: "Config (YAML)",

@@ -1,11 +1,11 @@
 import { t, setLanguage, translateDOM } from './i18n.js';
 import { deduplicateColumns } from './services/columns.js';
-import { applyPipeline } from './services/pipeline.js';
+import { applyPipelineDetailed } from './services/pipeline.js';
 import { exportarCSV, exportarPlot } from './services/export.js';
 import { openDisambiguationModal } from './ui/disambiguationModal.js';
 import { openColumnsModal } from './ui/columnsModal.js';
 import { prepararRolePanel, recompactSeriesConfig, refreshRolePanelFromState } from './ui/rolePanel.js';
-import { agregarPasoPipeline, getMathPipeline } from './ui/pipelinePanel.js';
+import { initSciencePanel } from './ui/sciencePanel.js';
 import { initAxesPanel } from './ui/axesPanel.js';
 import { initFramePanel } from './ui/framePanel.js';
 import { initConfigPanel } from './ui/configPanel.js';
@@ -51,8 +51,6 @@ export function initUI(procesarFn, graficarFn) {
   const exportGroup = document.getElementById('exportGroup');
   const toggleAutoPlot = document.getElementById('toggleAutoPlot');
   const langSelector = document.getElementById('langSelector');
-  const btnAddOp = document.getElementById('btnAddOp');
-  const pipelineContainer = document.getElementById('pipelineContainer');
 
   if (!zona || !input || !botonProcesar) return;
 
@@ -72,6 +70,10 @@ export function initUI(procesarFn, graficarFn) {
   const onSelectionChange = () => {
     if (toggleAutoPlot && toggleAutoPlot.checked) actualizarGrafico();
   };
+
+  // Scientific processing panel (units, pipeline steps, diagnostics).
+  const science = initSciencePanel({ onChange: onSelectionChange });
+  const scienceOptions = () => ({ xUnit: state.science.xUnit, yQuantity: state.science.yQuantity });
 
   const onSeriesToggle = () => {
     const active = getActiveYIndices();
@@ -100,6 +102,7 @@ export function initUI(procesarFn, graficarFn) {
   if (document.getElementById('toggleConfigPanel')) {
     initConfigPanel(() => {
       refreshRolePanelFromState();
+      science.render();
       actualizarGrafico();
     });
   }
@@ -137,15 +140,27 @@ export function initUI(procesarFn, graficarFn) {
       translateDOM();
       initAxesPanel(() => actualizarGrafico());
       initFramePanel(() => actualizarGrafico());
-      initConfigPanel(() => { refreshRolePanelFromState(); actualizarGrafico(); });
+      initConfigPanel(() => { refreshRolePanelFromState(); science.render(); actualizarGrafico(); });
       initRangePanel(() => actualizarGrafico());
       initAppearancePanel(() => actualizarGrafico());
 
+      science.render();
       if (columnasGlobales) {
+        // Rebuilding the panel for the new language must not lose the
+        // user's X/Y selection or series styles.
+        const savedColumnConfig = state.columnConfig;
+        const savedSeriesConfig = { ...state.seriesConfig };
+        const selectX = document.getElementById('selectX');
+        state.columnConfig = {
+          ...(savedColumnConfig || {}),
+          x: selectX ? parseInt(selectX.value) : savedColumnConfig?.x,
+          selectedY: Array.from(document.querySelectorAll('.checkbox-y:checked')).map((cb) => parseInt(cb.value)),
+        };
         prepararRolePanel(columnasGlobales.length, currentOriginalIndices, false, onSelectionChange, columnasGlobales, onSeriesToggle);
-        const currentPipeline = getMathPipeline();
-        pipelineContainer.innerHTML = '';
-        currentPipeline.forEach(op => agregarPasoPipeline(pipelineContainer, op, onSelectionChange));
+        state.seriesConfig = savedSeriesConfig;
+        refreshRolePanelFromState();
+        state.columnConfig = savedColumnConfig;
+        actualizarGrafico();
       }
     });
   }
@@ -228,13 +243,6 @@ export function initUI(procesarFn, graficarFn) {
     }
   });
 
-  if (btnAddOp) {
-    btnAddOp.addEventListener('click', () => {
-      agregarPasoPipeline(pipelineContainer, null, onSelectionChange);
-      onSelectionChange();
-    });
-  }
-
   if (toggleAutoPlot) {
     toggleAutoPlot.addEventListener('change', (e) => {
       if (botonGraficar) botonGraficar.style.display = e.target.checked ? 'none' : 'block';
@@ -279,7 +287,7 @@ export function initUI(procesarFn, graficarFn) {
       const selectX = document.getElementById('selectX');
       if (!selectX) return;
       const xIndex = parseInt(selectX.value);
-      exportarCSV(columnasGlobales, xIndex, getActiveYIndices(), getMathPipeline(), false);
+      exportarCSV(columnasGlobales, xIndex, getActiveYIndices(), state.science.pipeline, false, scienceOptions());
     });
   }
 
@@ -288,7 +296,7 @@ export function initUI(procesarFn, graficarFn) {
       const selectX = document.getElementById('selectX');
       if (!selectX) return;
       const xIndex = parseInt(selectX.value);
-      exportarCSV(columnasGlobales, xIndex, getActiveYIndices(), getMathPipeline(), true);
+      exportarCSV(columnasGlobales, xIndex, getActiveYIndices(), state.science.pipeline, true, scienceOptions());
     });
   }
 
@@ -299,9 +307,39 @@ export function initUI(procesarFn, graficarFn) {
     const xIndex = parseInt(selectX.value);
     const yIndices = getActiveYIndices();
 
-    const pipeline = getMathPipeline();
-    const processedColumns = applyPipeline(columnasGlobales, xIndex, yIndices, pipeline);
-    onGraficar(processedColumns, xIndex, yIndices);
+    science.setXValues(columnasGlobales[xIndex]);
+
+    // Preview of a baseline step: plot that step's *input* with the
+    // baseline it fits; otherwise plot the output of the whole pipeline.
+    const steps = state.science.pipeline;
+    const k = state.science.preview;
+    const previewing = Number.isInteger(k) && steps[k] && steps[k].enabled !== false;
+    const full = applyPipelineDetailed(columnasGlobales, xIndex, yIndices, previewing ? steps.slice(0, k + 1) : steps, scienceOptions());
+    const columns = previewing
+      ? applyPipelineDetailed(columnasGlobales, xIndex, yIndices, steps.slice(0, k), scienceOptions()).columns
+      : full.columns;
+    const overlays = previewing ? full.overlays.filter((o) => o.step === k) : [];
+
+    science.setDiagnostics(full.diagnostics);
+    science.setOutputUnits(previewing ? null : full.units);
+
+    // Overlays become extra plotted columns, styled from their parent series.
+    const plotColumns = [...columns];
+    const plotY = [...yIndices];
+    state.overlayConfig = {};
+    for (const o of overlays) {
+      const index = plotColumns.length;
+      plotColumns.push(o.values);
+      plotY.push(index);
+      const parent = state.seriesConfig[o.column] || {};
+      state.overlayConfig[index] = {
+        color: parent.color || '#888888',
+        style: 'dashed',
+        width: parent.width || 1,
+        label: t(`sci.overlay.${o.name}`, { series: parent.label || `Col ${o.column}` }),
+      };
+    }
+    onGraficar(plotColumns, xIndex, plotY);
   }
 }
 

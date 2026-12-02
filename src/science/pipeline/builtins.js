@@ -68,12 +68,12 @@ register({
 
 // ---------- baselines ----------
 register({
-  id: 'baseline.offset', kind: T, version: 1, missing: 'propagate',
+  id: 'baseline.offset', kind: T, version: 1, missing: 'propagate', overlays: ['baseline'],
   params: { at: { type: 'number' }, range: { type: 'range' } },
   run: offset,
 });
 register({
-  id: 'baseline.polynomial', kind: T, version: 1, missing: 'weight',
+  id: 'baseline.polynomial', kind: T, version: 1, missing: 'weight', overlays: ['baseline'],
   params: {
     method: { type: 'enum', values: ['modpoly', 'imodpoly'], default: 'imodpoly' },
     order: { type: 'integer', default: 2, min: 0, max: 10 },
@@ -85,7 +85,7 @@ register({
     : imodpoly(s, { order: p.order, tol: p.tol, maxIter: p.max_iter, numStd: p.num_std })),
 });
 register({
-  id: 'baseline.asls', kind: T, version: 1, missing: 'weight',
+  id: 'baseline.asls', kind: T, version: 1, missing: 'weight', overlays: ['baseline'],
   params: {
     lambda: lambda(1e6), p: { type: 'number', default: 0.01, exclusiveMin: 0, max: 0.5 },
     order: diffOrder, max_iter: maxIter(50), tol,
@@ -93,21 +93,21 @@ register({
   run: (s, q) => asls(s, { lambda: q.lambda, p: q.p, order: q.order, maxIter: q.max_iter, tol: q.tol }),
 });
 register({
-  id: 'baseline.arpls', kind: T, version: 1, missing: 'weight',
+  id: 'baseline.arpls', kind: T, version: 1, missing: 'weight', overlays: ['baseline'],
   params: { lambda: lambda(1e5), order: diffOrder, max_iter: maxIter(50), tol },
   run: (s, q) => arpls(s, { lambda: q.lambda, order: q.order, maxIter: q.max_iter, tol: q.tol }),
 });
 register({
-  id: 'baseline.airpls', kind: T, version: 1, missing: 'weight',
+  id: 'baseline.airpls', kind: T, version: 1, missing: 'weight', overlays: ['baseline'],
   params: { lambda: lambda(1e6), order: diffOrder, max_iter: maxIter(50), tol },
   run: (s, q) => airpls(s, { lambda: q.lambda, order: q.order, maxIter: q.max_iter, tol: q.tol }),
 });
 register({
-  id: 'baseline.rubberband', kind: T, version: 1, missing: 'weight',
+  id: 'baseline.rubberband', kind: T, version: 1, missing: 'weight', overlays: ['baseline'],
   run: rubberband,
 });
 register({
-  id: 'baseline.spline', kind: T, version: 1, missing: 'weight',
+  id: 'baseline.spline', kind: T, version: 1, missing: 'weight', overlays: ['baseline'],
   params: {
     anchors: { type: 'numbers', required: true },
     kind: { type: 'enum', values: ['cubic', 'linear'], default: 'cubic' },
@@ -116,7 +116,7 @@ register({
   run: (s, p) => spline(s, { anchors: p.anchors, kind: p.kind, halfWidth: p.half_width }),
 });
 register({
-  id: 'baseline.scatter', kind: T, version: 1, missing: 'weight',
+  id: 'baseline.scatter', kind: T, version: 1, missing: 'weight', overlays: ['baseline'],
   requires: { xUnit: ['nm'] },
   params: {
     region: { type: 'range', required: true },
@@ -154,9 +154,10 @@ register({ id: 'normalize.snv', kind: T, version: 1, missing: 'propagate', run: 
 
 // ---------- resampling ----------
 register({
-  id: 'interpolate.uniform', kind: T, version: 1, missing: 'weight', changesX: true,
+  id: 'interpolate.uniform', kind: T, version: 1, missing: 'weight', changesX: 'resample',
   params: {
     step: { type: 'number', exclusiveMin: 0 },
+    range: { type: 'range' },
     method: { type: 'enum', values: ['linear', 'cubic'], default: 'linear' },
     max_gap: { type: 'number', default: 3, exclusiveMin: 0 },
   },
@@ -165,7 +166,7 @@ register({
 
 // ---------- conversions ----------
 register({
-  id: 'convert.axis', kind: T, version: 1, missing: 'propagate', changesX: true,
+  id: 'convert.axis', kind: T, version: 1, missing: 'propagate', changesX: 'map',
   requires: { xUnit: ['nm', 'eV', 'cm-1'] },
   params: {
     to: { type: 'enum', values: ['nm', 'eV', 'cm-1'], required: true },

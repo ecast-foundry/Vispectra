@@ -112,8 +112,11 @@ function parseScalar(str) {
   if (str === 'null' || str === '~') return null;
   if (str === 'true') return true;
   if (str === 'false') return false;
+  if (str === '[]') return [];   // empty collections written by stringifyYAML
+  if (str === '{}') return {};
   if (/^-?\d+$/.test(str)) return parseInt(str, 10);
-  if (/^-?\d*\.\d+([eE][+-]?\d+)?$/.test(str)) return parseFloat(str);
+  // Decimals and scientific notation: 0.5, .5, 5., 1e-7, 1.5E+3, +2
+  if (/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(str)) return parseFloat(str);
   if ((str.startsWith('"') && str.endsWith('"')) || (str.startsWith("'") && str.endsWith("'"))) {
     return str.slice(1, -1);
   }

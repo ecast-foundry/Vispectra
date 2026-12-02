@@ -35,7 +35,7 @@ export function convertAxis(s, { to, density = false }) {
   const n = s.x.length;
   const x = new Float64Array(n), y = new Float64Array(n);
   for (let i = 0; i < n; i++) {
-    if (!(s.x[i] > 0)) throw new ScienceError('SCI_OUT_OF_RANGE', { op: 'convert.axis', value: s.x[i], expected: '> 0' });
+    if (!(s.x[i] > 0)) throw new ScienceError('SCI_NONPOSITIVE_X', { value: s.x[i] });
     const lambda = toNm[from](s.x[i]);
     x[i] = fromNm[to](lambda);
     y[i] = density ? (s.y[i] / dLambda[from](lambda)) * dLambda[to](lambda) : s.y[i];

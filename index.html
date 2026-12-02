@@ -92,11 +92,29 @@
         </div>
       </div>
 
-      <!-- Math Pipeline -->
-      <div class="role-selector" style="background: #fff8e1; border-color: #ffecb3;">
-        <label style="font-weight: bold;">🔬 <span data-i18n="panel_math">Math Pipeline</span></label>
-        <div id="pipelineContainer"></div>
-        <button id="btnAddOp" style="background: #ff9800; margin-top: 0.5rem;" data-i18n="btn_add_op">+ Add Operation</button>
+      <!-- Scientific processing — built by src/ui/sciencePanel.js.
+           Element ids are the defaults of SCIENCE_PANEL_IDS and can be
+           changed with initSciencePanel({ ids }). Texts: locales/science.*.js -->
+      <div class="role-selector sci-panel" id="sciencePanel">
+        <label>🔬 <span data-i18n="sci.ui.title">Processing</span></label>
+
+        <div class="sci-units">
+          <div class="sci-units__title" data-i18n="sci.ui.units_title">Data units</div>
+          <label class="sci-units__row">
+            <span data-i18n="sci.ui.x_unit">X axis</span>
+            <select id="sciXUnit"></select>
+          </label>
+          <label class="sci-units__row">
+            <span data-i18n="sci.ui.y_quantity">Y quantity</span>
+            <select id="sciYQuantity"></select>
+          </label>
+          <div id="sciUnitHint" class="sci-hint" hidden></div>
+        </div>
+
+        <div id="pipelineContainer" class="sci-steps"></div>
+        <div id="sciDiagnostics" class="sci-diags" hidden></div>
+        <div id="sciOutputUnits" class="sci-output" hidden></div>
+        <button id="btnAddOp" class="sci-add" type="button" data-i18n="sci.ui.add_step">+ Add operation</button>
       </div>
 
       <!-- Axis Settings -->

@@ -41,3 +41,17 @@ test('spectrum: withY / withXY never mutate the input', () => {
   assert.deepEqual(toSourceColumn(b), [9, 8, 7]);
   assert.ok(Object.isFrozen(s));
 });
+
+// ── suggestXUnit (ADR-0107: a suggestion, never applied silently) ──
+import { suggestXUnit } from '../../src/science/index.js';
+
+test('suggestXUnit: nm, eV, cm-1 and no guess', () => {
+  assert.equal(suggestXUnit([200, 300, 415]).xUnit, 'nm');
+  assert.equal(suggestXUnit([250, 2500]).xUnit, 'nm');
+  assert.equal(suggestXUnit([1.5, 3.2, 6]).xUnit, 'eV');
+  assert.equal(suggestXUnit([400, 4000]).xUnit, 'cm-1');
+  assert.equal(suggestXUnit([0, 1, 2, 3]), null);
+  assert.equal(suggestXUnit([null, null]), null);
+  const s = suggestXUnit([null, 410, 200]);
+  assert.deepEqual([s.min, s.max], [200, 410]);
+});

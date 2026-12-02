@@ -10,7 +10,10 @@
 //     params:   { name: ParamSpec }      // YAML names (snake_case)
 //     requires: { xUnit?: [...], yQuantity?: [...] }
 //     missing:  'propagate' | 'weight' | 'require-complete'   (ADR-0108)
-//     changesX: boolean                  // transform rewrites the abscissa
+//     changesX: false | 'map' | 'resample'
+//               'map':      x is rewritten point by point, rows are kept (convert.axis)
+//               'resample': a new grid replaces the rows (interpolate.uniform)
+//     overlays: string[]                 // names of curves it can draw (e.g. 'baseline')
 //     run:      (spectrum, params) => output
 //   }
 //
@@ -24,7 +27,7 @@ const registry = new Map();
 
 export function register(op) {
   if (registry.has(op.id)) throw new Error(`Operation already registered: ${op.id}`);
-  registry.set(op.id, Object.freeze({ params: {}, requires: {}, changesX: false, ...op }));
+  registry.set(op.id, Object.freeze({ params: {}, requires: {}, changesX: false, overlays: [], ...op }));
 }
 
 export function getOperation(id) {
@@ -32,8 +35,8 @@ export function getOperation(id) {
 }
 
 export function listOperations() {
-  return [...registry.values()].map(({ id, kind, version, params, requires, missing, changesX }) =>
-    ({ id, kind, version, params, requires, missing, changesX }));
+  return [...registry.values()].map(({ id, kind, version, params, requires, missing, changesX, overlays }) =>
+    ({ id, kind, version, params, requires, missing, changesX, overlays }));
 }
 
 /**
