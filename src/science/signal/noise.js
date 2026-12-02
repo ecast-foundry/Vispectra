@@ -12,18 +12,14 @@
 // Assumes roughly even spacing.
 // ============================================================
 
-import { mad, minMax, MAD_TO_SIGMA } from '../core/stats.js';
+import { minMax, noiseSigma as coreNoiseSigma } from '../core/stats.js';
 import { estimate, makeResult } from '../model/result.js';
 import { ScienceError } from '../core/errors.js';
 
 export function noiseSigma(y) {
-  const d2 = [];
-  for (let i = 1; i < y.length - 1; i++) {
-    const a = y[i - 1], b = y[i], c = y[i + 1];
-    if (Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(c)) d2.push(a - 2 * b + c);
-  }
-  if (d2.length < 5) throw new ScienceError('SCI_TOO_FEW_POINTS', { op: 'noise.estimate', n: d2.length, required: 5 });
-  return (MAD_TO_SIGMA * mad(Float64Array.from(d2))) / Math.sqrt(6);
+  const sigma = coreNoiseSigma(y);
+  if (Number.isNaN(sigma)) throw new ScienceError('SCI_TOO_FEW_POINTS', { op: 'noise.estimate', n: Math.max(y.length - 2, 0), required: 5 });
+  return sigma;
 }
 
 export function noiseEstimate(s) {

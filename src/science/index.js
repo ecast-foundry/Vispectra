@@ -5,6 +5,7 @@
 // ============================================================
 
 import './pipeline/builtins.js';
+import './pipeline/builtins_s2.js';
 
 export { createSpectrum, withY, withXY, toSourceColumn, toSourceXColumn, X_UNITS, Y_QUANTITIES } from './model/spectrum.js';
 export { runPipeline, validatePipeline } from './pipeline/runner.js';

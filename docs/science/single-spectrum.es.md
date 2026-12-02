@@ -23,9 +23,14 @@ incertidumbres, superposiciones para dibujar) y nunca modifican el espectro.
 - **Úsalo cuando.** Quieres localizar λmax, seguir posiciones de bandas,
   contar bandas o dar valores iniciales para una deconvolución.
 - **Cuidado.** El ruido crea picos falsos. Fija el umbral de prominencia en
-  relación con el ruido (`noise.estimate`), por ejemplo 5σ. La precisión de la
-  posición mejora más allá del paso de la malla con una interpolación
-  parabólica de los tres puntos más altos.
+  relación con el ruido. Si no das ninguno, Vispectra usa 10σ del ruido y
+  muestra el valor que usó: en un tramo plano largo el ruido solo puede llegar
+  a unas 7σ de prominencia, así que 5σ todavía deja pasar ruido. La posición
+  se refina más allá del paso de la malla con una parábola de mínimos
+  cuadrados sobre la cima del pico (los puntos dentro del 10 % de su
+  prominencia) y se reporta **± su error estándar**. Los umbrales de distancia
+  y ancho van en unidades de x, así que también funcionan en mallas
+  irregulares.
 - **Fase:** S2 · **Ref.** Documentación de SciPy `find_peaks`; Du, Kibbe &
   Lin, *Bioinformatics* 22 (2006) 2059 (variante CWT).
 
@@ -103,10 +108,12 @@ incertidumbres, superposiciones para dibujar) y nunca modifican el espectro.
   (αhν)^(1/n) ∝ (hν − Eg). Aquí n = ½ para transiciones directas permitidas y
   n = 2 para indirectas permitidas. Para polvos, F(R) reemplaza a α.
 - **Qué le hace a tus datos.** Construye la gráfica de Tauc, *sugiere* la
-  región lineal (la ventana más amplia con la mejor linealidad en la pendiente
-  más empinada), extrapola a cero y devuelve **Eg ± incertidumbre** a partir
-  de la covarianza del ajuste. Puedes mover la región a mano, y la región
-  queda guardada.
+  región lineal, extrapola a cero y devuelve **Eg ± incertidumbre** a partir
+  de la covarianza del ajuste. La sugerencia parte de la ventana recta más
+  empinada (R² ≥ 0.99) y la extiende mientras cada punto nuevo quede a menos
+  de 3 desviaciones estándar de los residuos. Se muestra como mensaje;
+  escríbela como `fit_range` (siempre en eV) para fijarla, y queda guardada
+  con el pipeline.
 - **Úsalo cuando.** Reportas el band gap óptico de un fotocatalizador
   semiconductor.
 - **Cuidado.** Tauc supone una sola fase semiconductora con bandas

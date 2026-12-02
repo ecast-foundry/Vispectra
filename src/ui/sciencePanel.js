@@ -47,7 +47,7 @@ export const SCIENCE_PANEL_IDS = {
 };
 
 /** Menu order follows a typical workflow; unknown families go last. */
-export const FAMILY_ORDER = ['interpolate', 'convert', 'correct', 'baseline', 'smooth', 'derivative', 'normalize'];
+export const FAMILY_ORDER = ['interpolate', 'convert', 'optical', 'correct', 'baseline', 'smooth', 'derivative', 'normalize'];
 export const DEFAULT_OPERATION = 'smooth.savgol';
 
 // ── Pure helpers (exported for tests) ────────────────────────

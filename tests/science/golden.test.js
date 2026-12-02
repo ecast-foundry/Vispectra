@@ -12,6 +12,12 @@ import { savgolArray } from '../../src/science/signal/smooth/savgol.js';
 import { whittakerArray } from '../../src/science/signal/smooth/whittaker.js';
 import { aslsArray, arplsArray, airplsArray } from '../../src/science/signal/baseline/penalized.js';
 import { modpolyArray, imodpolyArray } from '../../src/science/signal/baseline/polynomial.js';
+import { localMaxima, prominences, widths } from '../../src/science/features/peaks.js';
+import { trapezoidWeights, simpsonWeights } from '../../src/science/features/integrate.js';
+import { linfit } from '../../src/science/core/linfit.js';
+
+const dot = (w, y) => w.reduce((acc, wi, i) => acc + wi * y[i], 0);
+const close = (a, b, rel, msg) => assert.ok(Math.abs(a - b) <= rel * Math.max(Math.abs(b), 1e-300), `${msg}: ${a} vs ${b}`);
 
 const DIR = new URL('../fixtures/golden/', import.meta.url);
 const FIXTURES = ['synthetic', 'cnni_s1', 'cary60_t0'];
@@ -65,6 +71,40 @@ for (const name of FIXTURES) {
       } else if (caseName.startsWith('imodpoly')) {
         got = imodpolyArray(x, y, { order: p.order }).baseline;
         expected = c.baseline; tol = ITERATIVE;
+      } else if (caseName.startsWith('find_peaks')) {
+        // Same peaks, bases and interpolated widths as scipy.signal.find_peaks.
+        const all = localMaxima(y);
+        const proms = prominences(y, all);
+        const keep = all.map((_, k) => proms[k].prominence >= p.prominence);
+        const peaks = all.filter((_, k) => keep[k]);
+        const pr = proms.filter((_, k) => keep[k]);
+        const wd = widths(y, peaks, pr, 0.5);
+        assert.deepEqual(peaks, c.peaks);
+        assert.deepEqual(pr.map((q) => q.leftBase), c.left_bases);
+        assert.deepEqual(pr.map((q) => q.rightBase), c.right_bases);
+        pr.forEach((q, k) => close(q.prominence, c.prominences[k], 1e-12, 'prominence'));
+        wd.forEach((w, k) => {
+          close(w.width, c.widths[k], 1e-10, 'width');
+          close(w.leftIp, c.left_ips[k], 1e-12, 'left_ip');
+          close(w.rightIp, c.right_ips[k], 1e-12, 'right_ip');
+          close(w.widthHeight, c.width_heights[k], 1e-12, 'width_height');
+        });
+        return;
+      } else if (caseName === 'trapezoid') {
+        close(dot(trapezoidWeights(x), y), c.value, 1e-12, 'trapezoid');
+        return;
+      } else if (caseName.startsWith('simpson')) {
+        const n = p.drop_last ? x.length - 1 : x.length;
+        close(dot(simpsonWeights(x.subarray(0, n)), y.subarray(0, n)), c.value, 1e-11, caseName);
+        return;
+      } else if (caseName === 'linregress') {
+        const f = linfit(x, y, p.i0, p.i1);
+        close(f.a, c.slope, 1e-10, 'slope');
+        close(f.b, c.intercept, 1e-10, 'intercept');
+        close(Math.sqrt(f.r2), Math.abs(c.rvalue), 1e-10, 'r');
+        close(Math.sqrt(f.varA), c.stderr, 1e-8, 'stderr slope');
+        close(Math.sqrt(f.varB), c.intercept_stderr, 1e-8, 'stderr intercept');
+        return;
       } else {
         assert.fail(`no JS counterpart for golden case ${caseName}`);
       }

@@ -14,10 +14,9 @@
 // ============================================================
 
 import { ScienceError } from '../core/errors.js';
+import { HC_EV_NM, NM_CM1 } from '../core/constants.js';
 
-/** hc/e in eV·nm (CODATA 2018, exact). */
-export const HC_EV_NM = 1239.841984;
-const NM_CM1 = 1e7;
+export { HC_EV_NM };
 
 const toNm = { nm: (v) => v, eV: (v) => HC_EV_NM / v, 'cm-1': (v) => NM_CM1 / v };
 const fromNm = { nm: (l) => l, eV: (l) => HC_EV_NM / l, 'cm-1': (l) => NM_CM1 / l };

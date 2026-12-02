@@ -21,7 +21,9 @@ import numpy as np
 import pybaselines
 import scipy
 from pybaselines import Baseline
-from scipy.signal import savgol_filter
+from scipy.integrate import simpson, trapezoid
+from scipy.signal import find_peaks, savgol_filter
+from scipy.stats import linregress
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "tests" / "fixtures" / "golden"
@@ -76,6 +78,36 @@ def cases(x, y):
     out["airpls"] = {"params": {"lambda": 1e6}, "baseline": fitter.airpls(y, lam=1e6)[0].tolist()}
     out["modpoly_o3"] = {"params": {"order": 3}, "baseline": fitter.modpoly(y, poly_order=3)[0].tolist()}
     out["imodpoly_o3"] = {"params": {"order": 3}, "baseline": fitter.imodpoly(y, poly_order=3)[0].tolist()}
+    out.update(s2_cases(x, y))
+    return out
+
+
+def s2_cases(x, y):
+    """Phase S2 references: peaks, integration, straight-line fits."""
+    out = {}
+    span = float(np.ptp(y))
+    for frac in (0.01, 0.05):
+        prom = frac * span
+        peaks, props = find_peaks(y, prominence=prom, width=0, rel_height=0.5)
+        out[f"find_peaks_p{frac:g}"] = {
+            "params": {"prominence": prom},
+            "peaks": peaks.tolist(),
+            "prominences": props["prominences"].tolist(),
+            "left_bases": props["left_bases"].tolist(),
+            "right_bases": props["right_bases"].tolist(),
+            "widths": props["widths"].tolist(),
+            "width_heights": props["width_heights"].tolist(),
+            "left_ips": props["left_ips"].tolist(),
+            "right_ips": props["right_ips"].tolist(),
+        }
+    out["trapezoid"] = {"params": {}, "value": float(trapezoid(y, x=x))}
+    out["simpson"] = {"params": {}, "value": float(simpson(y, x=x))}
+    out["simpson_odd"] = {"params": {"drop_last": True}, "value": float(simpson(y[:-1], x=x[:-1]))}
+    i0, i1 = x.size // 4, x.size // 4 + 40
+    r = linregress(x[i0:i1 + 1], y[i0:i1 + 1])
+    out["linregress"] = {"params": {"i0": int(i0), "i1": int(i1)},
+                         "slope": r.slope, "intercept": r.intercept, "rvalue": r.rvalue,
+                         "stderr": r.stderr, "intercept_stderr": r.intercept_stderr}
     return out
 
 

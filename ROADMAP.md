@@ -152,7 +152,7 @@ Operations are pure functions in `src/processor.js` (per
 - [x] Baselines: polynomial, AsLS/arPLS/airPLS, rubberband, offset,
       spline anchors, λ⁻ⁿ scattering, changeover step (engine; S1)
 - [ ] Baseline correction: interactive anchors (click on plot; UI)
-- [ ] Peak detection with prominence (S2)
+- [x] Peak detection with prominence (engine; S2)
 - [x] Derivative, orders 1–4 via Savitzky–Golay (engine; S1)
 - [x] Normalization: min-max, max, at x, area, vector, SNV (engine; S1)
 - [x] Axis and quantity conversions, uniform resampling (engine; S1)

@@ -67,7 +67,25 @@ against SciPy and pybaselines.
   the whole table, carries units from step to step and returns the
   baselines as overlays. CSV export uses the same units as the screen.
 
-**Layout**
+**Single-spectrum analysis (phase S2, engine)**
+- `peaks.find`: same peaks, prominences, bases and widths as
+  `scipy.signal.find_peaks` (golden-tested); distance and width in x units;
+  position refined by a least-squares parabola over the peak top, with its
+  standard error; area above the chord between bases; position in eV.
+  Without a threshold it uses 10σ of the noise and reports it.
+- `peaks.shoulders`: hidden bands from minima of the 2nd derivative.
+- `integrate.area`: trapezoid or Simpson (same numbers as SciPy, also on
+  uneven grids), standard error from the noise, centroid, and oscillator
+  strength when y is ε.
+- `optical.absorption_onset` (tangent ∩ baseline, with standard error),
+  `optical.kubelka_munk`, `optical.tauc`,
+  `optical.tauc_baseline_corrected` (Makuła 2018) and `optical.urbach`:
+  computed in energy, Eg and Eu with standard errors; the linear region is
+  suggested and shown, never applied silently, and can be fixed in YAML.
+- Core: straight-line fits with covariance (same numbers as
+  `scipy.stats.linregress`), line intersections with error propagation,
+  physical constants shared by every layer.
+
 - On wide screens the page fits the window: the options pane and the plot
   pane scroll independently, so the plot stays in view while options change.
   Narrow screens keep a single scrolling column.

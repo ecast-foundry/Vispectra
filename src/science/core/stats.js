@@ -74,3 +74,19 @@ export function relativeDifference(a, b) {
   }
   return Math.sqrt(num) / Math.max(Math.sqrt(den), Number.EPSILON);
 }
+
+/**
+ * Robust white-noise σ from second differences: Δ²y of white noise
+ * has variance 6σ², a smooth signal contributes almost nothing, and
+ * the MAD ignores peaks and spikes.  σ̂ = 1.4826 · MAD(Δ²y) / √6.
+ * Returns NaN with fewer than 5 usable triples. Assumes even spacing.
+ */
+export function noiseSigma(y) {
+  const d2 = [];
+  for (let i = 1; i < y.length - 1; i++) {
+    const a = y[i - 1], b = y[i], c = y[i + 1];
+    if (Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(c)) d2.push(a - 2 * b + c);
+  }
+  if (d2.length < 5) return NaN;
+  return (MAD_TO_SIGMA * mad(Float64Array.from(d2))) / Math.sqrt(6);
+}

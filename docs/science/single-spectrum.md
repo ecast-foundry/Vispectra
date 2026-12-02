@@ -22,9 +22,13 @@ overlays to draw) and never modify the spectrum.
 - **Use it when.** Locating λmax, following band positions, counting bands,
   and seeding initial guesses for deconvolution.
 - **Watch out.** Noise creates false peaks. Set the prominence threshold
-  relative to the noise (`noise.estimate`), for example 5σ. Position
-  precision is improved beyond the grid step with parabolic interpolation of
-  the top three points.
+  relative to the noise. If you give none, Vispectra uses 10σ of the noise
+  and shows the value it used: over a long flat stretch the noise alone can
+  reach about 7σ of prominence, so 5σ still lets noise through. The position
+  is refined beyond the grid step with a least-squares parabola over the top
+  of the peak (points within 10 % of its prominence), and is reported
+  **± its standard error**. Distance and width thresholds are in x units, so
+  they also work on uneven grids.
 - **Phase:** S2 · **Ref.** SciPy `find_peaks` documentation; Du, Kibbe & Lin,
   *Bioinformatics* 22 (2006) 2059 (CWT variant).
 
@@ -101,9 +105,11 @@ overlays to draw) and never modify the spectrum.
   (αhν)^(1/n) ∝ (hν − Eg). Here n = ½ for direct allowed transitions and n = 2
   for indirect allowed ones. For powders, F(R) replaces α.
 - **What it does to your data.** Builds the Tauc plot, *suggests* the linear
-  region (largest window with the best linearity at the steepest slope),
-  extrapolates to zero, and returns **Eg ± uncertainty** from the fit
-  covariance. You can move the region by hand, and the region is saved.
+  region, extrapolates to zero, and returns **Eg ± uncertainty** from the fit
+  covariance. The suggestion starts from the steepest straight window
+  (R² ≥ 0.99) and grows it while each new point stays within 3 residual
+  standard deviations of the line. It is shown as a message; write it as
+  `fit_range` (always in eV) to fix it, and it is saved with the pipeline.
 - **Use it when.** Reporting the optical band gap of a semiconductor
   photocatalyst.
 - **Watch out.** Tauc assumes a single semiconducting phase with parabolic
