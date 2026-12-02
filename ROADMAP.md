@@ -136,6 +136,11 @@ There are no dates. Milestones are completed when they are ready.
 ### Area 3 - Scientific Pipeline
 **Effort: large**
 
+> Full objectives catalogue (what each operation is, what it does, and when
+> an experimentalist should use it): [`docs/science/`](docs/science/README.md).
+> Architectural decisions: [`docs/adr/`](docs/adr/README.md), ADR-0101 onwards.
+> Delivery phases S1–S4 are defined in the catalogue.
+
 The scientific pipeline is the next major phase. It consumes YAML
 configuration to apply mathematical operations to the extracted columns.
 Operations are pure functions in `src/processor.js` (per

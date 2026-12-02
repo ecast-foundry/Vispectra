@@ -1,0 +1,202 @@
+# Single-spectrum analysis
+
+> 🇬🇧 English · [🇲🇽🇦🇷🇨🇴🇪🇸🇨🇱🇵🇦🇵🇪🇨🇺… Español](single-spectrum.es.md)
+
+Operations that extract information from one spectrum (`analyze` kind,
+ADR-0104). They return a **result** (table, parameters with uncertainties,
+overlays to draw) and never modify the spectrum.
+
+---
+
+## Peaks and features
+
+### `peaks.find` — Peak detection with prominence
+
+- **What it is.** Finds local maxima and keeps those that stand out enough.
+  **Prominence** is how far a peak rises above the higher of the two valleys
+  that separate it from taller neighbours. It is the same definition as
+  `scipy.signal.find_peaks`.
+- **What it does to your data.** Returns a table: position (in the native
+  axis and in eV), height, prominence, FWHM (width at half prominence),
+  integrated area, and left/right bases. Peaks are marked on the plot.
+- **Use it when.** Locating λmax, following band positions, counting bands,
+  and seeding initial guesses for deconvolution.
+- **Watch out.** Noise creates false peaks. Set the prominence threshold
+  relative to the noise (`noise.estimate`), for example 5σ. Position
+  precision is improved beyond the grid step with parabolic interpolation of
+  the top three points.
+- **Phase:** S2 · **Ref.** SciPy `find_peaks` documentation; Du, Kibbe & Lin,
+  *Bioinformatics* 22 (2006) 2059 (CWT variant).
+
+### `peaks.shoulders` — Hidden bands from the second derivative
+
+- **What it is.** A shoulder is a band hidden in the flank of a larger one.
+  It shows up as a minimum in the second derivative.
+- **What it does to your data.** Returns positions of candidate hidden
+  components.
+- **Use it when.** Before deconvolution, to decide how many components there
+  really are. Also in composites, for example a dye band on a catalyst
+  absorption edge.
+- **Phase:** S2.
+
+### `derivative.savgol` — Derivative spectroscopy (orders 1–4)
+
+- **What it is.** Derivatives computed from the local polynomials of
+  Savitzky–Golay. They are much less noisy than finite differences.
+- **What it does to your data.** 1st derivative: crosses zero at band
+  maxima and removes constant offsets. 2nd derivative: negative minima at
+  band centres, narrower than the original bands, and removes linear
+  baselines.
+- **Use it when.** Resolving overlapping bands, finding precise maxima, and
+  **quantifying in turbid samples**, because derivatives cancel smooth
+  scattering backgrounds.
+- **Watch out.** Each order amplifies noise. Smooth first, or use a wider
+  window. Derivative amplitude depends on band width, so quantitative use
+  needs a derivative calibration curve.
+- **Phase:** S2 · **Ref.** Talsky, *Derivative Spectrophotometry* (VCH, 1994).
+
+### `integrate.area` — Integrated absorbance, centroid, oscillator strength
+
+- **What it is.** Area under the curve over a range (trapezoid, or Simpson on
+  uniform grids). The centroid is the area-weighted mean position.
+- **What it does to your data.** Returns the area ± uncertainty and the
+  centroid. If ε and the energy axis are available, it also returns the
+  oscillator strength f ≈ 4.32 × 10⁻⁹ ∫ε dν̃ (ν̃ in cm⁻¹).
+- **Use it when.** The band changes shape or shifts during a reaction: area
+  is more robust than height at a single wavelength. Also for comparing with
+  computed oscillator strengths.
+- **Watch out.** It depends entirely on the baseline. Fix the baseline first.
+- **Phase:** S2.
+
+### `optical.absorption_onset` — Absorption edge by tangent
+
+- **What it is.** Draws the tangent at the steepest point of the absorption
+  edge and intersects it with the baseline.
+- **Use it when.** You want a quick estimate of the optical edge, or a
+  cross-check of a Tauc band gap.
+- **Phase:** S2.
+
+---
+
+## Band gap and sub-gap absorption
+
+### `optical.kubelka_munk` — Diffuse reflectance to absorption
+
+- **What it is.** F(R) = (1 − R)² / (2R), proportional to the ratio of
+  absorption to scattering coefficients (K/S), for an optically thick powder
+  layer.
+- **What it does to your data.** Turns a reflectance spectrum of a powder
+  into a quantity proportional to absorption, which can then be used in a Tauc
+  plot.
+- **Use it when.** **Catalyst powders measured with an integrating sphere
+  (DRS).**
+- **Watch out.** It assumes an infinitely thick layer and S independent of
+  wavelength. For strongly absorbing samples, dilute in BaSO₄. R must be a
+  fraction relative to the white standard.
+- **Phase:** S2 · **Ref.** Kubelka & Munk, *Z. Tech. Phys.* 12 (1931) 593.
+
+### `optical.tauc` — Tauc plot
+
+- **What it is.** For a semiconductor near its band edge,
+  (αhν)^(1/n) ∝ (hν − Eg). Here n = ½ for direct allowed transitions and n = 2
+  for indirect allowed ones. For powders, F(R) replaces α.
+- **What it does to your data.** Builds the Tauc plot, *suggests* the linear
+  region (largest window with the best linearity at the steepest slope),
+  extrapolates to zero, and returns **Eg ± uncertainty** from the fit
+  covariance. You can move the region by hand, and the region is saved.
+- **Use it when.** Reporting the optical band gap of a semiconductor
+  photocatalyst.
+- **Watch out.** Tauc assumes a single semiconducting phase with parabolic
+  bands. Dopants, defects, sensitizers, plasmonic metals or a second phase add
+  sub-gap absorption that drags the intercept down. For composites use
+  `optical.tauc_baseline_corrected`. Always state n and justify it.
+- **Phase:** S2 · **Ref.** Tauc, Grigorovici & Vancu, *Phys. Status Solidi*
+  15 (1966) 627.
+
+### `optical.tauc_baseline_corrected` — Tauc with sub-gap baseline
+
+- **What it is.** Fits a straight line to the sub-gap absorption in the Tauc
+  plot too. Eg is where the edge line meets that baseline instead of zero.
+- **Use it when.** **Modified or composite photocatalysts** (doped TiO₂,
+  g-C₃N₄ heterojunctions, dye-sensitized or plasmonic systems), where the
+  classic Tauc systematically underestimates Eg.
+- **Phase:** S2 · **Ref.** Makuła, Pacia & Macyk, *J. Phys. Chem. Lett.* 9
+  (2018) 6814.
+
+### `optical.urbach` — Urbach energy
+
+- **What it is.** Below the gap, absorption decays exponentially:
+  α = α₀·exp((E − Eg)/Eu). The Urbach energy Eu is the width of that tail.
+- **What it does to your data.** Fits ln α vs E in the tail and returns
+  Eu ± uncertainty.
+- **Use it when.** Comparing disorder and defect density between samples, for
+  example annealing temperature, doping level or amorphous vs crystalline
+  material.
+- **Phase:** S2 · **Ref.** Urbach, *Phys. Rev.* 92 (1953) 1324.
+
+---
+
+## Deconvolution and convolution
+
+### `fit.deconvolve` — Peak fitting (band decomposition)
+
+- **What it is.** Represents the spectrum as a sum of band profiles plus an
+  optional baseline, and finds the parameters by nonlinear least squares
+  (Levenberg–Marquardt).
+- **Profiles available.**
+
+| Profile | Shape | Typical origin |
+|---|---|---|
+| Gaussian | Symmetric, fast-decaying tails | Inhomogeneous broadening; electronic bands in solution and solids |
+| Lorentzian | Long tails | Lifetime (homogeneous) broadening |
+| Pseudo-Voigt | η·L + (1 − η)·G | Practical mix; fast |
+| Voigt | Exact G ⊗ L convolution | When both broadenings matter |
+| Skewed Gaussian | Asymmetric | Vibronic progressions, charge-transfer bands |
+
+- **What it does to your data.** Returns each component's position (eV and
+  nm), width, height and area, all **± standard error**. It also returns the
+  parameter correlation matrix, R², reduced χ², AIC and BIC, and the
+  residuals, which are drawn under the plot. Components are drawn as overlays.
+- **How a fit is set up.**
+  - Initial guesses come from `peaks.find` and `peaks.shoulders`. You can edit
+    them.
+  - Constraints: fix a position, share a width between components, bound a
+    parameter, link areas.
+  - The fit works **in energy** by default (ADR-0109).
+- **Choosing the number of components.** `suggest.components` fits 1…N and
+  compares AIC and BIC. Adding a component always lowers the residual, but
+  that doesn't prove the component exists.
+- **Use it when.** Separating overlapping bands, for example the monomer and
+  H-dimer bands of methylene blue (~664 and ~610 nm), a dye band on a catalyst
+  edge, or d–d and charge-transfer bands in doped oxides.
+- **Watch out.** Deconvolution is **not unique**. Strongly correlated
+  parameters (|r| > 0.95) mean the data cannot tell them apart, and Vispectra
+  flags them. Every component should have a physical justification you can
+  defend.
+- **Phase:** S2 · **Ref.** Marquardt, *J. SIAM* 11 (1963) 431; Newville
+  et al., *lmfit* (Zenodo, 2014–).
+
+### `fit.convolve` — Instrument function and stick broadening
+
+- **What it is.** Convolution blurs a spectrum with a line shape.
+- **What it does to your data.** Two uses:
+  - **Simulate the instrument.** Blur a reference or theoretical spectrum
+    with the spectral bandwidth (triangular slit function) so it can be
+    compared fairly with your measurement.
+  - **Broaden calculated transitions.** Turn TD-DFT excitation energies and
+    oscillator strengths (a stick spectrum) into a continuous spectrum, with
+    Gaussians in energy, to overlay on your data.
+- **Use it when.** Comparing with computations or with literature spectra
+  recorded at a different resolution.
+- **Phase:** S2.
+
+### `fit.fsd` — Fourier self-deconvolution
+
+- **What it is.** Narrows all bands mathematically by dividing out an assumed
+  line shape in the Fourier domain, then apodizing to keep noise under
+  control.
+- **Use it when.** You need to *see* how many components are hidden under a
+  broad envelope before fitting.
+- **Watch out.** Over-narrowing creates side lobes that look like false
+  bands. It is an exploratory tool, not a quantitative one.
+- **Phase:** S4 · **Ref.** Kauppinen et al., *Appl. Spectrosc.* 35 (1981) 271.

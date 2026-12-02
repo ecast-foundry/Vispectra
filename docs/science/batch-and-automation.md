@@ -1,0 +1,85 @@
+# Batch processing and automation
+
+> 🇬🇧 English · [🇲🇽🇦🇷🇨🇴🇪🇸🇨🇱🇵🇦🇵🇪🇨🇺… Español](batch-and-automation.es.md)
+
+Applying one reproducible treatment to many files, letting Vispectra
+*suggest* parameters, and (later) producing publication figures
+automatically.
+
+---
+
+## Batch
+
+### `batch.run` — One YAML, many files
+
+- **What it is.** You drop a folder of raw files plus a YAML with `pipeline:`
+  and `analysis:` blocks. Every file is compiled, processed and analysed the
+  same way, in parallel Web Workers (ADR-0111).
+- **What it does to your data.** Produces:
+  - the processed spectra (one file each, or one long-format table);
+  - a **tidy results table**, one row per file × analysis, ready for Excel,
+    Origin, R or Python (columns such as `file, sample, time_min, replicate,
+    lambda_max_nm, area, k_app, k_app_se, Eg_eV, Eg_se`);
+  - a diagnostics report per file. A file that fails is reported and the rest
+    continue;
+  - provenance for every number (ADR-0110).
+- **Use it when.** A full degradation campaign, a set of catalysts under the
+  same protocol, or reprocessing an old dataset with a corrected baseline.
+- **Phase:** S3.
+
+### `batch.filename_meta` — Metadata from file names
+
+- **What it is.** A pattern you write once, for example
+  `{sample}_{time:min}min_r{replicate}.csv`, that extracts time, sample and
+  replicate from each file name.
+- **What it does to your data.** Fills the metadata that series and kinetics
+  need. A preview table shows what was parsed before anything runs. If a name
+  doesn't match, Vispectra reports it and doesn't guess.
+- **Phase:** S3.
+
+### `batch.wide_to_series` — Wide files as series
+
+- **What it is.** Maps the columns of one wide file (one column per time or
+  concentration) to series rows. The values come from the headers, or from a
+  list you provide.
+- **Phase:** S3.
+
+---
+
+## Suggestions (assisted, never silent — ADR-0107)
+
+| id | Suggests | How |
+|---|---|---|
+| `suggest.smoothing` | Whittaker λ or Savitzky–Golay window | Generalized cross-validation; noise vs narrowest-band width |
+| `suggest.baseline` | arPLS λ | Stability of the baseline across λ; residual-based criteria |
+| `suggest.peak_threshold` | Prominence for `peaks.find` | Multiple of the estimated noise σ |
+| `suggest.components` | Number of bands for `fit.deconvolve` | AIC/BIC across 1…N components, with the criterion curve shown |
+| `suggest.tauc_region` | Linear region for `optical.tauc` | Best linearity at maximum slope |
+| `suggest.rank` | Number of species in a series | SVD singular values vs noise |
+
+Each suggestion returns its justification (curve, chosen value, close
+alternatives). Accepting it writes the **concrete value** into the YAML.
+**Phase:** S2–S3, each with its operation.
+
+---
+
+## Figure automation (future)
+
+### `figure.auto_layout` — Legends and labels that never cover data
+
+- **What it is.** An optimizer that places the legend, peak labels and
+  annotations where they overlap the least data. It scores candidate
+  positions against the data density in the plotted area, keeps labels from
+  colliding with each other, and adjusts margins and frames.
+- **What it does to your data.** Nothing. It only arranges the figure, so that
+  batch-generated figures are publication-ready without manual adjustments.
+- **Use it when.** Producing dozens of consistent figures from a batch run.
+- **Phase:** S4. It builds on the plot engine's legend system (6 positions,
+  3 frame styles) and on the overlays the scientific module produces.
+
+### `figure.template` — Publication templates
+
+- **What it is.** Named presets (single column, double column, presentation)
+  that set frame size, fonts and line widths, applied to every figure of a
+  batch.
+- **Phase:** S4.
