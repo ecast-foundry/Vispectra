@@ -209,7 +209,7 @@ architecture.
 - [x] `locales/en.js` and `locales/es.js`
 - [x] Language switcher in the UI
 - [ ] Complete diagnostic code coverage (R60-R109 codes exposed as i18n keys)
-- [ ] Automatic browser language detection
+- [x] Automatic browser language detection (and the choice is remembered)
 
 **API and export:**
 - [ ] Documented public API (`compile`, `drawPlot`, `applyPipeline`)

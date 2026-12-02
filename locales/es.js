@@ -78,6 +78,7 @@ export default {
   appearance_title_placeholder: "Título de mi gráfico",
   appearance_show_legend: "Mostrar Leyenda",
   appearance_position: "Posición",
+  appearance_pos_auto: "Automática (esquina más libre)",
   appearance_pos_top_right: "Arriba Derecha (Caja)",
   appearance_pos_top_left: "Arriba Izquierda (Caja)",
   appearance_pos_bottom_right: "Abajo Derecha (Caja)",

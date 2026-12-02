@@ -141,6 +141,9 @@ against SciPy and pybaselines.
   is also the exported one, and the frame panel shows it. Choosing any
   other preset or a custom size fixes it. YAML stores `frame.fit`; files
   without it keep their fixed size.
+- Legend: new position *Automatic* (default) picks the corner that covers
+  the fewest data points; the bands of one fit share one entry
+  (“Bands (4) · Column 1”).
 - Long notes on a step show two lines; a click opens them in full.
   Series names stay on one line.
 - Export (image and CSV) moved to the end of the left pane.

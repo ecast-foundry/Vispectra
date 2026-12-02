@@ -33,6 +33,7 @@ export function initAppearancePanel(onUpdate) {
         ${row('appearance_show_legend', `<input type="checkbox" id="ap-legend-show">`)}
         ${row('appearance_position', `
           <select id="ap-legend-pos" style="width: 150px; padding: 2px;">
+            <option value="auto">${t('appearance_pos_auto')}</option>
             <option value="top-right">${t('appearance_pos_top_right')}</option>
             <option value="top-left">${t('appearance_pos_top_left')}</option>
             <option value="bottom-right">${t('appearance_pos_bottom_right')}</option>
@@ -114,7 +115,7 @@ export function initAppearancePanel(onUpdate) {
     elSuperExp.checked = g.useSuperExponent !== false;
 
     // Layout selector only applies to corner positions
-    const isCorner = ['top-right', 'top-left', 'bottom-right', 'bottom-left'].includes(g.legend.position);
+    const isCorner = ['auto', 'top-right', 'top-left', 'bottom-right', 'bottom-left'].includes(g.legend.position);
     elLegendLayout.disabled = !isCorner;
     elLegendLayout.style.opacity = isCorner ? '1' : '0.5';
   };

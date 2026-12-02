@@ -78,6 +78,7 @@ export default {
   appearance_title_placeholder: "My Graph Title",
   appearance_show_legend: "Show Legend",
   appearance_position: "Position",
+  appearance_pos_auto: "Automatic (least covered corner)",
   appearance_pos_top_right: "Top Right (Box)",
   appearance_pos_top_left: "Top Left (Box)",
   appearance_pos_bottom_right: "Bottom Right (Box)",

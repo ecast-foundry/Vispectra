@@ -333,6 +333,40 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     changed();
   }
 
+  /**
+   * Selects step i without rebuilding the list (used when its menu gets
+   * focus: rebuilding would close the menu the user is opening).
+   */
+  function selectInPlace(i) {
+    if (selectedIndex() === i) return;
+    if (!el('editor')) { select(i); return; }
+    sc().selected = i;
+    const op = getOperation(sc().pipeline[i]?.type);
+    sc().preview = op?.overlays?.length && sc().pipeline[i].enabled !== false ? i : null;
+    el('steps').querySelectorAll('.sci-row[data-step]').forEach((row) => {
+      const on = Number(row.dataset.step) === i;
+      row.classList.toggle('sci-row--selected', on);
+      row.setAttribute('aria-pressed', String(on));
+    });
+    renderEditor();
+    paintStepDiagnostics();
+    onSelect(i);
+    changed();
+  }
+
+  function renderEditor() {
+    const ed = el('editor');
+    if (!ed) return;
+    ed.innerHTML = '';
+    const k = selectedIndex();
+    if (k === null) {
+      const empty = document.createElement('div');
+      empty.className = 'sci-empty';
+      empty.textContent = t('sci.ui.no_selection');
+      ed.append(empty);
+    } else ed.append(editor(sc().pipeline[k], k));
+  }
+
   function renderSteps() {
     const box = el('steps');
     if (!box) return;
@@ -348,17 +382,7 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
       box.append(stepRow(step, i));
       if (!el('editor') && i === selectedIndex()) box.append(editor(step, i));
     });
-    const ed = el('editor');
-    if (ed) {
-      ed.innerHTML = '';
-      const k = selectedIndex();
-      if (k === null) {
-        const empty = document.createElement('div');
-        empty.className = 'sci-empty';
-        empty.textContent = t('sci.ui.no_selection');
-        ed.append(empty);
-      } else ed.append(editor(steps[k], k));
-    }
+    renderEditor();
     paintStepDiagnostics();
   }
 
@@ -411,6 +435,7 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     name.className = 'sci-row__op sci-row__name';
     name.title = t('sci.ui.change_op');
     name.addEventListener('click', (e) => e.stopPropagation());
+    name.addEventListener('focus', () => selectInPlace(i));
     name.addEventListener('keydown', (e) => e.stopPropagation());
     name.addEventListener('change', () => {
       const next = { type: name.value, ...defaultParams(name.value) };

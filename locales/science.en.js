@@ -410,4 +410,5 @@ export default {
   'sci.ui.change_op': 'Operation',
   'sci.ui.choose_op': 'Choose an operation…',
   'sci.ui.cancel': 'Cancel',
+  'sci.overlay.fit_components': 'Bands ({n}) · {series}',
 };

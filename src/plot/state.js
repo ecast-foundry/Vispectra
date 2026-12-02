@@ -30,7 +30,7 @@ export const state = {
 
   graphConfig: {
     title: '',
-    legend: { show: true, position: 'top-right', layout: 'vertical' },
+    legend: { show: true, position: 'auto', layout: 'vertical' },
     // ── Style (Tier 1 + 2) ──
     fontFamily: 'cm',          // 'cm' | 'serif' | 'sans'
     frame: true,               // full box around plot

@@ -472,6 +472,13 @@ export function initUI(procesarFn, graficarFn) {
         width: parent.width || 1,
         label: t(`sci.overlay.${o.name}`, { series: seriesLabel(o.column), index: o.index ?? '' }),
       };
+      // The bands of one fit share a single legend entry.
+      if (o.name === 'fit_component') {
+        state.overlayConfig[index].legendGroup = `${o.step}:${o.column}:${o.name}`;
+        state.overlayConfig[index].legendGroupLabel = t('sci.overlay.fit_components', {
+          series: seriesLabel(o.column), n: overlays.filter((q) => q.name === o.name && q.column === o.column).length,
+        });
+      }
     }
     onGraficar(plotColumns, xIndex, plotY);
     // The frame's proportions may have changed (legend, frame preset):

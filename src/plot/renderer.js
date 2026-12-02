@@ -28,6 +28,23 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   const legendCfg = state.graphConfig.legend;
   const showLegend = legendCfg.show && ySeries.length > 0;
 
+  // Legend entries: one per series, except curves that share a
+  // `legendGroup` (e.g. the bands of one fit), which share one entry.
+  const legendEntries = [];
+  {
+    const seen = new Set();
+    ySeries.forEach((_, j) => {
+      const conf = seriesConf(yIndices[j]);
+      if (conf?.legendGroup) {
+        if (seen.has(conf.legendGroup)) return;
+        seen.add(conf.legendGroup);
+        legendEntries.push({ j, label: conf.legendGroupLabel || conf.label, grouped: true });
+      } else {
+        legendEntries.push({ j, label: conf?.label || `Col ${yIndices[j]}`, grouped: false });
+      }
+    });
+  }
+
   // ── Style tokens ──
   const fontStack = getFontStack(state.graphConfig.fontFamily);
   const tickDir = state.graphConfig.tickDirection || 'in';
@@ -45,13 +62,13 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
     if (legendCfg.position === 'right') {
       const ROW_H = 22, COL_W = 170;
       const itemsPerCol = Math.max(1, Math.floor(plotHeight / ROW_H));
-      const numCols = Math.ceil(ySeries.length / itemsPerCol);
+      const numCols = Math.ceil(legendEntries.length / itemsPerCol);
       extraW = 30 + numCols * COL_W;
       legendMeta = { itemsPerCol, numCols, ROW_H, COL_W };
     } else if (legendCfg.position === 'bottom') {
       const ROW_H = 22, ITEM_W = 170;
       const itemsPerRow = Math.max(1, Math.floor(plotWidth / ITEM_W));
-      const numRows = Math.ceil(ySeries.length / itemsPerRow);
+      const numRows = Math.ceil(legendEntries.length / itemsPerRow);
       extraH = 30 + numRows * ROW_H;
       legendMeta = { itemsPerRow, numRows, ROW_H, ITEM_W };
     }
@@ -495,9 +512,11 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   // ── Legend ──
   if (showLegend) {
     const legendGroup = document.createElementNS(SVG_NS, 'g');
-    const labels = ySeries.map((_, j) => seriesConf(yIndices[j])?.label || `Col ${yIndices[j]}`);
+    const labels = legendEntries.map((e) => e.label);
 
-    const drawItem = (group, x, y, index) => {
+    // k: legend entry; its series (for the line style) is legendEntries[k].j
+    const drawItem = (group, x, y, k) => {
+      const index = legendEntries[k].j;
       const origIdx = yIndices[index];
       const colorIdx = origIdx % state.defaultColors.length;
       const styleIdx = Math.floor(origIdx / state.defaultColors.length) % state.defaultStyles.length;
@@ -527,9 +546,12 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
       text.setAttribute('font-size', '12px');
       text.setAttribute('font-family', fontStack);
       text.setAttribute('fill', '#222');
-      text.setAttribute('data-legend-col', String(origIdx));
-      text.setAttribute('data-legend-label', labels[index]);
-      text.textContent = labels[index];
+      // Live values on hover only for single curves, not for groups.
+      if (!legendEntries[k].grouped) {
+        text.setAttribute('data-legend-col', String(origIdx));
+        text.setAttribute('data-legend-label', labels[k]);
+      }
+      text.textContent = labels[k];
       group.appendChild(text);
     };
 
@@ -555,6 +577,33 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
 
     const pos = legendCfg.position;
 
+    /**
+     * Corner whose legend box would cover the fewest data points
+     * (position 'auto'). Ties keep the usual order: top-right first.
+     */
+    function leastCoveredCorner(w, h, pad) {
+      const boxes = {
+        'top-right': [margin.left + plotWidth - w - pad, margin.top + pad],
+        'top-left': [margin.left + pad, margin.top + pad],
+        'bottom-right': [margin.left + plotWidth - w - pad, margin.top + plotHeight - h - pad],
+        'bottom-left': [margin.left + pad, margin.top + plotHeight - h - pad],
+      };
+      const count = Object.fromEntries(Object.keys(boxes).map((k) => [k, 0]));
+      const stride = Math.max(1, Math.floor(drawableDataPoints.length / 1500));
+      for (let i = 0; i < drawableDataPoints.length; i += stride) {
+        const p = drawableDataPoints[i];
+        const px = mapX(p.x);
+        for (const y of p.ys) {
+          if (y === null) continue;
+          const py = mapY(y);
+          for (const [k, [bx, by]] of Object.entries(boxes)) {
+            if (px >= bx && px <= bx + w && py >= by && py <= by + h) count[k]++;
+          }
+        }
+      }
+      return Object.keys(boxes).reduce((a, b) => (count[b] < count[a] ? b : a));
+    }
+
     if (pos === 'right' && legendMeta) {
       const sepX = baseWidth + 12;
       const sep = document.createElementNS(SVG_NS, 'line');
@@ -566,7 +615,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
 
       const { itemsPerCol, numCols, ROW_H, COL_W } = legendMeta;
       const startX = baseWidth + 30;
-      for (let j = 0; j < ySeries.length; j++) {
+      for (let j = 0; j < legendEntries.length; j++) {
         const col = Math.floor(j / itemsPerCol);
         const row = j % itemsPerCol;
         drawItem(legendGroup, startX + col * COL_W, margin.top + row * ROW_H + 15, j);
@@ -582,7 +631,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
 
       const { itemsPerRow, numRows, ROW_H, ITEM_W } = legendMeta;
       const startY = baseHeight + 30;
-      for (let j = 0; j < ySeries.length; j++) {
+      for (let j = 0; j < legendEntries.length; j++) {
         const row = Math.floor(j / itemsPerRow);
         const col = j % itemsPerRow;
         drawItem(legendGroup, margin.left + col * ITEM_W, startY + row * ROW_H, j);
@@ -596,23 +645,24 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
 
       let boxWidth, boxHeight;
       if (layout === 'horizontal') {
-        boxWidth = ySeries.length * maxLabelWidth + 20;
+        boxWidth = legendEntries.length * maxLabelWidth + 20;
         boxHeight = itemHeight + 10;
       } else {
         boxWidth = maxLabelWidth;
-        boxHeight = ySeries.length * itemHeight + 10;
+        boxHeight = legendEntries.length * itemHeight + 10;
       }
 
       let boxX = 0, boxY = 0;
       const padding = 10;
-      if (pos === 'top-right') { boxX = margin.left + plotWidth - boxWidth - padding; boxY = margin.top + padding; }
-      else if (pos === 'top-left') { boxX = margin.left + padding; boxY = margin.top + padding; }
-      else if (pos === 'bottom-right') { boxX = margin.left + plotWidth - boxWidth - padding; boxY = margin.top + plotHeight - boxHeight - padding; }
-      else if (pos === 'bottom-left') { boxX = margin.left + padding; boxY = margin.top + plotHeight - boxHeight - padding; }
+      const corner = pos === 'auto' ? leastCoveredCorner(boxWidth, boxHeight, padding) : pos;
+      if (corner === 'top-right') { boxX = margin.left + plotWidth - boxWidth - padding; boxY = margin.top + padding; }
+      else if (corner === 'top-left') { boxX = margin.left + padding; boxY = margin.top + padding; }
+      else if (corner === 'bottom-right') { boxX = margin.left + plotWidth - boxWidth - padding; boxY = margin.top + plotHeight - boxHeight - padding; }
+      else if (corner === 'bottom-left') { boxX = margin.left + padding; boxY = margin.top + plotHeight - boxHeight - padding; }
 
       drawLegendRect(legendGroup, boxX, boxY, boxWidth, boxHeight);
 
-      for (let j = 0; j < ySeries.length; j++) {
+      for (let j = 0; j < legendEntries.length; j++) {
         let x, y;
         if (layout === 'horizontal') {
           x = boxX + 10 + j * maxLabelWidth;
