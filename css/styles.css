@@ -527,6 +527,59 @@ input[type="checkbox"] {
   #zonaDrop { margin: var(--s-3); }
 }
 
+/* --- Page layout: options pane | plot pane ---
+   Wide screens: the page fits the window and each pane scrolls on its own,
+   so the plot stays in view while options are changed.
+   Narrow screens: one column, the page scrolls as a whole. */
+.app-layout {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 24px;
+  padding: var(--s-4) 2rem 2rem;
+  max-width: 1600px;
+  margin: 0 auto;
+  align-items: start;
+}
+.main-plot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+  min-width: 0;
+}
+@media (min-width: 961px) {
+  body {
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  body > .header, body > #zonaDrop, body > #filePanel { flex: none; }
+  body > #zonaDrop, body > #filePanel { width: calc(100% - 2 * var(--s-6)); box-sizing: border-box; }
+  body > #zonaDrop { margin: var(--s-3) auto 0; padding: var(--s-3); }
+  .app-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    box-sizing: border-box;
+    align-items: stretch;
+    padding-bottom: 0;
+  }
+  .app-layout > .sidebar,
+  .app-layout > .main-plot {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: var(--s-6);
+    scrollbar-gutter: stable;
+  }
+  .app-layout > .sidebar { padding-right: var(--s-2); }
+}
+@media (max-width: 960px) {
+  .app-layout { grid-template-columns: 1fr; padding: var(--s-3); }
+}
+
 /* --- Scrollbars (webkit) --- */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }

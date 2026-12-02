@@ -156,9 +156,9 @@ Operations are pure functions in `src/processor.js` (per
 - [x] Derivative, orders 1–4 via Savitzky–Golay (engine; S1)
 - [x] Normalization: min-max, max, at x, area, vector, SNV (engine; S1)
 - [x] Axis and quantity conversions, uniform resampling (engine; S1)
-- [ ] UI for the scientific operations (unit selection, parameters,
+- [x] UI for the scientific operations (unit selection, parameters,
       baseline overlays)
-- [ ] Pipeline configuration in YAML (extend the current schema with a
+- [x] Pipeline configuration in YAML (extend the current schema with a
       `pipeline:` block)
 
 **Calibration (v0.3.0):**

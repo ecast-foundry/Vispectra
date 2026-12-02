@@ -67,6 +67,11 @@ against SciPy and pybaselines.
   the whole table, carries units from step to step and returns the
   baselines as overlays. CSV export uses the same units as the screen.
 
+**Layout**
+- On wide screens the page fits the window: the options pane and the plot
+  pane scroll independently, so the plot stays in view while options change.
+  Narrow screens keep a single scrolling column.
+
 ### Fixed
 - YAML: numbers in scientific notation (`1e-7`) were read as text, and empty
   lists (`[]`) came back as the string `"[]"`.
