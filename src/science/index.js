@@ -6,9 +6,11 @@
 
 import './pipeline/builtins.js';
 import './pipeline/builtins_s2.js';
+import './pipeline/builtins_s3.js';
 
 export { createSpectrum, withY, withXY, toSourceColumn, toSourceXColumn, X_UNITS, Y_QUANTITIES } from './model/spectrum.js';
-export { runPipeline, validatePipeline } from './pipeline/runner.js';
+export { runPipeline, runSeriesPipeline, validatePipeline } from './pipeline/runner.js';
+export { createSeries, seriesFromSpectra, rowSpectrum } from './model/series.js';
 export { getOperation, listOperations } from './pipeline/registry.js';
 export { ScienceError } from './core/errors.js';
 export { suggestXUnit } from './model/units.js';

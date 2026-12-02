@@ -137,3 +137,32 @@ for (const name of FIXTURES) {
     });
   }
 }
+
+// ── Phase S3: kinetics (curve_fit, linregress) and SVD (numpy) ──
+{
+  const { fitKineticModel } = await import('../../src/science/series/kinetics.js');
+  const { singularValues } = await import('../../src/science/series/svd.js');
+  const doc = JSON.parse(readFileSync(new URL('kinetics.json', DIR), 'utf8'));
+  for (const [model, ref] of Object.entries(doc.fits)) {
+    test(`golden kinetics: curve_fit ${model}`, () => {
+      const f = fitKineticModel(model, doc.t, doc.c, doc.c[0]);
+      close(f.c0, ref.popt[0], 1e-6, 'C0');
+      close(f.k, ref.popt[1], 1e-6, 'k');
+      close(Math.sqrt(f.cov[0]), ref.perr[0], 1e-3, 'SE C0');
+      close(Math.sqrt(f.cov[3]), ref.perr[1], 1e-3, 'SE k');
+      close(f.rss, ref.rss, 1e-8, 'RSS');
+    });
+  }
+  test('golden kinetics: linear first order (linregress)', () => {
+    const l = linfit(doc.t, doc.t.map((_, i) => Math.log(doc.c[0] / doc.c[i])));
+    close(l.a, doc.linear_first_order.slope, 1e-12, 'slope');
+    close(Math.sqrt(l.varA), doc.linear_first_order.slope_se, 1e-10, 'slope SE');
+    close(l.r2, doc.linear_first_order.r2, 1e-12, 'r2');
+  });
+  test('golden kinetics: singular values (numpy.linalg.svd)', () => {
+    const { values } = singularValues(doc.svd.D.map((r) => Float64Array.from(r)));
+    const ref = doc.svd.singular_values;
+    // Relative to the largest: the Gram route loses digits only on tiny values.
+    values.forEach((v, i) => assert.ok(Math.abs(v - ref[i]) <= 1e-10 * ref[0], `s${i + 1}: ${v} vs ${ref[i]}`));
+  });
+}

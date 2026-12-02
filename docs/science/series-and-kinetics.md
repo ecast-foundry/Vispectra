@@ -19,6 +19,34 @@ Vispectra accepts every way the lab produces data:
 Each spectrum in the series carries its metadata (time, concentration,
 replicate, light on/off). That metadata drives the analyses below.
 
+### Available now (engine)
+
+`series.subtract`, `series.mean`, `series.track_maximum`,
+`series.isosbestic`, `series.svd`, `kinetics.conversion`,
+`kinetics.pseudo_first_order`, `kinetics.pseudo_second_order`,
+`kinetics.zero_order` and `kinetics.langmuir_hinshelwood`. How they work:
+
+- **Signal for kinetics.** `signal: max` (band maximum inside `range`,
+  the default), `area` (area inside `range`) or `at_x` (value at `at`).
+  With `calibration_slope` and `calibration_intercept` the signal becomes a
+  concentration; without them C ∝ signal.
+- **Dark phase.** `light_on` (default 0) separates it. C₀ is the value at
+  light-on. Equilibrium is judged from the last three points up to light-on.
+- **Rate constants.** `k_app ± SE` from a nonlinear fit with C₀ free (same
+  numbers as `scipy.optimize.curve_fit`, golden-tested), plus the linear form
+  against the measured C₀. Every kinetics result also compares orders 0, 1
+  and 2 by AIC and warns when another order fits better (ΔAIC > 2).
+- **Isosbestic points.** Found from the largest difference spectrum. The
+  position is the median crossing of the early spectra. A spectrum whose value
+  there moves away from the first one by more than `k_sigma`·σ·√2 has lost the
+  point, and the time it happens is reported.
+- **SVD.** Singular values agree with `numpy.linalg.svd`. The noise level is
+  the larger of two estimates, from the spectra and from the smallest
+  singular value. When they disagree (smoothed data), Vispectra warns that the
+  number of species may be overestimated: run the SVD on unsmoothed data.
+- `series.align`, `kinetics.compare` and the dye-sensitization check are
+  still to come.
+
 ---
 
 ## Building blocks

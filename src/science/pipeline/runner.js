@@ -15,6 +15,7 @@
 
 import { getOperation, resolveParams, checkRequires } from './registry.js';
 import { withY, withXY } from '../model/spectrum.js';
+import { createSeries, rowSpectrum } from '../model/series.js';
 import { ScienceError } from '../core/errors.js';
 
 export function validatePipeline(steps) {
@@ -62,7 +63,8 @@ export function runPipeline(spectrum, steps) {
         out.results.push({ step: index, op: op.id, result });
         (result.diagnostics || []).forEach((d) => out.diagnostics.push(tag(d)));
       } else {
-        throw new ScienceError('SCI_KIND_NOT_SUPPORTED', { kind: op.kind });
+        // Series steps run in runSeriesPipeline, on all spectra at once.
+        throw new ScienceError('SCI_SERIES_STEP_NEEDS_SERIES', { op: op.id });
       }
       out.provenance.push({ step: index, operation: { id: op.id, version: op.version, params } });
     } catch (e) {
@@ -73,5 +75,64 @@ export function runPipeline(spectrum, steps) {
     }
   }
   out.spectrum = current;
+  return out;
+}
+
+/**
+ * runSeriesPipeline(series, steps): the same steps over a whole series.
+ *   transform → applied to every spectrum (rows stay aligned: a step
+ *               that resamples must give every row the same grid);
+ *   analyze   → one result per spectrum ({ row });
+ *   series    → one result for the series, or a new series for the
+ *               following steps (e.g. difference spectra).
+ * Returns { ok, series, results[], overlays[], diagnostics[], provenance[] }.
+ */
+export function runSeriesPipeline(series, steps) {
+  const v = validatePipeline(steps);
+  const out = { ok: v.ok, series, results: [], overlays: [], diagnostics: [...v.diagnostics], provenance: [] };
+  if (!v.ok) return out;
+  let current = series;
+  for (const { index, op, params } of v.resolved) {
+    const tag = (d, row) => ({ ...d, params: { ...d.params, op: op.id, step: index, ...(row !== undefined ? { row } : {}) } });
+    try {
+      if (op.kind === 'transform') {
+        const rows = current.Y.map((_, r) => {
+          const s = rowSpectrum(current, r);
+          checkRequires(op, s);
+          const res = op.run(s, params) || {};
+          (res.diagnostics || []).forEach((d) => out.diagnostics.push(tag(d, r)));
+          return res.x ? withXY(s, res.x, res.y, res.changes || {}) : withY(s, res.y ?? s.y, res.changes || {});
+        });
+        const x = rows[0].x;
+        if (rows.some((s) => s.x.length !== x.length || s.x.some((xv, i) => xv !== x[i]))) {
+          throw new ScienceError('SCI_GRIDS_DIFFER', { op: op.id });
+        }
+        current = createSeries({ ...current, x, Y: rows.map((s) => s.y), xUnit: rows[0].xUnit, yQuantity: rows[0].yQuantity });
+      } else if (op.kind === 'analyze') {
+        current.Y.forEach((_, r) => {
+          const s = rowSpectrum(current, r);
+          checkRequires(op, s);
+          const result = op.run(s, params);
+          out.results.push({ step: index, op: op.id, row: r, result });
+          (result.diagnostics || []).forEach((d) => out.diagnostics.push(tag(d, r)));
+        });
+      } else {
+        checkRequires(op, current);
+        const r = op.run(current, params);
+        if (r && r.series) current = r.series;
+        else {
+          out.results.push({ step: index, op: op.id, result: r });
+          (r.diagnostics || []).forEach((d) => out.diagnostics.push(tag(d)));
+        }
+      }
+      out.provenance.push({ step: index, operation: { id: op.id, version: op.version, params } });
+    } catch (e) {
+      if (!(e instanceof ScienceError)) throw e;
+      out.diagnostics.push(tag(e.toDiagnostic()));
+      out.ok = false;
+      break;
+    }
+  }
+  out.series = current;
   return out;
 }

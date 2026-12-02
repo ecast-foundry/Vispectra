@@ -37,7 +37,7 @@ against SciPy and pybaselines.
   SciPy 1.18.1 / pybaselines 1.2.1 on synthetic data and on real files from
   `examples/`. Worst relative differences: Savitzky–Golay 2e-12,
   Whittaker 1e-12, AsLS 1e-9, arPLS/airPLS 5e-9, ModPoly/IModPoly 1e-13.
-- Tests: 153 new (283 total), including automatic checks of the layering
+- Tests: 167 new (297 total), including automatic checks of the layering
   rules (ADR-0102), that every operation is documented and that every
   result field has a label.
 - Docs: ADR-0101–0112 and the objectives catalogue in `docs/science/`, in
@@ -119,6 +119,23 @@ against SciPy and pybaselines.
   rows.
 - Long correlation warnings are summarized: count plus the three strongest
   pairs.
+
+**Series and kinetics (phase S3a, engine)**
+- `Series` model (one grid, one row per spectrum with its time) and
+  `runSeriesPipeline`: transforms per spectrum, analyses per spectrum,
+  series steps on the whole set.
+- `series.subtract` (difference spectra), `series.mean` (mean ± SD),
+  `series.track_maximum` (position ± SE, height, area per spectrum),
+  `series.isosbestic` (crossing points and when they are lost),
+  `series.svd` (number of species against the noise; warns on smoothed data).
+- `kinetics.conversion` (C/C₀, degradation %, dark-phase adsorption and
+  equilibrium), `kinetics.pseudo_first_order`, `pseudo_second_order`,
+  `zero_order` (k_app ± SE, half-life, linear form, AIC comparison of the
+  three orders) and `kinetics.langmuir_hinshelwood` (k_r, K ± SE).
+- Golden-tested: `curve_fit` for the three orders, `linregress` for the
+  linear form, `numpy.linalg.svd` for singular values.
+- Core: symmetric eigendecomposition (Jacobi); the peak-vertex fit moved to
+  `core/vertex.js`, shared by peaks and band tracking.
 
 **Layout: workbench in three zones**
 - On wide screens (≥ 1100 px) the page fits the window: options on the

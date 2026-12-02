@@ -1,0 +1,52 @@
+// ============================================================
+// SCIENCE — PIPELINE — BUILT-IN OPERATIONS (phase S3)
+// ============================================================
+// Operations on a whole series of spectra (`series` kind, ADR-0104;
+// docs/science/series-and-kinetics.md). run(series, params) returns
+// a Result, or { series } for steps that produce a new series
+// (difference spectra). Rows need a `time` for kinetics.
+// ============================================================
+
+import { register } from './registry.js';
+import { trackMaximum } from '../series/track.js';
+import { isosbestic } from '../series/isosbestic.js';
+import { seriesSvd } from '../series/svd.js';
+import { seriesSubtract, seriesMean } from '../series/arithmetic.js';
+import { conversion, kineticsFit, langmuirHinshelwood } from '../series/kinetics.js';
+
+const S = 'series';
+const signalParams = {
+  signal: { type: 'enum', values: ['at_x', 'max', 'area'], default: 'max' },
+  at: { type: 'number' },
+  range: { type: 'range' },
+  light_on: { type: 'number', default: 0 },
+  calibration_slope: { type: 'number' },
+  calibration_intercept: { type: 'number', default: 0 },
+};
+
+register({ id: 'series.subtract', kind: S, version: 1, missing: 'propagate',
+  params: { reference: { type: 'enum', values: ['first', 'last', 'index'], default: 'first' }, index: { type: 'integer', default: 1, min: 1 } },
+  run: seriesSubtract });
+register({ id: 'series.mean', kind: S, version: 1, missing: 'weight', params: {},
+  overlays: ['series_mean', 'series_mean_plus_sd', 'series_mean_minus_sd'], run: seriesMean });
+register({ id: 'series.track_maximum', kind: S, version: 1, missing: 'propagate',
+  params: { range: { type: 'range' } }, run: trackMaximum });
+register({ id: 'series.isosbestic', kind: S, version: 1, missing: 'require-complete',
+  params: { window: { type: 'integer', default: 5, min: 2 }, k_sigma: { type: 'number', default: 4, exclusiveMin: 0 } },
+  run: isosbestic });
+register({ id: 'series.svd', kind: S, version: 1, missing: 'require-complete',
+  params: { components: { type: 'integer', default: 3, min: 1 } }, run: seriesSvd });
+
+register({ id: 'kinetics.conversion', kind: S, version: 1, missing: 'propagate', params: signalParams,
+  run: (s, p) => conversion(s, p) });
+for (const [id, model] of [
+  ['kinetics.pseudo_first_order', 'first_order'],
+  ['kinetics.pseudo_second_order', 'second_order'],
+  ['kinetics.zero_order', 'zero_order'],
+]) {
+  register({ id, kind: S, version: 1, missing: 'propagate', params: signalParams,
+    run: (s, p) => kineticsFit(s, p, model, id) });
+}
+register({ id: 'kinetics.langmuir_hinshelwood', kind: S, version: 1, missing: 'propagate',
+  params: { c0: { type: 'numbers', required: true }, r0: { type: 'numbers', required: true } },
+  run: (_s, p) => langmuirHinshelwood(p) });

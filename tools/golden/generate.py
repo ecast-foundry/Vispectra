@@ -176,6 +176,37 @@ def fit_cases(x, y):
     return out
 
 
+def kinetics_doc():
+    """Kinetic models (curve_fit, lm), linear form (linregress) and SVD (numpy) for phase S3."""
+    rng = np.random.default_rng(11)
+    t = np.array([0, 10, 20, 30, 45, 60, 90, 120], dtype=float)
+    c = 0.8 * np.exp(-0.018 * t) + rng.normal(0, 0.005, t.size)
+    models = {
+        "zero_order": lambda tt, c0, k: c0 - k * tt,
+        "first_order": lambda tt, c0, k: c0 * np.exp(-k * tt),
+        "second_order": lambda tt, c0, k: 1 / (1 / c0 + k * tt),
+    }
+    fits = {}
+    for name, f in models.items():
+        popt, pcov = curve_fit(f, t, c, p0=[c[0], 0.01], method="lm", maxfev=20000, xtol=1e-14, ftol=1e-14)
+        r = c - f(t, *popt)
+        fits[name] = {"popt": popt.tolist(), "perr": np.sqrt(np.diag(pcov)).tolist(), "rss": float(r @ r)}
+    lin = linregress(t, np.log(c[0] / c))
+    rng2 = np.random.default_rng(12)
+    x = np.linspace(0, 1, 60)
+    a_ = np.exp(-((x - 0.3) / 0.1) ** 2)
+    b_ = np.exp(-((x - 0.7) / 0.15) ** 2)
+    D = np.array([np.exp(-0.05 * tt) * a_ + (1 - np.exp(-0.05 * tt)) * b_ for tt in t]) + rng2.normal(0, 0.003, (t.size, x.size))
+    return {
+        "source": "synthetic first-order decay, seed 11; A -> B matrix, seed 12",
+        "versions": {"numpy": np.__version__, "scipy": scipy.__version__},
+        "t": t.tolist(), "c": c.tolist(), "fits": fits,
+        "linear_first_order": {"slope": float(lin.slope), "intercept": float(lin.intercept),
+                               "slope_se": float(lin.stderr), "r2": float(lin.rvalue ** 2)},
+        "svd": {"D": D.tolist(), "singular_values": np.linalg.svd(D, compute_uv=False).tolist()},
+    }
+
+
 def main():
     versions = {"numpy": np.__version__, "scipy": scipy.__version__, "pybaselines": pybaselines.__version__}
     inputs = {"synthetic": synthetic(), "bands_ev": bands_ev()}
@@ -187,6 +218,8 @@ def main():
         doc = {**doc, "versions": versions, "cases": fit_cases(x, y) if name == "bands_ev" else cases(x, y)}
         (OUT / f"{name}.json").write_text(json.dumps(doc))
         print(f"{name}: {len(doc['cases'])} cases")
+    (OUT / "kinetics.json").write_text(json.dumps(kinetics_doc()))
+    print("kinetics: 3 models + linear + svd")
 
 
 if __name__ == "__main__":

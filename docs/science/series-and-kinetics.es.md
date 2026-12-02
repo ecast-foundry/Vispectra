@@ -19,6 +19,37 @@ Vispectra acepta todas las formas en que el laboratorio produce datos:
 Cada espectro de la serie lleva sus metadatos (tiempo, concentración,
 réplica, luz encendida/apagada). Esos metadatos guían los análisis de abajo.
 
+### Disponible ahora (motor)
+
+`series.subtract`, `series.mean`, `series.track_maximum`,
+`series.isosbestic`, `series.svd`, `kinetics.conversion`,
+`kinetics.pseudo_first_order`, `kinetics.pseudo_second_order`,
+`kinetics.zero_order` y `kinetics.langmuir_hinshelwood`. Cómo funcionan:
+
+- **Señal para la cinética.** `signal: max` (máximo de la banda dentro de
+  `range`, por defecto), `area` (área dentro de `range`) o `at_x` (valor en
+  `at`). Con `calibration_slope` y `calibration_intercept` la señal se vuelve
+  concentración; sin ellos, C ∝ señal.
+- **Fase oscura.** `light_on` (por defecto 0) la separa. C₀ es el valor al
+  encender la luz. El equilibrio se juzga con los últimos tres puntos hasta
+  ese momento.
+- **Constantes de velocidad.** `k_app ± EE` de un ajuste no lineal con C₀
+  libre (mismos números que `scipy.optimize.curve_fit`, con prueba dorada),
+  más la forma lineal contra la C₀ medida. Todo resultado de cinética compara
+  además los órdenes 0, 1 y 2 por AIC y avisa cuando otro orden ajusta mejor
+  (ΔAIC > 2).
+- **Puntos isosbésticos.** Se buscan en el espectro de diferencia más grande.
+  La posición es la mediana de los cruces de los primeros espectros. Un
+  espectro cuyo valor ahí se aleja del primero más de `k_sigma`·σ·√2 perdió el
+  punto, y se informa desde qué tiempo ocurre.
+- **SVD.** Los valores singulares coinciden con `numpy.linalg.svd`. El nivel de
+  ruido es el mayor de dos estimaciones: desde los espectros y desde el valor
+  singular más pequeño. Si no coinciden (datos suavizados), Vispectra avisa que
+  el número de especies puede estar sobreestimado: haz el SVD con datos sin
+  suavizar.
+- Faltan `series.align`, `kinetics.compare` y la comprobación de
+  fotosensibilización por colorante.
+
 ---
 
 ## Piezas básicas
