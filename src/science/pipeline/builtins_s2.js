@@ -13,6 +13,10 @@ import { absorptionOnset } from '../features/edge.js';
 import { kubelkaMunk } from '../optical/kubelka-munk.js';
 import { tauc, taucBaselineCorrected, TAUC_EXPONENT } from '../optical/tauc.js';
 import { urbach } from '../optical/urbach.js';
+import { deconvolve } from '../fit/deconvolve.js';
+import { instrumentConvolve, sticks } from '../fit/convolve.js';
+import { PROFILE_NAMES } from '../fit/profiles.js';
+import { ScienceError } from '../core/errors.js';
 
 const A = 'analyze';
 const SPECTRAL_X = ['nm', 'eV', 'cm-1'];
@@ -88,3 +92,77 @@ register({
   params: { fit_range: { type: 'range' }, min_r2: r2(0.98), min_points: minPoints },
   run: urbach,
 });
+
+// ---------- band fitting (fit/) ----------
+// The pipeline layer composes features/ and fit/ (ADR-0102: siblings
+// do not import each other): when no centers are given, seeds come
+// from peaks.find and peaks.shoulders and are reported, not hidden.
+register({
+  id: 'fit.deconvolve', kind: A, version: 1, missing: 'require-complete',
+  params: {
+    profile: { type: 'enum', values: PROFILE_NAMES, default: 'gaussian' },
+    centers: { type: 'numbers' },
+    fwhm_guess: positive,
+    n_components: { type: 'integer', min: 1, max: 12 },
+    fix_centers: { type: 'boolean', default: false },
+    share_width: { type: 'boolean', default: false },
+    baseline: { type: 'enum', values: ['none', 'constant', 'linear'], default: 'none' },
+    domain: { type: 'enum', values: ['energy', 'native'], default: 'energy' },
+    range: { type: 'range' },
+    max_iter: { type: 'integer', default: 200, min: 1 },
+  },
+  run: (s, p) => {
+    const diagnostics = [];
+    let seeds;
+    if (p.centers) {
+      seeds = p.centers.map((center) => ({ center, fwhm: p.fwhm_guess }));
+    } else {
+      seeds = suggestSeeds(s, p);
+      diagnostics.push({
+        severity: 'info', code: 'SCI_COMPONENTS_SUGGESTED',
+        params: { param: 'centers', centers: seeds.map((q) => Number(q.center.toPrecision(5))) },
+      });
+    }
+    const r = deconvolve(s, { ...p, seeds });
+    r.diagnostics.unshift(...diagnostics);
+    return r;
+  },
+});
+register({
+  id: 'fit.convolve', kind: 'transform', version: 1, missing: 'weight',
+  params: {
+    bandwidth: { type: 'number', required: true, exclusiveMin: 0 },
+    shape: { type: 'enum', values: ['triangular', 'gaussian'], default: 'triangular' },
+  },
+  run: instrumentConvolve,
+});
+register({
+  id: 'fit.sticks', kind: A, version: 1, missing: 'propagate',
+  requires: { xUnit: SPECTRAL_X },
+  params: {
+    energies: { type: 'numbers', required: true },
+    strengths: { type: 'numbers', required: true },
+    fwhm: { type: 'number', default: 0.3, exclusiveMin: 0 },
+    shape: { type: 'enum', values: ['gaussian', 'lorentzian'], default: 'gaussian' },
+    scale: { type: 'enum', values: ['fit', 'epsilon'], default: 'fit' },
+  },
+  run: sticks,
+});
+
+/** Peaks first (by prominence), then hidden shoulders; n_components or up to 8. */
+function suggestSeeds(s, p) {
+  const seeds = findPeaks(s, { range: p.range }).values.peaks
+    .sort((a, b) => b.prominence - a.prominence)
+    .map((r) => ({ center: r.x, fwhm: r.fwhm }));
+  try {
+    for (const r of findShoulders(s, { range: p.range }).values.shoulders) {
+      if (!r.is_peak) seeds.push({ center: r.x });
+    }
+  } catch (e) {
+    if (!e.toDiagnostic) throw e; // uneven grid or too few points: peaks only
+  }
+  const n = p.n_components ?? Math.min(seeds.length, 8);
+  const chosen = seeds.slice(0, n).sort((a, b) => a.center - b.center);
+  if (!chosen.length) throw new ScienceError('SCI_NO_COMPONENTS', { op: 'fit.deconvolve' });
+  return chosen;
+}

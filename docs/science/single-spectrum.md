@@ -166,8 +166,10 @@ overlays to draw) and never modify the spectrum.
 - **How a fit is set up.**
   - Initial guesses come from `peaks.find` and `peaks.shoulders`. You can edit
     them.
-  - Constraints: fix a position, share a width between components, bound a
-    parameter, link areas.
+  - Constraints available now: fix the centers (`fix_centers`) and share one
+    width between all components (`share_width`). Physical limits are always
+    applied (heights ≥ 0, 0 ≤ η ≤ 1, γ ≥ 0, centers inside the range).
+    Planned: per-component bounds and linked areas.
   - The fit works **in energy** by default (ADR-0109).
 - **Choosing the number of components.** `suggest.components` fits 1…N and
   compares AIC and BIC. Adding a component always lowers the residual, but
@@ -182,18 +184,33 @@ overlays to draw) and never modify the spectrum.
 - **Phase:** S2 · **Ref.** Marquardt, *J. SIAM* 11 (1963) 431; Newville
   et al., *lmfit* (Zenodo, 2014–).
 
-### `fit.convolve` — Instrument function and stick broadening
+### `fit.convolve` — Instrument function
 
-- **What it is.** Convolution blurs a spectrum with a line shape.
-- **What it does to your data.** Two uses:
-  - **Simulate the instrument.** Blur a reference or theoretical spectrum
-    with the spectral bandwidth (triangular slit function) so it can be
-    compared fairly with your measurement.
-  - **Broaden calculated transitions.** Turn TD-DFT excitation energies and
-    oscillator strengths (a stick spectrum) into a continuous spectrum, with
-    Gaussians in energy, to overlay on your data.
-- **Use it when.** Comparing with computations or with literature spectra
-  recorded at a different resolution.
+- **What it is.** Convolution blurs a spectrum with a line shape. Here the
+  line shape is the instrument's: a triangular slit function (or a Gaussian)
+  whose FWHM is the spectral bandwidth.
+- **What it does to your data.** Blurs a reference, literature or theoretical
+  spectrum so it can be compared fairly with your measurement. It works on
+  uneven grids, keeps constants constant at the edges and leaves missing
+  points missing.
+- **Use it when.** Comparing with literature spectra recorded at a different
+  resolution, or with a simulated spectrum.
+- **Phase:** S2.
+
+### `fit.sticks` — Broadening calculated transitions
+
+- **What it is.** Turns calculated transitions (TD-DFT excitation energies
+  and oscillator strengths, a "stick spectrum") into a continuous spectrum:
+  each stick becomes a Gaussian or Lorentzian band in wavenumber with the
+  FWHM you choose (in eV).
+- **What it does to your data.** Returns the simulated spectrum on your x
+  axis as a curve to overlay. With scale `epsilon` it is the absolute molar
+  absorptivity, ε(ν̃) = Σ fₖ / 4.32×10⁻⁹ · gₖ(ν̃). With scale `fit` it is
+  multiplied by the single factor that best matches your data (± SE, with
+  R²), so you can compare shapes.
+- **Use it when.** Assigning bands with the help of calculations.
+- **Watch out.** Calculated energies are often shifted by 0.1–0.3 eV. A good
+  match of shape matters more than of absolute position.
 - **Phase:** S2.
 
 ### `fit.fsd` — Fourier self-deconvolution

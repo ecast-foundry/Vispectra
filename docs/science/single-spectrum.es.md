@@ -173,8 +173,11 @@ incertidumbres, superposiciones para dibujar) y nunca modifican el espectro.
 - **Cómo se plantea un ajuste.**
   - Los valores iniciales salen de `peaks.find` y `peaks.shoulders`. Los
     puedes editar.
-  - Restricciones: fijar una posición, compartir un ancho entre componentes,
-    acotar un parámetro, ligar áreas.
+  - Restricciones disponibles hoy: fijar los centros (`fix_centers`) y
+    compartir un ancho entre todos los componentes (`share_width`). Los
+    límites físicos se aplican siempre (alturas ≥ 0, 0 ≤ η ≤ 1, γ ≥ 0,
+    centros dentro del rango). Pendiente: límites por componente y áreas
+    ligadas.
   - El ajuste se hace **en energía** por defecto (ADR-0109).
 - **Elegir el número de componentes.** `suggest.components` ajusta de 1 a N
   componentes y compara AIC y BIC. Agregar una componente siempre baja el
@@ -190,19 +193,33 @@ incertidumbres, superposiciones para dibujar) y nunca modifican el espectro.
 - **Fase:** S2 · **Ref.** Marquardt, *J. SIAM* 11 (1963) 431; Newville
   et al., *lmfit* (Zenodo, 2014–).
 
-### `fit.convolve` — Función del instrumento y ensanchamiento de barras
+### `fit.convolve` — Función del instrumento
 
-- **Qué es.** La convolución "difumina" un espectro con una forma de línea.
-- **Qué le hace a tus datos.** Tiene dos usos:
-  - **Simular el instrumento.** Difumina un espectro de referencia o teórico
-    con el ancho de banda espectral (función de rendija triangular) para
-    compararlo de forma justa con tu medición.
-  - **Ensanchar transiciones calculadas.** Convierte las energías de
-    excitación y las fuerzas del oscilador de TD-DFT (un espectro de barras)
-    en un espectro continuo, con gaussianas en energía, para superponerlo a
-    tus datos.
-- **Úsalo cuando.** Comparas con cálculos o con espectros de la literatura
-  medidos con otra resolución.
+- **Qué es.** La convolución difumina un espectro con una forma de línea.
+  Aquí la forma de línea es la del instrumento: una función de rendija
+  triangular (o gaussiana) cuyo FWHM es el ancho de banda espectral.
+- **Qué le hace a tus datos.** Difumina un espectro de referencia, de la
+  literatura o teórico para compararlo de forma justa con tu medición.
+  Funciona en mallas irregulares, mantiene las constantes constantes en los
+  bordes y deja como faltantes los puntos faltantes.
+- **Úsalo cuando.** Comparas con espectros de la literatura medidos a otra
+  resolución, o con un espectro simulado.
+- **Fase:** S2.
+
+### `fit.sticks` — Ensanchamiento de transiciones calculadas
+
+- **Qué es.** Convierte transiciones calculadas (energías de excitación y
+  fuerzas de oscilador de TD-DFT, un "espectro de barras") en un espectro
+  continuo: cada barra se vuelve una banda gaussiana o lorentziana en número
+  de onda con el FWHM que elijas (en eV).
+- **Qué le hace a tus datos.** Devuelve el espectro simulado sobre tu eje x
+  como curva para superponer. Con escala `epsilon` es la absortividad molar
+  absoluta, ε(ν̃) = Σ fₖ / 4.32×10⁻⁹ · gₖ(ν̃). Con escala `fit` se multiplica
+  por el único factor que mejor coincide con tus datos (± error estándar, con
+  R²), para comparar formas.
+- **Úsalo cuando.** Asignas bandas con ayuda de cálculos.
+- **Cuidado.** Las energías calculadas suelen estar desplazadas 0.1–0.3 eV.
+  Importa más que coincida la forma que la posición absoluta.
 - **Fase:** S2.
 
 ### `fit.fsd` — Autodeconvolución de Fourier

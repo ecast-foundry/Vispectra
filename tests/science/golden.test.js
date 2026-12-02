@@ -15,12 +15,15 @@ import { modpolyArray, imodpolyArray } from '../../src/science/signal/baseline/p
 import { localMaxima, prominences, widths } from '../../src/science/features/peaks.js';
 import { trapezoidWeights, simpsonWeights } from '../../src/science/features/integrate.js';
 import { linfit } from '../../src/science/core/linfit.js';
+import { voigtProfile } from '../../src/science/core/special.js';
+import { deconvolve } from '../../src/science/fit/deconvolve.js';
+import { createSpectrum } from '../../src/science/model/spectrum.js';
 
 const dot = (w, y) => w.reduce((acc, wi, i) => acc + wi * y[i], 0);
 const close = (a, b, rel, msg) => assert.ok(Math.abs(a - b) <= rel * Math.max(Math.abs(b), 1e-300), `${msg}: ${a} vs ${b}`);
 
 const DIR = new URL('../fixtures/golden/', import.meta.url);
-const FIXTURES = ['synthetic', 'cnni_s1', 'cary60_t0'];
+const FIXTURES = ['synthetic', 'cnni_s1', 'cary60_t0', 'bands_ev'];
 
 const DIRECT = 1e-9;
 const ITERATIVE = 1e-6;
@@ -104,6 +107,27 @@ for (const name of FIXTURES) {
         close(Math.sqrt(f.r2), Math.abs(c.rvalue), 1e-10, 'r');
         close(Math.sqrt(f.varA), c.stderr, 1e-8, 'stderr slope');
         close(Math.sqrt(f.varB), c.intercept_stderr, 1e-8, 'stderr intercept');
+        return;
+      } else if (caseName.startsWith('curve_fit')) {
+        // Same minimum as scipy.optimize.curve_fit (2 bands + linear baseline).
+        const s = createSpectrum({ x, y, xUnit: 'eV', yQuantity: 'absorbance' });
+        const r = deconvolve(s, {
+          profile: p.profile, baseline: 'linear', domain: 'native',
+          seeds: [{ center: 2.25, fwhm: 0.25 }, { center: 2.65, fwhm: 0.25 }],
+        });
+        assert.ok(r.values.converged, 'converged');
+        close(r.values.metrics.chi2, c.chi2, 1e-8, 'chi2');
+        const got = [];
+        for (const comp of r.values.components) for (const name of p.names) got.push(comp[name]);
+        got.push(r.values.baseline.b0, r.values.baseline.b1);
+        got.forEach((e, j) => {
+          assert.ok(Math.abs(e.value - c.popt[j]) <= 1e-5 * (Math.abs(c.popt[j]) + 1e-2), `param ${j}: ${e.value} vs ${c.popt[j]}`);
+          // Standard errors where the parameter is not at a bound.
+          if (c.popt[j] !== 0 && e.stderr !== null) close(e.stderr, c.perr[j], 1e-3, `se ${j}`);
+        });
+        return;
+      } else if (caseName === 'special_voigt') {
+        p.points.forEach((q, j) => close(voigtProfile(...q), c.values[j], 1e-12, `voigt ${q}`));
         return;
       } else {
         assert.fail(`no JS counterpart for golden case ${caseName}`);

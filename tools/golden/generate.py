@@ -23,6 +23,8 @@ import scipy
 from pybaselines import Baseline
 from scipy.integrate import simpson, trapezoid
 from scipy.signal import find_peaks, savgol_filter
+from scipy.optimize import curve_fit
+from scipy.special import voigt_profile
 from scipy.stats import linregress
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -111,15 +113,78 @@ def s2_cases(x, y):
     return out
 
 
+FOUR_LN2 = 4 * np.log(2)
+PROFILES = {
+    "gaussian": (lambda u, w, h: h * np.exp(-FOUR_LN2 * (u / w) ** 2), ["fwhm", "height"]),
+    "lorentzian": (lambda u, w, h: h / (1 + 4 * (u / w) ** 2), ["fwhm", "height"]),
+    "pseudo_voigt": (lambda u, w, h, eta: h * (eta / (1 + 4 * (u / w) ** 2) + (1 - eta) * np.exp(-FOUR_LN2 * (u / w) ** 2)),
+                     ["fwhm", "height", "eta"]),
+    "voigt": (lambda u, s, g, h: h * voigt_profile(u, s, g) / voigt_profile(0, s, g), ["sigma", "gamma", "height"]),
+}
+
+
+def bands_ev():
+    """Two overlapping bands in eV on a sloped baseline, N(0, 0.004), seed 7 (for curve_fit parity)."""
+    rng = np.random.default_rng(7)
+    x = np.linspace(1.8, 3.2, 281)
+    y = (0.9 * np.exp(-FOUR_LN2 * ((x - 2.30) / 0.28) ** 2) + 0.45 * np.exp(-FOUR_LN2 * ((x - 2.62) / 0.30) ** 2)
+         + 0.05 + 0.03 * (x - 2.5) + rng.normal(0, 0.004, x.size))
+    return {"source": "synthetic bands in eV, seed 7", "x": x.tolist(), "y": y.tolist()}
+
+
+def fit_cases(x, y):
+    """curve_fit (MINPACK lm) for each profile: 2 components + linear baseline about the mid x."""
+    out = {}
+    umid = (x.min() + x.max()) / 2
+    for name, (f, extra) in PROFILES.items():
+        k = 1 + len(extra)
+
+        def model(u, *p):
+            v = p[-2] + p[-1] * (u - umid)
+            for i in range(2):
+                q = p[i * k:(i + 1) * k]
+                v = v + f(u - q[0], *q[1:])
+            return v
+
+        guess = {"fwhm": 0.25, "height": 0.5, "eta": 0.5, "sigma": 0.1, "gamma": 0.05}
+        p0 = []
+        for c in (2.25, 2.65):
+            p0 += [c] + [guess[e] for e in extra]
+        p0 += [0.0, 0.0]
+        if name in ("gaussian", "lorentzian"):
+            popt, pcov = curve_fit(model, x, y, p0=p0, method="lm", maxfev=20000, xtol=1e-14, ftol=1e-14)
+            method = "lm"
+        else:
+            # Same box as Vispectra: 0 ≤ η ≤ 1, γ ≥ 0 (negative values are unphysical).
+            lo = [-np.inf] * len(p0)
+            hi = [np.inf] * len(p0)
+            for i in range(2):
+                for j, e in enumerate(extra):
+                    if e == "eta":
+                        lo[i * k + 1 + j], hi[i * k + 1 + j] = 0.0, 1.0
+                    if e == "gamma":
+                        lo[i * k + 1 + j] = 0.0
+            popt, pcov = curve_fit(model, x, y, p0=p0, bounds=(lo, hi), method="trf",
+                                   max_nfev=20000, xtol=1e-15, ftol=1e-15, gtol=1e-15)
+            method = "trf (bounded)"
+        r = y - model(x, *popt)
+        out[f"curve_fit_{name}"] = {"params": {"profile": name, "names": ["center"] + extra, "method": method},
+                                    "popt": popt.tolist(), "perr": np.sqrt(np.diag(pcov)).tolist(),
+                                    "chi2": float(r @ r)}
+    pts = [(0.0, 1.0, 1.0), (0.5, 0.3, 0.7), (3.0, 1.0, 0.01), (10.0, 0.5, 2.0), (-2.0, 0.2, 0.05)]
+    out["special_voigt"] = {"params": {"points": pts}, "values": [float(voigt_profile(*q)) for q in pts]}
+    return out
+
+
 def main():
     versions = {"numpy": np.__version__, "scipy": scipy.__version__, "pybaselines": pybaselines.__version__}
-    inputs = {"synthetic": synthetic()}
+    inputs = {"synthetic": synthetic(), "bands_ev": bands_ev()}
     for path in sorted(INPUTS.glob("*.json")):
         inputs[path.stem] = json.loads(path.read_text())
     for name, doc in inputs.items():
         x = np.asarray(doc["x"], dtype=float)
         y = np.asarray(doc["y"], dtype=float)
-        doc = {**doc, "versions": versions, "cases": cases(x, y)}
+        doc = {**doc, "versions": versions, "cases": fit_cases(x, y) if name == "bands_ev" else cases(x, y)}
         (OUT / f"{name}.json").write_text(json.dumps(doc))
         print(f"{name}: {len(doc['cases'])} cases")
 

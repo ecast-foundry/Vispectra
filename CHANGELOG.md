@@ -86,6 +86,22 @@ against SciPy and pybaselines.
   `scipy.stats.linregress`), line intersections with error propagation,
   physical constants shared by every layer.
 
+**Band fitting (phase S2, engine)**
+- `fit.deconvolve`: Gaussian, Lorentzian, pseudo-Voigt, exact Voigt and
+  skewed Gaussian bands plus an optional constant or linear baseline,
+  fitted in energy by default (ADR-0109) with a bounded Levenberg–Marquardt.
+  Same minimum and standard errors as `scipy.optimize.curve_fit`
+  (golden-tested). Reports every parameter ± SE, areas ± SE, area
+  fractions, R², χ²ᵣ, AIC, BIC, the correlation matrix (|r| > 0.95 flagged)
+  and residuals. Without centers, seeds come from peaks and shoulders and
+  are shown. Constraints: fixed centers, shared width.
+- `fit.convolve`: instrument slit (triangular or Gaussian) on any grid.
+- `fit.sticks`: TD-DFT transitions broadened into ε(ν̃), absolute or scaled
+  to the data.
+- Core: Faddeeva function (Weideman), exact Voigt profile and erf, agreeing
+  with SciPy to 1e-14.
+
+**Layout**
 - On wide screens the page fits the window: the options pane and the plot
   pane scroll independently, so the plot stays in view while options change.
   Narrow screens keep a single scrolling column.
