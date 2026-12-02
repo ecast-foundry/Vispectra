@@ -23,9 +23,9 @@ export function updateControls(redraw) {
 
   container.innerHTML = `
     <div style="display: flex; gap: 4px; margin-bottom: 4px;">
-      <button id="tool-zoom" class="zoom-btn ${isZoomActive}" title="Box Zoom" style="padding: 4px 8px; font-size: 12px;">🔍</button>
-      <button id="tool-pan" class="zoom-btn ${isPanActive}" title="Pan" style="padding: 4px 8px; font-size: 12px;">✋</button>
-      <button id="tool-cross" class="zoom-btn ${isCrossActive}" title="Crosshair" style="padding: 4px 8px; font-size: 12px;">➕</button>
+      <button id="tool-zoom" class="zoom-btn ${isZoomActive}" title="${t('tool_zoom')}" style="padding: 4px 8px; font-size: 12px;">🔍</button>
+      <button id="tool-pan" class="zoom-btn ${isPanActive}" title="${t('tool_pan')}" style="padding: 4px 8px; font-size: 12px;">✋</button>
+      <button id="tool-cross" class="zoom-btn ${isCrossActive}" title="${t('tool_crosshair')}" style="padding: 4px 8px; font-size: 12px;">➕</button>
     </div>
 
     <hr style="width:100%; border:0; border-top:1px solid #ddd; margin: 4px 0;">
@@ -38,7 +38,7 @@ export function updateControls(redraw) {
     <hr style="width:100%; border:0; border-top:1px solid #ddd; margin: 4px 0;">
 
     <div style="display: flex; gap: 4px;">
-      <button id="z-hide" class="zoom-btn" title="Hide toolbar" style="padding: 4px 8px; font-size: 12px; color: #999;">✖️</button>
+      <button id="z-hide" class="zoom-btn" title="${t('tool_hide')}" style="padding: 4px 8px; font-size: 12px; color: #999;">✖️</button>
     </div>
   `;
 

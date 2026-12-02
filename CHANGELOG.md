@@ -131,8 +131,9 @@ against SciPy and pybaselines.
   opened. Before that, the center shows the drop zone; while a file is
   dragged, the whole page accepts it.
 - Steps are compact rows with their outcome at a glance (e.g. `5.557 ±
-  0.019 eV`, ⚠). Selecting one opens its parameters and notes in the
-  inspector and, when it draws something, shows that on the plot; 👁 turns
+  0.019 eV`, ⚠). *+ Add operation* opens the operation menu right in the
+  list, and each row has its own menu to change the operation. Selecting a
+  row opens its parameters and notes in the inspector and, when it draws something, shows that on the plot; 👁 turns
   it off. The *Results* tab shows the selected step's results, or all of
   them.
 - New frame preset *Fit to window*, on by default: the figure takes the
@@ -152,6 +153,13 @@ against SciPy and pybaselines.
   stretched the grid down to x = 0.
 - Changing the language reset the X/Y selection and the series styles, and
   replaced the file status with “Waiting for files…”.
+- Language: after a reload the selector could show ES while the page was in
+  English (browsers restore the selection), and choosing ES again did
+  nothing. The chosen language is now remembered (else the browser's) and
+  always applied.
+- Texts that stayed in English: axis titles (now taken from the data units,
+  e.g. “Longitud de onda (nm)”, “Absorbancia”), All/None, “(empty)”, Color
+  and the zoom toolbar tips.
 - The plot shrank to nothing when the content below it overflowed the
   plot pane.
 - The automatic linear region (Tauc, Urbach) could keep growing along a

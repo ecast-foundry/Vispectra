@@ -259,8 +259,8 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
     <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
       <input type="checkbox" id="chkShowEmpty" name="show-empty" checked> <span style="color:#666;">${t('show_empty')}</span>
     </label>
-    <button id="btnSelectAll" name="select-all" style="background:none; border:none; color:#0055cc; cursor:pointer; font-size:0.75rem; text-decoration:underline; padding:0;">All</button>
-    <button id="btnSelectNone" name="select-none" style="background:none; border:none; color:#0055cc; cursor:pointer; font-size:0.75rem; text-decoration:underline; padding:0;">None</button>
+    <button id="btnSelectAll" name="select-all" style="background:none; border:none; color:#0055cc; cursor:pointer; font-size:0.75rem; text-decoration:underline; padding:0;">${t('select_all')}</button>
+    <button id="btnSelectNone" name="select-none" style="background:none; border:none; color:#0055cc; cursor:pointer; font-size:0.75rem; text-decoration:underline; padding:0;">${t('select_none')}</button>
   `;
   controlsContainer.appendChild(row1);
 
@@ -379,7 +379,7 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
 
     if (isEmpty) {
       const badge = document.createElement('span');
-      badge.textContent = '(empty)';
+      badge.textContent = t('empty_badge');
       badge.style.cssText = 'font-size: 0.7rem; color: #999; font-style: italic;';
       topRow.appendChild(badge);
     }
@@ -428,7 +428,7 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
 
       panel.innerHTML = `
         <label style="display:flex; align-items:center; gap:6px;">
-          <span style="min-width:45px;">Color</span>
+          <span style="min-width:45px;">${t('style_color')}</span>
           <input type="color" class="y-color-input" data-col="${i}" value="${state.seriesConfig[i].color || '#888888'}" style="width:28px; height:22px; padding:0; border:1px solid #ccc; border-radius:3px; cursor:pointer;">
         </label>
         <label style="display:flex; align-items:center; gap:6px;">

@@ -1,4 +1,4 @@
-import { t, setLanguage, translateDOM } from './i18n.js';
+import { t, setLanguage, getLanguage, translateDOM, availableLanguages } from './i18n.js';
 import { deduplicateColumns } from './services/columns.js';
 import { applyPipelineDetailed } from './services/pipeline.js';
 import { exportarCSV, exportarPlot } from './services/export.js';
@@ -16,6 +16,7 @@ import { initAppearancePanel } from './ui/appearancePanel.js';
 import { state, resetView } from './plot/state.js';
 import { initAboutPanel } from './ui/aboutPanel.js';
 
+const LANG_KEY = 'vispectra.lang';
 let archivos = [];
 let onProcesar = null;
 let onGraficar = null;
@@ -213,6 +214,7 @@ export function initUI(procesarFn, graficarFn) {
   if (langSelector) {
     langSelector.addEventListener('change', (e) => {
       setLanguage(e.target.value);
+      try { localStorage.setItem(LANG_KEY, e.target.value); } catch { /* private mode */ }
       translateDOM();
       renderStatus();
       initAxesPanel(() => actualizarGrafico());
@@ -240,6 +242,19 @@ export function initUI(procesarFn, graficarFn) {
         actualizarGrafico();
       }
     });
+  }
+
+  // ── Language: the last one chosen, else the browser's ──
+  if (langSelector) {
+    let lang = null;
+    try { lang = localStorage.getItem(LANG_KEY); } catch { /* private mode */ }
+    lang = lang || (navigator.language || '').slice(0, 2).toLowerCase();
+    // Compare with the language in use, not with the <select>: browsers
+    // restore a form's selection on reload, so the selector could say ES
+    // while the page is in English (and picking ES again does nothing).
+    if (!availableLanguages().includes(lang)) lang = getLanguage();
+    langSelector.value = lang;
+    if (lang !== getLanguage()) langSelector.dispatchEvent(new Event('change'));
   }
 
   // ── Open: button, empty-state click, or drop anywhere on the page ──
@@ -422,9 +437,17 @@ export function initUI(procesarFn, graficarFn) {
     const k = state.science.preview;
     const previewing = Number.isInteger(k) && steps[k] && steps[k].enabled !== false;
     const full = applyPipelineDetailed(columnasGlobales, xIndex, yIndices, steps, scienceOptions());
-    const columns = previewing
-      ? applyPipelineDetailed(columnasGlobales, xIndex, yIndices, steps.slice(0, k), scienceOptions()).columns
-      : full.columns;
+    const shown = previewing
+      ? applyPipelineDetailed(columnasGlobales, xIndex, yIndices, steps.slice(0, k), scienceOptions())
+      : full;
+    const columns = shown.columns;
+    // Axis titles the user has not written come from the data units,
+    // in the current language ("Wavelength (nm)", "Absorbance").
+    const u = shown.units || {};
+    state.axisDefaults = {
+      x: u.xUnit && u.xUnit !== 'unknown' ? t(`sci.unit.${u.xUnit}`) : null,
+      y: u.yQuantity && u.yQuantity !== 'unknown' ? t(`sci.qty.${u.yQuantity}`) : null,
+    };
     const overlays = previewing ? full.overlays.filter((o) => o.step === k) : [];
 
     science.setDiagnostics(full.diagnostics);

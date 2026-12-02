@@ -164,4 +164,14 @@ export default {
   disamb_modal_resolution_rec: '{parts} → {cols} columna(s) (recomendado)',
   disamb_modal_cancel: 'Cancelar',
   disamb_modal_apply: 'Aplicar',
+
+  // UI labels
+  tool_zoom: "Zoom de caja",
+  tool_pan: "Desplazar",
+  tool_crosshair: "Cruz",
+  tool_hide: "Ocultar barra",
+  select_all: "Todas",
+  select_none: "Ninguna",
+  empty_badge: "(vacía)",
+  style_color: "Color",
 };

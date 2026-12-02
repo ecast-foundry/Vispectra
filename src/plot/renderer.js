@@ -1,5 +1,6 @@
 import { generateTicks, formatLabelParts } from './axes.js';
 import { state } from './state.js';
+import { t } from '../i18n.js';
 import { downsampleMinMaxLTTB } from './downsampler.js';
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -340,7 +341,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   xLabel.setAttribute('font-family', fontStack);
   xLabel.setAttribute('font-weight', 'bold');
   xLabel.setAttribute('fill', '#222');
-  xLabel.textContent = configX.label || "X Axis";
+  xLabel.textContent = configX.label || state.axisDefaults?.x || t('axis_x');
   svg.appendChild(xLabel);
 
   const yLabel = document.createElementNS(SVG_NS, 'text');
@@ -352,7 +353,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   yLabel.setAttribute('font-family', fontStack);
   yLabel.setAttribute('font-weight', 'bold');
   yLabel.setAttribute('fill', '#222');
-  yLabel.textContent = configY.label || "Y Axis";
+  yLabel.textContent = configY.label || state.axisDefaults?.y || t('axis_y');
   svg.appendChild(yLabel);
 
   if (state.graphConfig.title) {

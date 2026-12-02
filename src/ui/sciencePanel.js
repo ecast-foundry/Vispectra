@@ -199,10 +199,7 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
   const add = el('addButton');
   if (add && !add.dataset.sciBound) {
     add.dataset.sciBound = '1';
-    add.addEventListener('click', () => {
-      sc().pipeline.push({ type: DEFAULT_OPERATION, ...defaultParams(DEFAULT_OPERATION) });
-      select(sc().pipeline.length - 1);
-    });
+    add.addEventListener('click', () => openPicker());
   }
   for (const [key, field, values, prefix] of [
     ['xUnit', 'xUnit', X_UNITS, 'sci.unit.'],
@@ -263,6 +260,62 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
       changed();
     });
     box.append(text, use);
+  }
+
+  /** <select> of every operation, grouped by family. */
+  function opSelect(current, placeholder = null) {
+    const sel = document.createElement('select');
+    if (placeholder) {
+      const o = document.createElement('option');
+      o.value = '';
+      o.textContent = placeholder;
+      o.disabled = true;
+      sel.append(o);
+    }
+    for (const [family, opIds] of menuGroups()) {
+      const group = document.createElement('optgroup');
+      group.label = t(`sci.group.${family}`);
+      for (const opId of opIds) {
+        const o = document.createElement('option');
+        o.value = opId;
+        o.textContent = t(`sci.op.${opId}`);
+        group.append(o);
+      }
+      sel.append(group);
+    }
+    if (current && !getOperation(current)) { // unknown id (e.g. from a newer YAML): keep it visible
+      const o = document.createElement('option');
+      o.value = current;
+      o.textContent = current;
+      sel.prepend(o);
+    }
+    sel.value = current ?? '';
+    return sel;
+  }
+
+  /** "+ Add" opens the operation menu at the end of the list; picking one adds it. */
+  function openPicker() {
+    const box = el('steps');
+    if (!box || box.querySelector('.sci-picker')) return;
+    const row = document.createElement('div');
+    row.className = 'sci-row sci-picker';
+    const sel = opSelect(null, t('sci.ui.choose_op'));
+    sel.className = 'sci-row__op';
+    const close = () => { row.remove(); if (add) add.hidden = false; };
+    sel.addEventListener('change', () => {
+      if (!sel.value) return;
+      sc().pipeline.push({ type: sel.value, ...defaultParams(sel.value) });
+      if (add) add.hidden = false;
+      select(sc().pipeline.length - 1);
+    });
+    sel.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    sel.addEventListener('blur', () => setTimeout(() => { if (row.isConnected) close(); }, 150));
+    row.append(sel, iconButton('×', 'sci.ui.cancel', close, 'sci-step__remove'));
+    box.querySelector('.sci-empty')?.remove();
+    box.append(row);
+    if (add) add.hidden = true;
+    sel.focus();
+    try { sel.showPicker?.(); } catch { /* needs a user gesture in some browsers: focus is enough */ }
   }
 
   function selectedIndex() {
@@ -350,9 +403,21 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
       changed();
     });
 
-    const name = document.createElement('span');
-    name.className = 'sci-row__name';
-    name.textContent = `${i + 1}. ${getOperation(step.type) ? t(`sci.op.${step.type}`) : step.type}`;
+    const num = document.createElement('span');
+    num.className = 'sci-row__num';
+    num.textContent = `${i + 1}.`;
+    // The operation is chosen right here; parameters open in the inspector.
+    const name = opSelect(step.type);
+    name.className = 'sci-row__op sci-row__name';
+    name.title = t('sci.ui.change_op');
+    name.addEventListener('click', (e) => e.stopPropagation());
+    name.addEventListener('keydown', (e) => e.stopPropagation());
+    name.addEventListener('change', () => {
+      const next = { type: name.value, ...defaultParams(name.value) };
+      if (step.enabled === false) next.enabled = false;
+      steps[i] = next;
+      select(i);
+    });
 
     const summary = document.createElement('span');
     summary.className = 'sci-row__summary';
@@ -369,7 +434,7 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
       changed();
     };
     row.append(
-      enabled, name, summary,
+      enabled, num, name, summary,
       iconButton('▲', 'sci.ui.move_up', move(-1)),
       iconButton('▼', 'sci.ui.move_down', move(+1)),
       iconButton('×', 'sci.ui.remove', () => {
@@ -401,34 +466,10 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     num.className = 'sci-editor__num';
     num.textContent = `${i + 1}.`;
 
-    const opSelect = document.createElement('select');
-    opSelect.className = 'sci-step__op';
-    opSelect.title = t('sci.ui.change_op');
-    for (const [family, opIds] of menuGroups()) {
-      const group = document.createElement('optgroup');
-      group.label = t(`sci.group.${family}`);
-      for (const opId of opIds) {
-        const o = document.createElement('option');
-        o.value = opId;
-        o.textContent = t(`sci.op.${opId}`);
-        group.append(o);
-      }
-      opSelect.append(group);
-    }
-    if (!op) { // unknown id (e.g. from a YAML of a newer version): keep it visible
-      const o = document.createElement('option');
-      o.value = step.type;
-      o.textContent = step.type;
-      opSelect.prepend(o);
-    }
-    opSelect.value = step.type;
-    opSelect.addEventListener('change', () => {
-      const next = { type: opSelect.value, ...defaultParams(opSelect.value) };
-      if (step.enabled === false) next.enabled = false;
-      steps[i] = next;
-      select(i);
-    });
-    head.append(num, opSelect);
+    const title = document.createElement('span');
+    title.className = 'sci-editor__title';
+    title.textContent = op ? t(`sci.op.${op.id}`) : step.type;
+    head.append(num, title);
 
     if (op?.overlays?.length) {
       const preview = iconButton('👁', 'sci.ui.show_on_plot', () => {

@@ -289,6 +289,24 @@ input[type="checkbox"] {
 .sci-row .sci-btn-icon { width: 20px; height: 20px; display: none; }
 .sci-row:hover .sci-btn-icon, .sci-row:focus-within .sci-btn-icon, .sci-row--selected .sci-btn-icon { display: inline-flex; }
 .sci-editor__num { font-weight: 600; color: var(--c-text-2); }
+.sci-editor__title { flex: 1 1 auto; font-weight: 600; font-size: 0.9rem; }
+.sci-row__num { flex: none; color: var(--c-text-2); font-size: 0.75rem; }
+/* The operation menu on each row looks like text until it is used */
+.sci-row__op {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 1px 2px;
+  border: 1px solid transparent;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.sci-row__op:hover, .sci-row__op:focus { border-color: var(--c-border-strong); background: var(--c-surface); }
+.sci-picker { border-left-color: var(--c-primary); background: var(--c-primary-light); }
+.sci-picker .sci-row__op { border-color: var(--c-primary); background: var(--c-surface); }
+.sci-picker .sci-btn-icon { display: inline-flex; }
 .sci-step__diags .sci-diag {
   display: -webkit-box;
   -webkit-box-orient: vertical;

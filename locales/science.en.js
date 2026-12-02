@@ -408,4 +408,6 @@ export default {
   'sci.ui.results_of_step': 'Results of step {n}',
   'sci.ui.all_results': 'Show all results',
   'sci.ui.change_op': 'Operation',
+  'sci.ui.choose_op': 'Choose an operation…',
+  'sci.ui.cancel': 'Cancel',
 };

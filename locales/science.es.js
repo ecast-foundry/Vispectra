@@ -400,4 +400,6 @@ export default {
   'sci.ui.results_of_step': 'Resultados del paso {n}',
   'sci.ui.all_results': 'Ver todos los resultados',
   'sci.ui.change_op': 'Operación',
+  'sci.ui.choose_op': 'Elige una operación…',
+  'sci.ui.cancel': 'Cancelar',
 };
