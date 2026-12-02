@@ -64,6 +64,8 @@ export default {
   frame_preset_a4p: "Vertical A4 (Impresión)",
   frame_preset_9_16: "Vertical 9:16 (Móvil)",
   frame_preset_custom: "Personalizado...",
+  frame_preset_fit: "Ajustar a la ventana",
+  frame_fit_note: "Sigue al panel de la gráfica: ahora {w}×{h}. Se exporta a este tamaño; elige un preajuste para un tamaño fijo.",
   frame_w: "An",
   frame_h: "Al",
   frame_min_max: "Mín: 200x200 / Máx: 3000x3000",

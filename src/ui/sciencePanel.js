@@ -569,6 +569,9 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     const li = document.createElement('li');
     li.className = `sci-diag sci-diag--${entry.severity}`;
     li.textContent = `${ICON[entry.severity] || '•'} ${formatDiagnostic(entry, columnLabel)}`;
+    // Long notes show two lines; a click opens them in full.
+    li.title = li.textContent;
+    li.addEventListener('click', () => li.classList.toggle('sci-diag--open'));
     return li;
   }
 

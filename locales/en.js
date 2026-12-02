@@ -64,6 +64,8 @@ export default {
   frame_preset_a4p: "Portrait A4 (Print)",
   frame_preset_9_16: "Portrait 9:16 (Mobile)",
   frame_preset_custom: "Custom...",
+  frame_preset_fit: "Fit to window",
+  frame_fit_note: "Follows the plot pane: now {w}×{h}. Exports at this size; choose a preset for a fixed size.",
   frame_w: "W",
   frame_h: "H",
   frame_min_max: "Min: 200x200 / Max: 3000x3000",

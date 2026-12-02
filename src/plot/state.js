@@ -11,7 +11,9 @@ export const state = {
   dragStart: { x: 0, y: 0 },
   panStartLimits: null,
 
-  frame: { width: 800, height: 500, mode: 'stretch' },
+  // fit: the frame follows the plot pane (its current size is also the
+  // exported size); off when a preset or a custom size is chosen.
+  frame: { width: 800, height: 500, mode: 'stretch', fit: true },
   exportMode: false,
   zoomControlsHidden: false,
 

@@ -135,6 +135,13 @@ against SciPy and pybaselines.
   inspector and, when it draws something, shows that on the plot; 👁 turns
   it off. The *Results* tab shows the selected step's results, or all of
   them.
+- New frame preset *Fit to window*, on by default: the figure takes the
+  size of the plot pane and follows it when the window changes; that size
+  is also the exported one, and the frame panel shows it. Choosing any
+  other preset or a custom size fixes it. YAML stores `frame.fit`; files
+  without it keep their fixed size.
+- Long notes on a step show two lines; a click opens them in full.
+  Series names stay on one line.
 - Export (image and CSV) moved to the end of the left pane.
 - Narrow screens: one column, with the plot first.
 

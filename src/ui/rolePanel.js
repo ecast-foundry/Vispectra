@@ -356,7 +356,8 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
     const defaultName = `${t('col_prefix')} ${originalIndices ? originalIndices[i] : i}`;
     const nameSpan = document.createElement('span');
     nameSpan.contentEditable = 'true';
-    nameSpan.style.cssText = 'cursor: text; outline: none; border-bottom: 1px dashed transparent; padding: 0 2px; min-width: 60px; color: #333;';
+    nameSpan.style.cssText = 'cursor: text; outline: none; border-bottom: 1px dashed transparent; padding: 0 2px; min-width: 40px; flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #333;';
+    nameSpan.className = 'y-name';
     nameSpan.textContent = (i === xIndex)
       ? (state.axisConfig.x.label || defaultName)
       : (state.seriesConfig[i]?.label || defaultName);
@@ -389,7 +390,7 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
       const swatch = document.createElementNS(SVG_NS, 'svg');
       swatch.setAttribute('class', 'y-swatch-svg');
       swatch.setAttribute('data-col', i);
-      swatch.setAttribute('width', '50');
+      swatch.setAttribute('width', '40');
       swatch.setAttribute('height', '16');
       swatch.setAttribute('viewBox', '0 0 50 16');
       swatch.setAttribute('style', 'cursor: pointer; flex-shrink: 0;');

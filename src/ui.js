@@ -111,14 +111,34 @@ export function initUI(procesarFn, graficarFn) {
   const stage = document.getElementById('plotStage');
   const plotWrapper = document.getElementById('plotWrapper');
   const fitsWindow = window.matchMedia('(min-width: 1100px)');
+  // Returns true when the plot must be redrawn (new size).
   function fitPlot() {
     if (!stage || !plotWrapper) return false;
     const [w0, h0] = (plotWrapper.style.aspectRatio || '8 / 5').split('/').map(Number);
-    const ratio = w0 > 0 && h0 > 0 ? w0 / h0 : 1.6;
+    const total = { w: w0 > 0 ? w0 : 800, h: h0 > 0 ? h0 : 500 };
     // The range panel sits under the plot inside the stage.
     const range = document.getElementById('rangePanel');
-    const free = stage.clientHeight - (range && stage.contains(range) ? range.offsetHeight + 8 : 0);
-    const width = Math.floor(fitsWindow.matches ? Math.min(stage.clientWidth, free * ratio) : stage.clientWidth);
+    const freeW = stage.clientWidth;
+    const freeH = stage.clientHeight - (range && stage.contains(range) ? range.offsetHeight + 8 : 0);
+    if (freeW < 50) return false;
+
+    if (state.frame.fit) {
+      // The frame takes the pane's size (minus what the legend adds), so
+      // the figure fills it at 1:1 and fonts keep their real size.
+      const extraW = Math.max(0, total.w - state.frame.width);
+      const extraH = Math.max(0, total.h - state.frame.height);
+      const clamp = (v) => Math.max(200, Math.min(3000, Math.round(v)));
+      const width = clamp(freeW - extraW);
+      const height = fitsWindow.matches ? clamp(freeH - extraH) : clamp(width / 1.6);
+      plotWrapper.style.width = `${Math.min(freeW, width + extraW)}px`;
+      if (width === state.frame.width && height === state.frame.height) return false;
+      state.frame.width = width;
+      state.frame.height = height;
+      document.getElementById('framePanel')?.dispatchEvent(new Event('vispectra:frame'));
+      return true;
+    }
+    const ratio = total.w / total.h;
+    const width = Math.floor(fitsWindow.matches ? Math.min(freeW, freeH * ratio) : freeW);
     const before = plotWrapper.getBoundingClientRect().width;
     plotWrapper.style.width = `${Math.max(200, width)}px`;
     return Math.abs(before - Math.max(200, width)) > 1;
@@ -433,7 +453,8 @@ export function initUI(procesarFn, graficarFn) {
     onGraficar(plotColumns, xIndex, plotY);
     // The frame's proportions may have changed (legend, frame preset):
     // refit, and redraw once at the new size so the canvas stays sharp.
-    if (fitPlot()) onGraficar(plotColumns, xIndex, plotY);
+    // Twice at most: the legend's width depends on the plot's height.
+    for (let pass = 0; pass < 2 && fitPlot(); pass++) onGraficar(plotColumns, xIndex, plotY);
   }
 }
 
