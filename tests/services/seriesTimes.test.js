@@ -35,3 +35,14 @@ test('guessColumnTimes: Cary 60 header (pairs of columns, mixed units)', () => {
   assert.deepEqual(guessColumnNames(['nm,std 1 mg/L,"unknown 1"'], [0, 1, 2]), { 0: 'nm', 1: 'std 1 mg/L', 2: 'unknown 1' });
   assert.equal(guessColumnNames(['1,2,3'], [0, 1, 2]), null);
 });
+
+test('guessColumnNames: pandas placeholders lose to the real header above the data', () => {
+  const preamble = [
+    'CNNi-20R1_2.0_pH2,Unnamed: 1,Unnamed: 2,Unnamed: 3,Unnamed: 4,Unnamed: 5',
+    'Company,,Default Company Name,,,',
+    'Scan Data,,,,,',
+    'No.,Wavelength,Abs1,Abs2,Visible,Remark',
+  ];
+  const names = guessColumnNames(preamble, [0, 1, 2, 3, 4, 5]);
+  assert.deepEqual(names, { 0: 'No.', 1: 'Wavelength', 2: 'Abs1', 3: 'Abs2', 4: 'Visible', 5: 'Remark' });
+});

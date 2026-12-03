@@ -25,7 +25,7 @@ export default {
   only_mode: "Modo Solo",
   col_prefix: "Columna",
   alert_select_y: "Selecciona al menos una serie Y.",
-  show_empty: "Mostrar vacías",
+  show_empty: "Mostrar vacías/constantes",
   lock_styles: "Fijar estilos",
 
 
@@ -175,5 +175,8 @@ export default {
   select_all: "Todas",
   select_none: "Ninguna",
   empty_badge: "(vacía)",
+  col_badge_constant: "(constante)",
+  col_badge_sparse: "(casi vacía)",
+  col_badge_flag: "(bandera, casi constante)",
   style_color: "Color",
 };

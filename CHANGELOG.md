@@ -133,6 +133,17 @@ against SciPy and pybaselines.
   inside the standards. `calibration.inverse` gains `model: quadratic`.
 
 **Fixes**
+- Column headers: placeholder cells written by pandas or spreadsheets
+  (`Unnamed: 3`, `Column 3`) are no longer taken as names; the real header
+  right above the data wins (Cary: `No., Wavelength, Abs1…`).
+- Columns with nothing to plot (empty, almost empty, constant, or a flag
+  such as Cary's `Visible`: 0 everywhere and -1 in the last row) are never
+  offered as X, never selected as Y, and are listed only with
+  *Show empty/constant* (now off by default).
+- The X column no longer appears among the Y choices; it moves when X
+  changes. Row-number columns are not selected as Y by default; the first
+  real spectrum is.
+- PDF export: svg2pdf now loads (the cdnjs URL returned 404 as HTML).
 - AsLS and arPLS no longer stop unconverged on real scans whose weights
   cycle (8 of 18 Cary 60 columns): after `max_iter`, damped steps finish
   the job and the step says so. Runs that converged before are unchanged

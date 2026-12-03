@@ -66,12 +66,15 @@ export function guessColumnTimes(preamble, originalIndices) {
   return { unit, times, line: best.ln };
 }
 
+const isPlaceholder = (s) => /^(Unnamed:?\s*\d+(_level_\d+)?|Column\s*\d+)$/i.test(String(s).trim());
 const isNumeric = (s) => /^[-+]?(\d+([.,]\d*)?|[.,]\d+)([eE][-+]?\d+)?$/.test(s);
 
 /**
  * Names of the columns from the preamble: the header line whose cells
  * under the table columns are filled, not numbers, and most varied
- * (sample names beat repeated "Abs" or "nm" lines).
+ * (sample names beat repeated "Abs" or "nm" lines). Placeholder cells
+ * ("Unnamed: 3", "Column 3") don't count; on a tie, the line closest to
+ * the data wins.
  * @returns {Record<number, string> | null}  names keyed by table column
  */
 export function guessColumnNames(preamble, originalIndices) {
@@ -80,10 +83,12 @@ export function guessColumnNames(preamble, originalIndices) {
     for (const sep of SEPARATORS) {
       const cells = String(line).split(sep).map((c) => c.trim().replace(/^"(.*)"$/, '$1'));
       if (cells.length < 2) continue;
-      const names = originalIndices.map((oi) => cells[oi] ?? '');
+      // Placeholders written by pandas or spreadsheets ("Unnamed: 3") are not names.
+      const names = originalIndices.map((oi) => cells[oi] ?? '').map((c) => (isPlaceholder(c) ? '' : c));
       const good = names.filter((c) => c && !isNumeric(c));
       const distinct = new Set(good).size;
-      if (good.length >= 2 && distinct >= 2 && (!best || distinct > best.distinct)) best = { distinct, names };
+      // Ties go to the later line: the one right above the data.
+      if (good.length >= 2 && distinct >= 2 && (!best || distinct >= best.distinct)) best = { distinct, names };
     }
   });
   if (!best) return null;

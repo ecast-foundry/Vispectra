@@ -25,7 +25,7 @@ export default {
   only_mode: "Only Mode",
   col_prefix: "Column",
   alert_select_y: "Select at least one Y-series.",
-  show_empty: "Show empty",
+  show_empty: "Show empty/constant",
   lock_styles: "Lock styles",
 
 
@@ -177,5 +177,8 @@ export default {
   select_all: "All",
   select_none: "None",
   empty_badge: "(empty)",
+  col_badge_constant: "(constant)",
+  col_badge_sparse: "(almost empty)",
+  col_badge_flag: "(flag, nearly constant)",
   style_color: "Color",
 };
