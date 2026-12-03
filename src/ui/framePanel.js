@@ -29,7 +29,13 @@ export function initFramePanel(onUpdate) {
       <label style="flex: 1;">${t('frame_w')}: <input type="number" id="frameWidth" min="200" max="3000" step="50" style="width: 60px; padding: 2px;"></label>
       <label style="flex: 1;">${t('frame_h')}: <input type="number" id="frameHeight" min="200" max="3000" step="50" style="width: 60px; padding: 2px;"></label>
     </div>
-    <div id="frameFitNote" style="font-size: 0.75rem; color: #888; margin-bottom: 8px; display: none;"></div>
+    <div id="frameFitNote" style="font-size: 0.75rem; color: #888; margin-bottom: 4px; display: none;"></div>
+    <div id="frameExportRow" style="display: none; gap: 4px; align-items: center; margin-bottom: 8px; font-size: 0.8rem;">
+      <span>${t('frame_export_size')}:</span>
+      <input type="number" id="frameExportWidth" min="200" max="3000" step="50" style="width: 60px; padding: 2px;" aria-label="${t('frame_w')}">
+      <span>×</span>
+      <input type="number" id="frameExportHeight" min="200" max="3000" step="50" style="width: 60px; padding: 2px;" aria-label="${t('frame_h')}">
+    </div>
     <div id="frameMinMax" style="font-size: 0.75rem; color: #888; margin-bottom: 8px;">
       ${t('frame_min_max')}
     </div>
@@ -56,10 +62,19 @@ export function initFramePanel(onUpdate) {
   const heightInput = document.getElementById('frameHeight');
 
   const fitNote = document.getElementById('frameFitNote');
+  const exportRow = document.getElementById('frameExportRow');
+  const exportW = document.getElementById('frameExportWidth');
+  const exportH = document.getElementById('frameExportHeight');
   const showFitNote = () => {
     fitNote.style.display = state.frame.fit ? 'block' : 'none';
     fitNote.textContent = t('frame_fit_note', { w: state.frame.width, h: state.frame.height });
+    exportRow.style.display = state.frame.fit ? 'flex' : 'none';
+    exportW.value = state.frame.exportWidth || 800;
+    exportH.value = state.frame.exportHeight || 500;
   };
+  const clampSize = (v, d) => (Number.isFinite(v) ? Math.max(200, Math.min(3000, Math.round(v))) : d);
+  exportW.addEventListener('change', () => { state.frame.exportWidth = clampSize(Number(exportW.value), 800); exportW.value = state.frame.exportWidth; });
+  exportH.addEventListener('change', () => { state.frame.exportHeight = clampSize(Number(exportH.value), 500); exportH.value = state.frame.exportHeight; });
   const initialPreset = state.frame.fit
     ? PRESETS[0]
     : PRESETS.find(p => p.width !== null && p.width === state.frame.width && p.height === state.frame.height);

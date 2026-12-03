@@ -4,7 +4,7 @@ import { stateToConfig, configToStatePatch, exportStateToYAML, importYAMLToPatch
 import { state as appState } from '../../src/plot/state.js';
 
 const mockState = {
-  frame: { width: 800, height: 500, mode: 'stretch', fit: true },
+  frame: { width: 800, height: 500, mode: 'stretch', fit: true, exportWidth: 1000, exportHeight: 600 },
   axisConfig: {
     x: { scale: 'linear', mode: 'auto', count: 5, step: 0.5, format: 'auto', minor: 0, label: '', showMinorLabels: false, invert: false },
     y: { scale: 'linear', mode: 'auto', count: 5, step: 0.5, format: 'auto', minor: 0, label: '', showMinorLabels: false, invert: false },

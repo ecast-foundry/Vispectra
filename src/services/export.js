@@ -42,8 +42,10 @@ export function exportarPlot(svg, format, options = {}) {
   } else if (format === 'png' || format === 'jpeg') {
     exportarRaster(svgString, format, width, height, transparent);
   } else if (format === 'pdf') {
-    exportarPDF(svg, width, height);
+    // A copy: the page may redraw the plot while the PDF is being built.
+    return exportarPDF(svg.cloneNode(true), width, height);
   }
+  return Promise.resolve();
 }
 
 // ------------------------------------------------------------

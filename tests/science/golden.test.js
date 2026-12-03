@@ -63,7 +63,11 @@ for (const name of FIXTURES) {
         got = aslsArray(y, { lambda: p.lambda, p: p.p }).baseline;
         expected = c.baseline; tol = ITERATIVE;
       } else if (caseName === 'arpls') {
-        got = arplsArray(y, { lambda: p.lambda }).baseline;
+        // Exact pybaselines iteration (damp: false), also when it stops at
+        // max_iter without converging; the default then goes on, damped.
+        got = arplsArray(y, { lambda: p.lambda, damp: false }).baseline;
+        const d = arplsArray(y, { lambda: p.lambda });
+        assert.ok(d.converged, 'damped arPLS converges');
         expected = c.baseline; tol = ITERATIVE;
       } else if (caseName === 'airpls') {
         got = airplsArray(y, { lambda: p.lambda }).baseline;

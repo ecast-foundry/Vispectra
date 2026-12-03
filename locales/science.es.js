@@ -636,4 +636,5 @@ export default {
   'sci.batch.diag.BATCH_NO_Y_COLUMNS': 'Ninguna columna Y con datos.',
   'sci.batch.diag.BATCH_GRIDS_RESAMPLED': '{n} espectros estaban en otra malla de x y se interpolaron a la malla del primer archivo.',
   'sci.batch.series_row': 'Todos los espectros (serie)',
+  'sci.diag.SCI_CONVERGED_DAMPED': 'Convergió tras amortiguar la actualización de los pesos ({iterations} iteraciones): la iteración simple estaba en un ciclo.',
 };

@@ -13,7 +13,7 @@ export const state = {
 
   // fit: the frame follows the plot pane (its current size is also the
   // exported size); off when a preset or a custom size is chosen.
-  frame: { width: 800, height: 500, mode: 'stretch', fit: true },
+  frame: { width: 800, height: 500, mode: 'stretch', fit: true, exportWidth: 800, exportHeight: 500 },
   exportMode: false,
   zoomControlsHidden: false,
 

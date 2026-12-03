@@ -13,6 +13,8 @@ export function stateToConfig(state) {
       height: state.frame.height,
       mode:   state.frame.mode,
       fit:    state.frame.fit === true,
+      export_width:  state.frame.exportWidth ?? 800,
+      export_height: state.frame.exportHeight ?? 500,
     },
     axis: {
       x: { ...state.axisConfig.x },
@@ -67,6 +69,9 @@ export function configToStatePatch(config) {
     if (['stretch', 'extend', 'crop'].includes(config.frame.mode)) patch.frame.mode = config.frame.mode;
     // A fixed size in an older file (no `fit`) stays fixed.
     patch.frame.fit = config.frame.fit === true;
+    // Size of exported figures while the frame follows the window.
+    if (Number.isFinite(config.frame.export_width))  patch.frame.exportWidth  = config.frame.export_width;
+    if (Number.isFinite(config.frame.export_height)) patch.frame.exportHeight = config.frame.export_height;
   }
 
   if (config.axis) {

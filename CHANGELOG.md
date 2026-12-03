@@ -120,6 +120,15 @@ against SciPy and pybaselines.
 - Long correlation warnings are summarized: count plus the three strongest
   pairs.
 
+**Fixes**
+- AsLS and arPLS no longer stop unconverged on real scans whose weights
+  cycle (8 of 18 Cary 60 columns): after `max_iter`, damped steps finish
+  the job and the step says so. Runs that converged before are unchanged
+  (pybaselines parity kept).
+- A frame that follows the window now exports at its own *export size*
+  (800×500 by default, set in Canvas & Frame, saved in the YAML), not at the
+  window's size. PDF export works on a copy of the plot.
+
 **Batch processing (phase S3d)**
 - *Batch…* button: the current processing on many files. A file that fails
   is reported and the rest continue.

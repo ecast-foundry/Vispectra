@@ -443,7 +443,15 @@ export function initUI(procesarFn, graficarFn) {
       botonExportar.disabled = true;
       setStatus('export_preparing');
 
+      // A frame that follows the window exports at its export size, not at
+      // whatever size the window happens to have; it follows again after.
+      const fitted = state.frame.fit ? { width: state.frame.width, height: state.frame.height } : null;
       try {
+        if (fitted) {
+          state.frame.fit = false;
+          state.frame.width = state.frame.exportWidth || 800;
+          state.frame.height = state.frame.exportHeight || 500;
+        }
         state.exportMode = true;
         actualizarGrafico();
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -451,7 +459,7 @@ export function initUI(procesarFn, graficarFn) {
         setStatus('export_exporting');
         const svg = document.getElementById('spectrumSvg');
         const transparent = !!(exportTransparent && exportTransparent.checked);
-        exportarPlot(svg, selectFormat.value, { transparent });
+        await exportarPlot(svg, selectFormat.value, { transparent });
         status = prevStatus;
         renderStatus();
       } catch (err) {
@@ -460,6 +468,12 @@ export function initUI(procesarFn, graficarFn) {
       } finally {
         botonExportar.disabled = false;
         state.exportMode = false;
+        if (fitted) {
+          state.frame.fit = true;
+          state.frame.width = fitted.width;
+          state.frame.height = fitted.height;
+          fitPlot();
+        }
         actualizarGrafico();
       }
     });

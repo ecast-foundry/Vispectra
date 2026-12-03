@@ -13,6 +13,15 @@
 // Iteration and convergence follow pybaselines 1.2 exactly
 // (ADR-0106 parity). Missing points always get weight 0.
 //
+// AsLS and arPLS are fixed-point iterations on the weights and can
+// fall into a limit cycle (seen on real Cary 60 scans: the criterion
+// repeats 3.1e-3, 1.1e-3, 4.2e-3, … forever). When the exact iteration
+// has not converged after max_iter, up to max_iter more *damped*
+// steps follow, w ← (w + w_new)/2, which break the cycle; the result
+// then says so (info SCI_CONVERGED_DAMPED). Runs that converge within
+// max_iter are untouched, so parity holds (damp: false gives the
+// exact pybaselines iteration also when it does not converge).
+//
 // Refs.: Eilers & Boelens, Leiden Univ. Med. Centre report (2005);
 //        Baek et al., Analyst 140 (2015) 250;
 //        Zhang, Chen & Liang, Analyst 135 (2010) 1138.
@@ -37,34 +46,55 @@ function solver(n, order) {
   return (w, y, lambda) => solvePenalized(w, y, lambda, P, order);
 }
 
-export function aslsArray(y, { lambda = 1e6, p = 0.01, order = 2, maxIter = 50, tol = 1e-3 } = {}) {
-  if (!(p > 0 && p < 1)) throw new ScienceError('SCI_BAD_PARAM', { param: 'p', value: p, expected: '0 < p < 1' });
-  const { n, valid, yy } = prepare(y);
-  const solve = solver(n, order);
+/**
+ * Fixed-point iteration on the weights (pybaselines order: solve, new
+ * weights, compare, replace), then damped steps if it did not converge.
+ * update(z) returns the new weights, or null to stop early.
+ */
+function iterate(n, valid, yy, solveW, update, maxIter, tol, damp = true) {
   let w = Float64Array.from(valid);
-  let z, iterations = 0, converged = false;
+  let z, iterations = 0, converged = false, damped = false;
   for (let i = 0; i <= maxIter; i++) {
     iterations = i + 1;
-    z = solve(w, yy, lambda);
-    const nw = new Float64Array(n);
-    for (let k = 0; k < n; k++) nw[k] = valid[k] ? (yy[k] > z[k] ? p : 1 - p) : 0;
+    z = solveW(w);
+    const nw = update(z);
+    if (!nw) return { baseline: z, iterations, converged, maxIter, damped };
     if (relativeDifference(w, nw) < tol) { converged = true; break; }
     w = nw;
   }
-  return { baseline: z, iterations, converged, maxIter };
+  if (!converged && damp) {
+    for (let i = 0; i < maxIter; i++) {
+      iterations++;
+      z = solveW(w);
+      const nw = update(z);
+      if (!nw) break;
+      for (let k = 0; k < n; k++) nw[k] = 0.5 * (w[k] + nw[k]);
+      if (relativeDifference(w, nw) < tol) { converged = true; damped = true; w = nw; z = solveW(w); break; }
+      w = nw;
+    }
+  }
+  return { baseline: z, iterations, converged, maxIter, damped };
 }
 
-export function arplsArray(y, { lambda = 1e5, order = 2, maxIter = 50, tol = 1e-3 } = {}) {
+export function aslsArray(y, { lambda = 1e6, p = 0.01, order = 2, maxIter = 50, tol = 1e-3, damp = true } = {}) {
+  if (!(p > 0 && p < 1)) throw new ScienceError('SCI_BAD_PARAM', { param: 'p', value: p, expected: '0 < p < 1' });
   const { n, valid, yy } = prepare(y);
   const solve = solver(n, order);
-  let w = Float64Array.from(valid);
-  let z, iterations = 0, converged = false;
-  for (let i = 0; i <= maxIter; i++) {
-    iterations = i + 1;
-    z = solve(w, yy, lambda);
+  const update = (z) => {
+    const nw = new Float64Array(n);
+    for (let k = 0; k < n; k++) nw[k] = valid[k] ? (yy[k] > z[k] ? p : 1 - p) : 0;
+    return nw;
+  };
+  return iterate(n, valid, yy, (w) => solve(w, yy, lambda), update, maxIter, tol, damp);
+}
+
+export function arplsArray(y, { lambda = 1e5, order = 2, maxIter = 50, tol = 1e-3, damp = true } = {}) {
+  const { n, valid, yy } = prepare(y);
+  const solve = solver(n, order);
+  const update = (z) => {
     const neg = [];
     for (let k = 0; k < n; k++) if (valid[k] && yy[k] - z[k] < 0) neg.push(yy[k] - z[k]);
-    if (neg.length < 2) break; // pybaselines exit_early
+    if (neg.length < 2) return null; // pybaselines exit_early
     const m = mean(neg), s = std(neg, 1) || Number.EPSILON;
     const nw = new Float64Array(n);
     for (let k = 0; k < n; k++) {
@@ -72,10 +102,9 @@ export function arplsArray(y, { lambda = 1e5, order = 2, maxIter = 50, tol = 1e-
       const r = yy[k] - z[k];
       nw[k] = 1 / (1 + Math.exp((2 / s) * (r - (2 * s - m))));
     }
-    if (relativeDifference(w, nw) < tol) { converged = true; break; }
-    w = nw;
-  }
-  return { baseline: z, iterations, converged, maxIter };
+    return nw;
+  };
+  return iterate(n, valid, yy, (w) => solve(w, yy, lambda), update, maxIter, tol, damp);
 }
 
 export function airplsArray(y, { lambda = 1e6, order = 2, maxIter = 50, tol = 1e-3 } = {}) {
@@ -109,11 +138,13 @@ export function airplsArray(y, { lambda = 1e6, order = 2, maxIter = 50, tol = 1e
 
 function wrap(fn) {
   return (s, params) => {
-    const { baseline, iterations, converged, maxIter } = fn(s.y, params);
+    const { baseline, iterations, converged, maxIter, damped } = fn(s.y, params);
     const y = new Float64Array(s.y.length);
     for (let i = 0; i < y.length; i++) y[i] = Number.isFinite(s.y[i]) ? s.y[i] - baseline[i] : NaN;
-    const diagnostics = converged ? [] : [{ severity: 'warn', code: 'SCI_NOT_CONVERGED', params: { maxIter } }];
-    return { y, overlays: [{ name: 'baseline', y: baseline }], report: { iterations, converged }, diagnostics };
+    const diagnostics = !converged
+      ? [{ severity: 'warn', code: 'SCI_NOT_CONVERGED', params: { maxIter } }]
+      : damped ? [{ severity: 'info', code: 'SCI_CONVERGED_DAMPED', params: { iterations } }] : [];
+    return { y, overlays: [{ name: 'baseline', y: baseline }], report: { iterations, converged, damped: !!damped }, diagnostics };
   };
 }
 
