@@ -198,4 +198,8 @@ export default {
   col_badge_sparse: "(almost empty)",
   col_badge_flag: "(flag, nearly constant)",
   style_color: "Color",
+  theme_label: "Theme",
+  theme_system: "◐ System",
+  theme_light: "☀ Light",
+  theme_dark: "☾ Dark",
 };

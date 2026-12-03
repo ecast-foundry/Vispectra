@@ -7,7 +7,7 @@ export function initAxesPanel(onUpdate) {
 
   const renderAxisHTML = (axis) => `
     <div class="axis-config-group" data-axis="${axis}" style="margin-bottom: 15px;">
-      <h4 style="margin: 0 0 8px 0; color: #333;">${t(axis === 'x' ? 'axis_x' : 'axis_y')}</h4>
+      <h4 style="margin: 0 0 8px 0; color: var(--c-text);">${t(axis === 'x' ? 'axis_x' : 'axis_y')}</h4>
 
       <label style="display: flex; justify-content: space-between; margin-bottom: 4px;">${t('axis_label')}:
         <input type="text" class="cfg-label" placeholder="e.g. nm" style="width: 120px; padding: 2px;">
@@ -43,7 +43,7 @@ export function initAxesPanel(onUpdate) {
         <input type="number" class="cfg-minor" min="0" max="10" style="width: 50px; padding: 2px;">
       </label>
 
-      <label class="cfg-minor-labels" style="display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 0.75rem; color: #666;">
+      <label class="cfg-minor-labels" style="display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 0.75rem; color: var(--c-text-2);">
         ${t('axis_show_minor_labels')}: <input type="checkbox" class="cfg-show-minor-labels">
       </label>
 
@@ -55,8 +55,8 @@ export function initAxesPanel(onUpdate) {
         </select>
       </label>
 
-      <div style="border-top: 1px dashed #eee; padding-top: 6px; margin-top: 6px;">
-        <label style="display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 0.8rem; color: #555;">
+      <div style="border-top: 1px dashed var(--c-border); padding-top: 6px; margin-top: 6px;">
+        <label style="display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 0.8rem; color: var(--c-text-2);">
           ${t('axis_invert')}: <input type="checkbox" class="cfg-invert">
         </label>
       </div>
@@ -66,7 +66,7 @@ export function initAxesPanel(onUpdate) {
   container.innerHTML = `
     <div class="axes-panel-inner" style="padding: 5px;">
       ${renderAxisHTML('x')}
-      <hr style="border:0; border-top:1px solid #ddd; margin: 10px 0;">
+      <hr style="border:0; border-top:1px solid var(--c-border); margin: 10px 0;">
       ${renderAxisHTML('y')}
     </div>
   `;

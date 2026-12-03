@@ -264,7 +264,7 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
   if (controlsContainer) controlsContainer.remove();
   controlsContainer = document.createElement('div');
   controlsContainer.id = 'yControlsContainer';
-  controlsContainer.style.cssText = 'margin: 10px 0; padding: 6px 0; border-top: 1px solid #eee; border-bottom: 1px solid #eee; display: flex; flex-direction: column; gap: 6px;';
+  controlsContainer.style.cssText = 'margin: 10px 0; padding: 6px 0; border-top: 1px solid var(--c-border); border-bottom: 1px solid var(--c-border); display: flex; flex-direction: column; gap: 6px;';
 
   // Row 1: Only Mode, Lock styles, Show empty, All, None
   const row1 = document.createElement('div');
@@ -272,16 +272,16 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
 
   row1.innerHTML = `
     <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
-      <input type="checkbox" id="onlyModeToggle" name="only-mode"> <span style="font-weight:bold; color:#555;">${t('only_mode')}</span>
+      <input type="checkbox" id="onlyModeToggle" name="only-mode"> <span style="font-weight:bold; color:var(--c-text-2);">${t('only_mode')}</span>
     </label>
     <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
-      <input type="checkbox" id="lockStylesToggle" name="lock-styles"> <span style="font-weight:bold; color:#555;">${t('lock_styles')}</span>
+      <input type="checkbox" id="lockStylesToggle" name="lock-styles"> <span style="font-weight:bold; color:var(--c-text-2);">${t('lock_styles')}</span>
     </label>
     <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
-      <input type="checkbox" id="chkShowEmpty" name="show-empty"> <span style="color:#666;">${t('show_empty')}</span>
+      <input type="checkbox" id="chkShowEmpty" name="show-empty"> <span style="color:var(--c-text-2);">${t('show_empty')}</span>
     </label>
-    <button id="btnSelectAll" name="select-all" style="background:none; border:none; color:#0055cc; cursor:pointer; font-size:0.75rem; text-decoration:underline; padding:0;">${t('select_all')}</button>
-    <button id="btnSelectNone" name="select-none" style="background:none; border:none; color:#0055cc; cursor:pointer; font-size:0.75rem; text-decoration:underline; padding:0;">${t('select_none')}</button>
+    <button id="btnSelectAll" name="select-all" style="background:none; border:none; color:var(--c-link); cursor:pointer; font-size:0.75rem; text-decoration:underline; padding:0;">${t('select_all')}</button>
+    <button id="btnSelectNone" name="select-none" style="background:none; border:none; color:var(--c-link); cursor:pointer; font-size:0.75rem; text-decoration:underline; padding:0;">${t('select_none')}</button>
   `;
   controlsContainer.appendChild(row1);
 
@@ -289,10 +289,10 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
   const row2 = document.createElement('div');
   row2.style.cssText = 'display: flex; align-items: center; gap: 6px; font-size: 0.8rem;';
   row2.innerHTML = `
-    <span style="color:#555; font-weight:bold;">${t('master_width')}:</span>
+    <span style="color:var(--c-text-2); font-weight:bold;">${t('master_width')}:</span>
     <input type="range" id="masterWidthSlider" min="${MIN_WIDTH}" max="5" step="${STEP_WIDTH}" value="${state.masterWidth}" style="flex: 1; min-width: 60px;">
     <input type="number" id="masterWidthValue" class="width-input" min="${MIN_WIDTH}" max="${MAX_WIDTH}" step="${STEP_WIDTH}" value="${state.masterWidth.toFixed(2)}">
-    <label style="display:flex; align-items:center; gap:4px; cursor:pointer; color:#555;">
+    <label style="display:flex; align-items:center; gap:4px; cursor:pointer; color:var(--c-text-2);">
       <input type="checkbox" id="lockWidthsToggle" ${state.seriesWidthLocked ? 'checked' : ''}> ${t('lock_widths')}
     </label>
   `;
@@ -339,7 +339,7 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
     const row = document.createElement('div');
     row.className = 'y-row';
     row.dataset.col = i;
-    row.style.cssText = 'margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px dashed #eee;';
+    row.style.cssText = 'margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px dashed var(--c-border);';
     if (isEmpty) {
       row.classList.add('empty-row');
       row.style.opacity = '0.55';
@@ -380,11 +380,11 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
     const defaultName = `${t('col_prefix')} ${originalIndices ? originalIndices[i] : i}`;
     const nameSpan = document.createElement('span');
     nameSpan.contentEditable = 'true';
-    nameSpan.style.cssText = 'cursor: text; outline: none; border-bottom: 1px dashed transparent; padding: 0 2px; min-width: 40px; flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #333;';
+    nameSpan.style.cssText = 'cursor: text; outline: none; border-bottom: 1px dashed transparent; padding: 0 2px; min-width: 40px; flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--c-text);';
     nameSpan.className = 'y-name';
     nameSpan.textContent = state.seriesConfig[i]?.label || names?.[i] || defaultName;
 
-    nameSpan.addEventListener('focus', () => { nameSpan.style.borderBottomColor = '#aaa'; });
+    nameSpan.addEventListener('focus', () => { nameSpan.style.borderBottomColor = 'var(--c-text-3)'; });
     nameSpan.addEventListener('blur', () => {
       nameSpan.style.borderBottomColor = 'transparent';
       const newLabel = nameSpan.textContent.trim() || defaultName;
@@ -402,7 +402,7 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
     if (isEmpty) {
       const badge = document.createElement('span');
       badge.textContent = t(profiles[i].kind === 'empty' ? 'empty_badge' : `col_badge_${profiles[i].kind}`);
-      badge.style.cssText = 'font-size: 0.7rem; color: #999; font-style: italic;';
+      badge.style.cssText = 'font-size: 0.7rem; color: var(--c-text-3); font-style: italic;';
       topRow.appendChild(badge);
     }
 
@@ -434,7 +434,7 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
     const valSpan = document.createElement('span');
     valSpan.className = 'y-val-display';
     valSpan.dataset.col = i;
-    valSpan.style.cssText = 'margin-left:auto; color: #0055cc; font-family: monospace; font-weight: bold; font-size: 0.8rem; text-align: right; min-width: 50px;';
+    valSpan.style.cssText = 'margin-left:auto; color: var(--c-link); font-family: monospace; font-weight: bold; font-size: 0.8rem; text-align: right; min-width: 50px;';
     topRow.appendChild(valSpan);
 
     row.appendChild(topRow);
@@ -444,14 +444,14 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
       const panel = document.createElement('div');
       panel.className = 'y-style-panel';
       panel.dataset.col = i;
-      panel.style.cssText = 'display: none; flex-direction: column; gap: 4px; margin-top: 6px; padding-left: 20px; font-size: 0.8rem; color: #555;';
+      panel.style.cssText = 'display: none; flex-direction: column; gap: 4px; margin-top: 6px; padding-left: 20px; font-size: 0.8rem; color: var(--c-text-2);';
 
       const currentWidth = state.seriesConfig[i].width || state.masterWidth || DEFAULT_WIDTH;
 
       panel.innerHTML = `
         <label style="display:flex; align-items:center; gap:6px;">
           <span style="min-width:45px;">${t('style_color')}</span>
-          <input type="color" class="y-color-input" data-col="${i}" value="${state.seriesConfig[i].color || '#888888'}" style="width:28px; height:22px; padding:0; border:1px solid #ccc; border-radius:3px; cursor:pointer;">
+          <input type="color" class="y-color-input" data-col="${i}" value="${state.seriesConfig[i].color || '#888888'}" style="width:28px; height:22px; padding:0; border:1px solid var(--c-border-strong); border-radius:3px; cursor:pointer;">
         </label>
         <label style="display:flex; align-items:center; gap:6px;">
           <span style="min-width:45px;">${t('series_style')}</span>

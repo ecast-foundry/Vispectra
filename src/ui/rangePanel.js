@@ -4,7 +4,7 @@ import { t } from '../i18n.js';
 let lastRenderCtx = null;
 
 const ROW_STYLE = 'display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; white-space: nowrap; min-width: 0; height: 24px;';
-const LABEL_STYLE = 'color: #888; font-weight: bold; font-size: 0.8rem; line-height: 22px;';
+const LABEL_STYLE = 'color: var(--c-text-3); font-weight: bold; font-size: 0.8rem; line-height: 22px;';
 
 const INPUT_STYLE = `
   flex: 0 0 auto;
@@ -13,10 +13,10 @@ const INPUT_STYLE = `
   padding: 0 4px;
   font-family: monospace;
   font-size: 0.75rem;
-  border: 1px solid #ccc;
+  border: 1px solid var(--c-border-strong);
   border-radius: 3px;
-  background: #fff;
-  color: #333;
+  background: var(--c-surface);
+  color: var(--c-text);
   line-height: 20px;
   box-sizing: border-box;
   vertical-align: middle;
@@ -29,10 +29,10 @@ const SHIFT_STYLE = `
   padding: 0 4px;
   font-family: monospace;
   font-size: 0.75rem;
-  border: 1px solid #ccc;
+  border: 1px solid var(--c-border-strong);
   border-radius: 3px;
-  background: #fff;
-  color: #333;
+  background: var(--c-surface);
+  color: var(--c-text);
   line-height: 20px;
   box-sizing: border-box;
   vertical-align: middle;
@@ -48,9 +48,9 @@ const BTN_STYLE = `
   padding: 0 8px !important;
   margin: 0 !important;
   cursor: pointer;
-  border: 1px solid #ccc !important;
-  background: #f8f8f8 !important;
-  color: #333 !important;
+  border: 1px solid var(--c-border-strong) !important;
+  background: var(--c-surface-alt) !important;
+  color: var(--c-text) !important;
   border-radius: 3px;
   font-family: monospace;
   font-size: 0.75rem !important;
@@ -73,7 +73,7 @@ export function initRangePanel(redraw) {
         <input type="number" id="range${label}Min" step="any" style="${INPUT_STYLE}">
         <span style="${LABEL_STYLE}">→</span>
         <input type="number" id="range${label}Max" step="any" style="${INPUT_STYLE}">
-        <span style="color:#0055cc; font-weight:bold; font-size: 0.8rem; line-height: 22px;">Δ</span>
+        <span style="color:var(--c-link); font-weight:bold; font-size: 0.8rem; line-height: 22px;">Δ</span>
         <input type="number" id="range${label}Shift" step="any" placeholder="0" style="${SHIFT_STYLE}" title="${t(isX ? 'range_shift_x' : 'range_shift_y')}">
         <button id="rangeUndo${label}" style="${BTN_STYLE}" title="${t(isX ? 'undo_x' : 'undo_y')}">↶${label}</button>
         <button id="rangeReset${label}" style="${BTN_STYLE}" title="${t(isX ? 'reset_x' : 'reset_y')}">↺${label}</button>
@@ -96,7 +96,7 @@ export function initRangePanel(redraw) {
   };
 
   const clearValidation = () => {
-    Object.values(inputs).forEach(i => { i.style.borderColor = '#ccc'; i.style.background = '#fff'; });
+    Object.values(inputs).forEach(i => { i.style.borderColor = 'var(--c-border-strong)'; i.style.background = 'var(--c-surface)'; });
   };
 
   const getCurrentLimits = () => {
@@ -119,11 +119,11 @@ export function initRangePanel(redraw) {
     clearValidation();
 
     if (xmin >= xmax) {
-      inputs.xMin.style.borderColor = 'red'; inputs.xMax.style.borderColor = 'red';
+      inputs.xMin.style.borderColor = 'var(--c-danger)'; inputs.xMax.style.borderColor = 'var(--c-danger)';
       return;
     }
     if (ymin >= ymax) {
-      inputs.yMin.style.borderColor = 'red'; inputs.yMax.style.borderColor = 'red';
+      inputs.yMin.style.borderColor = 'var(--c-danger)'; inputs.yMax.style.borderColor = 'var(--c-danger)';
       return;
     }
 
@@ -221,8 +221,8 @@ export function updateRangePanel(renderCtx) {
     if (!el) continue;
     if (document.activeElement === el) continue;
     el.value = fmt(val);
-    el.style.borderColor = '#ccc';
-    el.style.background = '#fff';
+    el.style.borderColor = 'var(--c-border-strong)';
+    el.style.background = 'var(--c-surface)';
   }
 
   const undoXBtn = document.getElementById('rangeUndoX');

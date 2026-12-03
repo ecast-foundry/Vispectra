@@ -28,17 +28,17 @@ export function updateControls(redraw) {
       <button id="tool-cross" class="zoom-btn ${isCrossActive}" title="${t('tool_crosshair')}" style="padding: 4px 8px; font-size: 12px;">➕</button>
     </div>
 
-    <hr style="width:100%; border:0; border-top:1px solid #ddd; margin: 4px 0;">
+    <hr style="width:100%; border:0; border-top:1px solid var(--c-border); margin: 4px 0;">
 
     <div style="display: flex; gap: 4px; margin-bottom: 4px;">
       <button id="z-undo" class="zoom-btn" ${undoDisabled} title="${t('undo_all')}" style="padding: 4px 8px; font-size: 12px;">↶</button>
       <button id="z-redo" class="zoom-btn" ${redoDisabled} title="${t('redo_all')}" style="padding: 4px 8px; font-size: 12px;">↷</button>
     </div>
 
-    <hr style="width:100%; border:0; border-top:1px solid #ddd; margin: 4px 0;">
+    <hr style="width:100%; border:0; border-top:1px solid var(--c-border); margin: 4px 0;">
 
     <div style="display: flex; gap: 4px;">
-      <button id="z-hide" class="zoom-btn" title="${t('tool_hide')}" style="padding: 4px 8px; font-size: 12px; color: #999;">✖️</button>
+      <button id="z-hide" class="zoom-btn" title="${t('tool_hide')}" style="padding: 4px 8px; font-size: 12px; color: var(--c-text-3);">✖️</button>
     </div>
   `;
 

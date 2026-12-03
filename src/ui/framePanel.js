@@ -64,7 +64,7 @@ export function initFramePanel(onUpdate, { onTemplate = null } = {}) {
     <label style="display: flex; justify-content: space-between; margin-bottom: 2px;">${t('frame_template')}:
       <select id="frameTemplate" style="width: 180px; padding: 2px;">${tplOptions}</select>
     </label>
-    <div id="frameTemplateNote" style="font-size: 0.75rem; color: #888; margin-bottom: 8px;"></div>
+    <div id="frameTemplateNote" style="font-size: 0.75rem; color: var(--c-text-3); margin-bottom: 8px;"></div>
     <label style="display: flex; justify-content: space-between; margin-bottom: 6px;">${t('frame_preset')}:
       <select id="framePreset" style="width: 180px; padding: 2px;">${presetOptions}</select>
     </label>
@@ -72,17 +72,17 @@ export function initFramePanel(onUpdate, { onTemplate = null } = {}) {
       <label style="flex: 1;">${t('frame_w')}: <input type="number" id="frameWidth" min="200" max="3000" step="50" style="width: 60px; padding: 2px;"></label>
       <label style="flex: 1;">${t('frame_h')}: <input type="number" id="frameHeight" min="200" max="3000" step="50" style="width: 60px; padding: 2px;"></label>
     </div>
-    <div id="frameFitNote" style="font-size: 0.75rem; color: #888; margin-bottom: 4px; display: none;"></div>
+    <div id="frameFitNote" style="font-size: 0.75rem; color: var(--c-text-3); margin-bottom: 4px; display: none;"></div>
     <div id="frameExportRow" style="display: none; gap: 4px; align-items: center; margin-bottom: 8px; font-size: 0.8rem;">
       <span>${t('frame_export_size')}:</span>
       <input type="number" id="frameExportWidth" min="200" max="3000" step="50" style="width: 60px; padding: 2px;" aria-label="${t('frame_w')}">
       <span>×</span>
       <input type="number" id="frameExportHeight" min="200" max="3000" step="50" style="width: 60px; padding: 2px;" aria-label="${t('frame_h')}">
     </div>
-    <div id="frameMinMax" style="font-size: 0.75rem; color: #888; margin-bottom: 8px;">
+    <div id="frameMinMax" style="font-size: 0.75rem; color: var(--c-text-3); margin-bottom: 8px;">
       ${t('frame_min_max')}
     </div>
-    <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #eee;">
+    <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--c-border);">
       <div style="font-size: 0.8rem; font-weight: bold; margin-bottom: 4px;">${t('frame_mode')}</div>
       <label style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; margin-bottom: 2px;">
         <input type="radio" name="frameMode" value="stretch" ${state.frame.mode === 'stretch' ? 'checked' : ''}>

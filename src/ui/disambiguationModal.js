@@ -16,13 +16,13 @@ export function openDisambiguationModal(ambiguities) {
     const overlay = document.createElement('div');
     overlay.className = 'disambiguation-overlay';
     overlay.style.cssText =
-      'position:fixed;inset:0;background:rgba(0,0,0,0.5);' +
+      'position:fixed;inset:0;background:var(--c-backdrop);' +
       'display:flex;align-items:center;justify-content:center;' +
       'z-index:1000;font-family:sans-serif;';
 
     const panel = document.createElement('div');
     panel.style.cssText =
-      'background:#fff;color:#111;padding:1.5rem;border-radius:8px;' +
+      'background:var(--c-surface);color:var(--c-text);padding:1.5rem;border-radius:8px;' +
       'max-width:800px;width:90%;max-height:85vh;overflow-y:auto;' +
       'box-shadow:0 10px 40px rgba(0,0,0,0.3);';
 
@@ -33,7 +33,7 @@ export function openDisambiguationModal(ambiguities) {
 
     const intro = document.createElement('p');
     intro.textContent = t('disamb_modal_intro');
-    intro.style.cssText = 'margin:0 0 1rem 0;font-size:0.9rem;color:#444;';
+    intro.style.cssText = 'margin:0 0 1rem 0;font-size:0.9rem;color:var(--c-text);';
     panel.appendChild(intro);
 
     const selects = {};
@@ -41,13 +41,13 @@ export function openDisambiguationModal(ambiguities) {
     for (const block of ambiguities.blocks) {
       const section = document.createElement('div');
       section.style.cssText =
-        'border:1px solid #ddd;border-radius:6px;padding:0.75rem;' +
-        'margin-bottom:0.75rem; background:#fafafa;';
+        'border:1px solid var(--c-border);border-radius:6px;padding:0.75rem;' +
+        'margin-bottom:0.75rem; background:var(--c-surface-alt);';
 
       // Header: Pattern and row count
       const header = document.createElement('div');
       header.style.cssText =
-        'font-weight:600;margin-bottom:0.4rem;font-size:0.9rem; color:#333;';
+        'font-weight:600;margin-bottom:0.4rem;font-size:0.9rem; color:var(--c-text);';
 
       const shortPattern = block.pattern.length > 30
         ? block.pattern.substring(0, 30) + '...'
@@ -62,8 +62,8 @@ export function openDisambiguationModal(ambiguities) {
       if (block.example) {
         const exContainer = document.createElement('div');
         exContainer.style.cssText =
-          'font-size:0.75rem;color:#555;margin-bottom:0.6rem;' +
-          'font-family:monospace;background:#fff;border:1px solid #eee;' +
+          'font-size:0.75rem;color:var(--c-text-2);margin-bottom:0.6rem;' +
+          'font-family:monospace;background:var(--c-surface);border:1px solid var(--c-border);' +
           'padding:4px 6px;border-radius:4px;overflow-x:auto;white-space:nowrap;';
 
         const shortExample = block.example.length > 150
@@ -79,7 +79,7 @@ export function openDisambiguationModal(ambiguities) {
       // Selector
       const select = document.createElement('select');
       select.style.cssText =
-        'width:100%;padding:0.4rem;font-size:0.9rem;border:1px solid #ccc;border-radius:4px;';
+        'width:100%;padding:0.4rem;font-size:0.9rem;border:1px solid var(--c-border-strong);border-radius:4px;';
       selects[block.pattern] = select;
 
       for (const res of block.resolutions) {
@@ -116,7 +116,7 @@ export function openDisambiguationModal(ambiguities) {
     const cancelBtn = document.createElement('button');
     cancelBtn.textContent = t('disamb_modal_cancel');
     cancelBtn.style.cssText =
-      'padding:0.5rem 1rem;border:1px solid #ccc;background:#f8f8f8;color:#333;' +
+      'padding:0.5rem 1rem;border:1px solid var(--c-border-strong);background:var(--c-surface-alt);color:var(--c-text);' +
       'border-radius:4px;cursor:pointer;font-size:0.9rem;';
     cancelBtn.onclick = () => {
       document.body.removeChild(overlay);
@@ -126,7 +126,7 @@ export function openDisambiguationModal(ambiguities) {
     const applyBtn = document.createElement('button');
     applyBtn.textContent = t('disamb_modal_apply');
     applyBtn.style.cssText =
-      'padding:0.5rem 1rem;border:none;background:#0a7;color:#fff;' +
+      'padding:0.5rem 1rem;border:none;background:var(--c-save);color:#fff;' +
       'border-radius:4px;cursor:pointer;font-weight:600;font-size:0.9rem;';
     applyBtn.onclick = () => {
       const resolutions = {};
