@@ -49,6 +49,7 @@
 - **R97.** The parity heuristic lives only in `04b_disambiguation` as a default resolution.
 - **R98.** A block is ambiguous if it contains at least one `z`, at least one comma, and no `n` in its rows.
 - **R99.** Resolutions are grouped by comma pattern, not by full canon.
+- **R110.** When the nearest non-empty line above an ambiguous block splits on commas into *k* names (no numbers), and exactly one resolution yields *k* columns, that resolution is the default instead of parity. `Channel,Counts` above `1,1022` proposes two columns. The block stays ambiguous: the user is still asked (R74); only the preselected answer changes.
 - **R70.** Do not guess silently.
 - **R71.** If notations are mixed → warn.
 - **R72.** Strict mode (abort) and permissive mode (parse, flag).
@@ -115,3 +116,4 @@
 | R89-R95 | Maintained. Center-out expansion. |
 | R96-R105 | New in v5.0. Literal canon, block disambiguation, abstract canon. |
 | R106-R109 | New in v5.6. Hard separators (`|`), automatic decimal assignment, and smart block filtering/padding in `main.js`. |
+| R110 | New. A header that names the columns proposes the default reading of an ambiguous block. |

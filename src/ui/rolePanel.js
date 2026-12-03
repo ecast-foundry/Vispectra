@@ -1,6 +1,6 @@
 import { t, availableLanguages, localeTable } from '../i18n.js';
 import { state } from '../plot/state.js';
-import { columnProfile, isUninformative } from '../services/columns.js';
+import { columnProfile, isUninformative, guessXColumn } from '../services/columns.js';
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const DEFAULT_WIDTH = 0.8;
@@ -20,61 +20,14 @@ function isColumnEmpty(col) {
   return true;
 }
 
-function isSequentialIndex(col) {
-  if (!col || col.length < 3) return false;
-  let prev = null, step = null;
-  const limit = Math.min(col.length, 100);
-  for (let i = 0; i < limit; i++) {
-    const v = col[i];
-    if (v === null || v === undefined) return false;
-    const num = Number(v);
-    if (!Number.isFinite(num) || !Number.isInteger(num)) return false;
-    if (prev !== null) {
-      const s = num - prev;
-      if (step === null) step = s;
-      else if (s !== step) return false;
-    }
-    prev = num;
-  }
-  return step === 1 || step === -1;
-}
-
-function isMonotonicNumeric(col) {
-  if (!col || col.length < 3) return false;
-  const nums = [];
-  const limit = Math.min(col.length, 200);
-  for (let i = 0; i < limit; i++) {
-    const v = col[i];
-    if (v === null || v === undefined) continue;
-    const num = Number(v);
-    if (!Number.isFinite(num)) continue;
-    nums.push(num);
-  }
-  if (nums.length < 3) return false;
-  let inc = true, dec = true;
-  for (let i = 1; i < nums.length; i++) {
-    if (nums[i] <= nums[i - 1]) inc = false;
-    if (nums[i] >= nums[i - 1]) dec = false;
-    if (!inc && !dec) return false;
-  }
-  return true;
-}
-
-function guessXColumn(rawColumns, numColumns, discardSet, profiles = []) {
+// X by name and shape (services/columns.js): "Wavelength" over a row
+// number, even when the row numbers have holes.
+function guessX(rawColumns, numColumns, discardSet, names) {
   try {
     if (!Array.isArray(rawColumns) || rawColumns.length === 0) return 0;
-    const avail = [];
-    for (let i = 0; i < numColumns; i++) if (!discardSet.has(i) && !isUninformative(profiles[i])) avail.push(i);
-    if (avail.length === 0) return 0;
-    const firstIdx = avail[0];
-    if (isSequentialIndex(rawColumns[firstIdx])) {
-      for (let k = 1; k < avail.length; k++) {
-        if (isMonotonicNumeric(rawColumns[avail[k]])) return avail[k];
-      }
-    }
-    return firstIdx;
+    return guessXColumn(rawColumns.slice(0, numColumns), names || {}, discardSet);
   } catch (err) {
-    console.warn('[rolePanel] guessXColumn failed:', err);
+    console.warn('[rolePanel] guessX failed:', err);
     return 0;
   }
 }
@@ -228,7 +181,7 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
   if (Number.isInteger(cfgX) && !discardSet.has(cfgX) && cfgX >= 0 && cfgX < numColumnas) {
     xIndex = cfgX;
   } else {
-    xIndex = guessXColumn(rawColumns, numColumnas, discardSet, profiles);
+    xIndex = guessX(rawColumns, numColumnas, discardSet, names);
   }
   // Columns worth proposing as Y: informative, not the X, not row numbers.
   const yCandidates = visibleIndices.filter((i) => i !== xIndex && !useless(i) && profiles[i].kind !== 'index');

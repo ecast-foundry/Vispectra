@@ -84,7 +84,7 @@ export function detectAmbiguities(blocks, lines) {
       continue;
     }
 
-    const resolutions = enumerateResolutions(structures, commaCount, hasHardSeparator);
+    const resolutions = enumerateResolutions(structures, commaCount, hasHardSeparator, headerColumns(block, lines));
 
     let isGarbage = false;
     if (resolutions.length > 0) {
@@ -139,7 +139,27 @@ function isParity(commas) {
   return true;
 }
 
-function enumerateResolutions(structures, commaCount, hasHardSeparator) {
+/**
+ * R110. How many columns the header above a block names: the nearest
+ * non-empty line before the block's first row, split on commas, when
+ * every cell is a name (not a number). null when there is no such line.
+ * "Channel,Counts" above "1,1022" says the comma separates two columns.
+ */
+export function headerColumns(block, lines) {
+  const first = Math.min(...(block.instances || []));
+  if (!Number.isFinite(first)) return null;
+  for (let i = first - 1; i >= 0 && i >= first - 3; i--) {
+    const text = String(lines[i]?.content ?? '').trim();
+    if (!text) continue;
+    const cells = text.split(',').map((c) => c.trim().replace(/^"(.*)"$/, '$1'));
+    if (cells.length < 2) return null;
+    const isName = (c) => c !== '' && !/^[-+]?[\d.,]+([eE][-+]?\d+)?$/.test(c) && /[A-Za-zÀ-ÿ]/.test(c);
+    return cells.every(isName) ? cells.length : null;
+  }
+  return null;
+}
+
+function enumerateResolutions(structures, commaCount, hasHardSeparator, namedColumns = null) {
   if (hasHardSeparator) {
     const allDec = Array(commaCount).fill('dec');
     let columns = -1;
@@ -177,8 +197,12 @@ function enumerateResolutions(structures, commaCount, hasHardSeparator) {
   if (resolutions.length === 1) {
     resolutions[0].isDefault = true;
   } else if (resolutions.length > 1) {
+    // R110: a header that names k columns proposes the reading with k
+    // columns; else parity (R97). Either way the user is still asked.
+    const named = namedColumns ? resolutions.filter(r => r.columns === namedColumns) : [];
     const parity = resolutions.find(r => isParity(r.commas));
-    if (parity) parity.isDefault = true;
+    if (named.length === 1) named[0].isDefault = true;
+    else if (parity) parity.isDefault = true;
     else resolutions[0].isDefault = true;
   }
 

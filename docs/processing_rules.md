@@ -5,7 +5,7 @@
 > `v0.2.0-alpha`. The compiler itself (parsing) is stable; this document
 > describes what will *consume* the parsed columns.
 
-While parser rules (R1–R109, see [`rules.md`](rules.md)) dictate how to
+While parser rules (R1–R110, see [`rules.md`](rules.md)) dictate how to
 *read* a file, processing rules (P1–P99) dictate how to *treat* the
 extracted data.
 

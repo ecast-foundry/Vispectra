@@ -9,7 +9,7 @@ instrument files exercising the same patterns live in `examples/`.
 
 ## Reference material
 
-- [`rules.md`](rules.md) — the parser rules (R1–R109) these cases illustrate.
+- [`rules.md`](rules.md) — the parser rules (R1–R110) these cases illustrate.
 - [`architecture.md`](architecture.md) — phase contracts and pipeline.
 - `tests/compiler/` — unit tests for each phase.
 - `examples/` — five real UV-Vis files (Cary 60, CNNi, L1Ref, FORTH,
