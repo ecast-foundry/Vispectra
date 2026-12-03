@@ -1157,3 +1157,10 @@ body.is-dragging .drop-zone {
 .batch-summary td:last-child { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .batch-row--bad td, .batch-row--failed td { color: var(--c-danger, #c00); }
 .batch-row--warnings td:nth-child(2) { color: #b26a00; }
+
+/* Parameter suggestion in the step editor (ADR-0107) */
+.sci-suggest { margin-top: var(--s-2); display: grid; gap: 4px; }
+.sci-suggest__btn { justify-self: start; }
+.sci-suggest__out { display: grid; gap: 4px; font-size: 0.8rem; }
+.sci-suggest__msg { background: var(--c-primary-light); border-radius: var(--r-sm); padding: var(--s-1) var(--s-2); }
+.sci-suggest__out .sci-hint__use { justify-self: start; }

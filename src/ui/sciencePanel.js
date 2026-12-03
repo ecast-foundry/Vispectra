@@ -40,9 +40,9 @@
 // ============================================================
 
 import { t, hasTranslation } from '../i18n.js';
-import { listOperations, getOperation, X_UNITS, Y_QUANTITIES, suggestXUnit } from '../science/index.js';
+import { listOperations, getOperation, X_UNITS, Y_QUANTITIES, suggestXUnit, suggest, SUGGESTIONS } from '../science/index.js';
 import { state } from '../plot/state.js';
-import { formatNumber, unitSymbol } from './resultsPanel.js';
+import { formatNumber, unitSymbol, miniPlot } from './resultsPanel.js';
 
 export const SCIENCE_PANEL_IDS = {
   steps: 'pipelineContainer',
@@ -181,7 +181,17 @@ export function stepSummary(results) {
   return null;
 }
 
-export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () => {}, debounceMs = 200 } = {}) {
+/** A suggested value as short text: 11, 1e+05 → "100000", [3.1, 3.4] → "3.1–3.4". */
+export function formatSuggestion(v) {
+  if (Array.isArray(v)) return v.map((q) => formatSuggestion(q)).join('–');
+  return typeof v === 'number' ? String(Number(v.toPrecision(4))) : String(v);
+}
+
+/**
+ * getStepInput(i) (optional): the input of step i for the first active
+ * series, as a Spectrum — used by the "suggest" button (ADR-0107).
+ */
+export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () => {}, debounceMs = 200, getStepInput = null } = {}) {
   const id = { ...SCIENCE_PANEL_IDS, ...ids };
   const el = (k) => document.getElementById(id[k]);
   let diagnostics = [];
@@ -516,12 +526,80 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
       params.className = 'sci-step__params';
       for (const [name, spec] of Object.entries(op.params)) params.append(field(step, name, spec));
       card.append(params);
+      if (SUGGESTIONS[op.id] && getStepInput) card.append(suggestBox(step, i, op));
     }
 
     const diags = document.createElement('ul');
     diags.className = 'sci-step__diags';
     card.append(diags);
     return card;
+  }
+
+  /** "💡 Suggest" for one parameter: computed on demand, applied only on "Use". */
+  function suggestBox(step, i, op) {
+    const box = document.createElement('div');
+    box.className = 'sci-suggest';
+    const param = SUGGESTIONS[op.id];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sci-copy sci-suggest__btn';
+    btn.textContent = `💡 ${t('sci.suggest.button', { param: t(`sci.param.${param}`) })}`;
+    const out = document.createElement('div');
+    out.className = 'sci-suggest__out';
+    btn.addEventListener('click', () => {
+      out.textContent = t('sci.suggest.working');
+      btn.disabled = true;
+      // Let the message paint: some suggestions run the step many times.
+      setTimeout(() => {
+        let s = null;
+        try {
+          const input = getStepInput(i);
+          const { enabled, type, ...params } = step;
+          s = input ? suggest(op.id, input, params) : { error: 'SCI_SUGGEST_NO_INPUT' };
+        } catch (e) {
+          s = { error: 'SCI_SUGGEST_FAILED' };
+        }
+        btn.disabled = false;
+        out.innerHTML = '';
+        if (!s || s.error) {
+          out.append(Object.assign(document.createElement('div'), { className: 'sci-diag sci-diag--warn', textContent: t(`sci.diag.${s?.error || 'SCI_SUGGEST_FAILED'}`) }));
+          return;
+        }
+        const text = formatSuggestion(s.value);
+        const msg = document.createElement('div');
+        msg.className = 'sci-suggest__msg';
+        const details = Object.fromEntries(Object.entries(s.details || {}).map(([k, v]) => [k, typeof v === 'number' ? formatSuggestion(v) : v]));
+        msg.textContent = t(`sci.suggest.${s.criterion}`, { ...details, value: text, param: t(`sci.param.${s.param}`) });
+        out.append(msg);
+        if (s.alternatives?.length) {
+          out.append(Object.assign(document.createElement('div'), { className: 'sci-note', textContent: t('sci.suggest.alternatives', { list: s.alternatives.map(formatSuggestion).join(', ') }) }));
+        }
+        if (s.curve) {
+          const c = s.curve;
+          const lines = [];
+          if (Number.isFinite(c.level)) lines.push({ name: 'confidence_band', x: [c.x[0], c.x[c.x.length - 1]], y: [c.level, c.level] });
+          if (Number.isFinite(c.chosen)) {
+            const ys = c.y.filter(Number.isFinite);
+            lines.push({ name: 'fit', x: [c.chosen, c.chosen], y: [Math.min(...ys), Math.max(...ys)] });
+          }
+          const svg = miniPlot({ x: c.x, y: c.y, lines, xLabel: t(`sci.suggest.axis.${c.xLabel}`), yLabel: t(`sci.suggest.axis.${c.yLabel}`), points: true });
+          if (svg) out.append(svg);
+        }
+        const use = document.createElement('button');
+        use.type = 'button';
+        use.className = 'sci-hint__use';
+        use.textContent = t('sci.suggest.use', { value: text });
+        use.addEventListener('click', () => {
+          step[s.param] = s.value;
+          renderSteps();
+          renderEditor();
+          changed();
+        });
+        out.append(use);
+      }, 20);
+    });
+    box.append(btn, out);
+    return box;
   }
 
   function field(step, name, spec) {

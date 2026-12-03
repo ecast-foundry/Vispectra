@@ -14,4 +14,5 @@ export { createSeries, seriesFromSpectra, rowSpectrum } from './model/series.js'
 export { getOperation, listOperations } from './pipeline/registry.js';
 export { ScienceError } from './core/errors.js';
 export { suggestXUnit } from './model/units.js';
+export { suggest, SUGGESTIONS } from './pipeline/suggest.js';
 export { HC_EV_NM, convertAxisValue } from './optical/axes.js';

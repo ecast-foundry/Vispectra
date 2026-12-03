@@ -35,7 +35,7 @@ Last updated: 2026-11-12.
 
 **In progress:** scientific pipeline (S1 preprocessing, S2
 single-spectrum analysis, S3 series, photocatalytic kinetics and
-calibration, S3d batch processing done). **Not yet started:**
+calibration, S3d batch processing and parameter suggestions done). **Not yet started:**
 multi-technique validation, figure automation (S4).
 
 ## How to read this roadmap

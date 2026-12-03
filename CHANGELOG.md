@@ -120,6 +120,13 @@ against SciPy and pybaselines.
 - Long correlation warnings are summarized: count plus the three strongest
   pairs.
 
+**Parameter suggestions (ADR-0107)**
+- A **💡 Suggest** button in the editor of `smooth.savgol`,
+  `smooth.whittaker`, `baseline.arpls/asls/airpls`, `peaks.find`,
+  `fit.deconvolve` and `optical.tauc`. It computes the value on the step's
+  input and shows the criterion, the curve and the alternatives; **Use**
+  writes the value into the step. Nothing is applied silently.
+
 **Quadratic calibration**
 - `calibration.quadratic` (signal = a + b·C + c·C², weighted or not) with
   SE, bands and checks: quadratic not needed (Mandel), curve turning over

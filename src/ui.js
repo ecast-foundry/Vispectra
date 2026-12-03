@@ -5,7 +5,9 @@ import { exportarCSV, exportarPlot } from './services/export.js';
 import { openDisambiguationModal } from './ui/disambiguationModal.js';
 import { openColumnsModal } from './ui/columnsModal.js';
 import { prepararRolePanel, recompactSeriesConfig, refreshRolePanelFromState, defaultLabelNumber } from './ui/rolePanel.js';
-import { getOperation } from './science/index.js';
+import { getOperation, createSpectrum } from './science/index.js';
+
+const isNum = (v) => v !== null && v !== '' && Number.isFinite(v);
 import { initSciencePanel } from './ui/sciencePanel.js';
 import { initResultsPanel } from './ui/resultsPanel.js';
 import { initSeriesTimesPanel, seriesOptions } from './ui/seriesTimesPanel.js';
@@ -92,7 +94,24 @@ export function initUI(procesarFn, graficarFn) {
   };
 
   // Scientific processing panel (units, pipeline steps, diagnostics).
-  const science = initSciencePanel({ onChange: onSelectionChange, onSelect: (i) => onStepSelected(i) });
+  const science = initSciencePanel({
+    onChange: onSelectionChange,
+    onSelect: (i) => onStepSelected(i),
+    // Input of step i (the steps before it, enabled ones) for the first
+    // active series: what a suggestion is computed on.
+    getStepInput: (i) => {
+      if (!columnasGlobales) return null;
+      const sx = document.getElementById('selectX');
+      const xi = sx ? parseInt(sx.value) : 0;
+      const y = getActiveYIndices().find((k) => k !== xi);
+      if (y === undefined) return null;
+      const r = applyPipelineDetailed(columnasGlobales, xi, [y], state.science.pipeline.slice(0, i), scienceOptions());
+      const pts = r.columns[xi].map((v, k) => [Number(v), r.columns[y][k]])
+        .filter(([a, b]) => isNum(a) && b !== null && b !== undefined && isNum(Number(b)));
+      if (pts.length < 5) return null;
+      return createSpectrum({ x: pts.map((p) => p[0]), y: pts.map((p) => Number(p[1])), xUnit: r.units.xUnit, yQuantity: r.units.yQuantity });
+    },
+  });
   const resultsPanel = initResultsPanel();
   const seriesLabel = (i) => state.seriesConfig[i]?.label || `${t('col_prefix')} ${i}`;
   const scienceOptions = () => ({

@@ -75,6 +75,30 @@ unidades de los datos, columnas X/Y) a muchos archivos:
 
 ## Sugerencias (asistidas, nunca en silencio — ADR-0107)
 
+### Disponible ya
+
+Un botón **💡 Sugerir** en el editor de estos pasos calcula un valor sobre la
+propia entrada del paso (los pasos anteriores, en la primera serie
+seleccionada). Muestra el criterio, la curva de la que se leyó y las
+alternativas cercanas. **Usar** escribe el valor concreto en el paso y, con
+ello, en el YAML. Nada se aplica por sí solo.
+
+| Paso | Sugiere | Criterio |
+|---|---|---|
+| `smooth.savgol` | ventana | La mayor ventana cuyo residuo (σ robusta de y − suavizado) sigue al nivel del ruido σ (principio de discrepancia). Más allá, el suavizado quita señal. |
+| `smooth.whittaker` | λ | El mismo criterio, en una malla de λ de un cuarto de década |
+| `baseline.arpls`, `asls`, `airpls` | λ | La línea base más estable: el λ donde la línea base cambia menos entre λ vecinos (malla de media década, 10²…10⁹) |
+| `peaks.find` | prominencia en σ | Inicio de la meseta más larga del número de picos contra el umbral (3…40 σ) |
+| `fit.deconvolve` | número de bandas | AIC de 1 a 6 bandas; las menos dentro de ΔAIC ≤ 2 del mejor |
+| `optical.tauc` | región de ajuste | La ventana lineal de mayor pendiente que la operación encuentra sola, hecha explícita para revisarla y fijarla |
+
+El número de especies de una serie (`suggest.rank`) ya lo informa
+`series.svd` (valores singulares contra el ruido). La σ del ruido es la MAD de
+las segundas diferencias. Las sugerencias se prueban con espectros sintéticos
+de verdad conocida (`tests/science/suggest.test.js`).
+
+### Plan
+
 | id | Sugiere | Cómo |
 |---|---|---|
 | `suggest.smoothing` | λ de Whittaker o ventana de Savitzky–Golay | Validación cruzada generalizada; ruido contra el ancho de la banda más angosta |

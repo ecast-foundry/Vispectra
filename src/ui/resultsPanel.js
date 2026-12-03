@@ -133,7 +133,7 @@ function table(rows) {
 const SVG = 'http://www.w3.org/2000/svg';
 
 /** Small line plot: data as a polyline, `lines` as dashed segments. */
-function miniPlot({ x, y, lines = [], region = null, xLabel = '', yLabel = '', points = false }) {
+export function miniPlot({ x, y, lines = [], region = null, xLabel = '', yLabel = '', points = false }) {
   const W = 300, H = 150, m = { l: 46, r: 8, t: 8, b: 26 };
   const pts = x.map((v, i) => [v, y[i]]).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b));
   if (pts.length < 2) return null;

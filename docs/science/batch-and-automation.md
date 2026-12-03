@@ -70,6 +70,30 @@ X/Y columns) on many files:
 
 ## Suggestions (assisted, never silent — ADR-0107)
 
+### Available now
+
+A **💡 Suggest** button in the editor of these steps computes a value on the
+step's own input (the steps before it, on the first selected series). It shows
+the criterion, the curve it was read from and the close alternatives.
+**Use** writes the concrete value into the step, and so into the YAML. Nothing
+is applied by itself.
+
+| Step | Suggests | Criterion |
+|---|---|---|
+| `smooth.savgol` | window | Largest window whose residual (robust σ of y − smoothed) is still at the noise level σ (discrepancy principle). Beyond it, the smoother removes signal. |
+| `smooth.whittaker` | λ | Same criterion, on a quarter-decade λ grid |
+| `baseline.arpls`, `asls`, `airpls` | λ | Most stable baseline: the λ where the baseline changes least between neighbouring λ (half-decade grid, 10²…10⁹) |
+| `peaks.find` | prominence in σ | Start of the longest plateau of the peak count against the threshold (3…40 σ) |
+| `fit.deconvolve` | number of bands | AIC for 1…6 bands; the fewest within ΔAIC ≤ 2 of the best |
+| `optical.tauc` | fit region | The steepest linear window the operation finds by itself, made explicit so it can be reviewed and fixed |
+
+The number of species in a series (`suggest.rank`) is already reported by
+`series.svd` (singular values against the noise). The noise σ is the MAD of
+second differences. The suggestions are tested on synthetic spectra with a
+known truth (`tests/science/suggest.test.js`).
+
+### Plan
+
 | id | Suggests | How |
 |---|---|---|
 | `suggest.smoothing` | Whittaker λ or Savitzky–Golay window | Generalized cross-validation; noise vs narrowest-band width |
