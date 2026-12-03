@@ -120,6 +120,11 @@ against SciPy and pybaselines.
 - Long correlation warnings are summarized: count plus the three strongest
   pairs.
 
+**Quadratic calibration**
+- `calibration.quadratic` (signal = a + b·C + c·C², weighted or not) with
+  SE, bands and checks: quadratic not needed (Mandel), curve turning over
+  inside the standards. `calibration.inverse` gains `model: quadratic`.
+
 **Fixes**
 - AsLS and arPLS no longer stop unconverged on real scans whose weights
   cycle (8 of 18 Cary 60 columns): after `max_iter`, damped steps finish

@@ -357,6 +357,7 @@ export function figuresOfMerit(series, p, op) {
 
 /** calibration.inverse: unknowns = spectra without a concentration. */
 export function calibrationInverse(series, p, op) {
+  if (p.model === 'quadratic') return quadraticInverseOp(series, p, op);
   const cal = calibrate(series, p, op);
   const { line, st, diagnostics } = cal;
   const cu = concUnit(series);
@@ -391,6 +392,175 @@ export function calibrationInverse(series, p, op) {
     n: line.n,
   }, { diagnostics });
   result.plot = lineValues(series, p, cal).plot;
+  return result;
+}
+
+// ── Quadratic calibration: signal = a + b·C + c·C² ──
+
+/**
+ * Weighted quadratic fit with the parameter covariance.
+ * Columns are scaled by C_max (not centred) for conditioning.
+ */
+export function quadraticFit(x, y, w) {
+  const n = x.length;
+  if (n < 4) return null;
+  const sc = Math.max(...x.map(Math.abs)) || 1;
+  const A = new Float64Array(n * 3), b = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const sw = Math.sqrt(w[i]), u = x[i] / sc;
+    A[i * 3] = sw; A[i * 3 + 1] = sw * u; A[i * 3 + 2] = sw * u * u; b[i] = sw * y[i];
+  }
+  const q = lstsq(A, n, 3, b);
+  const scale = [1, 1 / sc, 1 / (sc * sc)];
+  const p = [q[0] * scale[0], q[1] * scale[1], q[2] * scale[2]];
+  const f = (v) => p[0] + p[1] * v + p[2] * v * v;
+  const residuals = x.map((v, i) => y[i] - f(v));
+  const ssr = residuals.reduce((a, e, i) => a + w[i] * e * e, 0);
+  const df = n - 3;
+  const s2 = ssr / df;
+  const Cu = covarianceFromJacobian(A, n, 3, s2);
+  const cov = Array.from({ length: 9 }, (_, k) => Cu[k] * scale[Math.floor(k / 3)] * scale[k % 3]);
+  const ym = mean(y);
+  const syy = y.reduce((a, v) => a + (v - ym) ** 2, 0);
+  const ss = residuals.reduce((a, e) => a + e * e, 0);
+  return { p, cov, s: Math.sqrt(s2), df, n, residuals, ssr, r2: syy > 0 ? 1 - ss / syy : 1, f, df1: (v) => p[1] + 2 * p[2] * v };
+}
+
+/** Variance of the fitted value at C (delta method). */
+const quadVar = (q, v) => {
+  const g = [1, v, v * v];
+  let s = 0;
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) s += g[i] * q.cov[i * 3 + j] * g[j];
+  return Math.max(s, 0);
+};
+
+/** C for a signal y0 on the quadratic, the root inside (or nearest to) [lo, hi]; with its SE. */
+export function quadraticInverse(q, y0, { lo, hi, w0 = 1 } = {}) {
+  const [a, b, c] = q.p;
+  let roots;
+  if (Math.abs(c) < 1e-300) roots = [(y0 - a) / b];
+  else {
+    const disc = b * b - 4 * c * (a - y0);
+    if (disc < 0) return { x0: NaN, se: NaN };
+    const r = Math.sqrt(disc);
+    // Numerically stable pair of roots.
+    const qq = -0.5 * (b + Math.sign(b || 1) * r);
+    roots = [qq / c, (a - y0) / qq].filter(Number.isFinite);
+  }
+  const mid = (lo + hi) / 2;
+  const dist = (v) => (v >= lo && v <= hi ? 0 : Math.min(Math.abs(v - lo), Math.abs(v - hi))) + 1e-12 * Math.abs(v - mid);
+  const x0 = roots.sort((u, v) => dist(u) - dist(v))[0];
+  const slope = q.df1(x0);
+  const v = ((q.s * q.s) / w0 + quadVar(q, x0)) / (slope * slope);
+  return { x0, se: Math.sqrt(v) };
+}
+
+/** The vertex −b/2c, when it falls inside the calibrated range (curve not monotonic). */
+const vertexInside = (q, lo, hi) => {
+  const [, b, c] = q.p;
+  if (!(Math.abs(c) > 0)) return null;
+  const v = -b / (2 * c);
+  return v > lo && v < hi ? v : null;
+};
+
+function quadraticPlot(series, p, st, q, at) {
+  const cu = concUnit(series);
+  const t = T975(q.df);
+  const cmin = Math.min(0, ...st.c), cmax = Math.max(...st.c);
+  const grid = Array.from({ length: 41 }, (_, i) => cmin + ((cmax - cmin) * i) / 40);
+  const fit = grid.map(q.f);
+  const conf = grid.map((c) => t * Math.sqrt(quadVar(q, c)));
+  const pred = grid.map((c, i) => { const wc = at(c); return Number.isFinite(wc) ? Math.sqrt(conf[i] ** 2 + (t * q.s) ** 2 / wc) : NaN; });
+  return {
+    x: st.c, y: st.s, xUnit: cu || 'unknown', yLabel: signalUnit(series, p) || 'signal', points: true,
+    lines: [
+      { name: 'fit', x: grid, y: fit },
+      { name: 'confidence_band', x: grid, y: fit.map((v, i) => v + conf[i]) },
+      { name: 'confidence_band', x: grid, y: fit.map((v, i) => v - conf[i]) },
+      { name: 'prediction_band', x: grid, y: fit.map((v, i) => v + pred[i]) },
+      { name: 'prediction_band', x: grid, y: fit.map((v, i) => v - pred[i]) },
+    ],
+  };
+}
+
+/** calibration.quadratic */
+export function calibrationQuadratic(series, p, op) {
+  const all = readAll(series, p, op);
+  const st = standards(series, all, op, 4);
+  const weighting = p.weighting || 'none';
+  const { w, at } = calibrationWeights(st.c, st.s, weighting, op);
+  const q = quadraticFit(st.c, st.s, w);
+  const diagnostics = [];
+  const edge = edgeDiagnostic(st.labels.filter((l) => all.edge.includes(l)));
+  if (edge) diagnostics.push(edge);
+  const cu = concUnit(series);
+  const se = (k) => Math.sqrt(q.cov[k * 3 + k]);
+  const values = {
+    intercept: estimate(q.p[0], { stderr: se(0), method: 'least squares' }),
+    linear_term: estimate(q.p[1], { stderr: se(1), unit: perConc(cu), method: 'least squares' }),
+    quadratic_term: estimate(q.p[2], { stderr: se(2), unit: cu ? `${perConc(cu)}²` : null, method: 'least squares' }),
+    r2: q.r2, s_yx: q.s, n: q.n, weighting,
+  };
+  const mt = mandelTest(st.c, st.s, w);
+  if (mt) {
+    values.mandel_p = mt.p;
+    if (mt.p >= ALPHA) diagnostics.push({ severity: 'info', code: 'SCI_QUADRATIC_NOT_NEEDED', params: { p: round3(mt.p) } });
+  }
+  const vx = vertexInside(q, st.c[0], st.c[st.c.length - 1]);
+  if (vx !== null) diagnostics.push({ severity: 'warn', code: 'SCI_QUADRATIC_NOT_MONOTONIC', params: { c: round3(vx), unit: cu || '' } });
+  values.standards = st.c.map((c, k) => ({
+    label: st.labels[k], c, signal: st.s[k], fitted: q.f(c), residual: q.residuals[k],
+    std_residual: (q.residuals[k] * Math.sqrt(w[k])) / q.s,
+  }));
+  highAbsorbance(series, p, st, diagnostics);
+  const result = makeResult('table', values, { diagnostics });
+  result.plot = quadraticPlot(series, p, st, q, at);
+  result.residuals = { x: st.c, y: q.residuals };
+  return result;
+}
+
+/** calibration.inverse with model: quadratic. */
+function quadraticInverseOp(series, p, op) {
+  const all = readAll(series, p, op);
+  const st = standards(series, all, op, 4);
+  const weighting = p.weighting || 'none';
+  const { w, at } = calibrationWeights(st.c, st.s, weighting, op);
+  const q = quadraticFit(st.c, st.s, w);
+  const diagnostics = [];
+  const cu = concUnit(series);
+  const t = T975(q.df);
+  const lo = st.c[0], hi = st.c[st.c.length - 1];
+  const vx = vertexInside(q, lo, hi);
+  if (vx !== null) diagnostics.push({ severity: 'warn', code: 'SCI_QUADRATIC_NOT_MONOTONIC', params: { c: round3(vx), unit: cu || '' } });
+  const unknownIdx = series.rows.map((_, i) => i).filter((i) => !hasConc(series.rows[i]));
+  if (!unknownIdx.length) diagnostics.push({ severity: 'info', code: 'SCI_NO_UNKNOWNS', params: {} });
+  const extrapolated = [], none = [];
+  const unknowns = unknownIdx.map((i) => {
+    const y0 = all.s[i];
+    const label = all.labels[i];
+    const first = quadraticInverse(q, y0, { lo, hi });
+    const w0 = at(first.x0);
+    const r = Number.isFinite(w0) ? quadraticInverse(q, y0, { lo, hi, w0 }) : first;
+    let flag = null;
+    if (!Number.isFinite(r.x0)) { none.push(label); flag = 'no_solution'; }
+    else if (r.x0 < lo || r.x0 > hi) { flag = 'extrapolated'; extrapolated.push(label); }
+    return {
+      label, signal: y0,
+      c: estimate(r.x0, { stderr: r.se, unit: cu, method: 'inverse prediction (quadratic)' }),
+      ci_low: r.x0 - t * r.se, ci_high: r.x0 + t * r.se, flag,
+    };
+  });
+  if (extrapolated.length) diagnostics.push({ severity: 'warn', code: 'SCI_EXTRAPOLATED', params: { spectrum: shortList(extrapolated) } });
+  if (none.length) diagnostics.push({ severity: 'warn', code: 'SCI_NO_INVERSE', params: { spectrum: shortList(none) } });
+  const se = (k) => Math.sqrt(q.cov[k * 3 + k]);
+  const result = makeResult('table', {
+    unknowns,
+    intercept: estimate(q.p[0], { stderr: se(0), method: 'least squares' }),
+    linear_term: estimate(q.p[1], { stderr: se(1), unit: perConc(cu), method: 'least squares' }),
+    quadratic_term: estimate(q.p[2], { stderr: se(2), unit: cu ? `${perConc(cu)}²` : null, method: 'least squares' }),
+    n: q.n,
+  }, { diagnostics });
+  result.plot = quadraticPlot(series, p, st, q, at);
   return result;
 }
 

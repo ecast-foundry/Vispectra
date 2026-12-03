@@ -226,6 +226,9 @@ def calibration_doc():
     lin = np.polyfit(c, y, 1, full=True)[1][0]
     quad = np.polyfit(c, y, 2, full=True)[1][0]
     F = (lin - quad) / (quad / (c.size - 3))
+    cq = np.array([0.0, 1, 2, 3, 4, 6, 8, 10, 12])
+    yq = 0.002 + 0.2 * cq - 0.006 * cq ** 2 + rng.normal(0, 0.003, cq.size)
+    pq, pcq = curve_fit(lambda x, a0, b1, c2: a0 + b1 * x + c2 * x ** 2, cq, yq, xtol=1e-14, ftol=1e-14)
     x = np.linspace(400, 600, 201)
     a = np.exp(-4 * np.log(2) * ((x - 470) / 50) ** 2)
     b = 0.8 * np.exp(-4 * np.log(2) * ((x - 560) / 60) ** 2)
@@ -242,6 +245,7 @@ def calibration_doc():
         "replicates": {"popt": popt.tolist(), "perr": np.sqrt(np.diag(pcov)).tolist()},
         "inv_x2": {"popt": pw.tolist(), "perr": np.sqrt(np.diag(pcovw)).tolist()},
         "mandel": {"F": float(F), "p": float(stats.f.sf(F, 1, c.size - 3))},
+        "quadratic": {"c": cq.tolist(), "y": yq.tolist(), "popt": pq.tolist(), "perr": np.sqrt(np.diag(pcq)).tolist()},
         "cls": {"x": x.tolist(), "a": a.tolist(), "b": b.tolist(), "mix": mix.tolist(),
                 "coef": coef.tolist(), "se": np.sqrt(np.diag(cov)).tolist()},
     }

@@ -14,8 +14,9 @@ operations, such as `kinetics.conversion`, can use.
 
 ### Available now
 
-`calibration.linear`, `calibration.weighted`, `calibration.figures_of_merit`,
-`calibration.inverse` and `calibration.cls`. In the app, add a calibration step
+`calibration.linear`, `calibration.weighted`, `calibration.quadratic`,
+`calibration.figures_of_merit`, `calibration.inverse` (with `model: linear` or
+`quadratic`) and `calibration.cls`. In the app, add a calibration step
 and type the concentration of each standard in **Data of each spectrum**.
 Spectra with a concentration are the standards; spectra without one are the
 unknowns. The signal of each spectrum is read as in kinetics: the band
@@ -26,8 +27,10 @@ maximum in `range` (default), the area, or the value at one x.
   prediction reproduce the worked example in Miller & Miller §5.3–5.6.
 - The confidence and prediction bands are drawn with the line. The table of
   standards gives each residual divided by s; a standard beyond 3 s is flagged.
-- `calibration.quadratic` is not available yet. When Mandel's test fails,
-  Vispectra reports the highest standard the line still fits.
+- `calibration.quadratic` fits signal = a + b·C + c·C² (golden-tested
+  against `curve_fit`). It says when the quadratic term is not needed
+  (Mandel) and when the curve turns over inside the standards. The inverse
+  takes the root inside the calibrated range, with its SE by the delta method.
 
 ---
 

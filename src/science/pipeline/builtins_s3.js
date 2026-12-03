@@ -13,7 +13,7 @@ import { isosbestic } from '../series/isosbestic.js';
 import { seriesSvd } from '../series/svd.js';
 import { seriesSubtract, seriesMean } from '../series/arithmetic.js';
 import { conversion, kineticsFit, langmuirHinshelwood } from '../series/kinetics.js';
-import { calibrationLine, figuresOfMerit, calibrationInverse, cls } from '../series/calibration.js';
+import { calibrationLine, calibrationQuadratic, figuresOfMerit, calibrationInverse, cls } from '../series/calibration.js';
 
 const S = 'series';
 const signalParams = {
@@ -71,7 +71,11 @@ register({ id: 'calibration.weighted', kind: S, version: 1, missing: 'propagate'
   run: (s, p) => calibrationLine(s, p, 'calibration.weighted') });
 register({ id: 'calibration.figures_of_merit', kind: S, version: 1, missing: 'propagate', params: lineParams(['none', 'replicates', '1/x', '1/x2']),
   run: (s, p) => figuresOfMerit(s, p, 'calibration.figures_of_merit') });
-register({ id: 'calibration.inverse', kind: S, version: 1, missing: 'propagate', params: lineParams(['none', 'replicates', '1/x', '1/x2']),
+register({ id: 'calibration.quadratic', kind: S, version: 1, missing: 'propagate',
+  params: { ...readParams, weighting: { type: 'enum', values: ['none', 'replicates', '1/x', '1/x2'], default: 'none' } },
+  run: (s, p) => calibrationQuadratic(s, p, 'calibration.quadratic') });
+register({ id: 'calibration.inverse', kind: S, version: 1, missing: 'propagate',
+  params: { ...lineParams(['none', 'replicates', '1/x', '1/x2']), model: { type: 'enum', values: ['linear', 'quadratic'], default: 'linear' } },
   run: (s, p) => calibrationInverse(s, p, 'calibration.inverse') });
 register({ id: 'calibration.cls', kind: S, version: 1, missing: 'propagate',
   params: { pure: { type: 'numbers', required: true }, offset: { type: 'boolean', default: true } },

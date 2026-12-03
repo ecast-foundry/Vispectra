@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSeries, runSeriesPipeline } from '../../src/science/index.js';
-import { calibrationLine, figuresOfMerit, calibrationInverse, cls, mandelTest, weightedLine } from '../../src/science/series/calibration.js';
+import { calibrationLine, calibrationQuadratic, figuresOfMerit, calibrationInverse, cls, mandelTest, weightedLine } from '../../src/science/series/calibration.js';
 import { tQuantile, fSurvival, tTwoSided } from '../../src/science/core/distributions.js';
 
 const X = Array.from({ length: 201 }, (_, i) => 400 + i);
@@ -133,4 +133,23 @@ test('runSeriesPipeline: calibration steps by id', () => {
   assert.ok(r.ok, JSON.stringify(r.diagnostics));
   assert.equal(r.results.length, 3);
   assert.ok(Math.abs(r.results[2].result.values.unknowns[0].c.value - 6.21) < 0.01);
+});
+
+test('calibration.quadratic: recovers a, b, c; inverse on the curve; warnings', () => {
+  const C = [0, 1, 2, 3, 4, 6, 8, 10, 12];
+  const f = (c) => 0.002 + 0.2 * c - 0.006 * c * c;
+  const s = standardsSeries(C, C.map(f), { unknowns: [f(5), f(11)], yQuantity: 'absorbance', concUnit: 'mg/L' });
+  const r = calibrationQuadratic(s, P, 'calibration.quadratic');
+  assert.ok(Math.abs(r.values.quadratic_term.value + 0.006) < 1e-9);
+  assert.equal(r.values.linear_term.unit, 'L/mg');
+  assert.ok(!r.diagnostics.some((d) => d.code === 'SCI_QUADRATIC_NOT_NEEDED'));
+  const inv = calibrationInverse(s, { ...P, model: 'quadratic' }, 'calibration.inverse');
+  assert.ok(Math.abs(inv.values.unknowns[0].c.value - 5) < 1e-6);
+  assert.ok(Math.abs(inv.values.unknowns[1].c.value - 11) < 1e-6);
+  // Straight data: the quadratic is not needed.
+  const lin = calibrationQuadratic(standardsSeries(MM_X, MM_Y), P, 'calibration.quadratic');
+  assert.ok(lin.diagnostics.some((d) => d.code === 'SCI_QUADRATIC_NOT_NEEDED'));
+  // A curve that turns over inside the range is flagged.
+  const turn = calibrationQuadratic(standardsSeries(C, C.map((c) => 0.2 * c - 0.012 * c * c)), P, 'calibration.quadratic');
+  assert.ok(turn.diagnostics.some((d) => d.code === 'SCI_QUADRATIC_NOT_MONOTONIC'));
 });

@@ -206,3 +206,16 @@ for (const name of FIXTURES) {
     });
   });
 }
+
+// ── Calibration: quadratic (curve_fit) ──
+{
+  const { quadraticFit } = await import('../../src/science/series/calibration.js');
+  const doc = JSON.parse(readFileSync(new URL('calibration.json', DIR), 'utf8'));
+  test('golden calibration: quadratic fit (curve_fit)', () => {
+    const q = quadraticFit(doc.quadratic.c, doc.quadratic.y, doc.quadratic.c.map(() => 1));
+    q.p.forEach((v, k) => {
+      close(v, doc.quadratic.popt[k], 1e-7, `p${k}`);
+      close(Math.sqrt(q.cov[k * 3 + k]), doc.quadratic.perr[k], 1e-6, `se${k}`);
+    });
+  });
+}

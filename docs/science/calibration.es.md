@@ -14,8 +14,9 @@ otras operaciones, como `kinetics.conversion`, pueden usar.
 
 ### Disponible ahora
 
-`calibration.linear`, `calibration.weighted`, `calibration.figures_of_merit`,
-`calibration.inverse` y `calibration.cls`. En la aplicación, agrega un paso de
+`calibration.linear`, `calibration.weighted`, `calibration.quadratic`,
+`calibration.figures_of_merit`, `calibration.inverse` (con `model: linear` o
+`quadratic`) y `calibration.cls`. En la aplicación, agrega un paso de
 calibración y escribe la concentración de cada patrón en **Datos de cada
 espectro**. Los espectros con concentración son los patrones; los que no la
 tienen son las desconocidas. La señal de cada espectro se lee como en la
@@ -29,8 +30,10 @@ valor en una x.
 - Las bandas de confianza y de predicción se dibujan con la recta. La tabla de
   patrones da cada residuo dividido entre s; se señala un patrón más allá de
   3 s.
-- `calibration.quadratic` aún no está disponible. Cuando la prueba de Mandel
-  falla, Vispectra informa el patrón más alto que la recta todavía ajusta.
+- `calibration.quadratic` ajusta señal = a + b·C + c·C² (con prueba dorada
+  contra `curve_fit`). Avisa cuando el término cuadrático no hace falta
+  (Mandel) y cuando la curva da la vuelta dentro de los patrones. La inversa
+  toma la raíz dentro del rango calibrado, con su EE por el método delta.
 
 ---
 
