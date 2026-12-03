@@ -22,6 +22,47 @@
   --c-warning: #d97706;
   --c-danger: #dc2626;
 
+  /* Filled buttons: background and the text on it */
+  --c-primary-fill: #0066cc;
+  --c-primary-fill-hover: #0052a3;
+  --c-on-primary: #ffffff;
+  --c-primary-border: #b8d4f0;
+  --c-focus-ring: rgba(0, 102, 204, 0.15);
+  --c-link: #0055cc;
+  --c-save: #00aa77;
+
+  /* Status tints */
+  --c-danger-bg: #fef2f2;
+  --c-warning-text: #b45309;
+
+  /* Processing (amber) */
+  --c-accent: #f59e0b;
+  --c-accent-fill: #ff9800;
+  --c-accent-fill-hover: #f57c00;
+  --c-sci-bg: #fff8e1;
+  --c-sci-border: #ffecb3;
+  --c-sci-soft: #fffbf2;
+  --c-sci-line: #fde5b8;
+
+  /* Tints of the collapsible panels in the left pane */
+  --c-tint-xy-bg: #fff5f8;           --c-tint-xy-border: #ffd6e5;
+  --c-tint-axes-bg: #f0f8ff;         --c-tint-axes-border: #b3e5fc;
+  --c-tint-frame-bg: #fce4ec;        --c-tint-frame-border: #f8bbd0;
+  --c-tint-config-bg: #ede7f6;       --c-tint-config-border: #d1c4e9;
+  --c-tint-appearance-bg: #e8f5e9;   --c-tint-appearance-border: #c8e6c9;
+
+  /* Overlays */
+  --c-float: rgba(255, 255, 255, 0.97);
+  --c-drop-overlay: rgba(239, 246, 255, 0.94);
+  --c-backdrop: rgba(0, 0, 0, 0.5);
+
+  /* The plot is a sheet of paper in every theme: what is on screen is
+     what is exported (renderer colors are the publication colors). */
+  --c-paper: #ffffff;
+  --c-paper-border: var(--c-border);
+
+  color-scheme: light;
+
   /* Typography */
   --f-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --f-mono: 'SF Mono', Monaco, Consolas, 'Courier New', monospace;
@@ -48,6 +89,131 @@
   --t: 150ms ease;
   --header-height: 60px;
 }
+
+/* --- Dark theme ---
+   Follows the system unless the user picked a theme (src/ui/theme.js
+   sets <html data-theme="light|dark">). The two blocks below must stay
+   identical: tests/ui/theme.test.js checks that both redefine every
+   color token. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --c-bg: #0f141a;
+    --c-surface: #182029;
+    --c-surface-alt: #202a35;
+    --c-border: #2b3643;
+    --c-border-strong: #3d4a5a;
+    --c-text: #e2e8f0;
+    --c-text-2: #9aa8ba;
+    --c-text-3: #6b7a8d;
+    --c-primary: #6aaeff;
+    --c-primary-hover: #8fc2ff;
+    --c-primary-light: #172a40;
+    --c-success: #34d399;
+    --c-warning: #fbbf24;
+    --c-danger: #f87171;
+    --c-primary-fill: #2563eb;
+    --c-primary-fill-hover: #1d4ed8;
+    --c-on-primary: #ffffff;
+    --c-primary-border: #2a4a70;
+    --c-focus-ring: rgba(106, 174, 255, 0.25);
+    --c-link: #6aaeff;
+    --c-save: #059669;
+    --c-danger-bg: #3a1c1f;
+    --c-warning-text: #fbbf24;
+    --c-accent: #f59e0b;
+    --c-accent-fill: #c2620a;
+    --c-accent-fill-hover: #a65308;
+    --c-sci-bg: #241f13;
+    --c-sci-border: #43381a;
+    --c-sci-soft: #2a2416;
+    --c-sci-line: #4d3f1a;
+    --c-tint-xy-bg: #251a21;           --c-tint-xy-border: #4a2b3b;
+    --c-tint-axes-bg: #14222d;         --c-tint-axes-border: #1f4760;
+    --c-tint-frame-bg: #271a20;        --c-tint-frame-border: #552b3f;
+    --c-tint-config-bg: #1e1a2b;       --c-tint-config-border: #3d335e;
+    --c-tint-appearance-bg: #16231a;   --c-tint-appearance-border: #2b4a33;
+    --c-float: rgba(24, 32, 41, 0.97);
+    --c-drop-overlay: rgba(23, 42, 64, 0.94);
+    --c-backdrop: rgba(0, 0, 0, 0.65);
+    --c-paper: #ffffff;
+    --c-paper-border: transparent;
+    --sh-sm: 0 1px 2px rgba(0,0,0,0.30);
+    --sh-md: 0 2px 8px rgba(0,0,0,0.40);
+    --sh-lg: 0 8px 24px rgba(0,0,0,0.55);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --c-bg: #0f141a;
+  --c-surface: #182029;
+  --c-surface-alt: #202a35;
+  --c-border: #2b3643;
+  --c-border-strong: #3d4a5a;
+  --c-text: #e2e8f0;
+  --c-text-2: #9aa8ba;
+  --c-text-3: #6b7a8d;
+  --c-primary: #6aaeff;
+  --c-primary-hover: #8fc2ff;
+  --c-primary-light: #172a40;
+  --c-success: #34d399;
+  --c-warning: #fbbf24;
+  --c-danger: #f87171;
+  --c-primary-fill: #2563eb;
+  --c-primary-fill-hover: #1d4ed8;
+  --c-on-primary: #ffffff;
+  --c-primary-border: #2a4a70;
+  --c-focus-ring: rgba(106, 174, 255, 0.25);
+  --c-link: #6aaeff;
+  --c-save: #059669;
+  --c-danger-bg: #3a1c1f;
+  --c-warning-text: #fbbf24;
+  --c-accent: #f59e0b;
+  --c-accent-fill: #c2620a;
+  --c-accent-fill-hover: #a65308;
+  --c-sci-bg: #241f13;
+  --c-sci-border: #43381a;
+  --c-sci-soft: #2a2416;
+  --c-sci-line: #4d3f1a;
+  --c-tint-xy-bg: #251a21;           --c-tint-xy-border: #4a2b3b;
+  --c-tint-axes-bg: #14222d;         --c-tint-axes-border: #1f4760;
+  --c-tint-frame-bg: #271a20;        --c-tint-frame-border: #552b3f;
+  --c-tint-config-bg: #1e1a2b;       --c-tint-config-border: #3d335e;
+  --c-tint-appearance-bg: #16231a;   --c-tint-appearance-border: #2b4a33;
+  --c-float: rgba(24, 32, 41, 0.97);
+  --c-drop-overlay: rgba(23, 42, 64, 0.94);
+  --c-backdrop: rgba(0, 0, 0, 0.65);
+  --c-paper: #ffffff;
+  --c-paper-border: transparent;
+  --sh-sm: 0 1px 2px rgba(0,0,0,0.30);
+  --sh-md: 0 2px 8px rgba(0,0,0,0.40);
+  --sh-lg: 0 8px 24px rgba(0,0,0,0.55);
+  color-scheme: dark;
+}
+
+/* Collapsible panels of the left pane, each with its tint */
+.panel-xy         { background: var(--c-tint-xy-bg);         border-color: var(--c-tint-xy-border); }
+.panel-axes       { background: var(--c-tint-axes-bg);       border-color: var(--c-tint-axes-border); }
+.panel-frame      { background: var(--c-tint-frame-bg);      border-color: var(--c-tint-frame-border); }
+.panel-config     { background: var(--c-tint-config-bg);     border-color: var(--c-tint-config-border); }
+.panel-appearance { background: var(--c-tint-appearance-bg); border-color: var(--c-tint-appearance-border); }
+.panel-toggle {
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.panel-toggle input { margin: 0; cursor: pointer; }
+.panel-body { margin-top: 10px; font-size: 0.85rem; }
+
+/* Save-style filled button */
+.btn-save { background: var(--c-save); color: #fff; }
+.btn-save:hover:not(:disabled) { background: var(--c-save); filter: brightness(1.1); }
+
+/* Series swatches show the print color on a chip of paper, so black
+   series stay visible in the dark theme. */
+.y-swatch-svg { background: var(--c-paper); border-radius: 3px; }
+
 
 /* --- Reset & base --- */
 *, *::before, *::after {
@@ -137,12 +303,12 @@ button {
   border-radius: var(--r-md);
   cursor: pointer;
   transition: all var(--t);
-  background: var(--c-primary);
-  color: #ffffff;
+  background: var(--c-primary-fill);
+  color: var(--c-on-primary);
   width: auto;
 }
 
-button:hover:not(:disabled) { background: var(--c-primary-hover); }
+button:hover:not(:disabled) { background: var(--c-primary-fill-hover); }
 button:active:not(:disabled) { transform: translateY(1px); }
 button:focus-visible {
   outline: 2px solid var(--c-primary);
@@ -186,7 +352,7 @@ input[type="number"]:focus,
 select:focus {
   outline: none;
   border-color: var(--c-primary);
-  box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.15);
+  box-shadow: 0 0 0 3px var(--c-focus-ring);
 }
 
 input[type="number"] { font-family: var(--f-mono); }
@@ -202,7 +368,7 @@ input[type="checkbox"] {
 /* --- Auto-plot toggle --- */
 .auto-plot-toggle {
   background: var(--c-primary-light);
-  border: 1px solid #b8d4f0;
+  border: 1px solid var(--c-primary-border);
   border-radius: var(--r-md);
   padding: var(--s-2) var(--s-3);
   margin-bottom: var(--s-3);
@@ -218,12 +384,12 @@ input[type="checkbox"] {
 
 /* --- Scientific processing panel (src/ui/sciencePanel.js) --- */
 .sci-panel {
-  background: #fff8e1;
-  border-color: #ffecb3;
+  background: var(--c-sci-bg);
+  border-color: var(--c-sci-border);
 }
 .sci-units {
   background: var(--c-surface);
-  border: 1px solid #fde5b8;
+  border: 1px solid var(--c-sci-line);
   border-radius: var(--r-md);
   padding: var(--s-2) var(--s-3);
   margin-bottom: var(--s-2);
@@ -286,25 +452,25 @@ input[type="checkbox"] {
   padding: 3px 4px 3px 6px;
   margin-bottom: 3px;
   border: 1px solid var(--c-border);
-  border-left: 3px solid #f59e0b;
+  border-left: 3px solid var(--c-accent);
   border-radius: var(--r-md);
   background: var(--c-surface);
   font-size: 0.8rem;
   cursor: pointer;
 }
-.sci-row:hover { background: #fffbf2; }
+.sci-row:hover { background: var(--c-sci-soft); }
 .sci-row:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 1px; }
 .sci-row--selected { background: var(--c-primary-light); border-color: var(--c-primary); border-left-color: var(--c-primary); }
 .sci-row--disabled .sci-row__name { opacity: 0.5; text-decoration: line-through; }
 .sci-row--warn { border-left-color: var(--c-warning); }
-.sci-row--error { border-left-color: var(--c-danger); background: #fef2f2; }
+.sci-row--error { border-left-color: var(--c-danger); background: var(--c-danger-bg); }
 .sci-row__name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sci-row__summary {
   flex: 0 1 auto; max-width: 45%;
   font-family: var(--f-mono); font-size: 0.72rem; color: var(--c-text-2);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.sci-row--warn .sci-row__summary { color: #b45309; }
+.sci-row--warn .sci-row__summary { color: var(--c-warning-text); }
 .sci-row--error .sci-row__summary { color: var(--c-danger); }
 /* ▲ ▼ × only on the row under the pointer or the selected one: room for the name */
 .sci-row .sci-btn-icon { width: 20px; height: 20px; display: none; }
@@ -346,16 +512,16 @@ input[type="checkbox"] {
 .sci-steps > .sci-editor { margin: 0 0 var(--s-2) var(--s-3); }
 
 .sci-step {
-  background: #fffbf2;
-  border: 1px solid #fde5b8;
-  border-left: 3px solid #f59e0b;
+  background: var(--c-sci-soft);
+  border: 1px solid var(--c-sci-line);
+  border-left: 3px solid var(--c-accent);
   border-radius: var(--r-md);
   padding: var(--s-2);
   margin-bottom: var(--s-2);
 }
 .sci-step--disabled { opacity: 0.55; }
 .sci-step--warn { border-left-color: var(--c-warning); }
-.sci-step--error { border-left-color: var(--c-danger); background: #fef2f2; }
+.sci-step--error { border-left-color: var(--c-danger); background: var(--c-danger-bg); }
 .sci-step__head {
   display: flex;
   align-items: center;
@@ -374,7 +540,7 @@ input[type="checkbox"] {
 }
 .sci-btn-icon:hover:not(:disabled) { background: var(--c-surface-alt); color: var(--c-text); }
 .sci-step__remove:hover:not(:disabled) { background: var(--c-danger); color: #fff; border-color: var(--c-danger); }
-.sci-step__preview[aria-pressed="true"] { background: var(--c-primary); color: #fff; border-color: var(--c-primary); }
+.sci-step__preview[aria-pressed="true"] { background: var(--c-primary-fill); color: var(--c-on-primary); border-color: var(--c-primary-fill); }
 .sci-step__help {
   font-size: 0.75rem;
   color: var(--c-text-2);
@@ -396,7 +562,7 @@ input[type="checkbox"] {
 .sci-field__input { width: 100%; min-width: 0; font-family: var(--f-mono); font-size: 0.78rem; padding: 3px 6px; }
 .sci-field__range { display: flex; gap: var(--s-1); }
 .sci-field__range input { width: 50%; min-width: 0; font-family: var(--f-mono); font-size: 0.78rem; padding: 3px 6px; }
-.sci-field--invalid input { border-color: var(--c-danger); background: #fef2f2; }
+.sci-field--invalid input { border-color: var(--c-danger); background: var(--c-danger-bg); }
 .sci-step__diags, .sci-diags ul {
   list-style: none;
   margin: var(--s-1) 0 0;
@@ -411,8 +577,8 @@ input[type="checkbox"] {
   color: var(--c-text-2);
   margin: var(--s-1) 0;
 }
-.role-selector > button.sci-add { background: #ff9800; margin-top: var(--s-1); }
-.role-selector > button.sci-add:hover:not(:disabled) { background: #f57c00; }
+.role-selector > button.sci-add { background: var(--c-accent-fill); margin-top: var(--s-1); }
+.role-selector > button.sci-add:hover:not(:disabled) { background: var(--c-accent-fill-hover); }
 
 /* --- Analysis results (src/ui/resultsPanel.js) --- */
 .sci-results[hidden] { display: none; }
@@ -420,7 +586,7 @@ input[type="checkbox"] {
 .sci-result {
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-left: 3px solid #f59e0b;
+  border-left: 3px solid var(--c-accent);
   border-radius: var(--r-md);
   padding: var(--s-2) var(--s-3);
   margin-bottom: var(--s-3);
@@ -462,8 +628,8 @@ input[type="checkbox"] {
 /* --- Pipeline step (legacy) --- */
 .pipeline-step {
   position: relative;
-  background: #fffbf2;
-  border: 1px solid #fde5b8;
+  background: var(--c-sci-soft);
+  border: 1px solid var(--c-sci-line);
   border-radius: var(--r-md);
   padding: var(--s-3);
   margin-bottom: var(--s-2);
@@ -517,8 +683,8 @@ input[type="checkbox"] {
 
 /* --- Plot area --- */
 #plotWrapper {
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
+  background: var(--c-paper);
+  border: 1px solid var(--c-paper-border);
   border-radius: var(--r-lg);
   box-shadow: var(--sh-md);
   overflow: hidden;
@@ -553,7 +719,7 @@ input[type="checkbox"] {
   flex-direction: column;
   gap: var(--s-1);
   padding: var(--s-2);
-  background: rgba(255, 255, 255, 0.97);
+  background: var(--c-float);
   border: 1px solid var(--c-border);
   border-radius: var(--r-md);
   box-shadow: var(--sh-lg);
@@ -668,8 +834,8 @@ input[type="checkbox"] {
 .plot-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--s-2); min-height: 0; }
 .plot-stage > #rangePanel { align-self: stretch; }
 #plotWrapper {
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
+  background: var(--c-paper);
+  border: 1px solid var(--c-paper-border);
   border-radius: var(--r-lg);
   box-shadow: var(--sh-md);
 }
@@ -706,7 +872,7 @@ body.is-dragging .drop-zone {
   z-index: 2000;
   font-size: 1.2rem;
   border-color: var(--c-primary);
-  background: rgba(239, 246, 255, 0.94);
+  background: var(--c-drop-overlay);
   color: var(--c-primary);
 }
 
@@ -727,7 +893,7 @@ body.is-dragging .drop-zone {
 .inspector__tab[aria-selected="true"] { color: var(--c-primary); border-bottom-color: var(--c-primary); font-weight: 600; }
 .inspector__count:not(:empty) {
   display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px;
-  background: var(--c-primary); color: #fff; font-size: 0.7rem; line-height: 18px;
+  background: var(--c-primary-fill); color: var(--c-on-primary); font-size: 0.7rem; line-height: 18px;
 }
 .sci-results__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
 
@@ -776,7 +942,8 @@ body.is-dragging .drop-zone {
   body.has-data .app-layout { grid-template-columns: 270px minmax(0, 1fr) 320px; gap: var(--s-3); }
 }
 
-/* --- Scrollbars (webkit) --- */
+/* --- Scrollbars: standard (Firefox, recent Chromium), then webkit --- */
+body { scrollbar-color: var(--c-border-strong) transparent; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
@@ -816,6 +983,7 @@ body.is-dragging .drop-zone {
 
 .citation-badge {
   display: inline-flex;
+  color: var(--c-text);
   width: 22px;
   height: 22px;
   opacity: 0.75;
@@ -839,8 +1007,8 @@ body.is-dragging .drop-zone {
   gap: 4px;
   padding: 4px 10px;
   background: transparent;
-  color: #0055cc;
-  border: 1px solid #0055cc;
+  color: var(--c-link);
+  border: 1px solid var(--c-link);
   border-radius: 4px;
   font-size: 0.8rem;
   font-weight: 500;
@@ -849,8 +1017,8 @@ body.is-dragging .drop-zone {
 }
 
 .btn-cite:hover {
-  background: #0055cc;
-  color: #fff;
+  background: var(--c-link);
+  color: var(--c-surface);
 }
 
 .citation-modal {
@@ -862,10 +1030,12 @@ body.is-dragging .drop-zone {
   max-height: 85vh;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
   overflow: hidden;
+  background: var(--c-surface);
+  color: var(--c-text);
 }
 
 .citation-modal::backdrop {
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--c-backdrop);
   backdrop-filter: blur(2px);
 }
 
@@ -880,14 +1050,14 @@ body.is-dragging .drop-zone {
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--c-border);
 }
 
 .citation-modal-header h2 {
   margin: 0;
   font-size: 1.2rem;
   font-weight: 600;
-  color: #222;
+  color: var(--c-text);
 }
 
 .citation-modal-close {
@@ -895,20 +1065,20 @@ body.is-dragging .drop-zone {
   border: none;
   font-size: 1.5rem;
   line-height: 1;
-  color: #888;
+  color: var(--c-text-3);
   cursor: pointer;
   padding: 0 4px;
 }
 
 .citation-modal-close:hover {
-  color: #222;
+  color: var(--c-text);
 }
 
 .citation-modal-body {
   padding: 16px 20px;
   overflow-y: auto;
   font-size: 0.9rem;
-  color: #333;
+  color: var(--c-text);
 }
 
 .citation-modal-row {
@@ -916,13 +1086,13 @@ body.is-dragging .drop-zone {
   align-items: center;
   gap: 10px;
   padding: 6px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--c-border);
 }
 
 .citation-modal-label {
   font-weight: 600;
   min-width: 180px;
-  color: #555;
+  color: var(--c-text-2);
   font-size: 0.85rem;
 }
 
@@ -930,12 +1100,12 @@ body.is-dragging .drop-zone {
   flex: 1;
   font-family: 'SF Mono', Menlo, Consolas, monospace;
   font-size: 0.85rem;
-  color: #222;
+  color: var(--c-text);
   word-break: break-all;
 }
 
 .citation-modal-link {
-  color: #0055cc;
+  color: var(--c-link);
   text-decoration: none;
 }
 
@@ -945,23 +1115,23 @@ body.is-dragging .drop-zone {
 
 .citation-copy-btn {
   padding: 3px 10px;
-  background: #f5f5f5;
-  border: 1px solid #ddd;
+  background: var(--c-surface-alt);
+  border: 1px solid var(--c-border-strong);
   border-radius: 3px;
   font-size: 0.75rem;
-  color: #555;
+  color: var(--c-text-2);
   cursor: pointer;
   transition: background 0.15s;
 }
 
 .citation-copy-btn:hover {
-  background: #e8e8e8;
+  background: var(--c-border);
 }
 
 .citation-copy-btn.copied {
-  background: #0a7;
+  background: var(--c-save);
   color: #fff;
-  border-color: #0a7;
+  border-color: var(--c-save);
 }
 
 .citation-modal-section {
@@ -979,20 +1149,20 @@ body.is-dragging .drop-zone {
   margin: 0;
   font-size: 0.9rem;
   font-weight: 600;
-  color: #555;
+  color: var(--c-text-2);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
 
 .citation-code {
-  background: #f8f8f8;
-  border: 1px solid #e5e5e5;
+  background: var(--c-surface-alt);
+  border: 1px solid var(--c-border);
   border-radius: 4px;
   padding: 10px 12px;
   font-family: 'SF Mono', Menlo, Consolas, monospace;
   font-size: 0.75rem;
   line-height: 1.5;
-  color: #333;
+  color: var(--c-text);
   overflow-x: auto;
   white-space: pre-wrap;
   word-break: break-word;
@@ -1002,12 +1172,12 @@ body.is-dragging .drop-zone {
 .citation-modal-footer {
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px solid #e5e5e5;
+  border-top: 1px solid var(--c-border);
   text-align: right;
 }
 
 .citation-modal-footer a {
-  color: #0055cc;
+  color: var(--c-link);
   text-decoration: none;
   font-size: 0.85rem;
 }
@@ -1021,9 +1191,9 @@ body.is-dragging .drop-zone {
   padding: 4px 8px;
   font-size: 0.8rem;
   font-weight: 500;
-  color: #333;
-  background: #fff;
-  border: 1px solid #ddd;
+  color: var(--c-text);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-strong);
   border-radius: 4px;
   cursor: pointer;
   font-family: inherit;
@@ -1031,13 +1201,13 @@ body.is-dragging .drop-zone {
 }
 
 .citation-header .lang-selector:hover {
-  border-color: #0055cc;
+  border-color: var(--c-link);
 }
 
 .citation-header .lang-selector:focus {
   outline: none;
-  border-color: #0055cc;
-  box-shadow: 0 0 0 2px rgba(0, 85, 204, 0.15);
+  border-color: var(--c-link);
+  box-shadow: 0 0 0 2px var(--c-focus-ring);
 }
 /* Export options (transparent bg checkbox) */
 .export-option {
@@ -1045,7 +1215,7 @@ body.is-dragging .drop-zone {
   align-items: center;
   gap: 4px;
   font-size: 0.8rem;
-  color: #555;
+  color: var(--c-text-2);
   cursor: pointer;
   user-select: none;
   padding: 0 4px;
@@ -1075,12 +1245,12 @@ body.is-dragging .drop-zone {
 
 #filePanel #salida {
   padding: 6px 10px;
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
   border-radius: 6px;
   font-family: var(--f-mono);
   font-size: 0.78rem;
-  color: #475569;
+  color: var(--c-text-2);
   white-space: pre-wrap;
   min-height: 20px;
 }
@@ -1122,7 +1292,7 @@ body.is-dragging .drop-zone {
   outline: none;
   border-color: var(--c-primary);
   background: var(--c-surface);
-  box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.15);
+  box-shadow: 0 0 0 2px var(--c-focus-ring);
 }
 
 .width-input::-webkit-inner-spin-button,
@@ -1140,7 +1310,7 @@ body.is-dragging .drop-zone {
   display: inline-block;
   width: 1px;
   height: 20px;
-  background: #ddd;
+  background: var(--c-border-strong);
   margin: 0 4px;
 }
 
@@ -1156,7 +1326,7 @@ body.is-dragging .drop-zone {
 .batch-preview, .batch-summary { font-size: 0.78rem; width: 100%; }
 .batch-summary td:last-child { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .batch-row--bad td, .batch-row--failed td { color: var(--c-danger, #c00); }
-.batch-row--warnings td:nth-child(2) { color: #b26a00; }
+.batch-row--warnings td:nth-child(2) { color: var(--c-warning-text); }
 
 /* Parameter suggestion in the step editor (ADR-0107) */
 .sci-suggest { margin-top: var(--s-2); display: grid; gap: 4px; }

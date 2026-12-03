@@ -12,8 +12,8 @@ export function initAppearancePanel(onUpdate) {
   if (!container) return;
 
   const group = (titleKey, inner) => `
-    <div style="border-top: 1px dashed #eee; padding-top: 8px; margin-top: 8px;">
-      <div style="font-size: 0.75rem; font-weight: bold; color: #888; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">
+    <div style="border-top: 1px dashed var(--c-border); padding-top: 8px; margin-top: 8px;">
+      <div style="font-size: 0.75rem; font-weight: bold; color: var(--c-text-3); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">
         ${t(titleKey)}
       </div>
       ${inner}
@@ -21,7 +21,7 @@ export function initAppearancePanel(onUpdate) {
   `;
 
   const row = (labelKey, inner) => `
-    <label style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 0.85rem; color: #333; gap: 8px;">
+    <label style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 0.85rem; color: var(--c-text); gap: 8px;">
       <span>${t(labelKey)}</span>
       ${inner}
     </label>
@@ -31,7 +31,7 @@ export function initAppearancePanel(onUpdate) {
     <div style="padding: 5px;">
       <!-- Title -->
       <label style="display: block; margin-bottom: 8px;">
-        <span style="font-size: 0.85rem; color: #333;">${t('appearance_title')}:</span>
+        <span style="font-size: 0.85rem; color: var(--c-text);">${t('appearance_title')}:</span>
         <input type="text" id="ap-title" placeholder="${t('appearance_title_placeholder')}" style="width: 100%; padding: 4px; margin-top: 4px; box-sizing: border-box;">
       </label>
 

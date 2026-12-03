@@ -196,4 +196,8 @@ export default {
   col_badge_sparse: "(casi vacía)",
   col_badge_flag: "(bandera, casi constante)",
   style_color: "Color",
+  theme_label: "Tema",
+  theme_system: "◐ Sistema",
+  theme_light: "☀ Claro",
+  theme_dark: "☾ Oscuro",
 };

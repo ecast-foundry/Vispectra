@@ -20,6 +20,7 @@ import { initRangePanel } from './ui/rangePanel.js';
 import { initAppearancePanel } from './ui/appearancePanel.js';
 import { state, resetView } from './plot/state.js';
 import { initAboutPanel } from './ui/aboutPanel.js';
+import { initThemeSelector } from './ui/theme.js';
 
 const LANG_KEY = 'vispectra.lang';
 let archivos = [];
@@ -331,6 +332,9 @@ export function initUI(procesarFn, graficarFn) {
       }
     });
   }
+
+  // ── Theme: the last one chosen, else the system's ──
+  initThemeSelector(document.getElementById('themeSelector'));
 
   // ── Language: the last one chosen, else the browser's ──
   if (langSelector) {

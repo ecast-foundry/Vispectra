@@ -4,6 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="css/styles.css">
+    <!-- Theme chosen earlier (src/ui/theme.js), applied before the first paint -->
+    <script>
+      try {
+        var th = localStorage.getItem('vispectra.theme');
+        if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th;
+      } catch (e) { /* storage unavailable: follow the system */ }
+    </script>
     <title>Vispectra</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.0/dist/svg2pdf.umd.min.js"></script>
@@ -21,6 +28,11 @@
     <div id="salida" class="file-status" aria-live="polite"></div>
   </div>
   <div class="topbar__right">
+    <select id="themeSelector" class="theme-selector" autocomplete="off" data-i18n-title="theme_label" title="Theme">
+      <option value="system" data-i18n="theme_system">◐ System</option>
+      <option value="light" data-i18n="theme_light">☀ Light</option>
+      <option value="dark" data-i18n="theme_dark">☾ Dark</option>
+    </select>
     <select id="langSelector" autocomplete="off">
       <option value="en">🇬🇧 EN</option>
       <option value="es">🇲🇽 ES</option>
@@ -83,13 +95,13 @@
         </label>
       </div>
 
-      <button id="botonGraficar" style="display: none; background: #009933; width: 100%; margin-bottom: 12px;" data-i18n="btn_update_plot">Update Plot</button>
+      <button id="botonGraficar" class="btn-save" style="display: none; width: 100%; margin-bottom: 12px;" data-i18n="btn_update_plot">Update Plot</button>
 
       <!-- X-Axis & Y-Series (collapsible) -->
-      <div class="role-selector" style="background: #fff5f8; border-color: #ffd6e5;">
-        <label style="font-weight: bold; cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
+      <div class="role-selector panel-xy">
+        <label class="panel-toggle">
           <span>🎯 <span data-i18n="panel_xy">X-Axis & Y-Series</span></span>
-          <input type="checkbox" id="toggleXYPanel" checked style="margin: 0; cursor: pointer;">
+          <input type="checkbox" id="toggleXYPanel" checked>
         </label>
         <div id="xyPanel" style="margin-top: 10px;">
           <div class="role-selector" style="margin-bottom: 8px;">
@@ -148,39 +160,39 @@
       </div>
 
       <!-- Axis Settings -->
-      <div class="role-selector" style="background: #f0f8ff; border-color: #b3e5fc;">
-        <label style="font-weight: bold; cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
+      <div class="role-selector panel-axes">
+        <label class="panel-toggle">
           <span>⚙️ <span data-i18n="panel_axes">Axis Settings</span></span>
-          <input type="checkbox" id="toggleAxesPanel" style="margin: 0; cursor: pointer;">
+          <input type="checkbox" id="toggleAxesPanel">
         </label>
-        <div id="axesPanel" style="display: none; margin-top: 10px; font-size: 0.85rem;"></div>
+        <div id="axesPanel" class="panel-body" style="display: none;"></div>
       </div>
 
       <!-- Canvas & Frame -->
-      <div class="role-selector" style="background: #fce4ec; border-color: #f8bbd0;">
-        <label style="font-weight: bold; cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
+      <div class="role-selector panel-frame">
+        <label class="panel-toggle">
           <span>🖼️ <span data-i18n="panel_frame">Canvas & Frame</span></span>
-          <input type="checkbox" id="toggleFramePanel" style="margin: 0; cursor: pointer;">
+          <input type="checkbox" id="toggleFramePanel">
         </label>
-        <div id="framePanel" style="display: none; margin-top: 10px; font-size: 0.85rem;"></div>
+        <div id="framePanel" class="panel-body" style="display: none;"></div>
       </div>
 
       <!-- Config (YAML) -->
-      <div class="role-selector" style="background: #ede7f6; border-color: #d1c4e9;">
-        <label style="font-weight: bold; cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
+      <div class="role-selector panel-config">
+        <label class="panel-toggle">
           <span>📄 <span data-i18n="panel_config">Config (YAML)</span></span>
-          <input type="checkbox" id="toggleConfigPanel" style="margin: 0; cursor: pointer;">
+          <input type="checkbox" id="toggleConfigPanel">
         </label>
-        <div id="configPanel" style="display: none; margin-top: 10px; font-size: 0.85rem;"></div>
+        <div id="configPanel" class="panel-body" style="display: none;"></div>
       </div>
 
       <!-- Graph Appearance -->
-      <div class="role-selector" style="background: #e8f5e9; border-color: #c8e6c9;">
-        <label style="font-weight: bold; cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
+      <div class="role-selector panel-appearance">
+        <label class="panel-toggle">
           <span>📊 <span data-i18n="panel_appearance">Graph Appearance</span></span>
-          <input type="checkbox" id="toggleAppearancePanel" style="margin: 0; cursor: pointer;">
+          <input type="checkbox" id="toggleAppearancePanel">
         </label>
-        <div id="appearancePanel" style="display: none; margin-top: 10px; font-size: 0.85rem;"></div>
+        <div id="appearancePanel" class="panel-body" style="display: none;"></div>
       </div>
 
       <!-- Export: the last step of the work -->

@@ -120,6 +120,17 @@ against SciPy and pybaselines.
 - Long correlation warnings are summarized: count plus the three strongest
   pairs.
 
+**Dark theme**
+- Theme selector next to the language one: System (default, follows the
+  operating system), Light or Dark. The choice is remembered and applied
+  before the first paint, so the page does not flash.
+- Only the interface changes: the plot stays a white sheet with the
+  publication colors, so what is on screen is what is exported. Series
+  swatches are drawn on a chip of that paper, so black series stay visible.
+- Colors are now CSS tokens in `css/styles.css`; panel tints, modals, the
+  range bar and the panels built in JS use them instead of fixed colors. A
+  test checks that the dark theme redefines every color token.
+
 **Automatic layout (phase S4)**
 - Legend *Auto*: placed where it covers the least drawn data (curves traced
   segment by segment, markers as discs), corners first, then edge centres.
