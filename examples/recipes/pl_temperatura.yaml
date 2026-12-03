@@ -1,0 +1,27 @@
+# Fotoluminiscencia contra temperatura (CCD, malla en nm irregular).
+# Ejemplo: examples/gallery/pl_temperature_ccd.txt
+recipe:
+  name: PL vs temperatura
+  description: Mediana contra el píxel caliente, SG (remuestrea la malla sola), normaliza al máximo; enfoca donde hay señal y resalta las tres curvas más intensas.
+
+data:
+  x_unit: nm
+  y_quantity: intensity
+
+columns:
+  x: 'wavelength|nm'
+  y: {match: '^T='}
+labels: {replace: '^T=(\d+)K$', with: '$1 K'}
+
+pipeline:
+  - {type: smooth.median, window: 5}
+  - {type: smooth.savgol, window: 21, order: 3}
+  - {type: baseline.offset, range: [760, 780]}
+
+focus:
+  x: {signal: 0.08}           # donde alguna curva pasa del 8 % de su pico
+  y: {from: 0}
+
+highlight:
+  top: 3
+  by: area                    # las de mayor área (bajas temperaturas)

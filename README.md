@@ -79,6 +79,8 @@ Modular DOM components.
     │   ├── L1Ref.txt
     │   ├── 26032024_Characterisation_UV_T2.3_FORTH.csv
     │   ├── curvedata_opticaldensity.csv
+    │   ├── gallery/        # Dense synthetic spectra and abstract files (generate_gallery.js)
+    │   ├── recipes/        # Example recipes (docs/recipes.md)
     │   └── generate_test_data.js
     ├── docs/
     │   ├── architecture.md
@@ -115,13 +117,17 @@ Modular DOM components.
 - **🎨 Figure:** frame and templates, axes, appearance, series styles and export; the plot takes the whole width.
 - Click the plot to pin a point: *÷ Normalize here* / *0 Zero here*, and the x is ready for any operation that needs one.
 
+**Recipes (shareable YAML):**
+- A recipe holds only what you want to share: the treatment, columns by name or pattern, a focus found on the data (around the maximum, where the signal is), what to highlight, and how to export. Drop it with your files: it applies at once and stays active for the next files. With `export: {auto: true}`, several files become several figures.
+- When a criterion cannot decide (no column called like that, peaks too far apart, data that does not look like what the recipe expects), Vispectra asks, with a proposed answer. See [`docs/recipes.md`](docs/recipes.md) and `examples/recipes/`.
+
 **Robust Parsing:**
 - American (`.` decimal, `,` separator) and European (`,` decimal, `;` separator) formats.
 - Mixed notation within a single row: `800,010376` (european) alongside `8.915989893E-4` (scientific) parses correctly.
 - Automatic metadata/header filtering.
 - Missing columns padded with `null` (never `0`).
 - Empty columns excluded from plot and legend automatically.
-- Heuristic X detection: skips sequential integer index columns and picks the first monotonic numeric column.
+- Heuristic X detection: a monotonic column with an x-like name (Wavelength, Raman shift, 2θ, Freq…), else the first monotonic column that is not a row number (row numbers are recognized even with empty rows).
 - Interactive disambiguation when structure is truly ambiguous.
 
 **Publication-Ready Visualization:**

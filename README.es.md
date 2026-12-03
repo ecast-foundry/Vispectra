@@ -80,6 +80,8 @@ Componentes DOM modulares.
     │   ├── L1Ref.txt
     │   ├── 26032024_Characterisation_UV_T2.3_FORTH.csv
     │   ├── curvedata_opticaldensity.csv
+    │   ├── gallery/        # Espectros sintéticos densos y archivos abstractos (generate_gallery.js)
+    │   ├── recipes/        # Recetas de ejemplo (docs/recipes.es.md)
     │   └── generate_test_data.js
     ├── docs/
     │   ├── architecture.md
@@ -116,13 +118,17 @@ Componentes DOM modulares.
 - **🎨 Gráfica:** lienzo y plantillas, ejes, apariencia, estilos de las series y exportación; la gráfica ocupa todo el ancho.
 - Clic en la gráfica para fijar un punto: *÷ Normalizar aquí* / *0 Cero aquí*, y la x queda lista para cualquier operación que la necesite.
 
+**Recetas (YAML para compartir):**
+- Una receta contiene solo lo que quieres compartir: el tratamiento, las columnas por nombre o patrón, un enfoque encontrado en los datos (alrededor del máximo, donde hay señal), qué resaltar y cómo exportar. Suéltala con tus archivos: se aplica al instante y queda activa para los siguientes. Con `export: {auto: true}`, varios archivos dan varias figuras.
+- Cuando un criterio no puede decidir (ninguna columna se llama así, picos demasiado separados, datos que no se parecen a lo que la receta espera), Vispectra pregunta con una respuesta propuesta. Ver [`docs/recipes.es.md`](docs/recipes.es.md) y `examples/recipes/`.
+
 **Parseo robusto:**
 - Formatos americano (`.` decimal, `,` separador) y europeo (`,` decimal, `;` separador).
 - Notación mixta dentro de una misma fila: `800,010376` (europeo) junto a `8.915989893E-4` (científico) parsea correctamente.
 - Filtrado automático de metadatos/encabezados.
 - Columnas faltantes rellenadas con `null` (nunca `0`).
 - Columnas vacías excluidas del plot y la leyenda automáticamente.
-- Detección heurística de X: omite columnas de índice entero secuencial y elige la primera columna numérica monotónica.
+- Detección heurística de X: una columna monótona con nombre de eje (Wavelength, Raman shift, 2θ, Freq…); si no, la primera columna monótona que no sea número de renglón (los números de renglón se reconocen aunque haya renglones vacíos).
 - Desambiguación interactiva cuando la estructura es genuinamente ambigua.
 
 **Visualización lista para publicación:**

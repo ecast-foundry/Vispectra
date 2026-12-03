@@ -198,5 +198,19 @@ export function initSeriesTimesPanel({ ids = {}, getColumns, onChange = () => {}
     render,
     /** Times read from the file header (guessColumnTimes), or null. */
     setSuggestion(guess) { suggestion = guess; render(); },
+    /**
+     * Takes the times read from the header, as the "Use" button does
+     * (a recipe with `times: header` asks for this). Returns how many
+     * series got a time.
+     */
+    acceptSuggestion() {
+      if (!suggestion) return 0;
+      const found = getColumns().filter((c) => suggestion.times[c.index] !== undefined);
+      if (!found.length) return 0;
+      state.science.timeUnit = suggestion.unit;
+      for (const c of found) setMeta(c.index, 'time', suggestion.times[c.index]);
+      render();
+      return found.length;
+    },
   };
 }

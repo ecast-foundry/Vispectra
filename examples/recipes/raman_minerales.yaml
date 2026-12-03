@@ -1,0 +1,30 @@
+# Raman de minerales con fluorescencia y rayos cósmicos.
+# Ejemplo: examples/gallery/raman_minerals_fluorescence.csv (6201 puntos por espectro)
+recipe:
+  name: Raman — minerales
+  description: Quita picos de rayo cósmico con mediana, resta la fluorescencia con arPLS, normaliza y busca picos; enfoca la región de huellas digitales.
+
+data:
+  x_unit: cm-1
+  y_quantity: intensity
+
+columns:
+  x: 'shift|raman|cm-1'
+  y: all
+
+pipeline:
+  - {type: smooth.median, window: 5}          # rayos cósmicos: 1–2 píxeles
+  - {type: baseline.arpls, lambda: 1000000}
+  - {type: normalize.max}
+  - {type: peaks.find, prominence: 0.05, range: [100, 1800]}
+
+axis:
+  x: {label: 'Desplazamiento Raman (cm⁻¹)'}
+  y: {label: 'Intensidad normalizada'}
+
+focus:
+  x: [100, 1200]
+  y: {from: 0, pad: 0.05}
+
+highlight:
+  series: 'calcite|quartz'                    # si no existen, pregunta cuál resaltar

@@ -73,8 +73,10 @@ export function configToStatePatch(config) {
     if (Number.isFinite(config.frame.width))  patch.frame.width  = config.frame.width;
     if (Number.isFinite(config.frame.height)) patch.frame.height = config.frame.height;
     if (['stretch', 'extend', 'crop'].includes(config.frame.mode)) patch.frame.mode = config.frame.mode;
-    // A fixed size in an older file (no `fit`) stays fixed.
-    patch.frame.fit = config.frame.fit === true;
+    // A fixed size in an older file (no `fit`) stays fixed; a recipe
+    // that only sets the export size leaves `fit` alone.
+    if ('fit' in config.frame) patch.frame.fit = config.frame.fit === true;
+    else if (Number.isFinite(config.frame.width) || Number.isFinite(config.frame.height)) patch.frame.fit = false;
     // Size of exported figures while the frame follows the window.
     if (Number.isFinite(config.frame.export_width))  patch.frame.exportWidth  = config.frame.export_width;
     if (Number.isFinite(config.frame.export_height)) patch.frame.exportHeight = config.frame.export_height;
@@ -130,12 +132,17 @@ export function configToStatePatch(config) {
     patch.seriesConfigLocked = !!config.series_locked;
   }
 
+  // Columns by index (a saved config). Columns chosen by criteria (a
+  // name pattern, a unit, a rule) are resolved against the file by
+  // services/recipe.js, not here.
   if (config.columns) {
-    patch.columnConfig = {
-      x:         config.columns.x ?? null,
-      discard:   Array.isArray(config.columns.discard) ? config.columns.discard : [],
-      selectedY: config.columns.selected_y ?? null,
-    };
+    const c = config.columns;
+    const cc = {};
+    if ('x' in c && (c.x === null || Number.isInteger(c.x))) cc.x = c.x;
+    if ('discard' in c) cc.discard = Array.isArray(c.discard) ? c.discard.filter(Number.isInteger) : [];
+    if ('selected_y' in c && (c.selected_y === null || c.selected_y === 'all' || c.selected_y === 'first'
+      || (Array.isArray(c.selected_y) && c.selected_y.every(Number.isInteger)))) cc.selectedY = c.selected_y;
+    if (Object.keys(cc).length) patch.columnConfig = cc;
   }
 
   if (config.data || Array.isArray(config.pipeline)) {

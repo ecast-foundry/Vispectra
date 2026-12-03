@@ -1,0 +1,15 @@
+# Sólo formato y exportación: la figura lista para una revista.
+# Sirve con cualquier archivo y cualquier tratamiento.
+recipe:
+  name: Figura una columna
+
+graph:
+  template: single_column
+  fontFamily: serif
+  tickDirection: in
+  mirrorTicks: true
+  legendFrame: none
+
+export:
+  format: pdf
+  name: '{file}_fig'

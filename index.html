@@ -30,6 +30,12 @@
   <div class="file-bar">
     <button id="btnOpen" type="button" data-i18n="btn_open">Open file</button>
     <button id="btnBatch" type="button" class="btn-secondary" data-i18n="sci.batch.open">Batch…</button>
+    <button id="btnRecipe" type="button" class="btn-secondary" data-i18n="btn_recipe" data-i18n-title="btn_recipe_help" title="Open a recipe (YAML)">Recipe…</button>
+    <span id="recipeChip" class="recipe-chip" hidden>
+      <button id="recipeChipName" type="button" class="recipe-chip__name" data-i18n-title="recipe.chip_help" title="Active recipe"></button>
+      <button id="recipeChipOff" type="button" class="recipe-chip__off" data-i18n-title="recipe.chip_off" title="Deactivate" aria-label="×">×</button>
+      <div id="recipeReport" class="recipe-report" hidden></div>
+    </span>
     <button id="botonProcesar" type="button" class="btn-secondary" data-i18n="btn_process" hidden>Process File</button>
     <div id="salida" class="file-status" aria-live="polite"></div>
   </div>
@@ -81,7 +87,7 @@
     </div>
   </div>
 </dialog>
-<input type="file" id="entradaArchivos" multiple accept=".txt,.csv,.tsv,.dat,.asc,.xlsx,text/plain,text/csv" style="display: none;">
+<input type="file" id="entradaArchivos" multiple accept=".txt,.csv,.tsv,.dat,.asc,.xlsx,.yaml,.yml,text/plain,text/csv" style="display: none;">
 
 <div class="container app-layout workbench">
 

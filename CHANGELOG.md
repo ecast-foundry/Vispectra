@@ -120,6 +120,66 @@ against SciPy and pybaselines.
 - Long correlation warnings are summarized: count plus the three strongest
   pairs.
 
+**Recipes: a YAML that says what to do with each file**
+- A YAML with only some sections is a *recipe*. Drop it on the page with
+  the data, open it with *Recipe…* in the top bar, or paste it in the
+  YAML panel. It applies at once and stays active for every file opened
+  after it; a chip in the top bar shows it, and its report says what was
+  done on this file and why. Saved full configs are applied as before.
+  Reference: `docs/recipes.md`.
+- Columns by criteria: X and Y by a pattern on the header names, by shape
+  (`auto`, `monotonic`), `all`/`first`/indices. Flat curves can be left out
+  (`drop_flat`, `min_range`), and the strongest kept (`top` by max, range,
+  area, mean or last).
+- `labels` rewrites legend names with a regex. `times: header` takes the
+  times written in the column names for kinetics.
+- `focus` finds the view on the *treated* data: a fixed window, around the
+  maximum, minimum or an x, or where the signal is above a fraction of its
+  peak. Y is fitted to what is visible and can be anchored at 0. Windows
+  are widened to round numbers.
+- `highlight` picks the curves that stand out (by name, first/last/ends,
+  or top N by a metric). They get solid palette colors; the rest are faded
+  into one legend entry ("59 other series") or hidden.
+- `expect` states what the recipe was written for (x range, number of
+  series). A file that does not fit raises a question before anything is
+  applied: style only, all anyway, or skip.
+- `export` sets format, size, transparency and a file name pattern
+  (`{file}`, `{recipe}`, `{date}`). With `auto: true`, a recipe dropped
+  with several files exports one figure per file.
+- When a criterion matches nothing, or several columns where one is
+  needed, Vispectra asks, with the proposed answer already selected
+  (ADR-0107). Only columns that can be an axis are offered as X.
+- *Save as recipe* writes units, treatment, axes, style and frame, with
+  the X column by name, to share with a colleague.
+- The YAML reader accepts comments after values and one-line lists and
+  maps (`[300, 600]`, `{match: '^t_', top: 3}`), as people write by hand.
+
+**Example gallery**
+- `examples/generate_gallery.js` writes dense, seeded spectra from
+  physical models: Raman of five minerals with fluorescence and cosmic
+  rays, FTIR of polymer films in European format, a 61-spectrum UV-Vis
+  bleaching kinetics, temperature-dependent photoluminescence on an
+  uneven CCD grid, and an XRD pattern with a Kα doublet. It also writes
+  abstract files: impedance (Bode and Nyquist), a messy instrument export,
+  pure mathematical functions, a deliberately ambiguous file, and an
+  optional 240 × 2048 line scan.
+- `examples/recipes/`: ten recipes, one per use. `tests/examples/` runs
+  each on its file through the app's path and checks known numbers.
+
+**Fixed**
+- Log axes labelled each decade with its value as the exponent (10¹⁰⁰
+  where 10² belongs). Labels now come from the exponent; minor labels are
+  written as numbers.
+- Row-number columns with empty rows were taken as data and could be
+  chosen as X. They are recognized as row numbers again, and X is now
+  guessed by name first (Wavelength, Raman shift, 2θ, Freq…), then by
+  shape. The panel and recipes share this rule.
+- Comma ambiguity: a header that names *k* columns (`Channel,Counts`)
+  now proposes the reading with *k* columns instead of parity (rule
+  R110). The user is still asked.
+- Partial YAML no longer resets the frame's *fit to window*, the
+  discarded columns or the selected Y when it does not mention them.
+
 **Analysis and Figure modes**
 - Two tabs in the top bar split the work. *Analysis*: data on the left (X,
   Y series, units, data of each spectrum, CSV export), treatment on the
