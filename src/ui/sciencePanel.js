@@ -16,6 +16,7 @@
 //   unitHint     #sciUnitHint         suggestion of the x unit (ADR-0107)
 //   outputUnits  #sciOutputUnits      units after the pipeline
 //   diagnostics  #sciDiagnostics      messages not tied to a step
+//   quick        #sciQuick            quick "Normalize Y" buttons (see placeQuickStep)
 // Missing optional elements are skipped, so the panel can be laid
 // out differently or split across the page.
 //
@@ -53,7 +54,17 @@ export const SCIENCE_PANEL_IDS = {
   unitHint: 'sciUnitHint',
   outputUnits: 'sciOutputUnits',
   diagnostics: 'sciDiagnostics',
+  quick: 'sciQuick',
 };
+
+/** Quick actions of the "Normalize Y" strip: operation and whether it takes the x field. */
+export const QUICK_ACTIONS = [
+  { key: 'max', type: 'normalize.max' },
+  { key: 'minmax', type: 'normalize.minmax' },
+  { key: 'area', type: 'normalize.area' },
+  { key: 'at', type: 'normalize.at', atX: true },
+  { key: 'zero', type: 'baseline.offset', atX: true },
+];
 
 /** Menu order follows a typical workflow; unknown families go last. */
 export const FAMILY_ORDER = [
@@ -90,6 +101,40 @@ export function parseNumberList(text) {
   if (s === '') return null;
   const items = s.split(/[;\s]+/).filter(Boolean).map(parseNumber);
   return items.some((v) => !Number.isFinite(v)) ? NaN : items;
+}
+
+/**
+ * Where a quick action ("÷ max", "0 at x"…) goes in the pipeline, without
+ * stacking: a normalization replaces the enabled normalization already
+ * there, and "zero at x" replaces an enabled baseline.offset. A new step
+ * goes after the last transform (so analyses after it see the result),
+ * and a zero goes before the normalization: subtract, then divide.
+ * Returns a new array and the index of the step.
+ */
+export function placeQuickStep(pipeline, step) {
+  const steps = [...pipeline];
+  const isNorm = (s) => s.enabled !== false && s.type.startsWith('normalize.');
+  const sameSlot = step.type === 'baseline.offset'
+    ? (s) => s.enabled !== false && s.type === 'baseline.offset'
+    : isNorm;
+  const existing = steps.findIndex(sameSlot);
+  if (existing !== -1) {
+    steps[existing] = { ...step };
+    return { pipeline: steps, index: existing };
+  }
+  let index = 0;
+  steps.forEach((s, i) => { if (getOperation(s.type)?.kind === 'transform') index = i + 1; });
+  if (step.type === 'baseline.offset') {
+    const norm = steps.findIndex(isNorm);
+    if (norm !== -1 && norm < index) index = norm;
+  }
+  steps.splice(index, 0, { ...step });
+  return { pipeline: steps, index };
+}
+
+/** A pinned x as text for the x field: 452.30000001 → "452.3". */
+export function formatQuickX(x) {
+  return Number.isFinite(x) ? String(Number(x.toPrecision(6))) : '';
 }
 
 /** Operations offered in the menu (transforms, analyses, series steps), grouped by family in FAMILY_ORDER. */
@@ -191,7 +236,7 @@ export function formatSuggestion(v) {
  * getStepInput(i) (optional): the input of step i for the first active
  * series, as a Spectrum — used by the "suggest" button (ADR-0107).
  */
-export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () => {}, debounceMs = 200, getStepInput = null } = {}) {
+export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () => {}, onQuick = () => {}, debounceMs = 200, getStepInput = null } = {}) {
   const id = { ...SCIENCE_PANEL_IDS, ...ids };
   const el = (k) => document.getElementById(id[k]);
   let diagnostics = [];
@@ -227,6 +272,7 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
   }
 
   function render() {
+    renderQuick();
     renderUnits();
     renderSteps();
     renderHint();
@@ -269,6 +315,75 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
       changed();
     });
     box.append(text, use);
+  }
+
+  /**
+   * The "Normalize Y" strip: one click adds (or replaces) a normalization;
+   * the x field takes a typed value or the point pinned on the plot.
+   */
+  function renderQuick() {
+    const box = el('quick');
+    if (!box) return;
+    const typed = box.querySelector('.sci-quick__x')?.value ?? '';
+    box.innerHTML = '';
+    const title = document.createElement('div');
+    title.className = 'sci-quick__title';
+    title.textContent = t('sci.quick.title');
+    const plain = document.createElement('div');
+    plain.className = 'sci-quick__row';
+    const atRow = document.createElement('div');
+    atRow.className = 'sci-quick__row sci-quick__row--at';
+    const xLabel = document.createElement('label');
+    xLabel.className = 'sci-quick__xlabel';
+    const xInput = document.createElement('input');
+    xInput.type = 'text';
+    xInput.inputMode = 'decimal';
+    xInput.className = 'sci-quick__x';
+    xInput.placeholder = t('sci.quick.x_placeholder');
+    xInput.title = t('sci.quick.x_help');
+    xInput.value = typed;
+    xInput.addEventListener('input', () => xInput.classList.remove('sci-quick__x--invalid'));
+    xInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') quick('normalize.at'); });
+    xLabel.append('x =', xInput);
+    atRow.append(xLabel);
+    for (const a of QUICK_ACTIONS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sci-quick__btn';
+      b.dataset.quick = a.type;
+      b.textContent = t(`sci.quick.${a.key}`);
+      b.title = `${t(`sci.op.${a.type}`)}. ${t(`sci.op.${a.type}.help`)}`;
+      b.addEventListener('click', () => quick(a.type));
+      (a.atX ? atRow : plain).append(b);
+    }
+    box.append(title, plain, atRow);
+  }
+
+  /** Adds or replaces a quick step; at-x steps read the x field. Returns false if x is missing. */
+  function quick(type, x = undefined) {
+    const action = QUICK_ACTIONS.find((a) => a.type === type);
+    if (!action) return false;
+    const step = { type, ...defaultParams(type) };
+    if (action.atX) {
+      const input = el('quick')?.querySelector('.sci-quick__x');
+      const at = x !== undefined ? x : parseNumber(input?.value);
+      if (!Number.isFinite(at)) {
+        if (input) { input.classList.add('sci-quick__x--invalid'); input.focus(); }
+        return false;
+      }
+      if (input && x !== undefined) input.value = formatQuickX(x);
+      step.at = at;
+    }
+    const placed = placeQuickStep(sc().pipeline, step);
+    sc().pipeline.splice(0, sc().pipeline.length, ...placed.pipeline);
+    onQuick(step);
+    // Show the result, not the step's input: no preview.
+    sc().selected = placed.index;
+    sc().preview = null;
+    renderSteps();
+    onSelect(placed.index);
+    changed();
+    return true;
   }
 
   /** <select> of every operation, grouped by family. */
@@ -780,6 +895,15 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     },
     /** Index of the step open in the editor, or null. */
     selected: () => selectedIndex(),
+    /** Runs a quick action (QUICK_ACTIONS type); at-x actions take x or the x field. */
+    quick,
+    /** Puts a value (the pinned x) in the quick x field. */
+    setQuickX(x) {
+      const input = el('quick')?.querySelector('.sci-quick__x');
+      if (!input || document.activeElement === input) return;
+      input.value = formatQuickX(x);
+      input.classList.remove('sci-quick__x--invalid');
+    },
     /** Units after the pipeline (from applyPipelineDetailed().units). */
     setOutputUnits(units) {
       const box = el('outputUnits');

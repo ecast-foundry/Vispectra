@@ -3,9 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parseNumber, parseNumberList, defaultParams, menuGroups, groupDiagnostics, formatDiagnostic, DEFAULT_OPERATION,
+  placeQuickStep, formatQuickX, QUICK_ACTIONS,
 } from '../../src/ui/sciencePanel.js';
 import { listOperations } from '../../src/science/index.js';
-import { setLanguage } from '../../src/i18n.js';
+import { setLanguage, t } from '../../src/i18n.js';
 
 test('parseNumber: scientific notation, decimal comma, blanks, garbage', () => {
   assert.equal(parseNumber('1e5'), 1e5);
@@ -67,4 +68,64 @@ test('stepSummary: one short value per analysis, first series', async () => {
   assert.deepEqual(stepSummary([eg]), { field: 'band_gap', text: '3.205 ± 0.012 eV' });
   assert.equal(stepSummary([eg, eg]).text, '3.205 ± 0.012 eV …');
   assert.equal(stepSummary([{ result: { values: { components: [{}, {}, {}] } } }]).text, '3');
+});
+
+// --- Quick "Normalize Y" actions ---
+
+const types = (steps) => steps.map((s) => s.type);
+
+test('placeQuickStep: empty pipeline gets the step at 0', () => {
+  const r = placeQuickStep([], { type: 'normalize.max' });
+  assert.deepEqual(types(r.pipeline), ['normalize.max']);
+  assert.equal(r.index, 0);
+});
+
+test('placeQuickStep: a new step goes after the last transform, before analyses', () => {
+  const p = [{ type: 'smooth.savgol' }, { type: 'peaks.find' }, { type: 'integrate.area' }];
+  const r = placeQuickStep(p, { type: 'normalize.at', at: 450 });
+  assert.deepEqual(types(r.pipeline), ['smooth.savgol', 'normalize.at', 'peaks.find', 'integrate.area']);
+  assert.equal(r.index, 1);
+  assert.equal(p.length, 3, 'input not mutated');
+});
+
+test('placeQuickStep: normalizations replace each other instead of stacking', () => {
+  const p = [{ type: 'smooth.savgol' }, { type: 'normalize.max' }, { type: 'peaks.find' }];
+  const r = placeQuickStep(p, { type: 'normalize.at', at: 500 });
+  assert.deepEqual(types(r.pipeline), ['smooth.savgol', 'normalize.at', 'peaks.find']);
+  assert.equal(r.pipeline[1].at, 500);
+  assert.equal(r.index, 1);
+});
+
+test('placeQuickStep: a disabled normalization is left alone', () => {
+  const p = [{ type: 'normalize.max', enabled: false }];
+  const r = placeQuickStep(p, { type: 'normalize.minmax' });
+  assert.deepEqual(types(r.pipeline), ['normalize.max', 'normalize.minmax']);
+  assert.equal(r.index, 1);
+});
+
+test('placeQuickStep: zero at x goes before the normalization, and replaces an earlier zero', () => {
+  const p = [{ type: 'smooth.savgol' }, { type: 'normalize.max' }];
+  const r = placeQuickStep(p, { type: 'baseline.offset', at: 800 });
+  assert.deepEqual(types(r.pipeline), ['smooth.savgol', 'baseline.offset', 'normalize.max']);
+  assert.equal(r.index, 1);
+  const again = placeQuickStep(r.pipeline, { type: 'baseline.offset', at: 750 });
+  assert.equal(again.pipeline.length, 3);
+  assert.equal(again.pipeline[1].at, 750);
+});
+
+test('quick actions are registered operations with strings in every language', () => {
+  for (const a of QUICK_ACTIONS) {
+    assert.ok(listOperations().some((o) => o.id === a.type), a.type);
+  }
+  for (const lang of ['en', 'es']) {
+    setLanguage(lang);
+    for (const a of QUICK_ACTIONS) assert.notEqual(t(`sci.quick.${a.key}`), `sci.quick.${a.key}`, `${lang} ${a.key}`);
+  }
+  setLanguage('en');
+});
+
+test('formatQuickX: short, exact enough, empty for non-numbers', () => {
+  assert.equal(formatQuickX(452.30000001), '452.3');
+  assert.equal(formatQuickX(1.23456789e-5), '0.0000123457');
+  assert.equal(formatQuickX(NaN), '');
 });

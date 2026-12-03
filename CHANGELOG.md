@@ -120,6 +120,18 @@ against SciPy and pybaselines.
 - Long correlation warnings are summarized: count plus the three strongest
   pairs.
 
+**Quick normalization**
+- *Normalize Y* strip at the top of the processing panel: ÷ max, 0–1,
+  ÷ area, and an x field with ÷ at x (`normalize.at`) and 0 at x
+  (`baseline.offset`). The same operations as in the menu, one click away.
+- Clicking the plot pins a point and shows *÷ Normalize here* / *0 Zero
+  here* next to it; the pinned x also fills the x field.
+- Quick actions do not stack: a normalization replaces the enabled one
+  already in the pipeline, and a zero replaces the previous zero. New steps
+  go after the last transform (analyses after them see the result); a zero
+  goes before the normalization. The y range goes back to automatic so the
+  rescaled curve stays in view.
+
 **Dark theme**
 - Theme selector next to the language one: System (default, follows the
   operating system), Light or Dark. The choice is remembered and applied

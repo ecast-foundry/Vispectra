@@ -18,7 +18,7 @@ import { initFramePanel } from './ui/framePanel.js';
 import { initConfigPanel } from './ui/configPanel.js';
 import { initRangePanel } from './ui/rangePanel.js';
 import { initAppearancePanel } from './ui/appearancePanel.js';
-import { state, resetView } from './plot/state.js';
+import { state, resetView, resetAxis, clearPin } from './plot/state.js';
 import { initAboutPanel } from './ui/aboutPanel.js';
 import { initThemeSelector } from './ui/theme.js';
 
@@ -98,6 +98,9 @@ export function initUI(procesarFn, graficarFn) {
   const science = initSciencePanel({
     onChange: onSelectionChange,
     onSelect: (i) => onStepSelected(i),
+    // A quick normalization changes the y scale: a zoomed y range would
+    // hide the curve, so y goes back to automatic (x stays).
+    onQuick: () => resetAxis('y'),
     // Input of step i (the steps before it, enabled ones) for the first
     // active series: what a suggestion is computed on.
     getStepInput: (i) => {
@@ -332,6 +335,9 @@ export function initUI(procesarFn, graficarFn) {
       }
     });
   }
+
+  // ── Pinned point: "÷ Normalize here / 0 Zero here" next to it ──
+  initPinActions(science, () => actualizarGrafico());
 
   // ── Theme: the last one chosen, else the system's ──
   initThemeSelector(document.getElementById('themeSelector'));
@@ -620,3 +626,60 @@ const OVERLAY_STYLE = {
   edge_baseline: 'dashdot',
   sticks_spectrum: 'dashdot',
 };
+
+/**
+ * A small bar on the plot at the pinned point (click on the plot) with
+ * the two operations that use an x: normalize there and zero there. The
+ * pinned x also fills the x field of the "Normalize Y" strip.
+ */
+function initPinActions(science, redraw) {
+  const svg = document.getElementById('spectrumSvg');
+  const wrapper = document.getElementById('plotWrapper');
+  if (!svg || !wrapper) return;
+  const bar = document.createElement('div');
+  bar.className = 'pin-actions';
+  bar.hidden = true;
+  wrapper.append(bar);
+  // Clicks on the bar must not reach the plot (pin / zoom).
+  bar.addEventListener('mousedown', (e) => e.stopPropagation());
+
+  let pinnedX = null;
+  const fmt = (x) => String(Number(x.toPrecision(6)));
+  const button = (text, title, onClick, className = '') => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = text;
+    b.title = title;
+    if (className) b.className = className;
+    b.addEventListener('click', onClick);
+    return b;
+  };
+  const unpin = () => {
+    clearPin();
+    bar.hidden = true;
+    redraw();
+  };
+
+  svg.addEventListener('plotpin', (e) => {
+    const d = e.detail;
+    if (!d) { bar.hidden = true; pinnedX = null; return; }
+    pinnedX = d.x;
+    science.setQuickX(d.x);
+    const label = document.createElement('span');
+    label.className = 'pin-actions__x';
+    label.textContent = `x = ${fmt(d.x)}`;
+    bar.replaceChildren(
+      label,
+      button(t('sci.quick.here_norm'), `${t('sci.op.normalize.at')}. ${t('sci.op.normalize.at.help')}`, () => science.quick('normalize.at', pinnedX)),
+      button(t('sci.quick.here_zero'), `${t('sci.op.baseline.offset')}. ${t('sci.op.baseline.offset.help')}`, () => science.quick('baseline.offset', pinnedX)),
+      button('×', t('sci.quick.unpin'), unpin, 'pin-actions__close'),
+    );
+    bar.hidden = false;
+    // Centered on the crosshair, kept inside the figure.
+    const w = wrapper.clientWidth, h = wrapper.clientHeight;
+    const bw = bar.offsetWidth;
+    const left = Math.max(4, Math.min(w - bw - 4, d.left * w - bw / 2));
+    bar.style.left = `${left}px`;
+    bar.style.top = `${Math.min(h - bar.offsetHeight - 4, d.top * h)}px`;
+  });
+}

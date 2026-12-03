@@ -418,6 +418,50 @@ input[type="checkbox"] {
 .sci-hint[hidden], .sci-diags[hidden], .sci-output[hidden] { display: none; }
 .sci-hint__use { padding: 2px 10px; font-size: 0.8rem; }
 
+/* Quick "Normalize Y" strip (top of the processing panel) */
+.sci-quick {
+  background: var(--c-surface);
+  border: 1px solid var(--c-sci-line);
+  border-radius: var(--r-md);
+  padding: var(--s-2) var(--s-3);
+  margin-bottom: var(--s-2);
+  font-size: 0.8rem;
+}
+.sci-quick__title { font-weight: 600; margin-bottom: var(--s-1); }
+.sci-quick__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); margin-top: var(--s-1); }
+.sci-quick__btn {
+  padding: 3px 8px;
+  font-size: 0.78rem;
+  background: var(--c-surface-alt);
+  color: var(--c-text);
+  border: 1px solid var(--c-border-strong);
+}
+.sci-quick__btn:hover:not(:disabled) { background: var(--c-primary-light); border-color: var(--c-primary); color: var(--c-primary); }
+.sci-quick__xlabel { display: flex; align-items: center; gap: 4px; flex: 1 1 100%; min-width: 0; font-family: var(--f-mono); white-space: nowrap; }
+input.sci-quick__x { width: 100%; min-width: 0; padding: 3px 6px; font-family: var(--f-mono); font-size: 0.78rem; }
+input.sci-quick__x--invalid { border-color: var(--c-danger); background: var(--c-danger-bg); }
+
+/* Actions on the point pinned on the plot (src/ui.js, event "plotpin") */
+.pin-actions {
+  position: absolute;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 8px;
+  background: var(--c-float);
+  color: var(--c-text);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  box-shadow: var(--sh-md);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+.pin-actions__x { font-family: var(--f-mono); color: var(--c-text-2); margin-right: 2px; }
+.pin-actions button { padding: 2px 8px; font-size: 0.78rem; }
+.pin-actions .pin-actions__close { padding: 2px 6px; background: transparent; color: var(--c-text-2); border-color: transparent; }
+.pin-actions .pin-actions__close:hover:not(:disabled) { background: var(--c-surface-alt); color: var(--c-text); }
+
 /* Time of each spectrum (kinetics) */
 .series-times__list {
   display: grid;
