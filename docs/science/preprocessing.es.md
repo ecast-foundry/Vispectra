@@ -31,6 +31,11 @@ cualquier análisis.
   que cubra ≲ el FWHM de la banda más angosta. Los extremos del espectro se
   manejan con extrapolación polinomial local, así que trata con cuidado la
   primera y la última media ventana.
+- **x irregular.** El filtro necesita espaciado uniforme. Con `grid: auto`
+  (por defecto) una malla irregular se remuestrea internamente (lineal, mismo
+  número de puntos), se filtra y se interpola de vuelta a tus x; el paso
+  muestra una nota informativa (`SCI_GRID_RESAMPLED`). `grid: strict` la
+  rechaza. Igual para `derivative.savgol`.
 - **Fase:** S1 · **Ref.** Savitzky & Golay, *Anal. Chem.* 36 (1964) 1627;
   Schafer, *IEEE Signal Process. Mag.* 28 (2011) 111.
 
@@ -232,7 +237,9 @@ deriva del instrumento. Todos los métodos devuelven el espectro corregido
   suponen espaciado uniforme (Savitzky–Golay, derivadas, FFT). Los huecos de
   más de `max_gap` pasos se quedan como faltantes en vez de rellenarse.
 - **Úsalo cuando.** Vispectra rechaza una operación con
-  `SCI_NONUNIFORM_GRID`. Los instrumentos reales lo provocan: la exportación de
+  `SCI_NONUNIFORM_GRID`, o quieres elegir tú la malla (paso, interpolación
+  cúbica, una malla común a varios espectros). Savitzky–Golay remuestrea por
+  su cuenta. Los instrumentos reales lo provocan: la exportación de
   la Cary 60 en `examples/` varía ±3 % en el paso.
 - **Cuidado.** La interpolación suaviza un poco los rasgos angostos. Elige un
   paso cercano al original.

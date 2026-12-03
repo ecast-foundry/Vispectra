@@ -20,14 +20,44 @@ test('noise: σ estimate recovers the synthetic noise level within 15 %', () => 
   assert.ok(Math.abs(sigma - synthetic.noise_sigma) / synthetic.noise_sigma < 0.15, `σ̂ = ${sigma}`);
 });
 
-test('smooth.savgol: refuses missing data and uneven grids (ADR-0108)', () => {
+test('smooth.savgol: refuses missing data, and uneven grids when grid = strict (ADR-0108)', () => {
   const x = grid(0, 20), y = x.map(Math.sin);
   y[5] = null;
   let r = run({ x, y }, [{ type: 'smooth.savgol', window: 5, order: 2 }]);
   assert.equal(r.ok, false);
   assert.equal(r.diagnostics[0].code, 'SCI_MISSING_DATA');
-  r = run({ x: cary.x, y: cary.y }, [{ type: 'smooth.savgol', window: 11, order: 3 }]);
+  r = run({ x: cary.x, y: cary.y }, [{ type: 'smooth.savgol', window: 11, order: 3, grid: 'strict' }]);
   assert.equal(r.diagnostics[0].code, 'SCI_NONUNIFORM_GRID');
+});
+
+test('smooth.savgol on the uneven Cary 60 grid: resampled internally, said so, original x kept', () => {
+  const r = run({ x: cary.x, y: cary.y, xUnit: 'nm' }, [{ type: 'smooth.savgol', window: 11, order: 3 }]);
+  assert.equal(r.ok, true, JSON.stringify(r.diagnostics));
+  assert.deepEqual([...r.spectrum.x], [...cary.x].sort((a, b) => a - b));
+  const info = r.diagnostics.find((d) => d.code === 'SCI_GRID_RESAMPLED');
+  assert.ok(info && info.severity === 'info');
+  assert.ok(info.params.maxRelativeDeviation > 0.01);
+});
+
+test('smooth.savgol auto grid: same result as on an even grid when x is even, close to it when x jitters', () => {
+  const even = grid(0, 200).map((v) => v * 0.1);
+  const f = (v) => Math.sin(v) + 0.3 * Math.cos(3 * v);
+  const a = run({ x: even, y: even.map(f) }, [{ type: 'smooth.savgol', window: 9, order: 3 }]);
+  assert.equal(a.diagnostics.length, 0);
+  const jit = even.map((v, i) => (i % 2 ? v + 0.003 : v - 0.003)); // ±3 % of the step
+  const b = run({ x: jit, y: jit.map(f) }, [{ type: 'smooth.savgol', window: 9, order: 3 }]);
+  assert.equal(b.ok, true);
+  let worst = 0;
+  for (let i = 0; i < jit.length; i++) worst = Math.max(worst, Math.abs(b.spectrum.y[i] - f(jit[i])));
+  assert.ok(worst < 0.02, `max |smoothed − true| = ${worst}`);
+});
+
+test('derivative.savgol on an uneven grid: resampled internally, derivative in x units', () => {
+  const x = grid(0, 200).map((v, i) => v * 0.05 + (i % 3 === 0 ? 0.001 : -0.001));
+  const r = run({ x, y: x.map((v) => v * v) }, [{ type: 'derivative.savgol', window: 7, order: 3, deriv: 1 }]);
+  assert.equal(r.ok, true, JSON.stringify(r.diagnostics));
+  assert.ok(r.diagnostics.some((d) => d.code === 'SCI_GRID_RESAMPLED'));
+  for (let i = 10; i < x.length - 10; i++) assert.ok(Math.abs(r.spectrum.y[i] - 2 * x[i]) < 0.02, `i=${i}`);
 });
 
 test('interpolate.uniform makes the Cary 60 export usable by Savitzky–Golay', () => {

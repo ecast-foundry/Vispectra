@@ -52,7 +52,8 @@ Lógica pura que consume la UI.
 **4. Interfaz de usuario (`src/ui/` + `ui.js`)**
 Componentes DOM modulares.
 - `rolePanel.js` — selección de series Y, colores, estilos, grosores, etiquetas inline
-- `sciencePanel.js` — panel de procesamiento generado desde el registro de operaciones científicas (unidades, pasos, vista previa, diagnósticos)
+- `modes.js` — los dos modos de trabajo: Análisis (datos y tratamiento) y Gráfica (apariencia y exportación)
+- `sciencePanel.js` — tratamiento generado desde el registro de operaciones científicas: operaciones por etapa (preparar, limpiar, escalar, medir, serie), pasos en ese orden, unidades, vista previa, diagnósticos
 - `resultsPanel.js` — resultados de análisis en el inspector (valores ± error, tablas, mini gráficas, copia en TSV)
 - `axesPanel.js` — escala de eje, modo, formato, menores, invertir
 - `framePanel.js` — presets de canvas, dimensiones personalizadas, modos de marco
@@ -109,6 +110,11 @@ Componentes DOM modulares.
 - **Fixtures:** 5 archivos UV-Vis reales en `examples/`, incluyendo una exportación del Cary 60 con notación mixta.
 
 ## Características principales
+
+**Dos modos de trabajo:**
+- **📈 Análisis:** los datos a la izquierda (X, series Y, unidades), la gráfica al centro y el tratamiento a la derecha: operaciones agrupadas por etapa del trabajo (1 Preparar · 2 Limpiar · 3 Escalar · 4 Medir · 5 Serie), un clic para agregar. Cada paso se acomoda donde va su etapa, así el orden queda sensato; quien sabe puede reordenar, desactivar o cambiar cualquier paso.
+- **🎨 Gráfica:** lienzo y plantillas, ejes, apariencia, estilos de las series y exportación; la gráfica ocupa todo el ancho.
+- Clic en la gráfica para fijar un punto: *÷ Normalizar aquí* / *0 Cero aquí*, y la x queda lista para cualquier operación que la necesite.
 
 **Parseo robusto:**
 - Formatos americano (`.` decimal, `,` separador) y europeo (`,` decimal, `;` separador).

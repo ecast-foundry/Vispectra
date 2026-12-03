@@ -152,6 +152,21 @@ export function attachInteraction(ctx) {
     hideXTooltip();
   };
 
+  // Tells the page where the pinned point is ("plotpin" on the <svg>):
+  // detail = { x, left, top } with left/top as fractions of the figure,
+  // or null when nothing is pinned. Sent after every redraw too, so
+  // whatever the page shows for the pin follows zoom and resize.
+  const emitPin = () => {
+    let detail = null;
+    if (state.isPinned && state.pinnedX !== null) {
+      const closest = findClosestPoint(state.pinnedX);
+      if (closest) {
+        detail = { x: closest.x, left: mapX(closest.x) / width, top: (margin.top + 26) / height };
+      }
+    }
+    svg.dispatchEvent(new CustomEvent('plotpin', { detail }));
+  };
+
   const updateCrosshair = (mouseX) => {
     crosshair.setAttribute('x1', mouseX);
     crosshair.setAttribute('x2', mouseX);
@@ -173,6 +188,7 @@ export function attachInteraction(ctx) {
     updateLegendValues(closest, yIndices);
     showXTooltip(px, closest);
   }
+  emitPin();
 
   // ── rAF-throttled zoom-rect update ──
   const applyZoomRect = () => {
@@ -242,6 +258,7 @@ export function attachInteraction(ctx) {
         hoverGroup.setAttribute('style', 'display: none; pointer-events: none;');
         clearAll();
       }
+      emitPin();
     } else {
       // drag → zoom
       const pos = getMousePos(e);

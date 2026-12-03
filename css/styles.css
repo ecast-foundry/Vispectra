@@ -418,6 +418,114 @@ input[type="checkbox"] {
 .sci-hint[hidden], .sci-diags[hidden], .sci-output[hidden] { display: none; }
 .sci-hint__use { padding: 2px 10px; font-size: 0.8rem; }
 
+/* --- Treatment palette (right pane, src/ui/sciencePanel.js) --- */
+.sci-treatment { display: flex; flex-direction: column; gap: var(--s-2); }
+.sci-palette {
+  background: var(--c-sci-bg);
+  border: 1px solid var(--c-sci-border);
+  border-radius: var(--r-md);
+  padding: var(--s-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.sci-palette__x { display: flex; align-items: center; gap: 6px; font-family: var(--f-mono); font-size: 0.8rem; white-space: nowrap; }
+input.sci-quick__x { flex: 1; width: 100%; min-width: 0; padding: 3px 6px; font-family: var(--f-mono); font-size: 0.78rem; }
+input.sci-quick__x--invalid { border-color: var(--c-danger); background: var(--c-danger-bg); }
+.sci-stages { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+.sci-stage {
+  position: relative;
+  min-width: 0;
+  padding: 4px 3px;
+  font-size: 0.72rem;
+  background: var(--c-surface);
+  color: var(--c-text-2);
+  border: 1px solid var(--c-sci-line);
+  white-space: nowrap;
+}
+.sci-stage:hover:not(:disabled) { background: var(--c-sci-soft); color: var(--c-text); }
+.sci-stage[aria-selected="true"] { background: var(--c-accent-fill); border-color: var(--c-accent-fill); color: #fff; font-weight: 600; }
+.sci-stage[aria-selected="true"]:hover:not(:disabled) { background: var(--c-accent-fill-hover); color: #fff; }
+/* Number of steps in the stage: a small badge on the tab's corner */
+.sci-stage__count {
+  position: absolute; top: -6px; right: -3px;
+  min-width: 15px; padding: 0 3px; border-radius: 8px;
+  background: var(--c-accent-fill); color: #fff; font-size: 0.62rem; line-height: 15px; text-align: center;
+  box-shadow: 0 0 0 2px var(--c-sci-bg);
+}
+.sci-stage[aria-selected="true"] .sci-stage__count { background: var(--c-surface); color: var(--c-accent-fill); }
+.sci-stages { padding-top: 4px; }
+.sci-palette__hint { font-size: 0.75rem; color: var(--c-text-2); }
+.sci-palette__body { display: flex; flex-direction: column; gap: var(--s-2); }
+.sci-palette__family { font-size: 0.72rem; font-weight: 600; color: var(--c-text-2); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 3px; }
+.sci-palette__ops { display: flex; flex-wrap: wrap; gap: 4px; }
+.sci-op {
+  padding: 3px 8px;
+  font-size: 0.78rem;
+  font-weight: 400;
+  background: var(--c-surface);
+  color: var(--c-text);
+  border: 1px solid var(--c-border-strong);
+  text-align: left;
+}
+.sci-op:hover:not(:disabled) { background: var(--c-primary-light); border-color: var(--c-primary); color: var(--c-primary); }
+.sci-quick .sci-op { font-weight: 600; }
+.sci-steps-head { font-size: 0.8rem; font-weight: 600; color: var(--c-text-2); margin-top: var(--s-1); }
+.sci-step-editor:empty { display: none; }
+
+/* --- Work modes (src/ui/modes.js) --- */
+.mode-tabs {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  background: var(--c-surface-alt);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  flex: none;
+}
+.mode-tab {
+  padding: 5px 14px;
+  font-size: 0.88rem;
+  background: transparent;
+  color: var(--c-text-2);
+  border: none;
+  border-radius: var(--r-md);
+}
+.mode-tab:hover:not(:disabled) { background: var(--c-surface); color: var(--c-text); }
+.mode-tab[aria-selected="true"] { background: var(--c-surface); color: var(--c-primary); font-weight: 600; box-shadow: var(--sh-sm); }
+body.mode-analysis [data-mode="figure"],
+body.mode-figure [data-mode="analysis"],
+body.mode-figure .pin-actions { display: none !important; }
+/* Figure mode: the figure panels first, the series after them */
+body.mode-figure #rolePanel > .auto-plot-toggle,
+body.mode-figure #rolePanel > #botonGraficar { order: -10; }
+body.mode-figure #rolePanel > .panel-frame { order: -5; }
+body.mode-figure #rolePanel > .panel-axes { order: -4; }
+body.mode-figure #rolePanel > .panel-appearance { order: -3; }
+body.mode-figure #rolePanel > .export-figure { order: 1; }
+body.mode-figure #rolePanel > .panel-config { order: 2; }
+
+/* Actions on the point pinned on the plot (src/ui.js, event "plotpin") */
+.pin-actions {
+  position: absolute;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 8px;
+  background: var(--c-float);
+  color: var(--c-text);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  box-shadow: var(--sh-md);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+.pin-actions__x { font-family: var(--f-mono); color: var(--c-text-2); margin-right: 2px; }
+.pin-actions button { padding: 2px 8px; font-size: 0.78rem; }
+.pin-actions .pin-actions__close { padding: 2px 6px; background: transparent; color: var(--c-text-2); border-color: transparent; }
+.pin-actions .pin-actions__close:hover:not(:disabled) { background: var(--c-surface-alt); color: var(--c-text); }
+
 /* Time of each spectrum (kinetics) */
 .series-times__list {
   display: grid;
@@ -805,6 +913,9 @@ input[type="checkbox"] {
 /* One column (narrow screens): plot first, then options, then the inspector */
 @media (max-width: 1099px) {
   .app-layout > .main-plot { order: -1; }
+  /* Top bar in two rows: title, modes and settings; then the file bar */
+  .topbar { flex-wrap: wrap; row-gap: var(--s-2); }
+  .topbar > .file-bar { order: 3; flex: 1 1 100%; }
 }
 .btn-secondary { background: var(--c-surface); color: var(--c-text); border-color: var(--c-border-strong); }
 .btn-secondary:hover:not(:disabled) { background: var(--c-surface-alt); }
@@ -922,6 +1033,7 @@ body.is-dragging .drop-zone {
     padding: var(--s-3) var(--s-4) var(--s-3);
   }
   body.has-data .app-layout { grid-template-columns: 300px minmax(0, 1fr) 360px; }
+  body.has-data.mode-figure .app-layout { grid-template-columns: 300px minmax(0, 1fr); }
   .app-layout > .sidebar,
   .app-layout > .inspector {
     min-height: 0;
@@ -940,6 +1052,7 @@ body.is-dragging .drop-zone {
 }
 @media (min-width: 1100px) and (max-width: 1365px) {
   body.has-data .app-layout { grid-template-columns: 270px minmax(0, 1fr) 320px; gap: var(--s-3); }
+  body.has-data.mode-figure .app-layout { grid-template-columns: 270px minmax(0, 1fr); }
 }
 
 /* --- Scrollbars: standard (Firefox, recent Chromium), then webkit --- */

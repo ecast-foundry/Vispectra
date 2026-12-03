@@ -26,7 +26,7 @@ test('validation reports every problem at once, before running anything', () => 
 test('provenance records resolved parameters, defaults included (ADR-0107)', () => {
   const r = runPipeline(spec(), [{ type: 'smooth.savgol', window: 5 }]);
   assert.equal(r.ok, true);
-  assert.deepEqual(r.provenance[0].operation, { id: 'smooth.savgol', version: 1, params: { window: 5, order: 3 } });
+  assert.deepEqual(r.provenance[0].operation, { id: 'smooth.savgol', version: 1, params: { window: 5, order: 3, grid: 'auto' } });
 });
 
 test('a refusal stops the pipeline and keeps the last good spectrum', () => {

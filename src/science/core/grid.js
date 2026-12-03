@@ -9,16 +9,23 @@ import { ScienceError } from './errors.js';
 /** Relative tolerance for treating a grid as evenly spaced. */
 export const UNIFORM_TOLERANCE = 0.01;
 
-/** Returns the mean step if `x` is evenly spaced, else throws. */
-export function requireUniform(x, op) {
+/** Mean step of `x` and the largest relative deviation of any step from it. */
+export function gridDeviation(x) {
   const n = x.length;
-  if (n < 2) throw new ScienceError('SCI_TOO_FEW_POINTS', { op, n, required: 2 });
   const step = (x[n - 1] - x[0]) / (n - 1);
   let worst = 0;
   for (let i = 1; i < n; i++) {
     const dev = Math.abs((x[i] - x[i - 1]) - step) / Math.abs(step);
     if (dev > worst) worst = dev;
   }
+  return { step, deviation: worst };
+}
+
+/** Returns the mean step if `x` is evenly spaced, else throws. */
+export function requireUniform(x, op) {
+  const n = x.length;
+  if (n < 2) throw new ScienceError('SCI_TOO_FEW_POINTS', { op, n, required: 2 });
+  const { step, deviation: worst } = gridDeviation(x);
   if (worst > UNIFORM_TOLERANCE) {
     throw new ScienceError('SCI_NONUNIFORM_GRID', { op, maxRelativeDeviation: worst });
   }

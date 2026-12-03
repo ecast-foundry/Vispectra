@@ -12,6 +12,11 @@ export default {
 
   btn_open: "Abrir archivo",
   export_title: "Exportar",
+  export_data_title: "Exportar datos",
+  export_figure_title: "Exportar figura",
+  mode_label: "Modo de trabajo",
+  mode_analysis: "📈 Análisis",
+  mode_figure: "🎨 Gráfica",
   btn_process: "Procesar Archivo",
   btn_export_csv_raw: "CSV Crudo",
   btn_update_plot: "Actualizar Gráfico",

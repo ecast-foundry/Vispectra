@@ -18,9 +18,15 @@
 </head>
 <body>
 
-<!-- Top bar: file and language. Export lives at the end of the left pane. -->
+<!-- Top bar: file, the two work modes, theme and language. -->
 <header class="header topbar">
   <h1 data-i18n="app_title">Vispectra</h1>
+  <!-- Work modes (src/ui/modes.js): Analysis = data and treatment,
+       Figure = how the plot looks and is exported. body.mode-analysis|mode-figure -->
+  <nav class="mode-tabs" role="tablist" data-i18n-title="mode_label" title="Mode">
+    <button type="button" role="tab" class="mode-tab" data-mode-tab="analysis" data-i18n="mode_analysis">📈 Analysis</button>
+    <button type="button" role="tab" class="mode-tab" data-mode-tab="figure" data-i18n="mode_figure">🎨 Figure</button>
+  </nav>
   <div class="file-bar">
     <button id="btnOpen" type="button" data-i18n="btn_open">Open file</button>
     <button id="btnBatch" type="button" class="btn-secondary" data-i18n="sci.batch.open">Batch…</button>
@@ -80,24 +86,24 @@
 <div class="container app-layout workbench">
 
   <!-- ============================================================ -->
-  <!-- COLUMNA IZQUIERDA: Controles                                 -->
+  <!-- LEFT: data (Analysis) or figure settings (Figure).            -->
+  <!-- data-mode says in which mode a section shows; without it, in  -->
+  <!-- both. In Figure mode the figure panels move up (css order).   -->
   <!-- ============================================================ -->
   <div class="sidebar">
 
-    <!-- Role panel -->
     <div id="rolePanel" style="display: none;">
-      <h3 style="margin-top: 0; font-size: 1.1rem;" data-i18n="role_title">Role Assignment</h3>
 
-      <div class="auto-plot-toggle" style="margin-bottom: 8px;">
+      <div class="auto-plot-toggle">
         <label>
           <input type="checkbox" id="toggleAutoPlot" checked>
           <span data-i18n="auto_plot">Auto-plot</span>
         </label>
       </div>
 
-      <button id="botonGraficar" class="btn-save" style="display: none; width: 100%; margin-bottom: 12px;" data-i18n="btn_update_plot">Update Plot</button>
+      <button id="botonGraficar" class="btn-save" style="display: none; width: 100%;" data-i18n="btn_update_plot">Update Plot</button>
 
-      <!-- X-Axis & Y-Series (collapsible) -->
+      <!-- Data: X, Y series and their units (both modes) -->
       <div class="role-selector panel-xy">
         <label class="panel-toggle">
           <span>🎯 <span data-i18n="panel_xy">X-Axis & Y-Series</span></span>
@@ -108,6 +114,19 @@
             <label for="selectX" data-i18n="select_x">X-Axis:</label>
             <select id="selectX"></select>
           </div>
+          <!-- Units of the data — part of src/ui/sciencePanel.js (SCIENCE_PANEL_IDS) -->
+          <div class="sci-units" data-mode="analysis">
+            <div class="sci-units__title" data-i18n="sci.ui.units_title">Data units</div>
+            <label class="sci-units__row">
+              <span data-i18n="sci.ui.x_unit">X axis</span>
+              <select id="sciXUnit"></select>
+            </label>
+            <label class="sci-units__row">
+              <span data-i18n="sci.ui.y_quantity">Y quantity</span>
+              <select id="sciYQuantity"></select>
+            </label>
+            <div id="sciUnitHint" class="sci-hint" hidden></div>
+          </div>
           <div class="role-selector">
             <label data-i18n="select_y">Y-Series:</label>
             <div id="checkboxesY"></div>
@@ -115,36 +134,11 @@
         </div>
       </div>
 
-      <!-- Scientific processing — built by src/ui/sciencePanel.js.
-           Element ids are the defaults of SCIENCE_PANEL_IDS and can be
-           changed with initSciencePanel({ ids }). Texts: locales/science.*.js -->
-      <div class="role-selector sci-panel" id="sciencePanel">
-        <label>🔬 <span data-i18n="sci.ui.title">Processing</span></label>
-
-        <div class="sci-units">
-          <div class="sci-units__title" data-i18n="sci.ui.units_title">Data units</div>
-          <label class="sci-units__row">
-            <span data-i18n="sci.ui.x_unit">X axis</span>
-            <select id="sciXUnit"></select>
-          </label>
-          <label class="sci-units__row">
-            <span data-i18n="sci.ui.y_quantity">Y quantity</span>
-            <select id="sciYQuantity"></select>
-          </label>
-          <div id="sciUnitHint" class="sci-hint" hidden></div>
-        </div>
-
-        <div id="pipelineContainer" class="sci-steps"></div>
-        <div id="sciDiagnostics" class="sci-diags" hidden></div>
-        <div id="sciOutputUnits" class="sci-output" hidden></div>
-        <button id="btnAddOp" class="sci-add" type="button" data-i18n="sci.ui.add_step">+ Add operation</button>
-      </div>
-
       <!-- Data of each spectrum: time (kinetics) and concentration
            (calibration) — built by src/ui/seriesTimesPanel.js
            (SERIES_TIMES_IDS). Shown when the pipeline needs them or the
            file header carries times. Texts: sci.times.* -->
-      <div class="role-selector series-times" id="seriesTimesPanel" hidden>
+      <div class="role-selector series-times" id="seriesTimesPanel" data-mode="analysis" hidden>
         <label>⏱ <span data-i18n="sci.times.title">Data of each spectrum</span></label>
         <label class="sci-units__row" id="seriesTimeUnitRow">
           <span data-i18n="sci.times.unit">Time unit</span>
@@ -159,17 +153,17 @@
         <div class="sci-note" data-series-note></div>
       </div>
 
-      <!-- Axis Settings -->
-      <div class="role-selector panel-axes">
-        <label class="panel-toggle">
-          <span>⚙️ <span data-i18n="panel_axes">Axis Settings</span></span>
-          <input type="checkbox" id="toggleAxesPanel">
-        </label>
-        <div id="axesPanel" class="panel-body" style="display: none;"></div>
+      <!-- Export the processed data (Analysis) -->
+      <div class="role-selector export-section" data-mode="analysis">
+        <label>💾 <span data-i18n="export_data_title">Export data</span></label>
+        <div class="export-row">
+          <button id="botonExportCsvProcessed" type="button" class="btn-secondary" data-i18n="btn_export_csv_proc">CSV</button>
+          <button id="botonExportCsvRaw" type="button" class="btn-secondary" data-i18n="btn_export_csv_raw">Raw CSV</button>
+        </div>
       </div>
 
-      <!-- Canvas & Frame -->
-      <div class="role-selector panel-frame">
+      <!-- Canvas & Frame (Figure) -->
+      <div class="role-selector panel-frame" data-mode="figure">
         <label class="panel-toggle">
           <span>🖼️ <span data-i18n="panel_frame">Canvas & Frame</span></span>
           <input type="checkbox" id="toggleFramePanel">
@@ -177,17 +171,17 @@
         <div id="framePanel" class="panel-body" style="display: none;"></div>
       </div>
 
-      <!-- Config (YAML) -->
-      <div class="role-selector panel-config">
+      <!-- Axis Settings (Figure) -->
+      <div class="role-selector panel-axes" data-mode="figure">
         <label class="panel-toggle">
-          <span>📄 <span data-i18n="panel_config">Config (YAML)</span></span>
-          <input type="checkbox" id="toggleConfigPanel">
+          <span>⚙️ <span data-i18n="panel_axes">Axis Settings</span></span>
+          <input type="checkbox" id="toggleAxesPanel">
         </label>
-        <div id="configPanel" class="panel-body" style="display: none;"></div>
+        <div id="axesPanel" class="panel-body" style="display: none;"></div>
       </div>
 
-      <!-- Graph Appearance -->
-      <div class="role-selector panel-appearance">
+      <!-- Graph Appearance (Figure) -->
+      <div class="role-selector panel-appearance" data-mode="figure">
         <label class="panel-toggle">
           <span>📊 <span data-i18n="panel_appearance">Graph Appearance</span></span>
           <input type="checkbox" id="toggleAppearancePanel">
@@ -195,9 +189,9 @@
         <div id="appearancePanel" class="panel-body" style="display: none;"></div>
       </div>
 
-      <!-- Export: the last step of the work -->
-      <div class="role-selector export-section">
-        <label>💾 <span data-i18n="export_title">Export</span></label>
+      <!-- Export the figure (Figure) -->
+      <div class="role-selector export-section export-figure" data-mode="figure">
+        <label>💾 <span data-i18n="export_figure_title">Export figure</span></label>
         <div id="exportGroup">
           <div class="export-row">
             <select id="selectFormat">
@@ -212,11 +206,16 @@
             </label>
           </div>
           <button id="botonExportar" type="button" data-i18n="btn_export_graph">Export</button>
-          <div class="export-row">
-            <button id="botonExportCsvProcessed" type="button" class="btn-secondary" data-i18n="btn_export_csv_proc">CSV</button>
-            <button id="botonExportCsvRaw" type="button" class="btn-secondary" data-i18n="btn_export_csv_raw">Raw CSV</button>
-          </div>
         </div>
+      </div>
+
+      <!-- Config (YAML): treatment and figure together (both modes) -->
+      <div class="role-selector panel-config">
+        <label class="panel-toggle">
+          <span>📄 <span data-i18n="panel_config">Config (YAML)</span></span>
+          <input type="checkbox" id="toggleConfigPanel">
+        </label>
+        <div id="configPanel" class="panel-body" style="display: none;"></div>
       </div>
     </div>
 
@@ -237,16 +236,29 @@
   </div>
 
   <!-- ============================================================ -->
-  <!-- RIGHT: inspector of the selected step                         -->
+  <!-- RIGHT (Analysis): treatment — palette of operations by stage, -->
+  <!-- the steps in order, the editor of the selected one — and the  -->
+  <!-- analysis results. Built by src/ui/sciencePanel.js             -->
+  <!-- (SCIENCE_PANEL_IDS) and src/ui/resultsPanel.js. Texts:        -->
+  <!-- locales/science.*.js                                          -->
   <!-- ============================================================ -->
-  <aside class="inspector" id="inspector">
+  <aside class="inspector" id="inspector" data-mode="analysis">
     <div class="inspector__tabs" role="tablist">
-      <button type="button" role="tab" class="inspector__tab" data-tab="step" data-i18n="sci.ui.tab_step">Step</button>
+      <button type="button" role="tab" class="inspector__tab" data-tab="step" data-i18n="sci.ui.tab_treatment">Treatment</button>
       <button type="button" role="tab" class="inspector__tab" data-tab="results"><span data-i18n="sci.ui.tab_results">Results</span> <span id="resultsCount" class="inspector__count"></span></button>
     </div>
-    <!-- Editor of the selected step — built by src/ui/sciencePanel.js (SCIENCE_PANEL_IDS.editor) -->
-    <div id="sciStepEditor" class="inspector__pane" data-pane="step"></div>
-    <!-- Analysis results — built by src/ui/resultsPanel.js (RESULTS_PANEL_IDS.results) -->
+    <div class="inspector__pane sci-treatment" data-pane="step" id="sciencePanel">
+      <!-- Operations grouped by stage of the work; a click adds the step -->
+      <div id="sciPalette" class="sci-palette"></div>
+      <div class="sci-steps-head">
+        <span data-i18n="sci.ui.steps_title">Steps, in order</span>
+      </div>
+      <div id="pipelineContainer" class="sci-steps"></div>
+      <div id="sciDiagnostics" class="sci-diags" hidden></div>
+      <div id="sciOutputUnits" class="sci-output" hidden></div>
+      <!-- Editor of the selected step (SCIENCE_PANEL_IDS.editor) -->
+      <div id="sciStepEditor" class="sci-step-editor"></div>
+    </div>
     <section id="sciResults" class="inspector__pane sci-results" data-pane="results"></section>
   </aside>
 

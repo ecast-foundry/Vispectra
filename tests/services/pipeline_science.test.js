@@ -66,8 +66,11 @@ test('interpolate.uniform resamples every column onto one shared grid', () => {
 test('resampling then Savitzky–Golay works on an uneven grid (Cary 60 case)', () => {
   const x = Array.from({ length: 60 }, (_, i) => 400 + i + (i % 3 === 0 ? 0.03 : -0.02));
   const yy = x.map((v) => Math.exp(-0.5 * ((v - 430) / 6) ** 2));
-  let r = applyPipelineDetailed([x, yy], 0, [1], [{ type: 'smooth.savgol', window: 7, order: 3 }]);
+  let r = applyPipelineDetailed([x, yy], 0, [1], [{ type: 'smooth.savgol', window: 7, order: 3, grid: 'strict' }]);
   assert.equal(r.diagnostics[0].code, 'SCI_NONUNIFORM_GRID');
+  r = applyPipelineDetailed([x, yy], 0, [1], [{ type: 'smooth.savgol', window: 7, order: 3 }]);
+  assert.equal(r.diagnostics.filter((d) => d.severity === 'error').length, 0);
+  assert.equal(r.diagnostics[0].code, 'SCI_GRID_RESAMPLED');
   r = applyPipelineDetailed([x, yy], 0, [1], [{ type: 'interpolate.uniform', step: 1 }, { type: 'smooth.savgol', window: 7, order: 3 }]);
   assert.equal(r.diagnostics.filter((d) => d.severity === 'error').length, 0);
 });

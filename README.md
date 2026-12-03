@@ -51,7 +51,8 @@ Pure logic the UI consumes.
 **4. User Interface (`src/ui/` + `ui.js`)**
 Modular DOM components.
 - `rolePanel.js` — Y-series selection, colors, styles, widths, inline labels
-- `sciencePanel.js` — processing panel built from the scientific operation registry (units, steps, preview, diagnostics)
+- `modes.js` — the two work modes: Analysis (data and treatment) and Figure (look and export)
+- `sciencePanel.js` — treatment built from the scientific operation registry: operations by stage (prepare, clean, scale, measure, series), steps kept in that order, units, preview, diagnostics
 - `resultsPanel.js` — analysis results in the inspector (values ± error, tables, mini plots, TSV copy)
 - `axesPanel.js` — axis scale, mode, format, minors, invert
 - `framePanel.js` — canvas presets, custom dimensions, frame modes
@@ -108,6 +109,11 @@ Modular DOM components.
 - **Fixtures:** 5 real-world UV-Vis files in `examples/`, including a Cary 60 export with mixed notation.
 
 ## Key Features
+
+**Two work modes:**
+- **📈 Analysis:** data on the left (X, Y series, units), plot in the center, treatment on the right: operations grouped by stage of the work (1 Prepare · 2 Clean · 3 Scale · 4 Measure · 5 Series), one click to add. Each step goes where its stage belongs, so the order stays sensible; experts can still reorder, disable or change any step.
+- **🎨 Figure:** frame and templates, axes, appearance, series styles and export; the plot takes the whole width.
+- Click the plot to pin a point: *÷ Normalize here* / *0 Zero here*, and the x is ready for any operation that needs one.
 
 **Robust Parsing:**
 - American (`.` decimal, `,` separator) and European (`,` decimal, `;` separator) formats.
