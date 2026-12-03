@@ -246,7 +246,18 @@ export function initUI(procesarFn, graficarFn) {
 
   // ── Init panels ──
   if (document.getElementById('toggleAxesPanel')) initAxesPanel(() => actualizarGrafico());
-  if (document.getElementById('toggleFramePanel')) initFramePanel(() => actualizarGrafico());
+  // A publication template changes the frame, the sizes (appearance
+  // panel) and the curve widths (series panel): refresh them all.
+  const frameOptions = {
+    onTemplate: () => {
+      initFramePanel(() => actualizarGrafico(), frameOptions);
+      if (document.getElementById('toggleAppearancePanel')) initAppearancePanel(() => actualizarGrafico());
+      refreshRolePanelFromState();
+      fitPlot();
+      actualizarGrafico();
+    },
+  };
+  if (document.getElementById('toggleFramePanel')) initFramePanel(() => actualizarGrafico(), frameOptions);
   if (document.getElementById('toggleConfigPanel')) {
     initConfigPanel(() => {
       refreshRolePanelFromState();
@@ -290,7 +301,7 @@ export function initUI(procesarFn, graficarFn) {
       renderStatus();
       batch.render();
       initAxesPanel(() => actualizarGrafico());
-      initFramePanel(() => actualizarGrafico());
+      initFramePanel(() => actualizarGrafico(), frameOptions);
       initConfigPanel(() => { refreshRolePanelFromState(); science.render(); actualizarGrafico(); });
       initRangePanel(() => actualizarGrafico());
       initAppearancePanel(() => actualizarGrafico());

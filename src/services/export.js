@@ -11,7 +11,10 @@ export function exportarPlot(svg, format, options = {}) {
 
   const transparent = options.transparent === true;
   const frame = state.frame || { width: 800, height: 500 };
-  const { width, height } = frame;
+  // The drawing's own size: the frame plus a legend placed outside it.
+  const vb = svg.viewBox?.baseVal;
+  const width = vb && vb.width > 0 ? vb.width : frame.width;
+  const height = vb && vb.height > 0 ? vb.height : frame.height;
 
   const serializer = new XMLSerializer();
   let svgString = serializer.serializeToString(svg);
@@ -52,15 +55,16 @@ export function exportarPlot(svg, format, options = {}) {
 // PNG / JPEG — Renderiza a canvas a 3x para alta resolución
 // ------------------------------------------------------------
 function exportarRaster(svgString, format, width, height, transparent) {
-  const SCALE = 3;
+  // 300 dpi at the figure's size (1 px = 1/96 in).
+  const SCALE = 300 / 96;
   const img = new Image();
   const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
   const url = URL.createObjectURL(svgBlob);
 
   img.onload = () => {
     const canvas = document.createElement('canvas');
-    canvas.width = width * SCALE;
-    canvas.height = height * SCALE;
+    canvas.width = Math.round(width * SCALE);
+    canvas.height = Math.round(height * SCALE);
     const ctx = canvas.getContext('2d');
 
     // JPEG no soporta transparencia → siempre blanco.

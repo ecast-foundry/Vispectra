@@ -1,3 +1,4 @@
+import { DEFAULT_SIZES } from './sizes.js';
 export const state = {
   viewLimits: { minX: null, maxX: null, minY: null, maxY: null },
   viewHistory: [{ limits: { minX: null, maxX: null, minY: null, maxY: null }, axis: 'xy' }],
@@ -39,6 +40,9 @@ export const state = {
     grid: 'none',              // 'none' | 'major' | 'both'
     legendFrame: 'thin',       // 'none' | 'thin' | 'default'
     useSuperExponent: true,    // ×10ⁿ with real superscript (else 1.5e-3)
+    // ── Publication (S4, plot/sizes.js) ──
+    template: 'screen',        // 'screen' | 'single_column' | 'double_column' | 'presentation' | 'custom'
+    sizes: { ...DEFAULT_SIZES },  // pt: tick, label, title, legend, minor, axis, tickLength
   },
 
   seriesConfig: {},

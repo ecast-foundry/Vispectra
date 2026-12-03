@@ -120,6 +120,15 @@ against SciPy and pybaselines.
 - Long correlation warnings are summarized: count plus the three strongest
   pairs.
 
+**Publication templates (phase S4)**
+- *Canvas & Frame → Template*: screen, journal single column (8.5 cm),
+  double column (17.8 cm) and presentation (16:9). Each sets the frame at
+  its real size, the text sizes in pt and the curve widths.
+- *Appearance → Sizes (pt)*: tick labels, axis titles, title, legend, axis
+  lines and tick length; margins follow the text. Saved in the YAML.
+- Export uses the drawing's own size (a legend placed outside the frame no
+  longer squeezes the figure); PNG/JPEG at 300 dpi.
+
 **Parameter suggestions (ADR-0107)**
 - A **💡 Suggest** button in the editor of `smooth.savgol`,
   `smooth.whittaker`, `baseline.arpls/asls/airpls`, `peaks.find`,

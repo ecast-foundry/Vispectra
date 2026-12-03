@@ -1,5 +1,6 @@
 import { parseYAML, stringifyYAML } from './yaml.js';
 import { X_UNITS, Y_QUANTITIES } from '../science/index.js';
+import { resolveSizes, TEMPLATE_IDS } from '../plot/sizes.js';
 
 /**
  * Reads a state object and returns a YAML-serializable config.
@@ -28,6 +29,10 @@ export function stateToConfig(state) {
       grid:              state.graphConfig.grid,
       legendFrame:       state.graphConfig.legendFrame,
       useSuperExponent:  state.graphConfig.useSuperExponent,
+      // S4: publication template and sizes in pt (explicit, so the YAML
+      // reproduces the figure even if a template changes later).
+      template:          state.graphConfig.template ?? 'screen',
+      sizes:             resolveSizes(state.graphConfig.sizes),
       seriesWidthLocked: state.seriesWidthLocked === true,
       masterWidth:       state.masterWidth,
     },
@@ -104,6 +109,8 @@ export function configToStatePatch(config) {
     if (['none', 'major', 'both'].includes(g.grid))              gc.grid             = g.grid;
     if (['none', 'thin', 'default'].includes(g.legendFrame))     gc.legendFrame      = g.legendFrame;
     if (typeof g.useSuperExponent === 'boolean')                 gc.useSuperExponent = g.useSuperExponent;
+    if (TEMPLATE_IDS.includes(g.template) || g.template === 'custom') gc.template      = g.template;
+    if (g.sizes && typeof g.sizes === 'object')                  gc.sizes            = resolveSizes(g.sizes);
 
     // These two live on state root, not on graphConfig
     if (typeof g.seriesWidthLocked === 'boolean') patch.seriesWidthLocked = g.seriesWidthLocked;
