@@ -1,0 +1,796 @@
+// ============================================================
+// UI — SCIENCE PANEL
+// ============================================================
+// Builds the processing panel from the operation registry: no
+// operation, parameter or label is hard-coded here. A new operation
+// registered in src/science/ appears in the menu with its form as
+// soon as its strings exist in locales/science.<lang>.js.
+//
+// HTML contract (ids are defaults, override with initSciencePanel({ ids })):
+//   steps        #pipelineContainer   compact list of steps, one row each (required)
+//   editor       #sciStepEditor       editor of the selected step (optional:
+//                                     without it the editor opens under its row)
+//   addButton    #btnAddOp            adds a step
+//   xUnit        #sciXUnit            <select> for the x unit
+//   yQuantity    #sciYQuantity        <select> for the y quantity
+//   unitHint     #sciUnitHint         suggestion of the x unit (ADR-0107)
+//   outputUnits  #sciOutputUnits      units after the pipeline
+//   diagnostics  #sciDiagnostics      messages not tied to a step
+// Missing optional elements are skipped, so the panel can be laid
+// out differently or split across the page.
+//
+// i18n: keys follow the convention documented in src/i18n.js
+// (sci.op.*, sci.param.*, sci.enum.*, sci.unit.*, sci.qty.*,
+// sci.diag.*, sci.ui.*). Static labels in the HTML use data-i18n.
+//
+// CSS hooks: .sci-row, .sci-row--selected|--disabled|--error|--warn,
+// .sci-row__name|__summary|__status, .sci-editor,
+// .sci-step__head|__op|__help|__params|__diags, .sci-field,
+// .sci-field--invalid, .sci-diag--error|--warn|--info, .sci-hint,
+// .sci-empty, .sci-btn-icon, [aria-pressed] on the preview button.
+//
+// State: state.science = { xUnit, yQuantity, pipeline[], preview, selected }.
+// Selecting a step opens it in the editor and, when the step draws
+// something (baseline, peak marks, fitted bands), previews it on the
+// plot; the 👁 button in the editor turns that off and on.
+// The panel only edits state and calls onChange(); the caller runs
+// the pipeline and feeds results back through setDiagnostics(),
+// setResults(), setXValues() and setOutputUnits(). onSelect(index)
+// tells the caller which step is open.
+// ============================================================
+
+import { t, hasTranslation } from '../i18n.js';
+import { listOperations, getOperation, X_UNITS, Y_QUANTITIES, suggestXUnit, suggest, SUGGESTIONS } from '../science/index.js';
+import { state } from '../plot/state.js';
+import { formatNumber, unitSymbol, miniPlot } from './resultsPanel.js';
+
+export const SCIENCE_PANEL_IDS = {
+  steps: 'pipelineContainer',
+  editor: 'sciStepEditor',
+  addButton: 'btnAddOp',
+  xUnit: 'sciXUnit',
+  yQuantity: 'sciYQuantity',
+  unitHint: 'sciUnitHint',
+  outputUnits: 'sciOutputUnits',
+  diagnostics: 'sciDiagnostics',
+};
+
+/** Menu order follows a typical workflow; unknown families go last. */
+export const FAMILY_ORDER = [
+  'interpolate', 'convert', 'correct', 'baseline', 'smooth', 'derivative', 'normalize',
+  'peaks', 'integrate', 'optical', 'fit', 'noise', 'series', 'kinetics', 'calibration',
+];
+export const DEFAULT_OPERATION = 'smooth.savgol';
+
+// ── Pure helpers (exported for tests) ────────────────────────
+
+/** Parameters of a new step: every default, resolved (ADR-0107). */
+export function defaultParams(id) {
+  const op = getOperation(id);
+  const out = {};
+  if (!op) return out;
+  for (const [name, spec] of Object.entries(op.params)) {
+    if (spec.default !== undefined) out[name] = Array.isArray(spec.default) ? [...spec.default] : spec.default;
+  }
+  return out;
+}
+
+/** '' → null; '1e5', '0,5', ' 3 ' → number; anything else → NaN. */
+export function parseNumber(text) {
+  const s = String(text ?? '').trim();
+  if (s === '') return null;
+  const normalized = /^[+-]?\d+,\d+([eE][+-]?\d+)?$/.test(s) ? s.replace(',', '.') : s;
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(normalized)) return NaN;
+  return Number(normalized);
+}
+
+/** '350; 500 780' → [350, 500, 780]; '' → null; any invalid item → NaN. */
+export function parseNumberList(text) {
+  const s = String(text ?? '').trim();
+  if (s === '') return null;
+  const items = s.split(/[;\s]+/).filter(Boolean).map(parseNumber);
+  return items.some((v) => !Number.isFinite(v)) ? NaN : items;
+}
+
+/** Operations offered in the menu (transforms, analyses, series steps), grouped by family in FAMILY_ORDER. */
+export function menuGroups() {
+  const groups = new Map();
+  for (const op of listOperations()) {
+    const family = op.id.split('.')[0];
+    if (!groups.has(family)) groups.set(family, []);
+    groups.get(family).push(op.id);
+  }
+  const rank = (f) => (FAMILY_ORDER.includes(f) ? FAMILY_ORDER.indexOf(f) : FAMILY_ORDER.length);
+  return [...groups.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
+}
+
+/**
+ * Groups diagnostics by step and merges identical messages across
+ * columns: Map(step | 'global' → [{ severity, code, params, columns[] }]).
+ */
+export function groupDiagnostics(diagnostics) {
+  const byStep = new Map();
+  for (const d of diagnostics) {
+    const { step, column, op, ...rest } = d.params || {};
+    const key = Number.isInteger(step) ? step : 'global';
+    if (!byStep.has(key)) byStep.set(key, []);
+    const list = byStep.get(key);
+    const sig = `${d.severity}|${d.code}|${JSON.stringify(rest)}`;
+    let entry = list.find((e) => e.sig === sig);
+    if (!entry) {
+      entry = { sig, severity: d.severity, code: d.code, params: { ...rest, op }, columns: [] };
+      list.push(entry);
+    }
+    if (column !== undefined && !entry.columns.includes(column)) entry.columns.push(column);
+  }
+  return byStep;
+}
+
+const fmtNum = (v) => (Number.isInteger(v) ? String(v) : String(Number(v.toPrecision(4))));
+
+function localizeToken(v) {
+  if (typeof v === 'number') return fmtNum(v);
+  if (hasTranslation(`sci.unit.${v}`)) return t(`sci.unit.${v}`);
+  if (hasTranslation(`sci.qty.${v}`)) return t(`sci.qty.${v}`);
+  if (hasTranslation(`sci.enum.${v}`)) return t(`sci.enum.${v}`);
+  return v;
+}
+
+/** Translated, human-readable message for one grouped diagnostic. */
+export function formatDiagnostic(entry, columnLabel = (i) => `Col ${i}`) {
+  const p = {};
+  for (const [k, v] of Object.entries(entry.params || {})) {
+    if (k === 'maxRelativeDeviation' && typeof v === 'number') p[k] = `${(v * 100).toFixed(1)} %`;
+    else if (k === 'param' && hasTranslation(`sci.param.${v}`)) p[k] = t(`sci.param.${v}`);
+    else if (k === 'op' && hasTranslation(`sci.op.${v}`)) p[k] = t(`sci.op.${v}`);
+    else if (Array.isArray(v)) p[k] = v.map(localizeToken);
+    else p[k] = localizeToken(v);
+  }
+  let msg = t(`sci.diag.${entry.code}`, p);
+  if (entry.columns?.length) msg += ` — ${entry.columns.map(columnLabel).join(', ')}`;
+  return msg;
+}
+
+// ── Panel ────────────────────────────────────────────────────
+
+const ICON = { error: '✗', warn: '⚠', info: 'ℹ' };
+
+/** Fields that sum up an analysis in one short value, in order of preference. */
+const SUMMARY_FIELDS = ['k_app', 'k_r', 'rank', 'degradation_pct', 'shift', 'band_gap', 'onset', 'urbach_energy_meV', 'count', 'area', 'scale', 'components'];
+
+/**
+ * One short text for a step's results (first series), e.g. "3.21 ± 0.02 eV"
+ * or "4"; null when there is nothing to sum up. Exported for tests.
+ */
+export function stepSummary(results) {
+  if (!results?.length) return null;
+  const v = results[0].result?.values || {};
+  for (const k of SUMMARY_FIELDS) {
+    const val = v[k];
+    if (val === undefined || val === null) continue;
+    let text;
+    if (Array.isArray(val)) text = String(val.length);
+    else if (typeof val === 'object' && 'value' in val) {
+      text = formatNumber(val.value, val.stderr);
+      const u = unitSymbol(val.unit);
+      if (u) text += ` ${u}`;
+    } else if (typeof val === 'number') text = formatNumber(val);
+    else continue;
+    return { field: k, text: results.length > 1 ? `${text} …` : text };
+  }
+  return null;
+}
+
+/** A suggested value as short text: 11, 1e+05 → "100000", [3.1, 3.4] → "3.1–3.4". */
+export function formatSuggestion(v) {
+  if (Array.isArray(v)) return v.map((q) => formatSuggestion(q)).join('–');
+  return typeof v === 'number' ? String(Number(v.toPrecision(4))) : String(v);
+}
+
+/**
+ * getStepInput(i) (optional): the input of step i for the first active
+ * series, as a Spectrum — used by the "suggest" button (ADR-0107).
+ */
+export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () => {}, debounceMs = 200, getStepInput = null } = {}) {
+  const id = { ...SCIENCE_PANEL_IDS, ...ids };
+  const el = (k) => document.getElementById(id[k]);
+  let diagnostics = [];
+  let results = [];
+  let xValues = null;
+  let timer = null;
+
+  const changed = () => { clearTimeout(timer); onChange(); };
+  const changedSoon = () => { clearTimeout(timer); timer = setTimeout(onChange, debounceMs); };
+  const sc = () => state.science;
+  const columnLabel = (i) => state.seriesConfig?.[i]?.label || `Col ${i}`;
+
+  // One-time listeners (the panel may be re-rendered many times).
+  const add = el('addButton');
+  if (add && !add.dataset.sciBound) {
+    add.dataset.sciBound = '1';
+    add.addEventListener('click', () => openPicker());
+  }
+  for (const [key, field, values, prefix] of [
+    ['xUnit', 'xUnit', X_UNITS, 'sci.unit.'],
+    ['yQuantity', 'yQuantity', Y_QUANTITIES, 'sci.qty.'],
+  ]) {
+    const sel = el(key);
+    if (!sel || sel.dataset.sciBound) continue;
+    sel.dataset.sciBound = '1';
+    sel.dataset.prefix = prefix;
+    sel.dataset.values = values.join('|');
+    sel.addEventListener('change', () => {
+      sc()[field] = sel.value;
+      renderHint();
+      changed();
+    });
+  }
+
+  function render() {
+    renderUnits();
+    renderSteps();
+    renderHint();
+    renderGlobalDiagnostics();
+  }
+
+  function renderUnits() {
+    for (const [key, field] of [['xUnit', 'xUnit'], ['yQuantity', 'yQuantity']]) {
+      const sel = el(key);
+      if (!sel) continue;
+      const values = sel.dataset.values.split('|');
+      sel.innerHTML = '';
+      for (const v of values) {
+        const o = document.createElement('option');
+        o.value = v;
+        o.textContent = t(`${sel.dataset.prefix}${v}`);
+        sel.append(o);
+      }
+      sel.value = sc()[field];
+    }
+  }
+
+  function renderHint() {
+    const box = el('unitHint');
+    if (!box) return;
+    const s = sc().xUnit === 'unknown' && xValues ? suggestXUnit(xValues) : null;
+    box.innerHTML = '';
+    box.hidden = !s;
+    if (!s) return;
+    const text = document.createElement('span');
+    text.textContent = t('sci.ui.unit_hint', { min: fmtNum(s.min), max: fmtNum(s.max), unit: t(`sci.unit.${s.xUnit}`) });
+    const use = document.createElement('button');
+    use.type = 'button';
+    use.className = 'sci-hint__use';
+    use.textContent = t('sci.ui.use');
+    use.addEventListener('click', () => {
+      sc().xUnit = s.xUnit;
+      renderUnits();
+      renderHint();
+      changed();
+    });
+    box.append(text, use);
+  }
+
+  /** <select> of every operation, grouped by family. */
+  function opSelect(current, placeholder = null) {
+    const sel = document.createElement('select');
+    if (placeholder) {
+      const o = document.createElement('option');
+      o.value = '';
+      o.textContent = placeholder;
+      o.disabled = true;
+      sel.append(o);
+    }
+    for (const [family, opIds] of menuGroups()) {
+      const group = document.createElement('optgroup');
+      group.label = t(`sci.group.${family}`);
+      for (const opId of opIds) {
+        const o = document.createElement('option');
+        o.value = opId;
+        o.textContent = t(`sci.op.${opId}`);
+        group.append(o);
+      }
+      sel.append(group);
+    }
+    if (current && !getOperation(current)) { // unknown id (e.g. from a newer YAML): keep it visible
+      const o = document.createElement('option');
+      o.value = current;
+      o.textContent = current;
+      sel.prepend(o);
+    }
+    sel.value = current ?? '';
+    return sel;
+  }
+
+  /** "+ Add" opens the operation menu at the end of the list; picking one adds it. */
+  function openPicker() {
+    const box = el('steps');
+    if (!box || box.querySelector('.sci-picker')) return;
+    const row = document.createElement('div');
+    row.className = 'sci-row sci-picker';
+    const sel = opSelect(null, t('sci.ui.choose_op'));
+    sel.className = 'sci-row__op';
+    const close = () => { row.remove(); if (add) add.hidden = false; };
+    sel.addEventListener('change', () => {
+      if (!sel.value) return;
+      sc().pipeline.push({ type: sel.value, ...defaultParams(sel.value) });
+      if (add) add.hidden = false;
+      select(sc().pipeline.length - 1);
+    });
+    sel.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    sel.addEventListener('blur', () => setTimeout(() => { if (row.isConnected) close(); }, 150));
+    row.append(sel, iconButton('×', 'sci.ui.cancel', close, 'sci-step__remove'));
+    box.querySelector('.sci-empty')?.remove();
+    box.append(row);
+    if (add) add.hidden = true;
+    sel.focus();
+    try { sel.showPicker?.(); } catch { /* needs a user gesture in some browsers: focus is enough */ }
+  }
+
+  function selectedIndex() {
+    const k = sc().selected;
+    return Number.isInteger(k) && k >= 0 && k < sc().pipeline.length ? k : null;
+  }
+
+  /** Opens step i in the editor; previews it when it draws on the plot. */
+  function select(i) {
+    sc().selected = i;
+    const op = i === null ? null : getOperation(sc().pipeline[i]?.type);
+    sc().preview = op?.overlays?.length && sc().pipeline[i].enabled !== false ? i : null;
+    renderSteps();
+    onSelect(i);
+    changed();
+  }
+
+  /**
+   * Selects step i without rebuilding the list (used when its menu gets
+   * focus: rebuilding would close the menu the user is opening).
+   */
+  function selectInPlace(i) {
+    if (selectedIndex() === i) return;
+    if (!el('editor')) { select(i); return; }
+    sc().selected = i;
+    const op = getOperation(sc().pipeline[i]?.type);
+    sc().preview = op?.overlays?.length && sc().pipeline[i].enabled !== false ? i : null;
+    el('steps').querySelectorAll('.sci-row[data-step]').forEach((row) => {
+      const on = Number(row.dataset.step) === i;
+      row.classList.toggle('sci-row--selected', on);
+      row.setAttribute('aria-pressed', String(on));
+    });
+    renderEditor();
+    paintStepDiagnostics();
+    onSelect(i);
+    changed();
+  }
+
+  function renderEditor() {
+    const ed = el('editor');
+    if (!ed) return;
+    ed.innerHTML = '';
+    const k = selectedIndex();
+    if (k === null) {
+      const empty = document.createElement('div');
+      empty.className = 'sci-empty';
+      empty.textContent = t('sci.ui.no_selection');
+      ed.append(empty);
+    } else ed.append(editor(sc().pipeline[k], k));
+  }
+
+  function renderSteps() {
+    const box = el('steps');
+    if (!box) return;
+    box.innerHTML = '';
+    const steps = sc().pipeline;
+    if (!steps.length) {
+      const empty = document.createElement('div');
+      empty.className = 'sci-empty';
+      empty.textContent = t('sci.ui.no_steps');
+      box.append(empty);
+    }
+    steps.forEach((step, i) => {
+      box.append(stepRow(step, i));
+      if (!el('editor') && i === selectedIndex()) box.append(editor(step, i));
+    });
+    renderEditor();
+    paintStepDiagnostics();
+  }
+
+  function iconButton(symbol, titleKey, onClick, extraClass = '') {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `sci-btn-icon ${extraClass}`.trim();
+    b.textContent = symbol;
+    b.title = t(titleKey);
+    b.setAttribute('aria-label', t(titleKey));
+    b.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
+    return b;
+  }
+
+  /** Compact row: enable · n. name · summary/status · ▲ ▼ ×. Click selects. */
+  function stepRow(step, i) {
+    const steps = sc().pipeline;
+    const row = document.createElement('div');
+    row.className = 'sci-row';
+    row.dataset.step = String(i);
+    row.tabIndex = 0;
+    row.setAttribute('role', 'button');
+    row.setAttribute('aria-pressed', String(selectedIndex() === i));
+    row.classList.toggle('sci-row--selected', selectedIndex() === i);
+    row.classList.toggle('sci-row--disabled', step.enabled === false);
+    row.addEventListener('click', () => select(selectedIndex() === i ? null : i));
+    row.addEventListener('keydown', (e) => {
+      if (e.target === row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); row.click(); }
+    });
+
+    const enabled = document.createElement('input');
+    enabled.type = 'checkbox';
+    enabled.className = 'sci-step__enabled';
+    enabled.checked = step.enabled !== false;
+    enabled.title = t('sci.ui.enabled');
+    enabled.addEventListener('click', (e) => e.stopPropagation());
+    enabled.addEventListener('change', () => {
+      if (enabled.checked) delete step.enabled; else step.enabled = false;
+      if (!enabled.checked && sc().preview === i) sc().preview = null;
+      if (enabled.checked && selectedIndex() === i && getOperation(step.type)?.overlays?.length) sc().preview = i;
+      row.classList.toggle('sci-row--disabled', !enabled.checked);
+      changed();
+    });
+
+    const num = document.createElement('span');
+    num.className = 'sci-row__num';
+    num.textContent = `${i + 1}.`;
+    // The operation is chosen right here; parameters open in the inspector.
+    const name = opSelect(step.type);
+    name.className = 'sci-row__op sci-row__name';
+    name.title = t('sci.ui.change_op');
+    name.addEventListener('click', (e) => e.stopPropagation());
+    name.addEventListener('focus', () => selectInPlace(i));
+    name.addEventListener('keydown', (e) => e.stopPropagation());
+    name.addEventListener('change', () => {
+      const next = { type: name.value, ...defaultParams(name.value) };
+      if (step.enabled === false) next.enabled = false;
+      steps[i] = next;
+      select(i);
+    });
+
+    const summary = document.createElement('span');
+    summary.className = 'sci-row__summary';
+
+    const move = (delta) => () => {
+      const j = i + delta;
+      if (j < 0 || j >= steps.length) return;
+      [steps[i], steps[j]] = [steps[j], steps[i]];
+      for (const key of ['preview', 'selected']) {
+        if (sc()[key] === i) sc()[key] = j;
+        else if (sc()[key] === j) sc()[key] = i;
+      }
+      renderSteps();
+      changed();
+    };
+    row.append(
+      enabled, num, name, summary,
+      iconButton('▲', 'sci.ui.move_up', move(-1)),
+      iconButton('▼', 'sci.ui.move_down', move(+1)),
+      iconButton('×', 'sci.ui.remove', () => {
+        steps.splice(i, 1);
+        for (const key of ['preview', 'selected']) {
+          const p = sc()[key];
+          if (p === i) sc()[key] = null;
+          else if (p !== null && p > i) sc()[key] = p - 1;
+        }
+        renderSteps();
+        onSelect(selectedIndex());
+        changed();
+      }, 'sci-step__remove'),
+    );
+    return row;
+  }
+
+  /** Editor of one step: operation, 👁, help, parameters, its diagnostics. */
+  function editor(step, i) {
+    const op = getOperation(step.type);
+    const steps = sc().pipeline;
+    const card = document.createElement('div');
+    card.className = 'sci-editor';
+    card.dataset.step = String(i);
+
+    const head = document.createElement('div');
+    head.className = 'sci-step__head';
+    const num = document.createElement('span');
+    num.className = 'sci-editor__num';
+    num.textContent = `${i + 1}.`;
+
+    const title = document.createElement('span');
+    title.className = 'sci-editor__title';
+    title.textContent = op ? t(`sci.op.${op.id}`) : step.type;
+    head.append(num, title);
+
+    if (op?.overlays?.length) {
+      const preview = iconButton('👁', 'sci.ui.show_on_plot', () => {
+        sc().preview = sc().preview === i ? null : i;
+        renderSteps();
+        changed();
+      }, 'sci-step__preview');
+      preview.setAttribute('aria-pressed', String(sc().preview === i));
+      head.append(preview);
+    }
+    card.append(head);
+
+    if (op) {
+      const help = document.createElement('div');
+      help.className = 'sci-step__help';
+      help.textContent = t(`sci.op.${op.id}.help`);
+      card.append(help);
+
+      const params = document.createElement('div');
+      params.className = 'sci-step__params';
+      for (const [name, spec] of Object.entries(op.params)) params.append(field(step, name, spec));
+      card.append(params);
+      if (SUGGESTIONS[op.id] && getStepInput) card.append(suggestBox(step, i, op));
+    }
+
+    const diags = document.createElement('ul');
+    diags.className = 'sci-step__diags';
+    card.append(diags);
+    return card;
+  }
+
+  /** "💡 Suggest" for one parameter: computed on demand, applied only on "Use". */
+  function suggestBox(step, i, op) {
+    const box = document.createElement('div');
+    box.className = 'sci-suggest';
+    const param = SUGGESTIONS[op.id];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sci-copy sci-suggest__btn';
+    btn.textContent = `💡 ${t('sci.suggest.button', { param: t(`sci.param.${param}`) })}`;
+    const out = document.createElement('div');
+    out.className = 'sci-suggest__out';
+    btn.addEventListener('click', () => {
+      out.textContent = t('sci.suggest.working');
+      btn.disabled = true;
+      // Let the message paint: some suggestions run the step many times.
+      setTimeout(() => {
+        let s = null;
+        try {
+          const input = getStepInput(i);
+          const { enabled, type, ...params } = step;
+          s = input ? suggest(op.id, input, params) : { error: 'SCI_SUGGEST_NO_INPUT' };
+        } catch (e) {
+          s = { error: 'SCI_SUGGEST_FAILED' };
+        }
+        btn.disabled = false;
+        out.innerHTML = '';
+        if (!s || s.error) {
+          out.append(Object.assign(document.createElement('div'), { className: 'sci-diag sci-diag--warn', textContent: t(`sci.diag.${s?.error || 'SCI_SUGGEST_FAILED'}`) }));
+          return;
+        }
+        const text = formatSuggestion(s.value);
+        const msg = document.createElement('div');
+        msg.className = 'sci-suggest__msg';
+        const details = Object.fromEntries(Object.entries(s.details || {}).map(([k, v]) => [k, typeof v === 'number' ? formatSuggestion(v) : v]));
+        msg.textContent = t(`sci.suggest.${s.criterion}`, { ...details, value: text, param: t(`sci.param.${s.param}`) });
+        out.append(msg);
+        if (s.alternatives?.length) {
+          out.append(Object.assign(document.createElement('div'), { className: 'sci-note', textContent: t('sci.suggest.alternatives', { list: s.alternatives.map(formatSuggestion).join(', ') }) }));
+        }
+        if (s.curve) {
+          const c = s.curve;
+          const lines = [];
+          if (Number.isFinite(c.level)) lines.push({ name: 'confidence_band', x: [c.x[0], c.x[c.x.length - 1]], y: [c.level, c.level] });
+          if (Number.isFinite(c.chosen)) {
+            const ys = c.y.filter(Number.isFinite);
+            lines.push({ name: 'fit', x: [c.chosen, c.chosen], y: [Math.min(...ys), Math.max(...ys)] });
+          }
+          const svg = miniPlot({ x: c.x, y: c.y, lines, xLabel: t(`sci.suggest.axis.${c.xLabel}`), yLabel: t(`sci.suggest.axis.${c.yLabel}`), points: true });
+          if (svg) out.append(svg);
+        }
+        const use = document.createElement('button');
+        use.type = 'button';
+        use.className = 'sci-hint__use';
+        use.textContent = t('sci.suggest.use', { value: text });
+        use.addEventListener('click', () => {
+          step[s.param] = s.value;
+          renderSteps();
+          renderEditor();
+          changed();
+        });
+        out.append(use);
+      }, 20);
+    });
+    box.append(btn, out);
+    return box;
+  }
+
+  function field(step, name, spec) {
+    const wrap = document.createElement('label');
+    wrap.className = 'sci-field';
+    wrap.dataset.param = name;
+    const helpKey = `sci.param.${name}.help`;
+    if (hasTranslation(helpKey)) wrap.title = t(helpKey);
+
+    const label = document.createElement('span');
+    label.className = 'sci-field__label';
+    const optional = !spec.required && spec.default === undefined;
+    label.textContent = t(`sci.param.${name}`) + (optional ? ` (${t('sci.ui.optional')})` : '');
+    wrap.append(label);
+
+    const invalid = (bad) => {
+      wrap.classList.toggle('sci-field--invalid', bad);
+      wrap.title = bad ? t('sci.ui.invalid_number') : (hasTranslation(helpKey) ? t(helpKey) : '');
+    };
+    const textInput = (value, placeholder = '') => {
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.inputMode = 'decimal';
+      input.className = 'sci-field__input';
+      input.value = value;
+      input.placeholder = placeholder;
+      return input;
+    };
+
+    switch (spec.type) {
+      case 'number':
+      case 'integer': {
+        const input = textInput(step[name] ?? '', spec.default !== undefined ? String(spec.default) : '');
+        input.addEventListener('input', () => {
+          const v = parseNumber(input.value);
+          if (v === null) { delete step[name]; invalid(!!spec.required); changedSoon(); return; }
+          if (!Number.isFinite(v) || (spec.type === 'integer' && !Number.isInteger(v))) { invalid(true); return; }
+          invalid(false);
+          step[name] = v;
+          changedSoon();
+        });
+        wrap.append(input);
+        break;
+      }
+      case 'boolean': {
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.checked = !!(step[name] ?? spec.default);
+        box.addEventListener('change', () => { step[name] = box.checked; changed(); });
+        wrap.classList.add('sci-field--inline');
+        wrap.prepend(box);
+        break;
+      }
+      case 'enum': {
+        const sel = document.createElement('select');
+        sel.className = 'sci-field__input';
+        for (const v of spec.values) {
+          const o = document.createElement('option');
+          o.value = v;
+          o.textContent = t(`sci.enum.${v}`);
+          sel.append(o);
+        }
+        sel.value = step[name] ?? spec.default ?? spec.values[0];
+        if (step[name] === undefined) step[name] = sel.value;
+        sel.addEventListener('change', () => { step[name] = sel.value; changed(); });
+        wrap.append(sel);
+        break;
+      }
+      case 'range': {
+        const [a0, b0] = Array.isArray(step[name]) ? step[name] : ['', ''];
+        const from = textInput(a0, t('sci.ui.range_from'));
+        const to = textInput(b0, t('sci.ui.range_to'));
+        const row = document.createElement('span');
+        row.className = 'sci-field__range';
+        const update = () => {
+          const a = parseNumber(from.value), b = parseNumber(to.value);
+          if (a === null && b === null) { delete step[name]; invalid(!!spec.required); changedSoon(); return; }
+          if (!Number.isFinite(a) || !Number.isFinite(b)) { invalid(true); return; }
+          invalid(false);
+          step[name] = [a, b];
+          changedSoon();
+        };
+        from.addEventListener('input', update);
+        to.addEventListener('input', update);
+        row.append(from, to);
+        wrap.append(row);
+        break;
+      }
+      case 'numbers': {
+        const input = textInput(Array.isArray(step[name]) ? step[name].join('; ') : '', t('sci.ui.list_placeholder'));
+        input.inputMode = 'text';
+        input.addEventListener('input', () => {
+          const v = parseNumberList(input.value);
+          if (v === null) { delete step[name]; invalid(!!spec.required); changedSoon(); return; }
+          if (!Array.isArray(v)) { invalid(true); return; }
+          invalid(false);
+          step[name] = v;
+          changedSoon();
+        });
+        wrap.append(input);
+        break;
+      }
+      default:
+        wrap.append(document.createTextNode(String(step[name] ?? '')));
+    }
+    return wrap;
+  }
+
+  function diagItem(entry) {
+    const li = document.createElement('li');
+    li.className = `sci-diag sci-diag--${entry.severity}`;
+    li.textContent = `${ICON[entry.severity] || '•'} ${formatDiagnostic(entry, columnLabel)}`;
+    // Long notes show two lines; a click opens them in full.
+    li.title = li.textContent;
+    li.addEventListener('click', () => li.classList.toggle('sci-diag--open'));
+    return li;
+  }
+
+  function paintStepDiagnostics() {
+    const box = el('steps');
+    if (!box) return;
+    const grouped = groupDiagnostics(diagnostics);
+    const byStep = new Map();
+    results.forEach((r) => { if (!byStep.has(r.step)) byStep.set(r.step, []); byStep.get(r.step).push(r); });
+    box.querySelectorAll('.sci-row').forEach((row) => {
+      const i = Number(row.dataset.step);
+      const list = grouped.get(i) || [];
+      const error = list.some((e) => e.severity === 'error');
+      const warn = !error && list.some((e) => e.severity === 'warn');
+      row.classList.toggle('sci-row--error', error);
+      row.classList.toggle('sci-row--warn', warn);
+      const summary = row.querySelector('.sci-row__summary');
+      const sum = error ? null : stepSummary(byStep.get(i));
+      summary.textContent = (error ? ICON.error : warn ? `${ICON.warn} ` : '') + (sum ? sum.text : '');
+      summary.title = [sum && t(`sci.result.${sum.field}`), ...list.filter((e) => e.severity !== 'info').map((e) => formatDiagnostic(e, columnLabel))]
+        .filter(Boolean).join('\n');
+    });
+    const scope = el('editor') || box;
+    scope.querySelectorAll('.sci-editor').forEach((card) => {
+      const ul = card.querySelector('.sci-step__diags');
+      ul.innerHTML = '';
+      (grouped.get(Number(card.dataset.step)) || []).forEach((e) => ul.append(diagItem(e)));
+    });
+  }
+
+  function renderGlobalDiagnostics() {
+    const box = el('diagnostics');
+    if (!box) return;
+    box.innerHTML = '';
+    const list = groupDiagnostics(diagnostics).get('global') || [];
+    if (!list.length) { box.hidden = true; return; }
+    const ul = document.createElement('ul');
+    list.forEach((e) => ul.append(diagItem(e)));
+    box.append(ul);
+    box.hidden = false;
+  }
+
+  render();
+
+  return {
+    /** Re-renders everything (after a language change or a YAML load). */
+    render,
+    /** Diagnostics from applyPipelineDetailed(); painted on their steps. */
+    setDiagnostics(list) {
+      diagnostics = list || [];
+      paintStepDiagnostics();
+      renderGlobalDiagnostics();
+    },
+    /** The current x column, used for the unit suggestion. */
+    setXValues(values) {
+      xValues = values || null;
+      renderHint();
+    },
+    /** Analysis results (applyPipelineDetailed().results), summed up on each row. */
+    setResults(list) {
+      results = list || [];
+      paintStepDiagnostics();
+    },
+    /** Index of the step open in the editor, or null. */
+    selected: () => selectedIndex(),
+    /** Units after the pipeline (from applyPipelineDetailed().units). */
+    setOutputUnits(units) {
+      const box = el('outputUnits');
+      if (!box) return;
+      const show = !!units && sc().pipeline.some((s) => s.enabled !== false);
+      box.hidden = !show;
+      if (show) {
+        box.textContent = t('sci.ui.output_units', {
+          xUnit: t(`sci.unit.${units.xUnit}`), yQuantity: t(`sci.qty.${units.yQuantity}`),
+        });
+      }
+    },
+  };
+}

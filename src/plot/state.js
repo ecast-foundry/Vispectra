@@ -11,7 +11,9 @@ export const state = {
   dragStart: { x: 0, y: 0 },
   panStartLimits: null,
 
-  frame: { width: 800, height: 500, mode: 'stretch' },
+  // fit: the frame follows the plot pane (its current size is also the
+  // exported size); off when a preset or a custom size is chosen.
+  frame: { width: 800, height: 500, mode: 'stretch', fit: true, exportWidth: 800, exportHeight: 500 },
   exportMode: false,
   zoomControlsHidden: false,
 
@@ -28,7 +30,7 @@ export const state = {
 
   graphConfig: {
     title: '',
-    legend: { show: true, position: 'top-right', layout: 'vertical' },
+    legend: { show: true, position: 'auto', layout: 'vertical' },
     // ── Style (Tier 1 + 2) ──
     fontFamily: 'cm',          // 'cm' | 'serif' | 'sans'
     frame: true,               // full box around plot
@@ -43,6 +45,14 @@ export const state = {
     seriesConfigLocked: false,
   seriesWidthLocked: true,
     masterWidth: 0.8,
+
+  // ── Scientific processing (src/science/, ADR-0110) ──
+  // pipeline: steps as in YAML { type, ...params, enabled? }
+  // preview:  index of the step whose input + curves are shown, or null
+  // selected: index of the step open in the inspector, or null
+  science: { xUnit: 'unknown', yQuantity: 'unknown', timeUnit: 'min', concUnit: 'mg/L', pipeline: [], preview: null, selected: null },
+  // Styles for curves drawn by the pipeline (baselines), keyed like seriesConfig.
+  overlayConfig: {},
 
   defaultColors: ['#000000', '#cc0000', '#0055cc', '#009933', '#6600cc', '#ff9900', '#00cccc', '#cc00cc'],
   defaultStyles: ['solid', 'dashed', 'dotted', 'dashdot']
@@ -150,6 +160,9 @@ export function applyConfigPatch(patch) {
   }
 
   if (patch.seriesConfig)               state.seriesConfig       = { ...patch.seriesConfig };
+  if (patch.science) {
+    state.science = { ...state.science, ...patch.science, preview: null, selected: null };
+  }
   if ('seriesConfigLocked' in patch)    state.seriesConfigLocked = patch.seriesConfigLocked;
   if ('seriesWidthLocked' in patch)     state.seriesWidthLocked  = patch.seriesWidthLocked;
   if (Number.isFinite(patch.masterWidth)) state.masterWidth      = patch.masterWidth;

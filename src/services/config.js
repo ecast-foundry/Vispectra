@@ -1,4 +1,5 @@
 import { parseYAML, stringifyYAML } from './yaml.js';
+import { X_UNITS, Y_QUANTITIES } from '../science/index.js';
 
 /**
  * Reads a state object and returns a YAML-serializable config.
@@ -11,6 +12,9 @@ export function stateToConfig(state) {
       width:  state.frame.width,
       height: state.frame.height,
       mode:   state.frame.mode,
+      fit:    state.frame.fit === true,
+      export_width:  state.frame.exportWidth ?? 800,
+      export_height: state.frame.exportHeight ?? 500,
     },
     axis: {
       x: { ...state.axisConfig.x },
@@ -37,6 +41,16 @@ export function stateToConfig(state) {
     ),
     series_locked: state.seriesConfigLocked === true,
     view: { ...state.viewLimits },
+    // Scientific processing (ADR-0110): units of the input data and the
+    // pipeline with resolved parameters. `enabled` is written only when false.
+    data: {
+      x_unit:     state.science?.xUnit ?? 'unknown',
+      y_quantity: state.science?.yQuantity ?? 'unknown',
+      time_unit:  state.science?.timeUnit ?? 'min',
+      conc_unit:  state.science?.concUnit ?? 'mg/L',
+    },
+    pipeline: (state.science?.pipeline || []).map(({ enabled, ...step }) =>
+      (enabled === false ? { ...step, enabled: false } : { ...step })),
   };
 }
 
@@ -53,6 +67,11 @@ export function configToStatePatch(config) {
     if (Number.isFinite(config.frame.width))  patch.frame.width  = config.frame.width;
     if (Number.isFinite(config.frame.height)) patch.frame.height = config.frame.height;
     if (['stretch', 'extend', 'crop'].includes(config.frame.mode)) patch.frame.mode = config.frame.mode;
+    // A fixed size in an older file (no `fit`) stays fixed.
+    patch.frame.fit = config.frame.fit === true;
+    // Size of exported figures while the frame follows the window.
+    if (Number.isFinite(config.frame.export_width))  patch.frame.exportWidth  = config.frame.export_width;
+    if (Number.isFinite(config.frame.export_height)) patch.frame.exportHeight = config.frame.export_height;
   }
 
   if (config.axis) {
@@ -108,6 +127,21 @@ export function configToStatePatch(config) {
       discard:   Array.isArray(config.columns.discard) ? config.columns.discard : [],
       selectedY: config.columns.selected_y ?? null,
     };
+  }
+
+  if (config.data || Array.isArray(config.pipeline)) {
+    const sc = {};
+    if (X_UNITS.includes(config.data?.x_unit))          sc.xUnit = config.data.x_unit;
+    if (Y_QUANTITIES.includes(config.data?.y_quantity)) sc.yQuantity = config.data.y_quantity;
+    if (['s', 'min', 'h'].includes(config.data?.time_unit)) sc.timeUnit = config.data.time_unit;
+    if (['mol/L', 'mmol/L', 'µmol/L', 'mg/L'].includes(config.data?.conc_unit)) sc.concUnit = config.data.conc_unit;
+    if (Array.isArray(config.pipeline)) {
+      // Unknown ids are kept: the science module reports them as diagnostics.
+      sc.pipeline = config.pipeline
+        .filter((s) => s && typeof s === 'object' && typeof s.type === 'string')
+        .map((s) => ({ ...s }));
+    }
+    patch.science = sc;
   }
 
   if (config.view) {

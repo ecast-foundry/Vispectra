@@ -1,11 +1,18 @@
-import { t, setLanguage, translateDOM } from './i18n.js';
+import { t, setLanguage, getLanguage, translateDOM, availableLanguages } from './i18n.js';
 import { deduplicateColumns } from './services/columns.js';
-import { applyPipeline } from './services/pipeline.js';
+import { applyPipelineDetailed } from './services/pipeline.js';
 import { exportarCSV, exportarPlot } from './services/export.js';
 import { openDisambiguationModal } from './ui/disambiguationModal.js';
 import { openColumnsModal } from './ui/columnsModal.js';
-import { prepararRolePanel, recompactSeriesConfig, refreshRolePanelFromState } from './ui/rolePanel.js';
-import { agregarPasoPipeline, getMathPipeline } from './ui/pipelinePanel.js';
+import { prepararRolePanel, recompactSeriesConfig, refreshRolePanelFromState, defaultLabelNumber } from './ui/rolePanel.js';
+import { getOperation, createSpectrum } from './science/index.js';
+
+const isNum = (v) => v !== null && v !== '' && Number.isFinite(v);
+import { initSciencePanel } from './ui/sciencePanel.js';
+import { initResultsPanel } from './ui/resultsPanel.js';
+import { initSeriesTimesPanel, seriesOptions } from './ui/seriesTimesPanel.js';
+import { initBatchPanel } from './ui/batchPanel.js';
+import { guessColumnTimes, guessColumnNames } from './services/seriesTimes.js';
 import { initAxesPanel } from './ui/axesPanel.js';
 import { initFramePanel } from './ui/framePanel.js';
 import { initConfigPanel } from './ui/configPanel.js';
@@ -14,11 +21,13 @@ import { initAppearancePanel } from './ui/appearancePanel.js';
 import { state, resetView } from './plot/state.js';
 import { initAboutPanel } from './ui/aboutPanel.js';
 
+const LANG_KEY = 'vispectra.lang';
 let archivos = [];
 let onProcesar = null;
 let onGraficar = null;
 let columnasGlobales = null;
 let currentOriginalIndices = null;
+let currentNames = null; // { tableColumn: name } from the file header
 
 function bindCollapsiblePanel(checkboxId, panelId) {
   const checkbox = document.getElementById(checkboxId);
@@ -48,13 +57,24 @@ export function initUI(procesarFn, graficarFn) {
   const exportTransparentLabel = document.getElementById('exportTransparentLabel');
   const salida = document.getElementById('salida');
   const rolePanel = document.getElementById('rolePanel');
-  const exportGroup = document.getElementById('exportGroup');
   const toggleAutoPlot = document.getElementById('toggleAutoPlot');
   const langSelector = document.getElementById('langSelector');
-  const btnAddOp = document.getElementById('btnAddOp');
-  const pipelineContainer = document.getElementById('pipelineContainer');
 
   if (!zona || !input || !botonProcesar) return;
+
+  // ── File status: one line in the top bar, details in its tooltip ──
+  // Kept as i18n keys so a language change re-renders it.
+  let status = { key: 'status_waiting', params: {}, detail: null, kind: '' };
+  const renderStatus = () => {
+    salida.textContent = t(status.key, status.params);
+    salida.title = status.detail ? t(status.detail.key, status.detail.params) + (status.detail.extra || '') : '';
+    salida.dataset.kind = status.kind;
+  };
+  const setStatus = (key, params = {}, { detail = null, kind = '' } = {}) => {
+    status = { key, params, detail, kind };
+    renderStatus();
+  };
+  renderStatus();
 
   const getActiveYIndices = () => {
     return Array.from(document.querySelectorAll('.checkbox-y:checked'))
@@ -72,6 +92,136 @@ export function initUI(procesarFn, graficarFn) {
   const onSelectionChange = () => {
     if (toggleAutoPlot && toggleAutoPlot.checked) actualizarGrafico();
   };
+
+  // Scientific processing panel (units, pipeline steps, diagnostics).
+  const science = initSciencePanel({
+    onChange: onSelectionChange,
+    onSelect: (i) => onStepSelected(i),
+    // Input of step i (the steps before it, enabled ones) for the first
+    // active series: what a suggestion is computed on.
+    getStepInput: (i) => {
+      if (!columnasGlobales) return null;
+      const sx = document.getElementById('selectX');
+      const xi = sx ? parseInt(sx.value) : 0;
+      const y = getActiveYIndices().find((k) => k !== xi);
+      if (y === undefined) return null;
+      const r = applyPipelineDetailed(columnasGlobales, xi, [y], state.science.pipeline.slice(0, i), scienceOptions());
+      const pts = r.columns[xi].map((v, k) => [Number(v), r.columns[y][k]])
+        .filter(([a, b]) => isNum(a) && b !== null && b !== undefined && isNum(Number(b)));
+      if (pts.length < 5) return null;
+      return createSpectrum({ x: pts.map((p) => p[0]), y: pts.map((p) => Number(p[1])), xUnit: r.units.xUnit, yQuantity: r.units.yQuantity });
+    },
+  });
+  const resultsPanel = initResultsPanel();
+  const seriesLabel = (i) => state.seriesConfig[i]?.label || `${t('col_prefix')} ${i}`;
+  const scienceOptions = () => ({
+    xUnit: state.science.xUnit, yQuantity: state.science.yQuantity,
+    series: seriesOptions(getActiveYIndices(), seriesLabel),
+  });
+  // Series results (kinetics, SVD…) belong to all spectra, not one column.
+  const resultLabel = (i) => (i === null || i === undefined ? t('sci.ui.whole_series') : seriesLabel(i));
+  const timesPanel = initSeriesTimesPanel({
+    getColumns: () => {
+      const sx = document.getElementById('selectX');
+      const xi = sx ? parseInt(sx.value) : -1;
+      return columnasGlobales ? getActiveYIndices().filter((i) => i !== xi).map((index) => ({ index, label: seriesLabel(index) })) : [];
+    },
+    onChange: () => { if (toggleAutoPlot && toggleAutoPlot.checked) actualizarGrafico(); },
+  });
+
+  // ── Batch: the current treatment on many files ──
+  const batch = initBatchPanel({
+    compile: (file, options) => onProcesar(file, options),
+    getContext: () => {
+      const sx = document.getElementById('selectX');
+      return {
+        pipeline: state.science.pipeline,
+        units: { xUnit: state.science.xUnit, yQuantity: state.science.yQuantity },
+        columns: columnasGlobales ? { x: sx ? parseInt(sx.value) : 0, y: getActiveYIndices() } : {},
+        concUnit: state.science.concUnit,
+      };
+    },
+    // A series built from many files opens in the workbench like a file:
+    // one column per file, named after it, with its time / C.
+    onOpenSeries: (series, { name }) => {
+      const cols = series.rawColumns;
+      columnasGlobales = cols;
+      currentOriginalIndices = cols.map((_, i) => i);
+      currentNames = { ...series.labels };
+      if (state.science.xUnit && state.science.xUnit !== 'unknown') currentNames[0] = t(`sci.unit.${state.science.xUnit}`);
+      timesPanel.setSuggestion(null);
+      resetView();
+      state.columnConfig = { ...(state.columnConfig || {}), x: 0, discard: [], selectedY: null };
+      prepararRolePanel(cols.length, currentOriginalIndices, true, onSelectionChange, cols, onSeriesToggle, currentNames);
+      for (const [i, v] of Object.entries(series.times || {})) { if (state.seriesConfig[i]) state.seriesConfig[i].time = v; }
+      for (const [i, v] of Object.entries(series.conc || {})) { if (state.seriesConfig[i]) state.seriesConfig[i].conc = v; }
+      state.science.timeUnit = series.timeUnit || state.science.timeUnit;
+      setStatus('status_loaded', { name, cols: cols.length, rows: cols[0].length }, { kind: 'ok' });
+      if (rolePanel) rolePanel.style.display = 'flex';
+      document.body.classList.add('has-data');
+      fitPlot();
+      actualizarGrafico();
+    },
+  });
+
+  // ── Inspector (right pane): tabs "Step" | "Results" ──
+  const inspector = document.getElementById('inspector');
+  const showTab = (name) => {
+    if (!inspector) return;
+    inspector.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+    inspector.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== name; });
+  };
+  inspector?.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  showTab('step');
+  // A transform has nothing to show under "Results": open its parameters.
+  function onStepSelected(i) {
+    const step = i === null ? null : state.science.pipeline[i];
+    if (step && getOperation(step.type)?.kind !== 'analyze') showTab('step');
+  }
+
+  // ── Plot fills the center pane, keeping the frame's proportions ──
+  const stage = document.getElementById('plotStage');
+  const plotWrapper = document.getElementById('plotWrapper');
+  const fitsWindow = window.matchMedia('(min-width: 1100px)');
+  // Returns true when the plot must be redrawn (new size).
+  function fitPlot() {
+    if (!stage || !plotWrapper) return false;
+    const [w0, h0] = (plotWrapper.style.aspectRatio || '8 / 5').split('/').map(Number);
+    const total = { w: w0 > 0 ? w0 : 800, h: h0 > 0 ? h0 : 500 };
+    // The range panel sits under the plot inside the stage.
+    const range = document.getElementById('rangePanel');
+    const freeW = stage.clientWidth;
+    const freeH = stage.clientHeight - (range && stage.contains(range) ? range.offsetHeight + 8 : 0);
+    if (freeW < 50) return false;
+
+    if (state.frame.fit) {
+      // The frame takes the pane's size (minus what the legend adds), so
+      // the figure fills it at 1:1 and fonts keep their real size.
+      const extraW = Math.max(0, total.w - state.frame.width);
+      const extraH = Math.max(0, total.h - state.frame.height);
+      const clamp = (v) => Math.max(200, Math.min(3000, Math.round(v)));
+      const width = clamp(freeW - extraW);
+      const height = fitsWindow.matches ? clamp(freeH - extraH) : clamp(width / 1.6);
+      plotWrapper.style.width = `${Math.min(freeW, width + extraW)}px`;
+      if (width === state.frame.width && height === state.frame.height) return false;
+      state.frame.width = width;
+      state.frame.height = height;
+      document.getElementById('framePanel')?.dispatchEvent(new Event('vispectra:frame'));
+      return true;
+    }
+    const ratio = total.w / total.h;
+    const width = Math.floor(fitsWindow.matches ? Math.min(freeW, freeH * ratio) : freeW);
+    const before = plotWrapper.getBoundingClientRect().width;
+    plotWrapper.style.width = `${Math.max(200, width)}px`;
+    return Math.abs(before - Math.max(200, width)) > 1;
+  }
+  if (stage && 'ResizeObserver' in window) {
+    let pending = null;
+    new ResizeObserver(() => {
+      cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(() => { if (fitPlot() && columnasGlobales) actualizarGrafico(); });
+    }).observe(stage);
+  }
 
   const onSeriesToggle = () => {
     const active = getActiveYIndices();
@@ -100,6 +250,7 @@ export function initUI(procesarFn, graficarFn) {
   if (document.getElementById('toggleConfigPanel')) {
     initConfigPanel(() => {
       refreshRolePanelFromState();
+      science.render();
       actualizarGrafico();
     });
   }
@@ -134,55 +285,114 @@ export function initUI(procesarFn, graficarFn) {
   if (langSelector) {
     langSelector.addEventListener('change', (e) => {
       setLanguage(e.target.value);
+      try { localStorage.setItem(LANG_KEY, e.target.value); } catch { /* private mode */ }
       translateDOM();
+      renderStatus();
+      batch.render();
       initAxesPanel(() => actualizarGrafico());
       initFramePanel(() => actualizarGrafico());
-      initConfigPanel(() => { refreshRolePanelFromState(); actualizarGrafico(); });
+      initConfigPanel(() => { refreshRolePanelFromState(); science.render(); actualizarGrafico(); });
       initRangePanel(() => actualizarGrafico());
       initAppearancePanel(() => actualizarGrafico());
 
+      science.render();
       if (columnasGlobales) {
-        prepararRolePanel(columnasGlobales.length, currentOriginalIndices, false, onSelectionChange, columnasGlobales, onSeriesToggle);
-        const currentPipeline = getMathPipeline();
-        pipelineContainer.innerHTML = '';
-        currentPipeline.forEach(op => agregarPasoPipeline(pipelineContainer, op, onSelectionChange));
+        // Rebuilding the panel for the new language must not lose the
+        // user's X/Y selection or series styles.
+        const savedColumnConfig = state.columnConfig;
+        const savedSeriesConfig = { ...state.seriesConfig };
+        const selectX = document.getElementById('selectX');
+        state.columnConfig = {
+          ...(savedColumnConfig || {}),
+          x: selectX ? parseInt(selectX.value) : savedColumnConfig?.x,
+          selectedY: Array.from(document.querySelectorAll('.checkbox-y:checked')).map((cb) => parseInt(cb.value)),
+        };
+        prepararRolePanel(columnasGlobales.length, currentOriginalIndices, false, onSelectionChange, columnasGlobales, onSeriesToggle, currentNames);
+        // Automatic names ("Column 3") follow the language; real ones stay.
+        for (const conf of Object.values(savedSeriesConfig)) {
+          const d = conf && defaultLabelNumber(conf.label);
+          if (d) conf.label = `${t('col_prefix')} ${d.number}`;
+        }
+        state.seriesConfig = savedSeriesConfig;
+        refreshRolePanelFromState();
+        state.columnConfig = savedColumnConfig;
+        actualizarGrafico();
       }
     });
   }
 
-  // ── Drag & Drop ──
-  zona.addEventListener('click', () => input.click());
+  // ── Language: the last one chosen, else the browser's ──
+  if (langSelector) {
+    let lang = null;
+    try { lang = localStorage.getItem(LANG_KEY); } catch { /* private mode */ }
+    lang = lang || (navigator.language || '').slice(0, 2).toLowerCase();
+    // Compare with the language in use, not with the <select>: browsers
+    // restore a form's selection on reload, so the selector could say ES
+    // while the page is in English (and picking ES again does nothing).
+    if (!availableLanguages().includes(lang)) lang = getLanguage();
+    langSelector.value = lang;
+    if (lang !== getLanguage()) langSelector.dispatchEvent(new Event('change'));
+  }
+
+  // ── Open: button, empty-state click, or drop anywhere on the page ──
+  const openPicker = () => input.click();
+  document.getElementById('btnOpen')?.addEventListener('click', openPicker);
+  zona.addEventListener('click', openPicker);
+  const takeFiles = (files) => {
+    archivos = Array.from(files || []);
+    if (!archivos.length) return setStatus('status_waiting');
+    setStatus('status_files_ready', { n: archivos.length });
+    procesar();
+  };
   input.addEventListener('change', (e) => {
-    actualizarArchivos(e.target.files, salida);
+    takeFiles(e.target.files);
     input.value = '';
   });
-  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(ev =>
-    zona.addEventListener(ev, e => e.preventDefault())
-  );
-  zona.addEventListener('drop', (e) => actualizarArchivos(e.dataTransfer.files, salida));
+  let dragDepth = 0;
+  const hasFiles = (e) => Array.from(e.dataTransfer?.types || []).includes('Files');
+  window.addEventListener('dragenter', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth++;
+    document.body.classList.add('is-dragging');
+  });
+  window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener('dragleave', (e) => {
+    if (!hasFiles(e)) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (!dragDepth) document.body.classList.remove('is-dragging');
+  });
+  window.addEventListener('drop', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth = 0;
+    document.body.classList.remove('is-dragging');
+    takeFiles(e.dataTransfer.files);
+  });
 
-  // ── Process ──
-  botonProcesar.addEventListener('click', async () => {
-    if (archivos.length === 0) return (salida.textContent = t('status_waiting'));
-    salida.textContent = t('status_processing');
+  // ── Process (automatic when a file arrives; the button re-runs it) ──
+  botonProcesar.addEventListener('click', () => procesar());
+  async function procesar() {
+    if (archivos.length === 0) return setStatus('status_waiting');
+    const name = archivos[0].name;
+    setStatus('status_processing');
 
     try {
       let result = await onProcesar(archivos[0], {});
 
       if (result && result.status === 'needs_disambiguation') {
         const resolutions = await openDisambiguationModal(result.ambiguities);
-        if (!resolutions) return (salida.textContent = `✗ Disambiguation cancelled\n`);
-        salida.textContent = t('status_processing');
+        if (!resolutions) return setStatus('status_failed', { name }, { kind: 'error' });
+        setStatus('status_processing');
         result = await onProcesar(archivos[0], { resolutions });
       }
 
       if (!result || result.status === 'failed') {
-        salida.textContent = `✗ ${archivos[0].name}: failed\n`;
-        if (result && result.diagnostics) {
-          const errors = result.diagnostics.filter(d => d.severity === 'error').slice(0, 5);
-          for (const e of errors) salida.textContent += `    ${e.code}\n`;
-        }
-        return;
+        const codes = (result?.diagnostics || []).filter((d) => d.severity === 'error').slice(0, 5).map((d) => d.code);
+        return setStatus('status_failed', { name }, {
+          kind: 'error',
+          detail: codes.length ? { key: 'status_failed', params: { name }, extra: `\n${codes.join('\n')}` } : null,
+        });
       }
 
       if (result.status === 'ok' || result.status === 'partial') {
@@ -207,32 +417,31 @@ export function initUI(procesarFn, graficarFn) {
 
         columnasGlobales = finalColumns;
         currentOriginalIndices = finalIndices;
+        // Times written in the header (t_0, t_5s, 2 min…): a suggestion.
+        // Sample names in the header become the series names.
+        timesPanel.setSuggestion(guessColumnTimes(result.preamble || [], finalIndices));
+        currentNames = guessColumnNames(result.preamble || [], finalIndices);
         resetView();
 
-        salida.textContent =
-          `✓ ${archivos[0].name}\n` +
-          `  status: ${result.status}\n` +
-          `  columns: ${finalColumns.length} (from ${result.columns.length})\n` +
-          `  rows: ${result.totalRows} (failed: ${result.failedRows})\n`;
+        setStatus('status_loaded', { name, cols: finalColumns.length, rows: result.totalRows }, {
+          kind: result.status === 'ok' ? 'ok' : 'warn',
+          detail: {
+            key: 'status_loaded_detail',
+            params: { status: result.status, cols: finalColumns.length, from: result.columns.length, rows: result.totalRows, failed: result.failedRows },
+          },
+        });
 
-        prepararRolePanel(finalColumns.length, finalIndices, autoSelect, onSelectionChange, finalColumns, onSeriesToggle);
+        prepararRolePanel(finalColumns.length, finalIndices, autoSelect, onSelectionChange, finalColumns, onSeriesToggle, currentNames);
 
         if (rolePanel) rolePanel.style.display = 'flex';
-        if (exportGroup) exportGroup.style.display = 'flex';
-        if (botonExportCsvRaw) botonExportCsvRaw.style.display = 'block';
+        document.body.classList.add('has-data');
+        fitPlot();
         if (toggleAutoPlot && toggleAutoPlot.checked) actualizarGrafico();
       }
     } catch (err) {
       console.error(err);
-      salida.textContent = `✗ Error inesperado: ${err.message}`;
+      setStatus('status_error', { message: err.message }, { kind: 'error' });
     }
-  });
-
-  if (btnAddOp) {
-    btnAddOp.addEventListener('click', () => {
-      agregarPasoPipeline(pipelineContainer, null, onSelectionChange);
-      onSelectionChange();
-    });
   }
 
   if (toggleAutoPlot) {
@@ -249,26 +458,41 @@ export function initUI(procesarFn, graficarFn) {
 
   if (botonExportar) {
     botonExportar.addEventListener('click', async () => {
-      const prevText = salida.textContent;
+      const prevStatus = status;
       botonExportar.disabled = true;
-      salida.textContent = t('export_preparing');
+      setStatus('export_preparing');
 
+      // A frame that follows the window exports at its export size, not at
+      // whatever size the window happens to have; it follows again after.
+      const fitted = state.frame.fit ? { width: state.frame.width, height: state.frame.height } : null;
       try {
+        if (fitted) {
+          state.frame.fit = false;
+          state.frame.width = state.frame.exportWidth || 800;
+          state.frame.height = state.frame.exportHeight || 500;
+        }
         state.exportMode = true;
         actualizarGrafico();
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
-        salida.textContent = t('export_exporting');
+        setStatus('export_exporting');
         const svg = document.getElementById('spectrumSvg');
         const transparent = !!(exportTransparent && exportTransparent.checked);
-        exportarPlot(svg, selectFormat.value, { transparent });
-        salida.textContent = prevText;
+        await exportarPlot(svg, selectFormat.value, { transparent });
+        status = prevStatus;
+        renderStatus();
       } catch (err) {
         console.error('Export failed:', err);
-        salida.textContent = `${t('export_failed')}: ${err.message}`;
+        setStatus('status_error', { message: `${t('export_failed')}: ${err.message}` }, { kind: 'error' });
       } finally {
         botonExportar.disabled = false;
         state.exportMode = false;
+        if (fitted) {
+          state.frame.fit = true;
+          state.frame.width = fitted.width;
+          state.frame.height = fitted.height;
+          fitPlot();
+        }
         actualizarGrafico();
       }
     });
@@ -279,7 +503,7 @@ export function initUI(procesarFn, graficarFn) {
       const selectX = document.getElementById('selectX');
       if (!selectX) return;
       const xIndex = parseInt(selectX.value);
-      exportarCSV(columnasGlobales, xIndex, getActiveYIndices(), getMathPipeline(), false);
+      exportarCSV(columnasGlobales, xIndex, getActiveYIndices(), state.science.pipeline, false, scienceOptions());
     });
   }
 
@@ -288,7 +512,7 @@ export function initUI(procesarFn, graficarFn) {
       const selectX = document.getElementById('selectX');
       if (!selectX) return;
       const xIndex = parseInt(selectX.value);
-      exportarCSV(columnasGlobales, xIndex, getActiveYIndices(), getMathPipeline(), true);
+      exportarCSV(columnasGlobales, xIndex, getActiveYIndices(), state.science.pipeline, true, scienceOptions());
     });
   }
 
@@ -299,14 +523,74 @@ export function initUI(procesarFn, graficarFn) {
     const xIndex = parseInt(selectX.value);
     const yIndices = getActiveYIndices();
 
-    const pipeline = getMathPipeline();
-    const processedColumns = applyPipeline(columnasGlobales, xIndex, yIndices, pipeline);
-    onGraficar(processedColumns, xIndex, yIndices);
+    science.setXValues(columnasGlobales[xIndex]);
+
+    // The whole pipeline always runs (diagnostics, analysis results).
+    // Preview (👁) of step k plots that step's *input* with the curves
+    // it produced (baseline, fit components, peak marks…).
+    const steps = state.science.pipeline;
+    const k = state.science.preview;
+    const previewing = Number.isInteger(k) && steps[k] && steps[k].enabled !== false;
+    const full = applyPipelineDetailed(columnasGlobales, xIndex, yIndices, steps, scienceOptions());
+    const shown = previewing
+      ? applyPipelineDetailed(columnasGlobales, xIndex, yIndices, steps.slice(0, k), scienceOptions())
+      : full;
+    const columns = shown.columns;
+    // Axis titles the user has not written come from the data units,
+    // in the current language ("Wavelength (nm)", "Absorbance").
+    const u = shown.units || {};
+    state.axisDefaults = {
+      x: u.xUnit && u.xUnit !== 'unknown' ? t(`sci.unit.${u.xUnit}`) : null,
+      y: u.yQuantity && u.yQuantity !== 'unknown' ? t(`sci.qty.${u.yQuantity}`) : null,
+    };
+    const overlays = previewing ? full.overlays.filter((o) => o.step === k) : [];
+
+    science.setDiagnostics(full.diagnostics);
+    science.setResults(full.results);
+    science.setOutputUnits(previewing ? null : full.units);
+    resultsPanel.setResults(full.results, { columnLabel: resultLabel, step: science.selected() });
+    timesPanel.render();
+    const count = document.getElementById('resultsCount');
+    if (count) count.textContent = full.results.length ? String(new Set(full.results.map((r) => r.step)).size) : '';
+
+    // Overlays become extra plotted columns, styled from their parent series.
+    const plotColumns = [...columns];
+    const plotY = [...yIndices];
+    state.overlayConfig = {};
+    for (const o of overlays) {
+      const index = plotColumns.length;
+      plotColumns.push(o.values);
+      plotY.push(index);
+      const parent = state.seriesConfig[o.column] || {};
+      state.overlayConfig[index] = {
+        color: parent.color || '#888888',
+        style: o.marker ? 'markers' : (OVERLAY_STYLE[o.name] || 'dashed'),
+        width: parent.width || 1,
+        label: t(`sci.overlay.${o.name}`, { series: seriesLabel(o.column), index: o.index ?? '' }),
+      };
+      // The bands of one fit share a single legend entry.
+      if (o.name === 'fit_component') {
+        state.overlayConfig[index].legendGroup = `${o.step}:${o.column}:${o.name}`;
+        state.overlayConfig[index].legendGroupLabel = t('sci.overlay.fit_components', {
+          series: seriesLabel(o.column), n: overlays.filter((q) => q.name === o.name && q.column === o.column).length,
+        });
+      }
+    }
+    onGraficar(plotColumns, xIndex, plotY);
+    // The frame's proportions may have changed (legend, frame preset):
+    // refit, and redraw once at the new size so the canvas stays sharp.
+    // Twice at most: the legend's width depends on the plot's height.
+    for (let pass = 0; pass < 2 && fitPlot(); pass++) onGraficar(plotColumns, xIndex, plotY);
   }
 }
 
-function actualizarArchivos(fileList, salida) {
-  archivos = Array.from(fileList);
-  if (archivos.length === 0) return (salida.textContent = t('status_waiting'));
-  salida.textContent = `${archivos.length} file(s) ready.`;
-}
+/** Line style of curves drawn by pipeline steps (markers are separate). */
+const OVERLAY_STYLE = {
+  baseline: 'dashed',
+  fit_total: 'dotted',
+  fit_component: 'dashed',
+  fit_baseline: 'dashdot',
+  tangent: 'dashed',
+  edge_baseline: 'dashdot',
+  sticks_spectrum: 'dashdot',
+};

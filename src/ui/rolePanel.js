@@ -1,5 +1,6 @@
-import { t } from '../i18n.js';
+import { t, availableLanguages, localeTable } from '../i18n.js';
 import { state } from '../plot/state.js';
+import { columnProfile, isUninformative } from '../services/columns.js';
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const DEFAULT_WIDTH = 0.8;
@@ -59,11 +60,11 @@ function isMonotonicNumeric(col) {
   return true;
 }
 
-function guessXColumn(rawColumns, numColumns, discardSet) {
+function guessXColumn(rawColumns, numColumns, discardSet, profiles = []) {
   try {
     if (!Array.isArray(rawColumns) || rawColumns.length === 0) return 0;
     const avail = [];
-    for (let i = 0; i < numColumns; i++) if (!discardSet.has(i)) avail.push(i);
+    for (let i = 0; i < numColumns; i++) if (!discardSet.has(i) && !isUninformative(profiles[i])) avail.push(i);
     if (avail.length === 0) return 0;
     const firstIdx = avail[0];
     if (isSequentialIndex(rawColumns[firstIdx])) {
@@ -177,7 +178,23 @@ export function refreshRolePanelFromState() {
   }
 }
 
-export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSelectionChange, rawColumns = null, onSeriesToggle = null) {
+/**
+ * The automatic name of a column ("Column 3", "Columna 3", "Col 3") in
+ * any language, as { number } — or null for a name the user (or the
+ * file header) gave. Used to translate automatic names on a language
+ * change without touching real ones.
+ */
+export function defaultLabelNumber(label) {
+  const prefixes = new Set(['Col', ...availableLanguages().map((l) => localeTable(l)?.col_prefix).filter(Boolean)]);
+  const m = String(label ?? '').match(/^(.+?)\s+(\d+)$/);
+  return m && prefixes.has(m[1]) ? { number: Number(m[2]) } : null;
+}
+
+/**
+ * names (optional): { tableColumn: name } read from the file header;
+ * used as the initial series names of a new file.
+ */
+export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSelectionChange, rawColumns = null, onSeriesToggle = null, names = null) {
   const selectX = document.getElementById('selectX');
   const checkboxesY = document.getElementById('checkboxesY');
   if (!selectX || !checkboxesY) return;
@@ -200,40 +217,44 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
   for (let i = 0; i < numColumnas; i++) {
     if (!discardSet.has(i)) visibleIndices.push(i);
   }
+  // Empty, constant or near-constant columns ("Visible": 0…0, -1) carry
+  // nothing to plot: never offered as X, never selected as Y, and listed
+  // only with "Show empty/constant". Row numbers are not selected as Y.
+  const profiles = Array.from({ length: numColumnas }, (_, i) => (rawColumns ? columnProfile(rawColumns[i]) : { kind: 'data' }));
+  const useless = (i) => isUninformative(profiles[i]);
 
   const cfgX = parseInt(state.columnConfig?.x);
   let xIndex;
   if (Number.isInteger(cfgX) && !discardSet.has(cfgX) && cfgX >= 0 && cfgX < numColumnas) {
     xIndex = cfgX;
   } else {
-    xIndex = guessXColumn(rawColumns, numColumnas, discardSet);
+    xIndex = guessXColumn(rawColumns, numColumnas, discardSet, profiles);
   }
+  // Columns worth proposing as Y: informative, not the X, not row numbers.
+  const yCandidates = visibleIndices.filter((i) => i !== xIndex && !useless(i) && profiles[i].kind !== 'index');
+  const firstCandidate = yCandidates[0] ?? visibleIndices.find((v) => v !== xIndex && !useless(v));
 
   const cfgSelY = state.columnConfig?.selectedY;
   let selectedYFn;
-  if (cfgSelY === 'all') {
-    selectedYFn = (i, isEmpty) => i !== xIndex && !isEmpty;
-  } else if (cfgSelY === 'first') {
-    const firstY = visibleIndices.find((v) => v !== xIndex);
-    selectedYFn = (i) => i === firstY;
+  if (cfgSelY === 'all' || (!Array.isArray(cfgSelY) && cfgSelY !== 'first' && autoSelect)) {
+    const set = new Set(yCandidates);
+    selectedYFn = (i) => set.has(i);
   } else if (Array.isArray(cfgSelY)) {
     const set = new Set(cfgSelY);
-    selectedYFn = (i) => i !== xIndex && set.has(i);
-  } else if (autoSelect) {
-    selectedYFn = (i, isEmpty) => i !== xIndex && !isEmpty;
+    selectedYFn = (i) => i !== xIndex && !useless(i) && set.has(i);
   } else {
-    const firstY = visibleIndices.find((v) => v !== xIndex);
-    selectedYFn = (i) => i === firstY;
+    selectedYFn = (i) => i === firstCandidate;
   }
 
   selectX.innerHTML = '';
   checkboxesY.innerHTML = '';
 
   for (const i of visibleIndices) {
+    if (useless(i) && i !== xIndex) continue;
     const opt = document.createElement('option');
     opt.value = i;
     const label = originalIndices ? originalIndices[i] : i;
-    opt.textContent = `${t('col_prefix')} ${label}`;
+    opt.textContent = names?.[i] ? `${names[i]} (${t('col_prefix')} ${label})` : `${t('col_prefix')} ${label}`;
     if (i === xIndex) opt.selected = true;
     selectX.appendChild(opt);
   }
@@ -257,10 +278,10 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
       <input type="checkbox" id="lockStylesToggle" name="lock-styles"> <span style="font-weight:bold; color:#555;">${t('lock_styles')}</span>
     </label>
     <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
-      <input type="checkbox" id="chkShowEmpty" name="show-empty" checked> <span style="color:#666;">${t('show_empty')}</span>
+      <input type="checkbox" id="chkShowEmpty" name="show-empty"> <span style="color:#666;">${t('show_empty')}</span>
     </label>
-    <button id="btnSelectAll" name="select-all" style="background:none; border:none; color:#0055cc; cursor:pointer; font-size:0.75rem; text-decoration:underline; padding:0;">All</button>
-    <button id="btnSelectNone" name="select-none" style="background:none; border:none; color:#0055cc; cursor:pointer; font-size:0.75rem; text-decoration:underline; padding:0;">None</button>
+    <button id="btnSelectAll" name="select-all" style="background:none; border:none; color:#0055cc; cursor:pointer; font-size:0.75rem; text-decoration:underline; padding:0;">${t('select_all')}</button>
+    <button id="btnSelectNone" name="select-none" style="background:none; border:none; color:#0055cc; cursor:pointer; font-size:0.75rem; text-decoration:underline; padding:0;">${t('select_none')}</button>
   `;
   controlsContainer.appendChild(row1);
 
@@ -293,16 +314,16 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
     let k = 0;
     for (const i of visibleIndices) {
       if (i === xIndex) continue;
-      if (isColumnEmpty(rawColumns?.[i])) continue;
+      if (useless(i)) continue;
 
-      const isActive = selectedYFn(i, false);
+      const isActive = selectedYFn(i);
 
       if (!state.seriesConfig[i]) state.seriesConfig[i] = {};
       const conf = state.seriesConfig[i];
 
       if (!conf.width) conf.width = state.seriesWidthLocked ? state.masterWidth : DEFAULT_WIDTH;
       if (state.seriesWidthLocked) conf.width = state.masterWidth;
-      if (!conf.label) conf.label = `${t('col_prefix')} ${originalIndices ? originalIndices[i] : i}`;
+      if (!conf.label) conf.label = names?.[i] || `${t('col_prefix')} ${originalIndices ? originalIndices[i] : i}`;
 
       if (isActive) {
         if (!conf.color) conf.color = state.defaultColors[k % state.defaultColors.length];
@@ -314,14 +335,17 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
 
   // ── Build series rows ──
   for (const i of visibleIndices) {
-    const col = rawColumns ? rawColumns[i] : null;
-    const isEmpty = isColumnEmpty(col);
+    const isEmpty = useless(i);
     const row = document.createElement('div');
+    row.className = 'y-row';
+    row.dataset.col = i;
     row.style.cssText = 'margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px dashed #eee;';
     if (isEmpty) {
       row.classList.add('empty-row');
       row.style.opacity = '0.55';
     }
+    // The X column is not a Y choice; the row reappears if X changes.
+    if (i === xIndex) row.classList.add('x-row');
 
     const topRow = document.createElement('div');
     topRow.style.cssText = 'display: flex; align-items: center; gap: 6px; font-size: 0.9rem;';
@@ -336,7 +360,7 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
     if (isEmpty) cb.disabled = true;
 
     if (isNewFile) {
-      cb.checked = !isEmpty && selectedYFn(i, false);
+      cb.checked = !isEmpty && selectedYFn(i);
     } else {
       const active = onlyModeActive ? onlyChecked : normalChecked;
       cb.checked = active.includes(i);
@@ -356,18 +380,17 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
     const defaultName = `${t('col_prefix')} ${originalIndices ? originalIndices[i] : i}`;
     const nameSpan = document.createElement('span');
     nameSpan.contentEditable = 'true';
-    nameSpan.style.cssText = 'cursor: text; outline: none; border-bottom: 1px dashed transparent; padding: 0 2px; min-width: 60px; color: #333;';
-    nameSpan.textContent = (i === xIndex)
-      ? (state.axisConfig.x.label || defaultName)
-      : (state.seriesConfig[i]?.label || defaultName);
+    nameSpan.style.cssText = 'cursor: text; outline: none; border-bottom: 1px dashed transparent; padding: 0 2px; min-width: 40px; flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #333;';
+    nameSpan.className = 'y-name';
+    nameSpan.textContent = state.seriesConfig[i]?.label || names?.[i] || defaultName;
 
     nameSpan.addEventListener('focus', () => { nameSpan.style.borderBottomColor = '#aaa'; });
     nameSpan.addEventListener('blur', () => {
       nameSpan.style.borderBottomColor = 'transparent';
       const newLabel = nameSpan.textContent.trim() || defaultName;
       nameSpan.textContent = newLabel;
-      if (i === xIndex) state.axisConfig.x.label = newLabel;
-      else if (state.seriesConfig[i]) state.seriesConfig[i].label = newLabel;
+      if (!state.seriesConfig[i]) state.seriesConfig[i] = { label: newLabel };
+      else state.seriesConfig[i].label = newLabel;
       onSelectionChange();
     });
     nameSpan.addEventListener('keydown', (e) => {
@@ -378,7 +401,7 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
 
     if (isEmpty) {
       const badge = document.createElement('span');
-      badge.textContent = '(empty)';
+      badge.textContent = t(profiles[i].kind === 'empty' ? 'empty_badge' : `col_badge_${profiles[i].kind}`);
       badge.style.cssText = 'font-size: 0.7rem; color: #999; font-style: italic;';
       topRow.appendChild(badge);
     }
@@ -389,7 +412,7 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
       const swatch = document.createElementNS(SVG_NS, 'svg');
       swatch.setAttribute('class', 'y-swatch-svg');
       swatch.setAttribute('data-col', i);
-      swatch.setAttribute('width', '50');
+      swatch.setAttribute('width', '40');
       swatch.setAttribute('height', '16');
       swatch.setAttribute('viewBox', '0 0 50 16');
       swatch.setAttribute('style', 'cursor: pointer; flex-shrink: 0;');
@@ -427,7 +450,7 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
 
       panel.innerHTML = `
         <label style="display:flex; align-items:center; gap:6px;">
-          <span style="min-width:45px;">Color</span>
+          <span style="min-width:45px;">${t('style_color')}</span>
           <input type="color" class="y-color-input" data-col="${i}" value="${state.seriesConfig[i].color || '#888888'}" style="width:28px; height:22px; padding:0; border:1px solid #ccc; border-radius:3px; cursor:pointer;">
         </label>
         <label style="display:flex; align-items:center; gap:6px;">
@@ -496,12 +519,26 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
   // ── Show-empty toggle ──
   chkShowEmpty.onchange = (e) => {
     document.querySelectorAll('.empty-row').forEach((r) => {
-      r.style.display = e.target.checked ? '' : 'none';
+      r.style.display = e.target.checked && !r.classList.contains('x-row') ? '' : 'none';
     });
   };
   if (!chkShowEmpty.checked) {
     document.querySelectorAll('.empty-row').forEach((r) => { r.style.display = 'none'; });
   }
+  const hideXRow = () => {
+    const x = parseInt(selectX.value);
+    document.querySelectorAll('#checkboxesY .y-row').forEach((r) => {
+      const isX = parseInt(r.dataset.col) === x;
+      r.classList.toggle('x-row', isX);
+      r.style.display = isX || (r.classList.contains('empty-row') && !chkShowEmpty.checked) ? 'none' : '';
+      const cb = r.querySelector('.checkbox-y');
+      if (isX && cb?.checked) cb.checked = false;
+    });
+    const current = Array.from(document.querySelectorAll('.checkbox-y:checked')).map((b) => parseInt(b.value));
+    if (onlyModeActive) onlyChecked = current;
+    else normalChecked = current;
+  };
+  hideXRow();
 
   // ── Lock styles (color/style preservation) ──
   lockStylesToggle.checked = state.seriesConfigLocked;
@@ -604,7 +641,7 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
 
   // ── Bulk buttons ──
   btnSelectAll.onclick = () => {
-    const boxes = Array.from(document.querySelectorAll('.checkbox-y:not(:disabled)'));
+    const boxes = Array.from(document.querySelectorAll('#checkboxesY .y-row:not(.x-row) .checkbox-y:not(:disabled)'));
     boxes.forEach((cb) => { cb.checked = true; });
     if (onlyModeActive) onlyChecked = boxes.map((cb) => parseInt(cb.value));
     else normalChecked = boxes.map((cb) => parseInt(cb.value));
@@ -624,5 +661,5 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
     onlyChecked = [];
   }
 
-  selectX.onchange = onSelectionChange;
+  selectX.onchange = () => { hideXRow(); onSelectionChange(); };
 }

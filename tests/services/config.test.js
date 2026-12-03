@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { stateToConfig, configToStatePatch, exportStateToYAML, importYAMLToPatch } from '../../src/services/config.js';
+import { state as appState } from '../../src/plot/state.js';
 
 const mockState = {
-  frame: { width: 800, height: 500, mode: 'stretch' },
+  frame: { width: 800, height: 500, mode: 'stretch', fit: true, exportWidth: 1000, exportHeight: 600 },
   axisConfig: {
     x: { scale: 'linear', mode: 'auto', count: 5, step: 0.5, format: 'auto', minor: 0, label: '', showMinorLabels: false, invert: false },
     y: { scale: 'linear', mode: 'auto', count: 5, step: 0.5, format: 'auto', minor: 0, label: '', showMinorLabels: false, invert: false },
@@ -56,4 +57,32 @@ test('YAML round-trip is faithful', () => {
   const patch = importYAMLToPatch(yaml);
   assert.deepEqual(patch.frame, mockState.frame);
   assert.equal(patch.masterWidth, mockState.masterWidth);
+});
+
+// ── Scientific pipeline in YAML (ADR-0110) ──
+
+test('config: pipeline and data units round-trip through YAML', () => {
+  const saved = appState.science;
+  appState.science = {
+    xUnit: 'nm', yQuantity: 'absorbance', preview: 2,
+    pipeline: [
+      { type: 'baseline.arpls', lambda: 1e5, order: 2, max_iter: 50, tol: 1e-7 },
+      { type: 'baseline.spline', anchors: [350, 700.5], kind: 'cubic', half_width: 0, enabled: false },
+      { type: 'smooth.savgol', window: 11, order: 3 },
+    ],
+  };
+  const patch = importYAMLToPatch(exportStateToYAML(appState));
+  appState.science = saved;
+  assert.equal(patch.science.xUnit, 'nm');
+  assert.equal(patch.science.yQuantity, 'absorbance');
+  assert.deepEqual(patch.science.pipeline, [
+    { type: 'baseline.arpls', lambda: 1e5, order: 2, max_iter: 50, tol: 1e-7 },
+    { type: 'baseline.spline', anchors: [350, 700.5], kind: 'cubic', half_width: 0, enabled: false },
+    { type: 'smooth.savgol', window: 11, order: 3 },
+  ]);
+});
+
+test('config: empty pipeline and invalid units', () => {
+  const patch = importYAMLToPatch('data:\n  x_unit: furlong\n  y_quantity: absorbance\npipeline: []\n');
+  assert.deepEqual(patch.science, { yQuantity: 'absorbance', pipeline: [] });
 });

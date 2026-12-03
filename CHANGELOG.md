@@ -5,6 +5,255 @@ All notable changes to Vispectra will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Focus: phase S1 of the scientific module (`src/science/`): numerical core,
+data model, typed pipeline, and the preprocessing toolset, validated
+against SciPy and pybaselines.
+
+### Added
+
+**Scientific module (engine)**
+- Numerical core without dependencies: banded Cholesky, Householder QR,
+  least squares with parameter covariance, polynomial fitting, linear and
+  natural cubic spline interpolation, NaN-aware statistics.
+- `Spectrum` model with units and quantities (ADR-0103): ascending x,
+  `NaN` for missing values inside the module and `null` outside (R100),
+  original row order preserved.
+- Typed pipeline with registry, up-front validation of every step, unit and
+  quantity requirements, and provenance with resolved parameters
+  (ADR-0104, ADR-0107, ADR-0110).
+- Operations: `smooth.savgol`, `smooth.whittaker`, `smooth.median`,
+  `smooth.gaussian`, `derivative.savgol` (orders 1–4), `noise.estimate`,
+  `baseline.offset`, `baseline.polynomial` (ModPoly/IModPoly),
+  `baseline.asls`, `baseline.arpls`, `baseline.airpls`,
+  `baseline.rubberband`, `baseline.spline`, `baseline.scatter` (λ⁻ⁿ with
+  standard errors), `correct.step`, `normalize.*` (max, minmax, at, area,
+  vector, SNV), `interpolate.uniform`, `convert.axis` (nm/eV/cm⁻¹, optional
+  Jacobian), `convert.*` between %T, A, R, α and ε.
+- `services/pipeline.js` accepts the new operation ids next to the legacy
+  ones and reports refusals through an `onDiagnostic` callback.
+- Golden references (ADR-0106): `tools/golden/` generates them with pinned
+  SciPy 1.18.1 / pybaselines 1.2.1 on synthetic data and on real files from
+  `examples/`. Worst relative differences: Savitzky–Golay 2e-12,
+  Whittaker 1e-12, AsLS 1e-9, arPLS/airPLS 5e-9, ModPoly/IModPoly 1e-13.
+- Tests: 186 new (316 total), including automatic checks of the layering
+  rules (ADR-0102), that every operation is documented and that every
+  result field has a label.
+- Docs: ADR-0101–0112 and the objectives catalogue in `docs/science/`, in
+  English and Spanish.
+
+**Processing panel (UI for the scientific module)**
+- `src/ui/sciencePanel.js` replaces `pipelinePanel.js`. The menu, the
+  parameter forms and the defaults come from the operation registry, so a
+  new operation appears in the UI as soon as it is registered and has strings.
+- Data units: x unit and y quantity selectors, with a suggestion of the x
+  unit from the data range and a “Use” button (never applied silently,
+  ADR-0107).
+- Steps can be enabled/disabled, reordered and removed. Number fields accept
+  `1e5` and decimal commas; lists accept `;` or spaces.
+- Baseline preview (👁): shows the input of that step with the fitted
+  baseline as a dashed curve in the color of its series.
+- Diagnostics are shown on the step that produced them, merged across
+  columns, with parameters, units and quantities translated.
+- HTML hooks: element ids are defaults of `SCIENCE_PANEL_IDS` and can be
+  overridden in `initSciencePanel({ ids })`; static text uses `data-i18n`.
+- i18n: `t(key, params)` with `{name}` interpolation and English fallback;
+  scientific strings live in `locales/science.{en,es}.js`. A test fails if
+  any operation, parameter, option, unit, quantity or diagnostic code lacks
+  a string, or if languages disagree on keys or placeholders.
+- YAML config stores `data: {x_unit, y_quantity}` and `pipeline:` with
+  resolved parameters (ADR-0110).
+- The adapter (`services/pipeline.js`) resamples or converts the x axis for
+  the whole table, carries units from step to step and returns the
+  baselines as overlays. CSV export uses the same units as the screen.
+
+**Single-spectrum analysis (phase S2, engine)**
+- `peaks.find`: same peaks, prominences, bases and widths as
+  `scipy.signal.find_peaks` (golden-tested); distance and width in x units;
+  position refined by a least-squares parabola over the peak top, with its
+  standard error; area above the chord between bases; position in eV.
+  Without a threshold it uses the larger of 10σ of the noise and 0.5 % of
+  the data range, and reports it; the area never goes below the chord.
+- `peaks.shoulders`: hidden bands from minima of the 2nd derivative.
+- `integrate.area`: trapezoid or Simpson (same numbers as SciPy, also on
+  uneven grids), standard error from the noise, centroid, and oscillator
+  strength when y is ε.
+- `optical.absorption_onset` (tangent ∩ baseline, with standard error),
+  `optical.kubelka_munk`, `optical.tauc`,
+  `optical.tauc_baseline_corrected` (Makuła 2018) and `optical.urbach`:
+  computed in energy, Eg and Eu with standard errors; the linear region is
+  suggested and shown, never applied silently, and can be fixed in YAML.
+- Core: straight-line fits with covariance (same numbers as
+  `scipy.stats.linregress`), line intersections with error propagation,
+  physical constants shared by every layer.
+
+**Band fitting (phase S2, engine)**
+- `fit.deconvolve`: Gaussian, Lorentzian, pseudo-Voigt, exact Voigt and
+  skewed Gaussian bands plus an optional constant or linear baseline,
+  fitted in energy by default (ADR-0109) with a bounded Levenberg–Marquardt.
+  Same minimum and standard errors as `scipy.optimize.curve_fit`
+  (golden-tested). Reports every parameter ± SE, areas ± SE, area
+  fractions, R², χ²ᵣ, AIC, BIC, the correlation matrix (|r| > 0.95 flagged)
+  and residuals. Without centers, seeds come from peaks and shoulders and
+  are shown. Constraints: fixed centers, shared width.
+- `fit.convolve`: instrument slit (triangular or Gaussian) on any grid.
+- `fit.sticks`: TD-DFT transitions broadened into ε(ν̃), absolute or scaled
+  to the data.
+- Core: Faddeeva function (Weideman), exact Voigt profile and erf, agreeing
+  with SciPy to 1e-14.
+
+**Analysis results (phase S2, UI)**
+- Analysis steps (peaks, integration, onset, Tauc, Urbach, fits, sticks) are
+  in the step menu next to the transforms. They run on each selected series
+  and never change the table.
+- `src/ui/resultsPanel.js`: below the plot, one card per analysis step with
+  values ± standard error (error rounded to 2 significant figures), tables
+  for peaks, shoulders, bands and fit quality, mini plots for Tauc, Urbach
+  and residuals, the correlation matrix on demand, and a button that copies
+  everything as TSV for a spreadsheet. Field names are translated
+  (`sci.result.*`).
+- Preview (👁) of an analysis step draws what it found on the plot: peak and
+  shoulder marks, the onset tangent, every fitted band, the total fit and the
+  calculated stick spectrum. The adapter aligns these curves to the table
+  rows.
+- Long correlation warnings are summarized: count plus the three strongest
+  pairs.
+
+**Parameter suggestions (ADR-0107)**
+- A **💡 Suggest** button in the editor of `smooth.savgol`,
+  `smooth.whittaker`, `baseline.arpls/asls/airpls`, `peaks.find`,
+  `fit.deconvolve` and `optical.tauc`. It computes the value on the step's
+  input and shows the criterion, the curve and the alternatives; **Use**
+  writes the value into the step. Nothing is applied silently.
+
+**Quadratic calibration**
+- `calibration.quadratic` (signal = a + b·C + c·C², weighted or not) with
+  SE, bands and checks: quadratic not needed (Mandel), curve turning over
+  inside the standards. `calibration.inverse` gains `model: quadratic`.
+
+**Fixes**
+- Column headers: placeholder cells written by pandas or spreadsheets
+  (`Unnamed: 3`, `Column 3`) are no longer taken as names; the real header
+  right above the data wins (Cary: `No., Wavelength, Abs1…`).
+- Columns with nothing to plot (empty, almost empty, constant, or a flag
+  such as Cary's `Visible`: 0 everywhere and -1 in the last row) are never
+  offered as X, never selected as Y, and are listed only with
+  *Show empty/constant* (now off by default).
+- The X column no longer appears among the Y choices; it moves when X
+  changes. Row-number columns are not selected as Y by default; the first
+  real spectrum is.
+- PDF export: svg2pdf now loads (the cdnjs URL returned 404 as HTML).
+- AsLS and arPLS no longer stop unconverged on real scans whose weights
+  cycle (8 of 18 Cary 60 columns): after `max_iter`, damped steps finish
+  the job and the step says so. Runs that converged before are unchanged
+  (pybaselines parity kept).
+- A frame that follows the window now exports at its own *export size*
+  (800×500 by default, set in Canvas & Frame, saved in the YAML), not at the
+  window's size. PDF export works on a copy of the plot.
+
+**Batch processing (phase S3d)**
+- *Batch…* button: the current processing on many files. A file that fails
+  is reported and the rest continue.
+- File-name patterns (`{sample}_{time:min}min_r{replicate}`) with a preview;
+  names that don't match get no metadata and are reported.
+- Two modes: separate samples, or one series built from all the files (time
+  or C from the names; different x grids interpolated and reported). The
+  series opens in the workbench.
+- Downloads: tidy results table (long form), diagnostics, processed spectra.
+
+**Calibration (phase S3c)**
+- `calibration.linear` and `calibration.weighted` (replicates, 1/x, 1/x²):
+  slope and intercept ± SE, s_y/x, intercept test, Mandel test, ε or
+  absorptivity, confidence and prediction bands, standardized residuals.
+- `calibration.figures_of_merit`: LOD and LOQ (from s_y/x or from blanks),
+  upper linear limit.
+- `calibration.inverse`: concentration of the unknowns ± SE and 95 % interval;
+  flags extrapolation and values below the LOQ.
+- `calibration.cls`: mixtures as sums of pure spectra; warns when the
+  residual has structure (a component is missing).
+- Panel *Data of each spectrum*: concentration per column and its unit, next
+  to the time.
+- Series take their names from the file header (`t_5s`, `std 2 mg/L`).
+  Automatic names ("Column 3") now follow the language.
+- Core: t and F distributions (incomplete beta), golden-tested against
+  scipy.stats.
+
+**Series and kinetics in the app (phase S3b)**
+- Series and kinetics steps in the operation menu; they take all selected
+  columns as one series. Results show as "All spectra (series)".
+- Panel *Time of each spectrum*: one time per column and the time unit,
+  saved in the YAML. Times written in the file header (`t_0`, `t_5s`,
+  `t_2min`, `3h`…) are offered as a suggestion.
+- Kinetics leaves out spectra without a time and names them; it warns when
+  the band maximum sits on the edge of the range.
+- Difference spectra are written back into the table.
+
+**Series and kinetics (phase S3a, engine)**
+- `Series` model (one grid, one row per spectrum with its time) and
+  `runSeriesPipeline`: transforms per spectrum, analyses per spectrum,
+  series steps on the whole set.
+- `series.subtract` (difference spectra), `series.mean` (mean ± SD),
+  `series.track_maximum` (position ± SE, height, area per spectrum),
+  `series.isosbestic` (crossing points and when they are lost),
+  `series.svd` (number of species against the noise; warns on smoothed data).
+- `kinetics.conversion` (C/C₀, degradation %, dark-phase adsorption and
+  equilibrium), `kinetics.pseudo_first_order`, `pseudo_second_order`,
+  `zero_order` (k_app ± SE, half-life, linear form, AIC comparison of the
+  three orders) and `kinetics.langmuir_hinshelwood` (k_r, K ± SE).
+- Golden-tested: `curve_fit` for the three orders, `linregress` for the
+  linear form, `numpy.linalg.svd` for singular values.
+- Core: symmetric eigendecomposition (Jacobi); the peak-vertex fit moved to
+  `core/vertex.js`, shared by peaks and band tracking.
+
+**Layout: workbench in three zones**
+- On wide screens (≥ 1100 px) the page fits the window: options on the
+  left, the plot in the center, and an inspector on the right. The side
+  panes scroll independently, so the plot stays in view. The plot grows to
+  fill the center while keeping its frame's proportions, with the X/Y range
+  right under it.
+- The top bar is a single slim line: *Open file*, the file status (details
+  in its tooltip) and the language. A file is processed as soon as it is
+  opened. Before that, the center shows the drop zone; while a file is
+  dragged, the whole page accepts it.
+- Steps are compact rows with their outcome at a glance (e.g. `5.557 ±
+  0.019 eV`, ⚠). *+ Add operation* opens the operation menu right in the
+  list, and each row has its own menu to change the operation. Selecting a
+  row opens its parameters and notes in the inspector and, when it draws something, shows that on the plot; 👁 turns
+  it off. The *Results* tab shows the selected step's results, or all of
+  them.
+- New frame preset *Fit to window*, on by default: the figure takes the
+  size of the plot pane and follows it when the window changes; that size
+  is also the exported one, and the frame panel shows it. Choosing any
+  other preset or a custom size fixes it. YAML stores `frame.fit`; files
+  without it keep their fixed size.
+- Legend: new position *Automatic* (default) picks the corner that covers
+  the fewest data points; the bands of one fit share one entry
+  (“Bands (4) · Column 1”).
+- Long notes on a step show two lines; a click opens them in full.
+  Series names stay on one line.
+- Export (image and CSV) moved to the end of the left pane.
+- Narrow screens: one column, with the plot first.
+
+### Fixed
+- YAML: numbers in scientific notation (`1e-7`) were read as text, and empty
+  lists (`[]`) came back as the string `"[]"`.
+- Resampling ignored blank cells of the x column as if they were 0, which
+  stretched the grid down to x = 0.
+- Changing the language reset the X/Y selection and the series styles, and
+  replaced the file status with “Waiting for files…”.
+- Language: after a reload the selector could show ES while the page was in
+  English (browsers restore the selection), and choosing ES again did
+  nothing. The chosen language is now remembered (else the browser's) and
+  always applied.
+- Texts that stayed in English: axis titles (now taken from the data units,
+  e.g. “Longitud de onda (nm)”, “Absorbancia”), All/None, “(empty)”, Color
+  and the zoom toolbar tips.
+- The plot shrank to nothing when the content below it overflowed the
+  plot pane.
+- The automatic linear region (Tauc, Urbach) could keep growing along a
+  curve: it now stops when the R² drops below the minimum.
+
 ## [0.1.1-alpha] - 2026-11-11
 
 Focus: parser robustness (trailing commas, mixed notation, hard separators),

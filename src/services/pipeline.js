@@ -1,15 +1,46 @@
 // ============================================================
 // SERVICES — PIPELINE
 // ============================================================
-// Pure math pipeline. Applies a list of operations to selected
-// y-columns, returning NEW column arrays (no mutation).
+// Pure math pipeline over the column table. Returns NEW columns
+// (no mutation).
 //
-// Operations (consumed from processor.js):
-//   { type: 'smooth', window }
-//   { type: 'derivative' }
-//   { type: 'baseline', start, end }
-//   { type: 'minmax' }
-//   { type: 'max' }
+// Two families of operations:
+//
+//   Legacy (processor.js; kept for API compatibility):
+//     { type: 'smooth', window } | { type: 'derivative' }
+//     { type: 'baseline', start, end } | { type: 'minmax' } | { type: 'max' }
+//
+//   Scientific module (ids with a dot, see docs/science/):
+//     { type: 'baseline.arpls', lambda: 1e5 }, { type: 'smooth.savgol', ... }
+//
+// How science steps map onto the table:
+//   - Ordinary transforms run per selected y column, on (x, column),
+//     and come back in the original row order.
+//   - changesX: 'map' (convert.axis) rewrites x point by point. It is
+//     applied to every non-x column so the table stays consistent, and
+//     the x column is replaced.
+//   - changesX: 'resample' (interpolate.uniform) builds one grid from
+//     the x column's range and resamples every non-x column onto it:
+//     the table gets new rows.
+//   - Units travel with the data: after convert.axis the next step sees
+//     eV; after %T → A it sees absorbance.
+//   - Analyses (kind 'analyze': peaks, Tauc, fits…) run per selected
+//     column on that step's input and never change the table. Their
+//     results come back in `results`; their curves are aligned to the
+//     table rows (linear interpolation along the curve, null outside it)
+//     and their point marks go to the nearest row, so the plot can draw
+//     them like any other series.
+//
+//   - Series steps (kind 'series': difference spectra, isosbestic
+//     points, SVD, kinetics…) take all selected columns at once as one
+//     series: rows where x is a number, sorted by x; times come from
+//     options.series.times[column], concentrations (calibration
+//     standards) from options.series.conc[column]. Results carry column: null. A step
+//     that returns a new series (difference spectra) writes its rows
+//     back into the table.
+//
+// Any step may carry `enabled: false` to be skipped (UI toggle); the
+// flag is never passed to the science module.
 // ============================================================
 
 import {
@@ -19,42 +50,254 @@ import {
   normalizeMinMax,
   normalizeMax,
 } from '../processor.js';
+import {
+  createSpectrum, runPipeline, getOperation, toSourceColumn, toSourceXColumn,
+  createSeries, runSeriesPipeline,
+} from '../science/index.js';
+
+const LEGACY = {
+  smooth: (x, y, op) => smoothGaussian(y, op.window),
+  derivative: (x, y) => derivative(x, y),
+  baseline: (x, y, op) => correctBaseline(x, y, op.start, op.end),
+  minmax: (x, y) => normalizeMinMax(y),
+  max: (x, y) => normalizeMax(y),
+};
+
+const hasData = (col) => Array.isArray(col) && col.some((v) => v !== null && v !== undefined && Number.isFinite(Number(v)));
 
 /**
- * Applies a pipeline of operations to the specified y-columns.
- * Returns a NEW array of columns; input is not mutated.
+ * Applies a pipeline and returns everything the UI needs.
+ *
+ * @param {Array<Array<number|null>>} columns
+ * @param {number} xIndex
+ * @param {number[]} yIndices
+ * @param {object[]} pipeline   steps as in YAML: { type, ...params, enabled? }
+ * @param {object} [options]    { xUnit, yQuantity } of the input data
+ * @returns {{
+ *   columns: Array<Array<number|null>>,
+ *   overlays: { step: number, op: string, name: string, column: number, values: Array<number|null> }[],
+ *   diagnostics: { severity: string, code: string, params: object }[],
+ *   units: { xUnit: string, yQuantity: string }
+ * }}
+ *   Diagnostics carry params.step (index in `pipeline`) and params.column.
+ *   `units` are those of the output, after every step.
  */
-export function applyPipeline(columns, xIndex, yIndices, pipeline) {
-  const processed = columns.map((col) => [...col]);
-  const xData = processed[xIndex];
+export function applyPipelineDetailed(columns, xIndex, yIndices, pipeline, options = {}) {
+  let table = columns.map((col) => [...col]);
+  const overlays = [];
+  const diagnostics = [];
+  const results = [];
+  let units = { xUnit: options.xUnit || 'unknown', yQuantity: options.yQuantity || 'unknown' };
 
-  for (const op of pipeline) {
-    for (const idx of yIndices) {
-      if (idx === xIndex) continue;
-      if (idx < 0 || idx >= processed.length) continue;
+  pipeline.forEach((raw, stepIndex) => {
+    if (!raw || raw.enabled === false) return;
+    const { enabled, ...op } = raw;
+    const tag = (d, column) => diagnostics.push({ ...d, params: { ...d.params, step: stepIndex, ...(column !== undefined ? { column } : {}) } });
 
-      const yData = [...processed[idx]];
+    if (!(typeof op.type === 'string' && op.type.includes('.'))) {
+      const fn = LEGACY[op.type];
+      if (!fn) return; // unknown legacy types are ignored (forward-compatible)
+      for (const idx of yIndices) {
+        if (idx !== xIndex && table[idx]) table[idx] = fn(table[xIndex], [...table[idx]], op);
+      }
+      return;
+    }
 
-      switch (op.type) {
-        case 'smooth':
-          processed[idx] = smoothGaussian(yData, op.window);
-          break;
-        case 'derivative':
-          processed[idx] = derivative(xData, yData);
-          break;
-        case 'baseline':
-          processed[idx] = correctBaseline(xData, yData, op.start, op.end);
-          break;
-        case 'minmax':
-          processed[idx] = normalizeMinMax(yData);
-          break;
-        case 'max':
-          processed[idx] = normalizeMax(yData);
-          break;
-        // unknown types are silently ignored (forward-compatible)
+    const def = getOperation(op.type);
+    if (def && def.kind === 'series') {
+      runSeriesStep(table, xIndex, yIndices, op, stepIndex, units, options.series || {}, { results, overlays, tag });
+      return;
+    }
+    const kindX = def ? def.changesX : false;
+    const targets = kindX
+      ? table.map((_, i) => i).filter((i) => i !== xIndex)
+      : yIndices.filter((i) => i !== xIndex && i >= 0 && i < table.length);
+
+    // Shared grid for resampling: the x column's range.
+    let stepOp = op;
+    if (kindX === 'resample') {
+      // Empty cells are null, and Number(null) is 0: drop them before converting.
+      const xs = table[xIndex].filter((v) => v !== null && v !== '').map(Number).filter(Number.isFinite);
+      const lo = Math.min(...xs), hi = Math.max(...xs);
+      stepOp = { range: [lo, hi], step: (hi - lo) / Math.max(xs.length - 1, 1), ...op };
+    }
+
+    let newX = null;
+    let nextUnits = null;
+    const newCols = {};
+    for (const idx of targets) {
+      if (kindX && !hasData(table[idx])) continue;
+      const r = runOne(table[xIndex], table[idx], stepOp, units);
+      r.diagnostics.forEach((d) => tag(d, idx));
+      if (!r.ok) continue;
+      nextUnits = nextUnits || r.units;
+      if (kindX === 'resample') {
+        newX = newX || Array.from(r.spectrum.x);
+        newCols[idx] = Array.from(r.spectrum.y, (v) => (Number.isFinite(v) ? v : null));
+      } else if (kindX === 'map') {
+        newX = newX || toSourceXColumn(r.spectrum);
+        newCols[idx] = toSourceColumn(r.spectrum);
+      } else if (def && def.kind === 'analyze') {
+        for (const { result } of r.results) {
+          results.push({ step: stepIndex, op: op.type, column: idx, result });
+          for (const o of result.overlays || []) {
+            overlays.push({
+              step: stepIndex, op: op.type, name: o.name, column: idx, index: o.index,
+              values: alignCurve(table[xIndex], o.x, o.y),
+            });
+          }
+          if (result.markers?.length) {
+            for (const kind of new Set(result.markers.map((m) => m.kind))) {
+              overlays.push({
+                step: stepIndex, op: op.type, name: kind, column: idx, marker: true,
+                values: alignMarkers(table[xIndex], result.markers.filter((m) => m.kind === kind)),
+              });
+            }
+          }
+        }
+      } else {
+        newCols[idx] = toSourceColumn(r.spectrum);
+        r.overlays.forEach((o) => overlays.push({ step: stepIndex, op: op.type, name: o.name, column: idx, values: toSourceColumn(o.spectrum) }));
       }
     }
-  }
 
-  return processed;
+    if (kindX) {
+      if (!newX) return; // nothing succeeded: table unchanged, diagnostics already reported
+      const rows = newX.length;
+      table = table.map((col, i) => {
+        if (i === xIndex) return newX;
+        if (newCols[i]) return newCols[i];
+        // Columns without data (or that failed) keep their shape as missing values.
+        return kindX === 'map' ? [...col] : new Array(rows).fill(null);
+      });
+    } else {
+      for (const [i, col] of Object.entries(newCols)) table[i] = col;
+    }
+    if (nextUnits) units = nextUnits;
+  });
+
+  return { columns: table, overlays, diagnostics, units, results };
+}
+
+/**
+ * One series step on the selected columns (mutates `table` in place
+ * for steps that return a new series).
+ */
+function runSeriesStep(table, xIndex, yIndices, op, stepIndex, units, opts, { results, overlays, tag }) {
+  let cols = yIndices.filter((i) => i !== xIndex && i >= 0 && i < table.length && hasData(table[i]));
+  const times = opts.times || {};
+  const labels = opts.labels || {};
+  const hasTime = (c) => times[c] !== undefined && times[c] !== null && times[c] !== '' && Number.isFinite(Number(times[c]));
+  // Kinetics reads the time of each spectrum: spectra without one (a
+  // baseline scan, a reference) are left out and named, as long as
+  // some spectra do have a time; otherwise the step reports it.
+  if (op.type.startsWith('kinetics.') && cols.some(hasTime) && !cols.every(hasTime)) {
+    const skipped = cols.filter((c) => !hasTime(c));
+    cols = cols.filter(hasTime);
+    tag({ severity: 'warn', code: 'SCI_SPECTRA_WITHOUT_TIME', params: { spectra: skipped.map((c) => labels[c] ?? `Col ${c}`).join(', ') } });
+  }
+  const rowsIdx = table[xIndex]
+    .map((v, r) => [num(v), r])
+    .filter(([v]) => Number.isFinite(v))
+    .sort((a, b) => a[0] - b[0]);
+  if (cols.length === 0 || rowsIdx.length === 0) return;
+  const series = createSeries({
+    x: rowsIdx.map(([v]) => v),
+    Y: cols.map((c) => rowsIdx.map(([, r]) => num(table[c][r]))),
+    rows: cols.map((c) => {
+      const conc = opts.conc?.[c];
+      return {
+        column: c, label: labels[c] ?? `Col ${c}`,
+        ...(hasTime(c) ? { time: Number(times[c]) } : {}),
+        ...(conc !== undefined && conc !== null && conc !== '' && Number.isFinite(Number(conc)) ? { conc: Number(conc) } : {}),
+      };
+    }),
+    xUnit: units.xUnit, yQuantity: units.yQuantity, timeUnit: opts.timeUnit || 'min', concUnit: opts.concUnit || null,
+  });
+  const r = runSeriesPipeline(series, [op]);
+  r.diagnostics.forEach((d) => {
+    const { step, row, ...rest } = d.params || {};
+    tag({ ...d, params: rest }, row !== undefined ? cols[row] : undefined);
+  });
+  if (!r.ok) return;
+  if (r.results.length === 0) {
+    // A new series: write it back (same rows, same columns).
+    r.series.Y.forEach((y, k) => {
+      const col = [...table[cols[k]]];
+      rowsIdx.forEach(([, row], j) => { col[row] = Number.isFinite(y[j]) ? y[j] : null; });
+      table[cols[k]] = col;
+    });
+    return;
+  }
+  for (const { result } of r.results) {
+    results.push({ step: stepIndex, op: op.type, column: null, result });
+    for (const o of result.overlays || []) {
+      overlays.push({
+        // Curves of one spectrum (o.row) go with its column; others with the first.
+        step: stepIndex, op: op.type, name: o.name, column: cols[o.row ?? 0], series: true,
+        values: alignCurve(table[xIndex], o.x, o.y),
+      });
+    }
+  }
+}
+
+const num = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
+
+/** A curve (px, py) as a column aligned to the x column: interpolated inside its span, null outside. */
+export function alignCurve(xColumn, px, py) {
+  const pts = px.map((x, i) => [x, py[i]]).filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y)).sort((a, b) => a[0] - b[0]);
+  if (pts.length < 2) return xColumn.map(() => null);
+  const lo = pts[0][0], hi = pts[pts.length - 1][0];
+  return xColumn.map((raw) => {
+    const x = num(raw);
+    if (!(x >= lo && x <= hi)) return null;
+    let a = 0, b = pts.length - 1;
+    while (b - a > 1) { const m = (a + b) >> 1; if (pts[m][0] <= x) a = m; else b = m; }
+    const [x0, y0] = pts[a], [x1, y1] = pts[b];
+    return x1 === x0 ? y0 : y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+  });
+}
+
+/** Point marks placed on the nearest row (within the data). */
+export function alignMarkers(xColumn, markers) {
+  const out = xColumn.map(() => null);
+  for (const m of markers) {
+    let best = -1, dist = Infinity;
+    xColumn.forEach((raw, r) => {
+      const d = Math.abs(num(raw) - m.x);
+      if (d < dist) { dist = d; best = r; }
+    });
+    if (best >= 0 && Number.isFinite(m.y)) out[best] = m.y;
+  }
+  return out;
+}
+
+/**
+ * Column-only API (export, legacy callers).
+ * @param {object} [options]  { xUnit, yQuantity, onDiagnostic }
+ */
+export function applyPipeline(columns, xIndex, yIndices, pipeline, options = {}) {
+  const r = applyPipelineDetailed(columns, xIndex, yIndices, pipeline, options);
+  if (options.onDiagnostic) r.diagnostics.forEach(options.onDiagnostic);
+  return r.columns;
+}
+
+/** Runs one scientific step on (x, y) with the current units. */
+function runOne(xData, yData, step, units) {
+  let spectrum;
+  try {
+    spectrum = createSpectrum({ x: xData, y: yData, xUnit: units.xUnit, yQuantity: units.yQuantity });
+  } catch (e) {
+    if (!e.toDiagnostic) throw e;
+    return { ok: false, diagnostics: [e.toDiagnostic()] };
+  }
+  const r = runPipeline(spectrum, [step]);
+  return {
+    ok: r.ok,
+    spectrum: r.spectrum,
+    overlays: r.overlays,
+    results: r.results,
+    diagnostics: r.diagnostics,
+    units: { xUnit: r.spectrum.xUnit, yQuantity: r.spectrum.yQuantity },
+  };
 }

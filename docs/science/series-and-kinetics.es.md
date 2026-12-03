@@ -1,0 +1,251 @@
+# Series y cinética
+
+> [🇬🇧 English](series-and-kinetics.md) · Español
+
+Operaciones sobre **muchos espectros a la vez**: series de tiempo de una
+degradación, series de concentración, réplicas, muestras contra controles
+(tipo `series`, ADR-0104).
+
+## Cómo se arma una serie
+
+Vispectra acepta todas las formas en que el laboratorio produce datos:
+
+| Tus datos | Cómo se convierten en serie |
+|---|---|
+| Un archivo por tiempo (`MB_t00.csv`, `MB_t15.csv`, …) | `batch.filename_meta` lee el tiempo, la muestra y la réplica del nombre, con un patrón que tú confirmas |
+| Un solo archivo ancho, con una columna por tiempo | El compilador ya lee archivos anchos. Los encabezados de columna se asignan a tiempos |
+| Varios archivos con mallas de longitud de onda distintas | `series.align` los remuestrea a una malla común |
+
+Cada espectro de la serie lleva sus metadatos (tiempo, concentración,
+réplica, luz encendida/apagada). Esos metadatos guían los análisis de abajo.
+
+### Disponible ahora (motor)
+
+`series.subtract`, `series.mean`, `series.track_maximum`,
+`series.isosbestic`, `series.svd`, `kinetics.conversion`,
+`kinetics.pseudo_first_order`, `kinetics.pseudo_second_order`,
+`kinetics.zero_order` y `kinetics.langmuir_hinshelwood`. Cómo funcionan:
+
+- **Señal para la cinética.** `signal: max` (máximo de la banda dentro de
+  `range`, por defecto), `area` (área dentro de `range`) o `at_x` (valor en
+  `at`). Con `calibration_slope` y `calibration_intercept` la señal se vuelve
+  concentración; sin ellos, C ∝ señal.
+- **Fase oscura.** `light_on` (por defecto 0) la separa. C₀ es el valor al
+  encender la luz. El equilibrio se juzga con los últimos tres puntos hasta
+  ese momento.
+- **Constantes de velocidad.** `k_app ± EE` de un ajuste no lineal con C₀
+  libre (mismos números que `scipy.optimize.curve_fit`, con prueba dorada),
+  más la forma lineal contra la C₀ medida. Todo resultado de cinética compara
+  además los órdenes 0, 1 y 2 por AIC y avisa cuando otro orden ajusta mejor
+  (ΔAIC > 2).
+- **Puntos isosbésticos.** Se buscan en el espectro de diferencia más grande.
+  La posición es la mediana de los cruces de los primeros espectros. Un
+  espectro cuyo valor ahí se aleja del primero más de `k_sigma`·σ·√2 perdió el
+  punto, y se informa desde qué tiempo ocurre.
+- **SVD.** Los valores singulares coinciden con `numpy.linalg.svd`. El nivel de
+  ruido es el mayor de dos estimaciones: desde los espectros y desde el valor
+  singular más pequeño. Si no coinciden (datos suavizados), Vispectra avisa que
+  el número de especies puede estar sobreestimado: haz el SVD con datos sin
+  suavizar.
+- Faltan `series.align`, `kinetics.compare` y la comprobación de
+  fotosensibilización por colorante.
+
+### En la aplicación
+
+Los pasos de serie y de cinética aparecen al final del menú de operaciones.
+Usan cada columna Y seleccionada como un espectro de la serie. El panel
+**Tiempo de cada espectro** guarda un tiempo por columna y la unidad. Si el
+encabezado del archivo etiqueta cada medición (`t_0`, `t_5s`, `t_2min`,
+`15 min`, `3h`), Vispectra ofrece esos tiempos; no rellena nada hasta que lo
+aceptas. La cinética excluye las columnas sin tiempo (por ejemplo, una línea
+base) y dice cuáles. Los tiempos se guardan con las series en el YAML y la
+unidad como `data.time_unit`.
+
+---
+
+## Piezas básicas
+
+### `series.align` — Malla común
+
+- **Qué es.** Remuestrea todos los espectros sobre una misma malla de
+  longitud de onda (o de energía), con interpolación lineal, spline cúbico o
+  monótona.
+- **Úsalo cuando.** Antes de restar, promediar o analizar una matriz de
+  espectros medidos con pasos o rangos distintos.
+- **Cuidado.** Nunca extrapola. La malla común es la parte en que se traslapan
+  todos los rangos.
+- **Fase:** S1.
+
+### `series.subtract`, `series.divide`, `series.mean`
+
+- Resta de blanco o de control, espectros cociente, y media ± de de réplicas.
+  Ver [preprocessing.es.md](preprocessing.es.md#aritmética-de-espectros).
+- **Los espectros diferencia** (`series.subtract` con el primer espectro como
+  referencia) muestran *solo lo que cambia* durante la reacción. Son la forma
+  más clara de ver aparecer intermediarios.
+- **Fase:** S1.
+
+### `series.track_maximum` — Seguir una banda a lo largo de la serie
+
+- **Qué es.** Localiza el máximo de una banda (con precisión mejor que el paso
+  de la malla) y su área en cada espectro.
+- **Qué le hace a tus datos.** Devuelve una tabla en el tiempo: λmax, A(λmax),
+  área, FWHM.
+- **Úsalo cuando.** Las bandas **se corren** durante la degradación. Ejemplo:
+  en ciertas condiciones la rodamina B se N-des-etila por pasos y su máximo se
+  mueve de ~554 nm hacia ~498 nm. Si solo lees A a 554 nm, estás midiendo una
+  mezcla y la constante de velocidad sale mal. El seguimiento revela el
+  mecanismo.
+- **Fase:** S3.
+
+### `series.isosbestic` — Puntos isosbésticos
+
+- **Qué es.** Longitudes de onda donde se cruzan todos los espectros de la
+  serie. Ocurren cuando una especie absorbente se convierte en otra con
+  estequiometría fija.
+- **Qué le hace a tus datos.** Devuelve los puntos detectados con su nitidez,
+  es decir, la dispersión de los cruces comparada con el ruido.
+- **Úsalo cuando.** Quieres comprobar si el proceso es una conversión limpia
+  A → B. **Perder un punto isosbéstico** durante el experimento indica
+  intermediarios, reacciones secundarias o una línea base de dispersión que se
+  mueve.
+- **Fase:** S3.
+
+---
+
+## Cinética fotocatalítica
+
+### `kinetics.conversion` — C/C₀ y % de degradación
+
+- **Qué es.** Convierte la señal (A en λmax, el máximo seguido o el área) en
+  concentración mediante una calibración (ver [calibration.es.md](calibration.es.md)),
+  y luego calcula C/C₀ y el % de degradación = (C₀ − C)/C₀ × 100.
+- **La fase oscura se maneja de forma explícita.** Los espectros antes de
+  encender la luz (t < 0) son la fase de adsorción–desorción. Vispectra
+  reporta:
+  - el **% de adsorción**, medido respecto de la solución inicial;
+  - **C₀ = la concentración al encender la luz**, que es la referencia
+    correcta para la cinética fotocatalítica;
+  - si la adsorción llegó al equilibrio, juzgado por la pendiente de los
+    últimos puntos en oscuridad.
+- **Cuidado.** Usar A en lugar de C solo es válido dentro del intervalo lineal
+  de Beer–Lambert. Vispectra avisa cuando A sale del intervalo calibrado.
+- **Fase:** S3.
+
+### `kinetics.pseudo_first_order`
+
+- **Qué es.** ln(C₀/C) = k_ap·t, el modelo estándar para contaminantes
+  diluidos.
+- **Qué le hace a tus datos.** Devuelve **k_ap ± EE**, t½ = ln 2/k_ap ± EE, R²
+  y los residuales. Hace el ajuste en su forma linealizada y también un ajuste
+  no lineal de C = C₀·e^(−kt), y reporta los dos. El ajuste no lineal pondera
+  correctamente los datos. La forma lineal es la que reporta la mayoría de los
+  artículos.
+- **Úsalo cuando.** Comparas catalizadores. Reporta k_ap ± EE, no el % degradado
+  a un tiempo dado, que depende de cuándo detuviste el experimento.
+- **Cuidado.** Una curvatura sistemática en los residuales significa que el
+  modelo no aplica, por ejemplo por desactivación del catalizador,
+  intermediarios que compiten por los sitios o limitación por luz.
+- **Fase:** S3.
+
+### `kinetics.pseudo_second_order` y `kinetics.zero_order`
+
+- 1/C − 1/C₀ = k·t y C₀ − C = k·t. Se comparan contra el primer orden con AIC,
+  y se reporta el modelo mejor respaldado.
+- **Fase:** S3.
+
+### `kinetics.langmuir_hinshelwood` — Modelo de reacción en superficie
+
+- **Qué es.** r = k_r·K·C / (1 + K·C), donde K es la constante de adsorción y
+  k_r la constante de velocidad en superficie. A C baja se reduce a un
+  pseudo-primer orden con k_ap = k_r·K.
+- **Qué le hace a tus datos.** Necesita **velocidades iniciales a varias
+  concentraciones iniciales**, es decir, una serie de experimentos. Ajusta k_r
+  y K ± EE por mínimos cuadrados no lineales, y muestra la gráfica linealizada
+  1/r₀ contra 1/C₀ para comparar.
+- **Úsalo cuando.** Quieres hacer afirmaciones mecanísticas sobre una cinética
+  controlada por la adsorción.
+- **Fase:** S3 · **Ref.** Ollis, *J. Phys. Chem. B* 109 (2005) 2439.
+
+### `kinetics.compare` — Controles y comparación
+
+- **Qué es.** Pone juntos la muestra y los controles de **fotólisis** (luz, sin
+  catalizador) y de **adsorción** (catalizador, en oscuridad), resta la
+  contribución de los controles y compara k entre catalizadores con una
+  prueba estadística sobre la diferencia.
+- **Cuidado — algo que los revisores ya conocen.** Los colorantes absorben luz
+  visible. Su desaparición bajo iluminación visible puede venir de la
+  **fotosensibilización del colorante** y no de la fotocatálisis del
+  semiconductor. Vispectra marca los experimentos con colorante bajo luz
+  visible y recomienda confirmar con una molécula sonda incolora (fenol, un
+  fármaco, un plaguicida) o con espectros de acción.
+- **Fase:** S3 · **Ref.** Barbero & Vione, *Environ. Sci. Technol.* 50
+  (2016) 2130; Ohtani, *Chem. Lett.* 37 (2008) 216.
+
+### `kinetics.apparent_quantum_yield` — Rendimiento cuántico aparente (AQY)
+
+- **Qué es.** AQY = (moléculas que reaccionan por segundo) / (fotones
+  incidentes o absorbidos por segundo) × 100 %.
+- **Qué le hace a tus datos.** Combina la velocidad inicial con un flujo de
+  fotones que tú proporcionas, medido por actinometría química (por ejemplo
+  ferrioxalato de potasio) o con un radiómetro calibrado.
+- **Úsalo cuando.** Quieres comparar tu eficiencia con la de otros
+  laboratorios. Las constantes de velocidad dependen de la lámpara, la
+  geometría y el reactor, pero el AQY corrige por la luz.
+- **Fase:** S4 · **Ref.** Braslavsky et al., *Pure Appl. Chem.* 83 (2011)
+  931 (glosario de la IUPAC).
+
+---
+
+## Análisis multivariado de toda la serie
+
+Los análisis anteriores usan una sola longitud de onda o una sola banda. Los
+de abajo usan **todas las longitudes de onda de todos los espectros** a la
+vez, como una matriz D (espectros × longitudes de onda).
+
+### `series.svd` — ¿Cuántas especies hay?
+
+- **Qué es.** La descomposición en valores singulares de D. El número de
+  valores singulares claramente por encima del nivel de ruido estima cuántas
+  especies absorbentes independientes cambian durante el experimento.
+- **Qué le hace a tus datos.** Devuelve los valores singulares con un umbral
+  de ruido, y las primeras componentes (espectrales y temporales) para
+  revisarlas. También puede devolver una serie sin ruido, reconstruida a
+  partir de las componentes significativas.
+- **Úsalo cuando.** Quieres decidir de forma objetiva si hay intermediarios:
+  rango 1 significa solo desaparición, rango 2 significa A → B, rango ≥ 3
+  significa más especies. Hazlo siempre antes de MCR-ALS o de un ajuste global.
+- **Fase:** S3.
+
+### `series.mcr_als` — Resolución multivariada de curvas
+
+- **Qué es.** Factoriza D ≈ C·Sᵀ en *espectros de especies puras* S y sus
+  *perfiles de concentración* C en el tiempo, por mínimos cuadrados
+  alternados con restricciones físicas: no negatividad, cierre (balance de
+  masa) y unimodalidad.
+- **Qué le hace a tus datos.** Recupera los espectros y los perfiles
+  cinéticos de especies que nunca aislaste, como los intermediarios de
+  degradación, sin necesidad de un modelo cinético.
+- **Úsalo cuando.** El traslape de bandas hace poco confiable la cinética en
+  una sola longitud de onda. Es lo más avanzado en monitoreo quimiométrico de
+  reacciones.
+- **Cuidado.** Las soluciones tienen **ambigüedad rotacional**: más de un par
+  C,S ajusta igual de bien. Vispectra reporta la banda de soluciones
+  factibles cuando puede, y las restricciones deben estar justificadas.
+  Inicializa a partir de la SVD o de espectros conocidos.
+- **Fase:** S4 · **Ref.** Tauler, *Chemom. Intell. Lab. Syst.* 30 (1995) 133;
+  de Juan & Tauler, *Anal. Chim. Acta* 500 (2003) 195.
+
+### `series.global_fit` — Análisis cinético global / de objetivo
+
+- **Qué es.** Ajusta un **modelo cinético** (A → B, A → B → C, caminos
+  paralelos) a toda la matriz D a la vez. Las constantes de velocidad se
+  comparten entre todas las longitudes de onda, y los espectros de las
+  especies se resuelven de forma lineal en cada iteración.
+- **Qué le hace a tus datos.** Devuelve las constantes de velocidad ± EE y los
+  espectros asociados a cada especie.
+- **Úsalo cuando.** Tienes una hipótesis mecanística y quieres probarla con
+  todos los datos, no solo con una longitud de onda. Compara modelos con
+  AIC/BIC.
+- **Fase:** S4 · **Ref.** van Stokkum, Larsen & van Grondelle, *Biochim.
+  Biophys. Acta* 1657 (2004) 82.

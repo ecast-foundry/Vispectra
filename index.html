@@ -6,55 +6,66 @@
     <link rel="stylesheet" href="css/styles.css">
     <title>Vispectra</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/svg2pdf.js/2.2.0/svg2pdf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.0/dist/svg2pdf.umd.min.js"></script>
 
-    <style>
-      @media (max-width: 960px) {
-        .container { grid-template-columns: 1fr !important; }
-        .main-plot { position: static !important; }
-      }
-    </style>
 </head>
 <body>
 
-<div class="header">
-    <h1 data-i18n="app_title">Vispectra</h1>
-    <select id="langSelector">
-  <option value="en">🇬🇧 EN</option>
-  <option value="es">🇲🇽 ES</option>
-</select>
-</div>
+<!-- Top bar: file and language. Export lives at the end of the left pane. -->
+<header class="header topbar">
+  <h1 data-i18n="app_title">Vispectra</h1>
+  <div class="file-bar">
+    <button id="btnOpen" type="button" data-i18n="btn_open">Open file</button>
+    <button id="btnBatch" type="button" class="btn-secondary" data-i18n="sci.batch.open">Batch…</button>
+    <button id="botonProcesar" type="button" class="btn-secondary" data-i18n="btn_process" hidden>Process File</button>
+    <div id="salida" class="file-status" aria-live="polite"></div>
+  </div>
+  <div class="topbar__right">
+    <select id="langSelector" autocomplete="off">
+      <option value="en">🇬🇧 EN</option>
+      <option value="es">🇲🇽 ES</option>
+    </select>
+  </div>
+</header>
 
-<div id="zonaDrop" data-i18n="drop_zone">
-  Drag your spectra here or click to browse
-</div>
+<!-- Batch: the current treatment on many files — built by src/ui/batchPanel.js
+     (BATCH_IDS). Texts: locales/science.*.js, keys sci.batch.* -->
+<dialog id="batchDialog" class="citation-modal batch-dialog">
+  <div class="citation-modal-inner">
+    <div class="citation-modal-header">
+      <h2 data-i18n="sci.batch.title">Batch processing</h2>
+      <button id="batchClose" type="button" class="citation-modal-close" aria-label="Close">×</button>
+    </div>
+    <div class="citation-modal-body batch-body">
+      <p id="batchContext" class="sci-note"></p>
+      <label class="batch-field">
+        <span data-i18n="sci.batch.files">Files</span>
+        <input id="batchFiles" type="file" multiple accept=".csv,.txt,.tsv,.dat,.asc,.prn">
+        <span id="batchFileCount" class="sci-note"></span>
+      </label>
+      <label class="batch-field">
+        <span data-i18n="sci.batch.pattern">File-name pattern (optional)</span>
+        <input id="batchPattern" type="text" autocomplete="off" spellcheck="false" placeholder="{sample}_{time:min}min_r{replicate}">
+      </label>
+      <div class="sci-note" data-i18n="sci.batch.pattern_help">Fields in braces: {sample}, {time:min}, {conc}, {replicate}; * = any text.</div>
+      <div id="batchPreview" class="batch-preview-box"></div>
+      <fieldset class="batch-mode">
+        <legend data-i18n="sci.batch.mode">Files are…</legend>
+        <label><input id="batchModeFiles" type="radio" name="batchMode" value="files" checked> <span data-i18n="sci.batch.mode_files">separate samples (each file on its own)</span></label>
+        <label><input id="batchModeSeries" type="radio" name="batchMode" value="series"> <span data-i18n="sci.batch.mode_series">one series (time or C from the names)</span></label>
+      </fieldset>
+      <div class="batch-actions">
+        <button id="batchRun" type="button" class="btn-primary" data-i18n="sci.batch.run">Run</button>
+        <progress id="batchProgress" value="0" max="1" hidden></progress>
+      </div>
+      <div id="batchSummary" class="batch-summary-box"></div>
+      <div id="batchDownloads" class="batch-actions"></div>
+    </div>
+  </div>
+</dialog>
 <input type="file" id="entradaArchivos" multiple accept=".txt,.csv,.tsv,.dat,.asc,.xlsx,text/plain,text/csv" style="display: none;">
 
-<!-- File panel — full width, horizontal -->
-<div id="filePanel" style="max-width: 1600px; margin: 12px auto; padding: 12px 24px; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; background: #f8f9fa; border: 1px solid #ddd; border-radius: 8px;">
-  <div id="fileActions" style="display: flex; gap: 8px; align-items: center; flex-shrink: 0;">
-    <button id="botonProcesar" data-i18n="btn_process">Process File</button>
-  </div>
-  <div id="salida" data-i18n="status_waiting" style="flex: 1; min-width: 150px; font-size: 0.85rem; color: #555;">Waiting for files...</div>
-  <div id="exportGroup" style="display: none; gap: 8px; align-items: center; flex-shrink: 0; padding: 6px 12px; background: #fff; border: 1px solid #ddd; border-radius: 6px;">
-    <select id="selectFormat" style="min-width: 120px;">
-      <option value="svg">SVG (Vector)</option>
-      <option value="png">PNG (High Res)</option>
-      <option value="jpeg">JPEG</option>
-      <option value="pdf">PDF (Vector)</option>
-    </select>
-    <label id="exportTransparentLabel" class="export-option">
-      <input type="checkbox" id="exportTransparent">
-      <span data-i18n="export_transparent">Transparent</span>
-    </label>
-    <button id="botonExportar" data-i18n="btn_export_graph">Export</button>
-    <span class="export-divider" aria-hidden="true"></span>
-    <button id="botonExportCsvProcessed" style="background: #555;" data-i18n="btn_export_csv_proc">CSV</button>
-    <button id="botonExportCsvRaw" style="background: #777; display: none;" data-i18n="btn_export_csv_raw">Raw CSV</button>
-  </div>
-</div>
-
-<div class="container" style="display: grid; grid-template-columns: 340px 1fr; gap: 24px; padding: 2rem; max-width: 1600px; margin: 0 auto; align-items: start;">
+<div class="container app-layout workbench">
 
   <!-- ============================================================ -->
   <!-- COLUMNA IZQUIERDA: Controles                                 -->
@@ -92,11 +103,48 @@
         </div>
       </div>
 
-      <!-- Math Pipeline -->
-      <div class="role-selector" style="background: #fff8e1; border-color: #ffecb3;">
-        <label style="font-weight: bold;">🔬 <span data-i18n="panel_math">Math Pipeline</span></label>
-        <div id="pipelineContainer"></div>
-        <button id="btnAddOp" style="background: #ff9800; margin-top: 0.5rem;" data-i18n="btn_add_op">+ Add Operation</button>
+      <!-- Scientific processing — built by src/ui/sciencePanel.js.
+           Element ids are the defaults of SCIENCE_PANEL_IDS and can be
+           changed with initSciencePanel({ ids }). Texts: locales/science.*.js -->
+      <div class="role-selector sci-panel" id="sciencePanel">
+        <label>🔬 <span data-i18n="sci.ui.title">Processing</span></label>
+
+        <div class="sci-units">
+          <div class="sci-units__title" data-i18n="sci.ui.units_title">Data units</div>
+          <label class="sci-units__row">
+            <span data-i18n="sci.ui.x_unit">X axis</span>
+            <select id="sciXUnit"></select>
+          </label>
+          <label class="sci-units__row">
+            <span data-i18n="sci.ui.y_quantity">Y quantity</span>
+            <select id="sciYQuantity"></select>
+          </label>
+          <div id="sciUnitHint" class="sci-hint" hidden></div>
+        </div>
+
+        <div id="pipelineContainer" class="sci-steps"></div>
+        <div id="sciDiagnostics" class="sci-diags" hidden></div>
+        <div id="sciOutputUnits" class="sci-output" hidden></div>
+        <button id="btnAddOp" class="sci-add" type="button" data-i18n="sci.ui.add_step">+ Add operation</button>
+      </div>
+
+      <!-- Data of each spectrum: time (kinetics) and concentration
+           (calibration) — built by src/ui/seriesTimesPanel.js
+           (SERIES_TIMES_IDS). Shown when the pipeline needs them or the
+           file header carries times. Texts: sci.times.* -->
+      <div class="role-selector series-times" id="seriesTimesPanel" hidden>
+        <label>⏱ <span data-i18n="sci.times.title">Data of each spectrum</span></label>
+        <label class="sci-units__row" id="seriesTimeUnitRow">
+          <span data-i18n="sci.times.unit">Time unit</span>
+          <select id="seriesTimeUnit"></select>
+        </label>
+        <label class="sci-units__row" id="seriesConcUnitRow" hidden>
+          <span data-i18n="sci.times.conc_unit">Concentration unit</span>
+          <select id="seriesConcUnit"></select>
+        </label>
+        <div id="seriesTimesSuggest" class="sci-hint" hidden></div>
+        <div id="seriesTimesList" class="series-times__list"></div>
+        <div class="sci-note" data-series-note></div>
       </div>
 
       <!-- Axis Settings -->
@@ -134,19 +182,61 @@
         </label>
         <div id="appearancePanel" style="display: none; margin-top: 10px; font-size: 0.85rem;"></div>
       </div>
+
+      <!-- Export: the last step of the work -->
+      <div class="role-selector export-section">
+        <label>💾 <span data-i18n="export_title">Export</span></label>
+        <div id="exportGroup">
+          <div class="export-row">
+            <select id="selectFormat">
+              <option value="svg">SVG (Vector)</option>
+              <option value="png">PNG (High Res)</option>
+              <option value="jpeg">JPEG</option>
+              <option value="pdf">PDF (Vector)</option>
+            </select>
+            <label id="exportTransparentLabel" class="export-option">
+              <input type="checkbox" id="exportTransparent">
+              <span data-i18n="export_transparent">Transparent</span>
+            </label>
+          </div>
+          <button id="botonExportar" type="button" data-i18n="btn_export_graph">Export</button>
+          <div class="export-row">
+            <button id="botonExportCsvProcessed" type="button" class="btn-secondary" data-i18n="btn_export_csv_proc">CSV</button>
+            <button id="botonExportCsvRaw" type="button" class="btn-secondary" data-i18n="btn_export_csv_raw">Raw CSV</button>
+          </div>
+        </div>
+      </div>
     </div>
 
   </div>
 
   <!-- ============================================================ -->
-  <!-- COLUMNA DERECHA: Plot + range panel                          -->
+  <!-- CENTER: plot (fills the pane, keeps the frame's proportions)  -->
   <!-- ============================================================ -->
-  <div class="main-plot" style="position: sticky; top: calc(var(--header-height) + 20px); display: flex; flex-direction: column; gap: 8px; align-items: stretch;">
-    <div id="plotWrapper" style="position: relative; width: 100%; border: 1px solid #eee; border-radius: 8px; overflow: hidden; background: #fff;">
-      <svg id="spectrumSvg" xmlns="http://www.w3.org/2000/svg" style="display: block; width: 100%; height: 100%;"></svg>
+  <div class="main-plot">
+    <div id="plotStage" class="plot-stage">
+      <!-- Empty state before a file is loaded; full-page overlay while dragging a file -->
+      <div id="zonaDrop" class="drop-zone" data-i18n="drop_zone">Drag your spectra here or click to browse</div>
+      <div id="plotWrapper" style="position: relative; width: 100%; overflow: hidden;">
+        <svg id="spectrumSvg" xmlns="http://www.w3.org/2000/svg" style="display: block; width: 100%; height: 100%;"></svg>
+      </div>
+      <div id="rangePanel"></div>
     </div>
-    <div id="rangePanel" style="padding: 8px; background: #f8f9fa; border: 1px solid #eee; border-radius: 6px; font-family: monospace; font-size: 0.8rem; color: #555; display: flex; flex-direction: column; gap: 4px; overflow-x: auto;"></div>
   </div>
+
+  <!-- ============================================================ -->
+  <!-- RIGHT: inspector of the selected step                         -->
+  <!-- ============================================================ -->
+  <aside class="inspector" id="inspector">
+    <div class="inspector__tabs" role="tablist">
+      <button type="button" role="tab" class="inspector__tab" data-tab="step" data-i18n="sci.ui.tab_step">Step</button>
+      <button type="button" role="tab" class="inspector__tab" data-tab="results"><span data-i18n="sci.ui.tab_results">Results</span> <span id="resultsCount" class="inspector__count"></span></button>
+    </div>
+    <!-- Editor of the selected step — built by src/ui/sciencePanel.js (SCIENCE_PANEL_IDS.editor) -->
+    <div id="sciStepEditor" class="inspector__pane" data-pane="step"></div>
+    <!-- Analysis results — built by src/ui/resultsPanel.js (RESULTS_PANEL_IDS.results) -->
+    <section id="sciResults" class="inspector__pane sci-results" data-pane="results"></section>
+  </aside>
 
 </div>
 

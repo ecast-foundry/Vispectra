@@ -33,8 +33,10 @@ Last updated: 2026-11-12.
   `docs/rules.md` (R1-R109), `docs/examples.md`, `docs/processing_rules.md`,
   `docs/origen.md`, `CHANGELOG.md`.
 
-**Not yet started:** scientific pipeline (smoothing, baseline, peak
-detection), calibration, batch processing, multi-technique validation.
+**In progress:** scientific pipeline (S1 preprocessing, S2
+single-spectrum analysis, S3 series, photocatalytic kinetics and
+calibration, S3d batch processing and parameter suggestions done). **Not yet started:**
+multi-technique validation, figure automation (S4).
 
 ## How to read this roadmap
 
@@ -136,18 +138,31 @@ There are no dates. Milestones are completed when they are ready.
 ### Area 3 - Scientific Pipeline
 **Effort: large**
 
+> Full objectives catalogue (what each operation is, what it does, and when
+> an experimentalist should use it): [`docs/science/`](docs/science/README.md).
+> Architectural decisions: [`docs/adr/`](docs/adr/README.md), ADR-0101 onwards.
+> Delivery phases S1–S4 are defined in the catalogue.
+
 The scientific pipeline is the next major phase. It consumes YAML
 configuration to apply mathematical operations to the extracted columns.
 Operations are pure functions in `src/processor.js` (per
 `docs/processing_rules.md`).
 
 **Core operations (v0.2.0):**
-- [ ] Savitzky-Golay smoothing (currently only Gaussian)
-- [ ] Baseline correction: interactive anchors (click on plot)
-- [ ] Peak detection with prominence
-- [ ] Derivative (1st, 2nd)
-- [ ] Normalization: min-max, max-peak, area, vector
-- [ ] Pipeline configuration in YAML (extend the current schema with a
+- [x] Savitzky-Golay smoothing (engine; S1)
+- [x] Whittaker smoothing, median despiking, noise estimation (engine; S1)
+- [x] Baselines: polynomial, AsLS/arPLS/airPLS, rubberband, offset,
+      spline anchors, λ⁻ⁿ scattering, changeover step (engine; S1)
+- [ ] Baseline correction: interactive anchors (click on plot; UI)
+- [x] Peak detection with prominence (engine and UI; S2)
+- [x] Band gap (Tauc, Makuła), Urbach, onset, integration, band fitting
+      with SE, results panel with TSV copy (S2)
+- [x] Derivative, orders 1–4 via Savitzky–Golay (engine; S1)
+- [x] Normalization: min-max, max, at x, area, vector, SNV (engine; S1)
+- [x] Axis and quantity conversions, uniform resampling (engine; S1)
+- [x] UI for the scientific operations (unit selection, parameters,
+      baseline overlays)
+- [x] Pipeline configuration in YAML (extend the current schema with a
       `pipeline:` block)
 
 **Calibration (v0.3.0):**
@@ -195,7 +210,7 @@ architecture.
 - [x] `locales/en.js` and `locales/es.js`
 - [x] Language switcher in the UI
 - [ ] Complete diagnostic code coverage (R60-R109 codes exposed as i18n keys)
-- [ ] Automatic browser language detection
+- [x] Automatic browser language detection (and the choice is remembered)
 
 **API and export:**
 - [ ] Documented public API (`compile`, `drawPlot`, `applyPipeline`)

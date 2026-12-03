@@ -42,8 +42,10 @@ export function exportarPlot(svg, format, options = {}) {
   } else if (format === 'png' || format === 'jpeg') {
     exportarRaster(svgString, format, width, height, transparent);
   } else if (format === 'pdf') {
-    exportarPDF(svg, width, height);
+    // A copy: the page may redraw the plot while the PDF is being built.
+    return exportarPDF(svg.cloneNode(true), width, height);
   }
+  return Promise.resolve();
 }
 
 // ------------------------------------------------------------
@@ -126,13 +128,17 @@ function descargarArchivo(content, mimeType, extension) {
 // CSV EXPORT (sin cambios)
 // ============================================================
 
-export function exportarCSV(columnasGlobales, xIndex, yIndices, pipeline, procesar) {
+/**
+ * @param {object} [options]  { xUnit, yQuantity } of the input data, so
+ *   unit-aware scientific steps run the same as on screen.
+ */
+export function exportarCSV(columnasGlobales, xIndex, yIndices, pipeline, procesar, options = {}) {
   if (!columnasGlobales) return;
   if (yIndices.length === 0) return alert(t('alert_select_y'));
 
   let finalColumns = columnasGlobales;
   if (procesar) {
-    finalColumns = applyPipeline(columnasGlobales, xIndex, yIndices, pipeline);
+    finalColumns = applyPipeline(columnasGlobales, xIndex, yIndices, pipeline, options);
   }
 
   const xData = finalColumns[xIndex];

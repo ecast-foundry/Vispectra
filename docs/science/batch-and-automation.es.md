@@ -1,0 +1,138 @@
+# Procesamiento por lotes y automatización
+
+> [🇬🇧 English](batch-and-automation.md) · Español
+
+Aplicar un mismo tratamiento reproducible a muchos archivos, dejar que
+Vispectra *sugiera* parámetros y, más adelante, producir figuras para
+publicación de forma automática.
+
+---
+
+## Lotes
+
+### Disponible ahora
+
+**Lote…**, en la barra superior, aplica el procesamiento actual (pipeline,
+unidades de los datos, columnas X/Y) a muchos archivos:
+
+- **Patrón del nombre de archivo** (`batch.filename_meta`), p. ej.
+  `{sample}_{time:min}min_r{replicate}`: campos entre llaves, `{nombre:unidad}`
+  para un número con su unidad, `*` para cualquier texto. Una vista previa
+  muestra lo que da cada nombre; un nombre que no coincide se queda sin
+  metadatos y se informa.
+- **Modo.** *Muestras separadas*: cada archivo por su cuenta. En un archivo
+  ancho, sus columnas pueden seguir formando una serie (`batch.wide_to_series`
+  es el panel *Datos de cada espectro*, con tiempos leídos del encabezado).
+  *Una serie*: todos los archivos juntos, con tiempo o concentración tomados de
+  los nombres. Los espectros en otra malla de x se interpolan a la del primer
+  archivo, y se informa. Después la serie se puede abrir en el banco de
+  trabajo.
+- **Salida.** Una tabla de resultados ordenada en formato largo (`file, sample,
+  time, replicate, column, step, op, field, value, stderr, unit`), una tabla de
+  diagnósticos y los espectros procesados (`file, column, x, y`). Un archivo
+  que no se puede leer se informa, y los demás continúan.
+- Los archivos se procesan uno tras otro en la página, que sigue respondiendo
+  entre archivo y archivo. Los Web Workers (ADR-0111) quedan para cuando los
+  lotes sean grandes.
+
+### `batch.run` — Un YAML, muchos archivos
+
+- **Qué es.** Sueltas una carpeta de archivos crudos más un YAML con los
+  bloques `pipeline:` y `analysis:`. Cada archivo se compila, se procesa y se
+  analiza de la misma forma, en Web Workers en paralelo (ADR-0111).
+- **Qué le hace a tus datos.** Produce:
+  - los espectros procesados (un archivo por cada uno, o una sola tabla en
+    formato largo);
+  - una **tabla de resultados ordenada**, con una fila por archivo × análisis,
+    lista para Excel, Origin, R o Python (columnas como `file, sample,
+    time_min, replicate, lambda_max_nm, area, k_app, k_app_se, Eg_eV, Eg_se`);
+  - un reporte de diagnósticos por archivo. Si un archivo falla, se reporta y
+    los demás siguen;
+  - la procedencia de cada número (ADR-0110).
+- **Úsalo cuando.** Tienes una campaña completa de degradación, un conjunto de
+  catalizadores con el mismo protocolo, o quieres reprocesar datos viejos con
+  una línea base corregida.
+- **Fase:** S3.
+
+### `batch.filename_meta` — Metadatos desde el nombre del archivo
+
+- **Qué es.** Un patrón que escribes una vez, por ejemplo
+  `{sample}_{time:min}min_r{replicate}.csv`, que saca el tiempo, la muestra y la
+  réplica del nombre de cada archivo.
+- **Qué le hace a tus datos.** Llena los metadatos que necesitan las series y
+  la cinética. Una tabla de vista previa muestra lo que se leyó antes de correr
+  nada. Si un nombre no coincide, Vispectra lo reporta y no adivina.
+- **Fase:** S3.
+
+### `batch.wide_to_series` — Archivos anchos como series
+
+- **Qué es.** Asigna las columnas de un archivo ancho (una columna por tiempo
+  o concentración) a las filas de una serie. Los valores salen de los
+  encabezados o de una lista que tú das.
+- **Fase:** S3.
+
+---
+
+## Sugerencias (asistidas, nunca en silencio — ADR-0107)
+
+### Disponible ya
+
+Un botón **💡 Sugerir** en el editor de estos pasos calcula un valor sobre la
+propia entrada del paso (los pasos anteriores, en la primera serie
+seleccionada). Muestra el criterio, la curva de la que se leyó y las
+alternativas cercanas. **Usar** escribe el valor concreto en el paso y, con
+ello, en el YAML. Nada se aplica por sí solo.
+
+| Paso | Sugiere | Criterio |
+|---|---|---|
+| `smooth.savgol` | ventana | La mayor ventana cuyo residuo (σ robusta de y − suavizado) sigue al nivel del ruido σ (principio de discrepancia). Más allá, el suavizado quita señal. |
+| `smooth.whittaker` | λ | El mismo criterio, en una malla de λ de un cuarto de década |
+| `baseline.arpls`, `asls`, `airpls` | λ | La línea base más estable: el λ donde la línea base cambia menos entre λ vecinos (malla de media década, 10²…10⁹) |
+| `peaks.find` | prominencia en σ | Inicio de la meseta más larga del número de picos contra el umbral (3…40 σ) |
+| `fit.deconvolve` | número de bandas | AIC de 1 a 6 bandas; las menos dentro de ΔAIC ≤ 2 del mejor |
+| `optical.tauc` | región de ajuste | La ventana lineal de mayor pendiente que la operación encuentra sola, hecha explícita para revisarla y fijarla |
+
+El número de especies de una serie (`suggest.rank`) ya lo informa
+`series.svd` (valores singulares contra el ruido). La σ del ruido es la MAD de
+las segundas diferencias. Las sugerencias se prueban con espectros sintéticos
+de verdad conocida (`tests/science/suggest.test.js`).
+
+### Plan
+
+| id | Sugiere | Cómo |
+|---|---|---|
+| `suggest.smoothing` | λ de Whittaker o ventana de Savitzky–Golay | Validación cruzada generalizada; ruido contra el ancho de la banda más angosta |
+| `suggest.baseline` | λ de arPLS | Estabilidad de la línea base al variar λ; criterios basados en residuales |
+| `suggest.peak_threshold` | Prominencia para `peaks.find` | Múltiplo de la σ estimada del ruido |
+| `suggest.components` | Número de bandas para `fit.deconvolve` | AIC/BIC de 1 a N componentes, mostrando la curva del criterio |
+| `suggest.tauc_region` | Región lineal para `optical.tauc` | Mejor linealidad en la pendiente máxima |
+| `suggest.rank` | Número de especies en una serie | Valores singulares de la SVD contra el ruido |
+
+Cada sugerencia devuelve su justificación (curva, valor elegido,
+alternativas cercanas). Al aceptarla, el **valor concreto** queda escrito en el
+YAML. **Fase:** S2–S3, cada una junto con su operación.
+
+---
+
+## Automatización de figuras (futuro)
+
+### `figure.auto_layout` — Leyendas y etiquetas que nunca tapan los datos
+
+- **Qué es.** Un optimizador que coloca la leyenda, las etiquetas de los picos
+  y las anotaciones donde menos se enciman con los datos. Califica las
+  posiciones candidatas según la densidad de datos en el área graficada, evita
+  que las etiquetas choquen entre sí y ajusta márgenes y marcos.
+- **Qué le hace a tus datos.** Nada. Solo acomoda la figura, para que las
+  figuras generadas por lotes queden listas para publicar sin ajustes a mano.
+- **Úsalo cuando.** Produces decenas de figuras consistentes a partir de una
+  corrida por lotes.
+- **Fase:** S4. Se construye sobre el sistema de leyendas del motor de
+  gráficas (6 posiciones, 3 estilos de marco) y sobre las superposiciones que
+  produce el módulo científico.
+
+### `figure.template` — Plantillas de publicación
+
+- **Qué es.** Preajustes con nombre (una columna, dos columnas,
+  presentación) que fijan el tamaño del marco, las fuentes y los grosores de
+  línea, y se aplican a todas las figuras de un lote.
+- **Fase:** S4.

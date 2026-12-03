@@ -9,6 +9,10 @@ While parser rules (R1–R109, see [`rules.md`](rules.md)) dictate how to
 *read* a file, processing rules (P1–P99) dictate how to *treat* the
 extracted data.
 
+> **See also:** the objectives catalogue in [`science/`](science/README.md)
+> (every planned operation, for experimentalists) and the scientific-module
+> ADRs in [`adr/`](adr/README.md) (ADR-0101 onwards).
+
 ## P1. Separation of Concerns
 
 Parsing and Processing are entirely separate. The parser extracts the

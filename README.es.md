@@ -52,7 +52,8 @@ Lógica pura que consume la UI.
 **4. Interfaz de usuario (`src/ui/` + `ui.js`)**
 Componentes DOM modulares.
 - `rolePanel.js` — selección de series Y, colores, estilos, grosores, etiquetas inline
-- `pipelinePanel.js` — constructor de pipeline matemático
+- `sciencePanel.js` — panel de procesamiento generado desde el registro de operaciones científicas (unidades, pasos, vista previa, diagnósticos)
+- `resultsPanel.js` — resultados de análisis en el inspector (valores ± error, tablas, mini gráficas, copia en TSV)
 - `axesPanel.js` — escala de eje, modo, formato, menores, invertir
 - `framePanel.js` — presets de canvas, dimensiones personalizadas, modos de marco
 - `configPanel.js` — guardar/cargar/aplicar YAML
