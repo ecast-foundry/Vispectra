@@ -1,0 +1,91 @@
+// services/batch.test.js — phase S3d: batch processing and file-name metadata
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { compile } from '../../src/main.js';
+import { runBatch, flattenValues, toCSV } from '../../src/services/batch.js';
+import { compilePattern, parseFileName, previewNames } from '../../src/services/filenameMeta.js';
+
+const G = (x, c, w) => Math.exp(-4 * Math.LN2 * ((x - c) / w) ** 2);
+function rng(seed = 7) {
+  let s = seed >>> 0;
+  const u = () => ((s = (1664525 * s + 1013904223) >>> 0) + 0.5) / 4294967296;
+  return () => Math.sqrt(-2 * Math.log(u())) * Math.cos(2 * Math.PI * u());
+}
+const file = (name, text) => ({ name, text: async () => text });
+/** A methylene-blue spectrum file: wavelength,absorbance (step nm). */
+function mbFile(name, c, { step = 1, seed = 1 } = {}) {
+  const n = rng(seed);
+  const rows = ['Wavelength (nm),Abs'];
+  for (let x = 500; x <= 750; x += step) rows.push(`${x},${(c * (G(x, 664, 60) + 0.45 * G(x, 612, 50)) + 0.001 * n()).toFixed(6)}`);
+  return file(name, rows.join('\n') + '\n');
+}
+
+test('filename pattern: fields, units, decimal comma, no guessing', () => {
+  const p = compilePattern('{sample}_{time:min}min_r{replicate}');
+  assert.deepEqual(parseFileName('MB-TiO2_15min_r2.csv', p), { ok: true, meta: { sample: 'MB-TiO2', time: 15, replicate: 2 }, units: { time: 'min' } });
+  assert.deepEqual(parseFileName('data/MB_2,5min_r1.txt', p).meta, { sample: 'MB', time: 2.5, replicate: 1 });
+  assert.equal(parseFileName('MB_dark_r1.csv', p).ok, false);
+  assert.equal(parseFileName('mb_15MIN_R2.csv', p).ok, true); // case-insensitive
+  assert.deepEqual(parseFileName('std_0.5mgL.csv', compilePattern('std_{conc}mgL')).meta, { conc: 0.5 });
+  assert.deepEqual(parseFileName('run3_ABC_t30.csv', compilePattern('*_{label}_t{time:s}')).meta, { label: 'ABC', time: 30 });
+  assert.equal(compilePattern('no fields').error, 'no_fields');
+  assert.equal(compilePattern('{a}_{a}').error, 'duplicate');
+  const pv = previewNames(['a_1min_r1.csv', 'oops.csv'], '{sample}_{time:min}min_r{replicate}');
+  assert.deepEqual(pv.rows.map((r) => r.ok), [true, false]);
+});
+
+test('flattenValues: estimates, scalars and tables in long form', () => {
+  const rows = flattenValues({
+    k_app: { value: 0.02, stderr: 0.001, unit: 'min⁻¹', method: 'x' },
+    best_model: 'first_order',
+    models: [{ model: 'zero_order', aic: -3 }, { model: 'first_order', aic: -9 }],
+    x_grid: [1, 2, 3],
+  });
+  assert.deepEqual(rows[0], { field: 'k_app', value: 0.02, stderr: 0.001, unit: 'min⁻¹' });
+  assert.ok(rows.some((r) => r.field === 'models.first_order.aic' && r.value === -9));
+  assert.ok(!rows.some((r) => r.field.startsWith('x_grid')));
+  assert.equal(toCSV([{ a: 1, b: 'x,y' }, { a: 2, c: 'q"q' }]), 'a,b,c\n1,"x,y",\n2,,"q""q"\n');
+});
+
+const TIMES = [0, 10, 20, 30, 45, 60];
+const campaign = () => [
+  ...TIMES.map((t, i) => mbFile(`MB_${t}min_r1.csv`, 0.9 * Math.exp(-0.02 * t), { seed: i + 1, step: t === 30 ? 2 : 1 })),
+  file('notes.csv', 'this is not\na spectrum at all\n'),
+];
+
+test('runBatch (series): a degradation campaign, one file per time → k from the file names', async () => {
+  const progress = [];
+  const out = await runBatch(campaign(), {
+    compile, mode: 'series', pattern: 'MB_{time:min}min_r{replicate}',
+    units: { xUnit: 'nm', yQuantity: 'absorbance' },
+    pipeline: [{ type: 'kinetics.pseudo_first_order', signal: 'max', range: [600, 720] }],
+    onProgress: (d, n) => progress.push([d, n]),
+  });
+  const notes = out.files.find((f) => f.name === 'notes.csv');
+  assert.equal(notes.status, 'failed');
+  assert.equal(out.files.filter((f) => f.status !== 'failed').length, 6);
+  assert.ok(out.series.diagnostics.some((d) => d.code === 'BATCH_GRIDS_RESAMPLED'));
+  assert.equal(out.series.timeUnit, 'min');
+  const k = out.tidy.find((r) => r.op === 'kinetics.pseudo_first_order' && r.field === 'k_app');
+  assert.ok(Math.abs(k.value - 0.02) < 5e-4, `${k.value}`);
+  assert.equal(k.unit, 'min⁻¹');
+  assert.equal(k.file, '(series)');
+  assert.deepEqual(progress.at(-1), [7, 7]);
+});
+
+test('runBatch (files): every file processed alike; tidy rows carry the file-name metadata', async () => {
+  const out = await runBatch(campaign(), {
+    compile, mode: 'files', pattern: 'MB_{time:min}min_r{replicate}',
+    units: { xUnit: 'nm', yQuantity: 'absorbance' },
+    pipeline: [{ type: 'smooth.savgol', window: 9, order: 3 }, { type: 'peaks.find' }],
+  });
+  const ok = out.files.filter((f) => f.status !== 'failed');
+  assert.equal(ok.length, 6);
+  const counts = out.tidy.filter((r) => r.field === 'count');
+  assert.equal(counts.length, 6);
+  const at45 = counts.find((r) => r.time === 45);
+  assert.equal(at45.file, 'MB_45min_r1.csv');
+  assert.equal(at45.replicate, 1);
+  assert.ok(out.files.find((f) => f.name === 'notes.csv').diagnostics.some((d) => d.code === 'BATCH_COMPILE_FAILED'));
+  assert.ok(toCSV(out.tidy).startsWith('file,time,replicate,column,step,op,field,value,stderr,unit'));
+});

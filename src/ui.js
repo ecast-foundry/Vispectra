@@ -9,6 +9,7 @@ import { getOperation } from './science/index.js';
 import { initSciencePanel } from './ui/sciencePanel.js';
 import { initResultsPanel } from './ui/resultsPanel.js';
 import { initSeriesTimesPanel, seriesOptions } from './ui/seriesTimesPanel.js';
+import { initBatchPanel } from './ui/batchPanel.js';
 import { guessColumnTimes, guessColumnNames } from './services/seriesTimes.js';
 import { initAxesPanel } from './ui/axesPanel.js';
 import { initFramePanel } from './ui/framePanel.js';
@@ -107,6 +108,41 @@ export function initUI(procesarFn, graficarFn) {
       return columnasGlobales ? getActiveYIndices().filter((i) => i !== xi).map((index) => ({ index, label: seriesLabel(index) })) : [];
     },
     onChange: () => { if (toggleAutoPlot && toggleAutoPlot.checked) actualizarGrafico(); },
+  });
+
+  // ── Batch: the current treatment on many files ──
+  const batch = initBatchPanel({
+    compile: (file, options) => onProcesar(file, options),
+    getContext: () => {
+      const sx = document.getElementById('selectX');
+      return {
+        pipeline: state.science.pipeline,
+        units: { xUnit: state.science.xUnit, yQuantity: state.science.yQuantity },
+        columns: columnasGlobales ? { x: sx ? parseInt(sx.value) : 0, y: getActiveYIndices() } : {},
+        concUnit: state.science.concUnit,
+      };
+    },
+    // A series built from many files opens in the workbench like a file:
+    // one column per file, named after it, with its time / C.
+    onOpenSeries: (series, { name }) => {
+      const cols = series.rawColumns;
+      columnasGlobales = cols;
+      currentOriginalIndices = cols.map((_, i) => i);
+      currentNames = { ...series.labels };
+      if (state.science.xUnit && state.science.xUnit !== 'unknown') currentNames[0] = t(`sci.unit.${state.science.xUnit}`);
+      timesPanel.setSuggestion(null);
+      resetView();
+      state.columnConfig = { ...(state.columnConfig || {}), x: 0, discard: [], selectedY: null };
+      prepararRolePanel(cols.length, currentOriginalIndices, true, onSelectionChange, cols, onSeriesToggle, currentNames);
+      for (const [i, v] of Object.entries(series.times || {})) { if (state.seriesConfig[i]) state.seriesConfig[i].time = v; }
+      for (const [i, v] of Object.entries(series.conc || {})) { if (state.seriesConfig[i]) state.seriesConfig[i].conc = v; }
+      state.science.timeUnit = series.timeUnit || state.science.timeUnit;
+      setStatus('status_loaded', { name, cols: cols.length, rows: cols[0].length }, { kind: 'ok' });
+      if (rolePanel) rolePanel.style.display = 'flex';
+      document.body.classList.add('has-data');
+      fitPlot();
+      actualizarGrafico();
+    },
   });
 
   // ── Inspector (right pane): tabs "Step" | "Results" ──
@@ -233,6 +269,7 @@ export function initUI(procesarFn, graficarFn) {
       try { localStorage.setItem(LANG_KEY, e.target.value); } catch { /* private mode */ }
       translateDOM();
       renderStatus();
+      batch.render();
       initAxesPanel(() => actualizarGrafico());
       initFramePanel(() => actualizarGrafico());
       initConfigPanel(() => { refreshRolePanelFromState(); science.render(); actualizarGrafico(); });

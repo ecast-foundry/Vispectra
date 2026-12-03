@@ -10,6 +10,28 @@ automatically.
 
 ## Batch
 
+### Available now
+
+**Batch…** in the top bar runs the current processing (pipeline, data units,
+X/Y columns) on many files:
+
+- **File-name pattern** (`batch.filename_meta`), e.g.
+  `{sample}_{time:min}min_r{replicate}`: fields in braces, `{name:unit}` for a
+  number with its unit, `*` for any text. A preview shows what every name
+  gives; a name that doesn't match gets no metadata and is reported.
+- **Mode.** *Separate samples*: each file on its own. In a wide file, its
+  columns can still form a series (`batch.wide_to_series` is the
+  *Data of each spectrum* panel, with times read from the header).
+  *One series*: all files together, with time or concentration from the
+  names. Spectra on another x grid are interpolated onto the first file's grid,
+  and that is reported. The series can then be opened in the workbench.
+- **Output.** A tidy results table in long form (`file, sample, time,
+  replicate, column, step, op, field, value, stderr, unit`), a diagnostics
+  table, and the processed spectra (`file, column, x, y`). A file that can't
+  be read is reported, and the rest continue.
+- Files are processed one after another in the page, which stays responsive
+  between files. Web Workers (ADR-0111) are left for when batches get large.
+
 ### `batch.run` — One YAML, many files
 
 - **What it is.** You drop a folder of raw files plus a YAML with `pipeline:`

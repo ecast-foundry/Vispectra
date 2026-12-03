@@ -16,6 +16,7 @@
   <h1 data-i18n="app_title">Vispectra</h1>
   <div class="file-bar">
     <button id="btnOpen" type="button" data-i18n="btn_open">Open file</button>
+    <button id="btnBatch" type="button" class="btn-secondary" data-i18n="sci.batch.open">Batch…</button>
     <button id="botonProcesar" type="button" class="btn-secondary" data-i18n="btn_process" hidden>Process File</button>
     <div id="salida" class="file-status" aria-live="polite"></div>
   </div>
@@ -26,6 +27,42 @@
     </select>
   </div>
 </header>
+
+<!-- Batch: the current treatment on many files — built by src/ui/batchPanel.js
+     (BATCH_IDS). Texts: locales/science.*.js, keys sci.batch.* -->
+<dialog id="batchDialog" class="citation-modal batch-dialog">
+  <div class="citation-modal-inner">
+    <div class="citation-modal-header">
+      <h2 data-i18n="sci.batch.title">Batch processing</h2>
+      <button id="batchClose" type="button" class="citation-modal-close" aria-label="Close">×</button>
+    </div>
+    <div class="citation-modal-body batch-body">
+      <p id="batchContext" class="sci-note"></p>
+      <label class="batch-field">
+        <span data-i18n="sci.batch.files">Files</span>
+        <input id="batchFiles" type="file" multiple accept=".csv,.txt,.tsv,.dat,.asc,.prn">
+        <span id="batchFileCount" class="sci-note"></span>
+      </label>
+      <label class="batch-field">
+        <span data-i18n="sci.batch.pattern">File-name pattern (optional)</span>
+        <input id="batchPattern" type="text" autocomplete="off" spellcheck="false" placeholder="{sample}_{time:min}min_r{replicate}">
+      </label>
+      <div class="sci-note" data-i18n="sci.batch.pattern_help">Fields in braces: {sample}, {time:min}, {conc}, {replicate}; * = any text.</div>
+      <div id="batchPreview" class="batch-preview-box"></div>
+      <fieldset class="batch-mode">
+        <legend data-i18n="sci.batch.mode">Files are…</legend>
+        <label><input id="batchModeFiles" type="radio" name="batchMode" value="files" checked> <span data-i18n="sci.batch.mode_files">separate samples (each file on its own)</span></label>
+        <label><input id="batchModeSeries" type="radio" name="batchMode" value="series"> <span data-i18n="sci.batch.mode_series">one series (time or C from the names)</span></label>
+      </fieldset>
+      <div class="batch-actions">
+        <button id="batchRun" type="button" class="btn-primary" data-i18n="sci.batch.run">Run</button>
+        <progress id="batchProgress" value="0" max="1" hidden></progress>
+      </div>
+      <div id="batchSummary" class="batch-summary-box"></div>
+      <div id="batchDownloads" class="batch-actions"></div>
+    </div>
+  </div>
+</dialog>
 <input type="file" id="entradaArchivos" multiple accept=".txt,.csv,.tsv,.dat,.asc,.xlsx,text/plain,text/csv" style="display: none;">
 
 <div class="container app-layout workbench">

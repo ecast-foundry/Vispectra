@@ -37,7 +37,7 @@ against SciPy and pybaselines.
   SciPy 1.18.1 / pybaselines 1.2.1 on synthetic data and on real files from
   `examples/`. Worst relative differences: Savitzky–Golay 2e-12,
   Whittaker 1e-12, AsLS 1e-9, arPLS/airPLS 5e-9, ModPoly/IModPoly 1e-13.
-- Tests: 182 new (312 total), including automatic checks of the layering
+- Tests: 186 new (316 total), including automatic checks of the layering
   rules (ADR-0102), that every operation is documented and that every
   result field has a label.
 - Docs: ADR-0101–0112 and the objectives catalogue in `docs/science/`, in
@@ -119,6 +119,16 @@ against SciPy and pybaselines.
   rows.
 - Long correlation warnings are summarized: count plus the three strongest
   pairs.
+
+**Batch processing (phase S3d)**
+- *Batch…* button: the current processing on many files. A file that fails
+  is reported and the rest continue.
+- File-name patterns (`{sample}_{time:min}min_r{replicate}`) with a preview;
+  names that don't match get no metadata and are reported.
+- Two modes: separate samples, or one series built from all the files (time
+  or C from the names; different x grids interpolated and reported). The
+  series opens in the workbench.
+- Downloads: tidy results table (long form), diagnostics, processed spectra.
 
 **Calibration (phase S3c)**
 - `calibration.linear` and `calibration.weighted` (replicates, 1/x, 1/x²):

@@ -1143,3 +1143,17 @@ body.is-dragging .drop-zone {
   background: #ddd;
   margin: 0 4px;
 }
+
+/* Batch dialog (src/ui/batchPanel.js) */
+.batch-dialog { max-width: 820px; }
+.batch-body { display: grid; gap: var(--s-2); }
+.batch-field { display: grid; gap: 4px; font-size: 0.85rem; font-weight: 600; }
+.batch-field input[type="text"] { font-family: monospace; padding: 4px 6px; }
+.batch-mode { border: 1px solid var(--c-border, #ddd); border-radius: var(--r-sm, 4px); font-size: 0.85rem; display: grid; gap: 4px; }
+.batch-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.batch-actions progress { flex: 1; min-width: 120px; }
+.batch-preview-box, .batch-summary-box { overflow-x: auto; max-height: 34vh; overflow-y: auto; }
+.batch-preview, .batch-summary { font-size: 0.78rem; width: 100%; }
+.batch-summary td:last-child { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.batch-row--bad td, .batch-row--failed td { color: var(--c-danger, #c00); }
+.batch-row--warnings td:nth-child(2) { color: #b26a00; }

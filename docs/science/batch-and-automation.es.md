@@ -10,6 +10,31 @@ publicación de forma automática.
 
 ## Lotes
 
+### Disponible ahora
+
+**Lote…**, en la barra superior, aplica el procesamiento actual (pipeline,
+unidades de los datos, columnas X/Y) a muchos archivos:
+
+- **Patrón del nombre de archivo** (`batch.filename_meta`), p. ej.
+  `{sample}_{time:min}min_r{replicate}`: campos entre llaves, `{nombre:unidad}`
+  para un número con su unidad, `*` para cualquier texto. Una vista previa
+  muestra lo que da cada nombre; un nombre que no coincide se queda sin
+  metadatos y se informa.
+- **Modo.** *Muestras separadas*: cada archivo por su cuenta. En un archivo
+  ancho, sus columnas pueden seguir formando una serie (`batch.wide_to_series`
+  es el panel *Datos de cada espectro*, con tiempos leídos del encabezado).
+  *Una serie*: todos los archivos juntos, con tiempo o concentración tomados de
+  los nombres. Los espectros en otra malla de x se interpolan a la del primer
+  archivo, y se informa. Después la serie se puede abrir en el banco de
+  trabajo.
+- **Salida.** Una tabla de resultados ordenada en formato largo (`file, sample,
+  time, replicate, column, step, op, field, value, stderr, unit`), una tabla de
+  diagnósticos y los espectros procesados (`file, column, x, y`). Un archivo
+  que no se puede leer se informa, y los demás continúan.
+- Los archivos se procesan uno tras otro en la página, que sigue respondiendo
+  entre archivo y archivo. Los Web Workers (ADR-0111) quedan para cuando los
+  lotes sean grandes.
+
 ### `batch.run` — Un YAML, muchos archivos
 
 - **Qué es.** Sueltas una carpeta de archivos crudos más un YAML con los
