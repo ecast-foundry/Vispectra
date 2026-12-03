@@ -1,5 +1,6 @@
 import { generateTicks, formatLabelParts } from './axes.js';
 import { sizesPx } from './sizes.js';
+import { InkGrid, placeLegend, legendBox, placeLabels, labelDecimals } from './layout.js';
 import { state } from './state.js';
 import { t } from '../i18n.js';
 import { downsampleMinMaxLTTB } from './downsampler.js';
@@ -60,6 +61,10 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   const TICK_LEN = SZ.tickLength;
   const AXIS_W = String(SZ.axis);
   const kT = SZ.tick / 12, kL = SZ.label / 14, kG = SZ.legend / 12, kTitle = SZ.title / 16;
+  // Point markers scale with the text and the axis lines (3.8 px radius,
+  // 1.5 px stroke at the default sizes).
+  const markerR = (w) => (3 + (w || 1.5)) * kT;
+  const MARKER_W = 1.5 * SZ.axis;
 
   // ── Extra space for legend ──
   let extraW = 0, extraH = 0;
@@ -415,7 +420,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
 
       if (sConf.style === 'markers') {
         // Point marks (peaks, onsets…): open circles, no line.
-        const r = 3 + (sConf.width || 1.5);
+        const r = markerR(sConf.width);
         // Markers are sparse: never downsample them away.
         for (let i = 0; i < drawableDataPoints.length; i++) {
           const xVal = drawableDataPoints[i].x;
@@ -427,7 +432,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
           c.setAttribute('r', r);
           c.setAttribute('fill', 'none');
           c.setAttribute('stroke', sConf.color);
-          c.setAttribute('stroke-width', 1.5);
+          c.setAttribute('stroke-width', MARKER_W);
           clippedGroup.appendChild(c);
         }
         continue;
@@ -479,8 +484,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
         if (sConf.style === 'markers') {
           ctx.setLineDash([]);
           ctx.strokeStyle = sConf.color;
-          ctx.lineWidth = 1.5;
-          const r = 3 + (sConf.width || 1.5);
+          ctx.lineWidth = MARKER_W;
+          const r = markerR(sConf.width);
           // Markers are sparse: use the full data, not the downsampled one.
           for (let i = 0; i < drawableDataPoints.length; i++) {
             const xVal = drawableDataPoints[i].x;
@@ -515,6 +520,31 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
     });
   }
 
+  // ── Ink map for the automatic layout (built on first use) ──
+  const plotRect = { left: margin.left, top: margin.top, width: plotWidth, height: plotHeight };
+  let grid = null;
+  const inkGrid = () => {
+    if (grid) return grid;
+    grid = new InkGrid(baseWidth, baseHeight, 3);
+    const stride = Math.max(1, Math.floor(drawableDataPoints.length / 4000));
+    for (let j = 0; j < ySeries.length; j++) {
+      const conf = seriesConf(yIndices[j]) || {};
+      let prev = null;
+      for (let i = 0; i < drawableDataPoints.length; i += conf.style === 'markers' ? 1 : stride) {
+        const p = drawableDataPoints[i];
+        const yv = p.ys[j];
+        if (yv === null || (isLogY && yv <= 0) || (isLogX && p.x <= 0)) { prev = null; continue; }
+        const px = mapX(p.x), py = mapY(yv);
+        if (conf.style === 'markers') grid.disc(px, py, markerR(conf.width));
+        else if (prev) grid.segment(prev[0], prev[1], px, py);
+        else grid.mark(px, py);
+        prev = [px, py];
+      }
+    }
+    return grid.freeze();
+  };
+  let legendRect = null;
+
   // ── Legend ──
   if (showLegend) {
     const legendGroup = document.createElementNS(SVG_NS, 'g');
@@ -535,8 +565,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
       if (conf.style === 'markers') {
         const c = document.createElementNS(SVG_NS, 'circle');
         c.setAttribute('cx', x + 12.5 * kG); c.setAttribute('cy', y);
-        c.setAttribute('r', 3 + (conf.width || 1.5));
-        c.setAttribute('fill', 'none'); c.setAttribute('stroke', conf.color); c.setAttribute('stroke-width', 1.5);
+        c.setAttribute('r', markerR(conf.width));
+        c.setAttribute('fill', 'none'); c.setAttribute('stroke', conf.color); c.setAttribute('stroke-width', MARKER_W);
         group.appendChild(c);
       } else {
         const line = document.createElementNS(SVG_NS, 'line');
@@ -582,33 +612,6 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
     };
 
     const pos = legendCfg.position;
-
-    /**
-     * Corner whose legend box would cover the fewest data points
-     * (position 'auto'). Ties keep the usual order: top-right first.
-     */
-    function leastCoveredCorner(w, h, pad) {
-      const boxes = {
-        'top-right': [margin.left + plotWidth - w - pad, margin.top + pad],
-        'top-left': [margin.left + pad, margin.top + pad],
-        'bottom-right': [margin.left + plotWidth - w - pad, margin.top + plotHeight - h - pad],
-        'bottom-left': [margin.left + pad, margin.top + plotHeight - h - pad],
-      };
-      const count = Object.fromEntries(Object.keys(boxes).map((k) => [k, 0]));
-      const stride = Math.max(1, Math.floor(drawableDataPoints.length / 1500));
-      for (let i = 0; i < drawableDataPoints.length; i += stride) {
-        const p = drawableDataPoints[i];
-        const px = mapX(p.x);
-        for (const y of p.ys) {
-          if (y === null) continue;
-          const py = mapY(y);
-          for (const [k, [bx, by]] of Object.entries(boxes)) {
-            if (px >= bx && px <= bx + w && py >= by && py <= by + h) count[k]++;
-          }
-        }
-      }
-      return Object.keys(boxes).reduce((a, b) => (count[b] < count[a] ? b : a));
-    }
 
     if (pos === 'right' && legendMeta) {
       const sepX = baseWidth + 12 * kG;
@@ -659,11 +662,13 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
 
       let boxX = 0, boxY = 0;
       const padding = 10 * kG;
-      const corner = pos === 'auto' ? leastCoveredCorner(boxWidth, boxHeight, padding) : pos;
-      if (corner === 'top-right') { boxX = margin.left + plotWidth - boxWidth - padding; boxY = margin.top + padding; }
-      else if (corner === 'top-left') { boxX = margin.left + padding; boxY = margin.top + padding; }
-      else if (corner === 'bottom-right') { boxX = margin.left + plotWidth - boxWidth - padding; boxY = margin.top + plotHeight - boxHeight - padding; }
-      else if (corner === 'bottom-left') { boxX = margin.left + padding; boxY = margin.top + plotHeight - boxHeight - padding; }
+      // 'auto': the position whose box covers the least drawn data
+      // (curves traced segment by segment, markers, plot/layout.js).
+      const box = pos === 'auto'
+        ? placeLegend(inkGrid(), plotRect, boxWidth, boxHeight, { pad: padding })
+        : legendBox(pos, plotRect, boxWidth, boxHeight, padding);
+      boxX = box.x; boxY = box.y;
+      legendRect = { x: boxX, y: boxY, w: boxWidth, h: boxHeight };
 
       drawLegendRect(legendGroup, boxX, boxY, boxWidth, boxHeight);
 
@@ -681,6 +686,68 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
     }
 
     svg.appendChild(legendGroup);
+  }
+
+  // ── Labels of marked points (peaks, shoulders, onsets) ──
+  // Placed where they cover the least data, never over each other or
+  // the legend; far ones get a leader line; the rest are left out.
+  if (state.graphConfig.pointLabels !== false) {
+    const items = [];
+    const fontPx = SZ.tick * 0.9;
+    const dec = labelDecimals(maxX - minX);
+    ySeries.forEach((_, j) => {
+      const conf = seriesConf(yIndices[j]);
+      if (!conf || conf.style !== 'markers' || !conf.pointLabels) return;
+      const r = markerR(conf.width);
+      for (const p of drawableDataPoints) {
+        const yv = p.ys[j];
+        if (yv === null || p.x < Math.min(minX, maxX) || p.x > Math.max(minX, maxX)) continue;
+        const text = `${p.x.toFixed(dec)}${conf.labelUnit ? ` ${conf.labelUnit}` : ''}`;
+        const px = mapX(p.x), py = mapY(yv);
+        if (py < margin.top || py > margin.top + plotHeight) continue;
+        items.push({ x: px, y: py, r, w: text.length * fontPx * 0.56 + 2, h: fontPx * 1.15, priority: -py, text, color: conf.color || '#333' });
+      }
+    });
+    // The same position on several spectra (a peak shared by a series)
+    // is one label, on the topmost marker, in a neutral colour.
+    items.sort((a, b) => a.y - b.y);
+    for (let a = 0; a < items.length; a++) {
+      for (let b = items.length - 1; b > a; b--) {
+        if (items[b].text === items[a].text && Math.abs(items[b].x - items[a].x) <= 8) {
+          if (items[b].color !== items[a].color) items[a].color = '#333';
+          items.splice(b, 1);
+        }
+      }
+    }
+    if (items.length && items.length <= 60) {
+      const spots = placeLabels(inkGrid(), plotRect, items, { obstacles: legendRect ? [legendRect] : [] });
+      const group = document.createElementNS(SVG_NS, 'g');
+      group.setAttribute('class', 'point-labels');
+      spots.forEach((b, k) => {
+        if (!b) return;
+        const it = items[k];
+        if (b.leader) {
+          // From the marker's edge to the nearest point of the label box.
+          const tx = Math.max(b.x, Math.min(it.x, b.x + b.w)), ty = Math.max(b.y, Math.min(it.y, b.y + b.h));
+          const d = Math.hypot(tx - it.x, ty - it.y) || 1;
+          const line = document.createElementNS(SVG_NS, 'line');
+          line.setAttribute('x1', (it.x + ((tx - it.x) * it.r) / d).toFixed(2));
+          line.setAttribute('y1', (it.y + ((ty - it.y) * it.r) / d).toFixed(2));
+          line.setAttribute('x2', tx.toFixed(2)); line.setAttribute('y2', ty.toFixed(2));
+          line.setAttribute('stroke', '#888'); line.setAttribute('stroke-width', String(Math.max(0.5, SZ.axis * 0.6)));
+          group.appendChild(line);
+        }
+        const text = document.createElementNS(SVG_NS, 'text');
+        text.setAttribute('x', (b.x + 1).toFixed(2));
+        text.setAttribute('y', (b.y + b.h * 0.8).toFixed(2));
+        text.setAttribute('font-size', `${fontPx}px`);
+        text.setAttribute('font-family', fontStack);
+        text.setAttribute('fill', it.color);
+        text.textContent = it.text;
+        group.appendChild(text);
+      });
+      svg.appendChild(group);
+    }
   }
 
   return {

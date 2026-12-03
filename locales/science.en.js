@@ -678,4 +678,8 @@ export default {
   'sci.suggest.axis.peaks': 'peaks',
   'sci.suggest.axis.bands': 'bands',
   'sci.suggest.axis.delta_aic': 'ΔAIC',
+  'sci.overlay.markers_group': '{name} · {n} spectra',
+  'sci.overlay_kind.peak': 'Peaks',
+  'sci.overlay_kind.shoulder': 'Shoulders',
+  'sci.overlay_kind.onset': 'Onsets',
 };

@@ -88,6 +88,7 @@ export function initAppearancePanel(onUpdate) {
           </select>
         `)}
         ${row('style_super_exponent', `<input type="checkbox" id="ap-super-exp">`)}
+        ${row('style_point_labels', `<input type="checkbox" id="ap-point-labels">`)}
       `)}
 
       ${group('sizes_title', SIZE_FIELDS.map(([k, key, step]) => row(key, `<input type="number" class="ap-size" data-size="${k}" min="0" step="${step}" style="width: 70px; padding: 2px;">`)).join(''))}
@@ -106,6 +107,7 @@ export function initAppearancePanel(onUpdate) {
   const elMirrorTicks = document.getElementById('ap-mirror-ticks');
   const elGrid = document.getElementById('ap-grid');
   const elSuperExp = document.getElementById('ap-super-exp');
+  const elPointLabels = document.getElementById('ap-point-labels');
 
   // ── Sync from state ──
   const syncUI = () => {
@@ -121,6 +123,7 @@ export function initAppearancePanel(onUpdate) {
     elMirrorTicks.checked = g.mirrorTicks !== false;
     elGrid.value = g.grid || 'none';
     elSuperExp.checked = g.useSuperExponent !== false;
+    elPointLabels.checked = g.pointLabels !== false;
     const sz = resolveSizes(g.sizes);
     container.querySelectorAll('.ap-size').forEach((el) => { el.value = String(Number(sz[el.dataset.size].toFixed(2))); });
 
@@ -150,6 +153,7 @@ export function initAppearancePanel(onUpdate) {
   elMirrorTicks.addEventListener('change', handle((e) => { state.graphConfig.mirrorTicks = e.target.checked; }));
   elGrid.addEventListener('change', handle((e) => { state.graphConfig.grid = e.target.value; }));
   elSuperExp.addEventListener('change', handle((e) => { state.graphConfig.useSuperExponent = e.target.checked; }));
+  elPointLabels.addEventListener('change', handle((e) => { state.graphConfig.pointLabels = e.target.checked; }));
   // Sizes in pt; a manual change leaves the publication template.
   container.querySelectorAll('.ap-size').forEach((el) => el.addEventListener('change', handle(() => {
     const sizes = resolveSizes({ ...state.graphConfig.sizes, [el.dataset.size]: Number(el.value) });

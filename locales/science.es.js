@@ -670,4 +670,8 @@ export default {
   'sci.suggest.axis.peaks': 'picos',
   'sci.suggest.axis.bands': 'bandas',
   'sci.suggest.axis.delta_aic': 'ΔAIC',
+  'sci.overlay.markers_group': '{name} · {n} espectros',
+  'sci.overlay_kind.peak': 'Picos',
+  'sci.overlay_kind.shoulder': 'Hombros',
+  'sci.overlay_kind.onset': 'Bordes',
 };

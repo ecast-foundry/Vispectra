@@ -43,6 +43,7 @@ export const state = {
     // ── Publication (S4, plot/sizes.js) ──
     template: 'screen',        // 'screen' | 'single_column' | 'double_column' | 'presentation' | 'custom'
     sizes: { ...DEFAULT_SIZES },  // pt: tick, label, title, legend, minor, axis, tickLength
+    pointLabels: true,         // label marked points (peaks…) with their position (plot/layout.js)
   },
 
   seriesConfig: {},

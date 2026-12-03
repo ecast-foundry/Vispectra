@@ -77,6 +77,7 @@ export default {
   template_note_screen: "800 × 500 px al exportar",
   template_note_custom: "Tamaños o marco cambiados a mano.",
   sizes_title: "Tamaños (pt)",
+  style_point_labels: "Etiquetar picos y puntos marcados",
   size_tick: "Números de los ejes",
   size_label: "Títulos de los ejes",
   size_title: "Título",

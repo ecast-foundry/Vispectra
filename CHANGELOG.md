@@ -120,6 +120,15 @@ against SciPy and pybaselines.
 - Long correlation warnings are summarized: count plus the three strongest
   pairs.
 
+**Automatic layout (phase S4)**
+- Legend *Auto*: placed where it covers the least drawn data (curves traced
+  segment by segment, markers as discs), corners first, then edge centres.
+- Peaks, shoulders and onsets are labelled with their position (`255 nm`),
+  placed around their marker without covering data, each other or the
+  legend; leader lines when crowded; one label per shared position. Markers
+  of one step share a legend entry. Toggle in Appearance; saved in the YAML.
+- Marker size and stroke follow the figure's sizes.
+
 **Publication templates (phase S4)**
 - *Canvas & Frame → Template*: screen, journal single column (8.5 cm),
   double column (17.8 cm) and presentation (16:9). Each sets the frame at
