@@ -913,6 +913,9 @@ body.mode-figure #rolePanel > .panel-config { order: 2; }
 /* One column (narrow screens): plot first, then options, then the inspector */
 @media (max-width: 1099px) {
   .app-layout > .main-plot { order: -1; }
+  /* Top bar in two rows: title, modes and settings; then the file bar */
+  .topbar { flex-wrap: wrap; row-gap: var(--s-2); }
+  .topbar > .file-bar { order: 3; flex: 1 1 100%; }
 }
 .btn-secondary { background: var(--c-surface); color: var(--c-text); border-color: var(--c-border-strong); }
 .btn-secondary:hover:not(:disabled) { background: var(--c-surface-alt); }
