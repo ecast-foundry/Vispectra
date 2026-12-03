@@ -111,17 +111,26 @@ alternatives). Accepting it writes the **concrete value** into the YAML.
 
 ## Figure automation (future)
 
-### `figure.auto_layout` — Legends and labels that never cover data
+### `figure.auto_layout` — Legends and labels that don't cover data (available)
 
-- **What it is.** An optimizer that places the legend, peak labels and
-  annotations where they overlap the least data. It scores candidate
-  positions against the data density in the plotted area, keeps labels from
-  colliding with each other, and adjusts margins and frames.
-- **What it does to your data.** Nothing. It only arranges the figure, so that
-  batch-generated figures are publication-ready without manual adjustments.
-- **Use it when.** Producing dozens of consistent figures from a batch run.
-- **Phase:** S4. It builds on the plot engine's legend system (6 positions,
-  3 frame styles) and on the overlays the scientific module produces.
+- **Legend.** With the position *Auto*, the legend goes where its box covers
+  the least drawn data. Curves are traced segment by segment (a line crossing
+  a corner counts even between two points) and markers count as discs. It
+  tries the four corners first, then the centres of the edges.
+- **Labels of marked points.** The peaks, shoulders and onsets that a step
+  marks (in its 👁 preview) are labelled with their position, e.g. `255 nm`.
+  Each label goes to the free spot nearest its marker. If the near spots are
+  taken, it goes further away with a thin leader line. It is left out rather
+  than drawn over another label or the legend. The same position on several
+  spectra gets one label, in grey.
+- Markers of one step share one legend entry (*Peaks · 5 spectra*).
+  **Appearance → Label peaks and marked points** turns labels off; it is saved
+  in the YAML (`graph.pointLabels`).
+- Marker size and stroke follow the template's sizes.
+- **What it does to your data.** Nothing. It only arranges the figure.
+- Not yet: moving the legend outside the frame when the plot is full. That
+  would change the figure's size, which a template fixes.
+
 
 ### `figure.template` — Publication templates (available)
 

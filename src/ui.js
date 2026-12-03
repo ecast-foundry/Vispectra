@@ -9,7 +9,7 @@ import { getOperation, createSpectrum } from './science/index.js';
 
 const isNum = (v) => v !== null && v !== '' && Number.isFinite(v);
 import { initSciencePanel } from './ui/sciencePanel.js';
-import { initResultsPanel } from './ui/resultsPanel.js';
+import { initResultsPanel, unitSymbol } from './ui/resultsPanel.js';
 import { initSeriesTimesPanel, seriesOptions } from './ui/seriesTimesPanel.js';
 import { initBatchPanel } from './ui/batchPanel.js';
 import { guessColumnTimes, guessColumnNames } from './services/seriesTimes.js';
@@ -579,6 +579,17 @@ export function initUI(procesarFn, graficarFn) {
         width: parent.width || 1,
         label: t(`sci.overlay.${o.name}`, { series: seriesLabel(o.column), index: o.index ?? '' }),
       };
+      // Marked points (peaks, shoulders, onsets) carry their position as a
+      // label, and share one legend entry per step and kind.
+      if (o.marker) {
+        state.overlayConfig[index].pointLabels = true;
+        state.overlayConfig[index].labelUnit = u.xUnit && u.xUnit !== 'unknown' ? unitSymbol(u.xUnit) : '';
+        const same = overlays.filter((q) => q.marker && q.step === o.step && q.name === o.name).length;
+        if (same > 1) {
+          state.overlayConfig[index].legendGroup = `${o.step}:${o.name}:markers`;
+          state.overlayConfig[index].legendGroupLabel = t('sci.overlay.markers_group', { name: t(`sci.overlay_kind.${o.name}`), n: same });
+        }
+      }
       // The bands of one fit share a single legend entry.
       if (o.name === 'fit_component') {
         state.overlayConfig[index].legendGroup = `${o.step}:${o.column}:${o.name}`;

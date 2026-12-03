@@ -33,6 +33,7 @@ export function stateToConfig(state) {
       // reproduces the figure even if a template changes later).
       template:          state.graphConfig.template ?? 'screen',
       sizes:             resolveSizes(state.graphConfig.sizes),
+      pointLabels:       state.graphConfig.pointLabels !== false,
       seriesWidthLocked: state.seriesWidthLocked === true,
       masterWidth:       state.masterWidth,
     },
@@ -111,6 +112,7 @@ export function configToStatePatch(config) {
     if (typeof g.useSuperExponent === 'boolean')                 gc.useSuperExponent = g.useSuperExponent;
     if (TEMPLATE_IDS.includes(g.template) || g.template === 'custom') gc.template      = g.template;
     if (g.sizes && typeof g.sizes === 'object')                  gc.sizes            = resolveSizes(g.sizes);
+    if (typeof g.pointLabels === 'boolean')                      gc.pointLabels      = g.pointLabels;
 
     // These two live on state root, not on graphConfig
     if (typeof g.seriesWidthLocked === 'boolean') patch.seriesWidthLocked = g.seriesWidthLocked;

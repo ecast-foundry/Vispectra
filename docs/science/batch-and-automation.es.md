@@ -116,19 +116,27 @@ YAML. **Fase:** S2–S3, cada una junto con su operación.
 
 ## Automatización de figuras (futuro)
 
-### `figure.auto_layout` — Leyendas y etiquetas que nunca tapan los datos
+### `figure.auto_layout` — Leyendas y etiquetas que no tapan los datos (disponible)
 
-- **Qué es.** Un optimizador que coloca la leyenda, las etiquetas de los picos
-  y las anotaciones donde menos se enciman con los datos. Califica las
-  posiciones candidatas según la densidad de datos en el área graficada, evita
-  que las etiquetas choquen entre sí y ajusta márgenes y marcos.
-- **Qué le hace a tus datos.** Nada. Solo acomoda la figura, para que las
-  figuras generadas por lotes queden listas para publicar sin ajustes a mano.
-- **Úsalo cuando.** Produces decenas de figuras consistentes a partir de una
-  corrida por lotes.
-- **Fase:** S4. Se construye sobre el sistema de leyendas del motor de
-  gráficas (6 posiciones, 3 estilos de marco) y sobre las superposiciones que
-  produce el módulo científico.
+- **Leyenda.** Con la posición *Automática*, la leyenda va donde su caja tapa
+  menos datos dibujados. Las curvas se trazan segmento a segmento (una línea
+  que cruza una esquina cuenta aunque sea entre dos puntos) y los marcadores
+  cuentan como discos. Prueba primero las cuatro esquinas y luego los centros
+  de los bordes.
+- **Etiquetas de los puntos marcados.** Los picos, hombros y bordes que marca
+  un paso (en su vista previa 👁) llevan su posición, p. ej. `255 nm`. Cada
+  etiqueta va al lugar libre más cercano a su marcador. Si los cercanos están
+  ocupados, se aleja con una línea guía fina. Se omite antes que dibujarse
+  sobre otra etiqueta o sobre la leyenda. La misma posición en varios
+  espectros lleva una sola etiqueta, en gris.
+- Los marcadores de un paso comparten una entrada de la leyenda (*Picos · 5
+  espectros*). **Apariencia → Etiquetar picos y puntos marcados** apaga las
+  etiquetas; se guarda en el YAML (`graph.pointLabels`).
+- El tamaño y el trazo de los marcadores siguen a los tamaños de la plantilla.
+- **Qué le hace a tus datos.** Nada. Solo acomoda la figura.
+- Todavía no: sacar la leyenda fuera del marco cuando la gráfica está llena.
+  Eso cambiaría el tamaño de la figura, que la plantilla fija.
+
 
 ### `figure.template` — Plantillas de publicación (disponible)
 

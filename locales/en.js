@@ -77,6 +77,7 @@ export default {
   template_note_screen: "800 × 500 px when exported",
   template_note_custom: "Sizes or frame changed by hand.",
   sizes_title: "Sizes (pt)",
+  style_point_labels: "Label peaks and marked points",
   size_tick: "Tick labels",
   size_label: "Axis titles",
   size_title: "Title",
