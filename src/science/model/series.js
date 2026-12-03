@@ -4,8 +4,8 @@
 //   Series {
 //     x:     Float64Array      shared grid, ascending
 //     Y:     Float64Array[]    one row per spectrum (matrix D)
-//     rows:  meta[]            per spectrum: { label, column, time, … }
-//     xUnit, yQuantity, timeUnit
+//     rows:  meta[]            per spectrum: { label, column, time, conc, … }
+//     xUnit, yQuantity, timeUnit, concUnit
 //   }
 // Rows keep the order they were given (usually time order); kinetics
 // sorts by time where it matters. Missing values are NaN (ADR-0108).
@@ -14,7 +14,7 @@
 import { ScienceError } from '../core/errors.js';
 import { createSpectrum } from './spectrum.js';
 
-export function createSeries({ x, Y, rows = [], xUnit = 'unknown', yQuantity = 'unknown', timeUnit = null }) {
+export function createSeries({ x, Y, rows = [], xUnit = 'unknown', yQuantity = 'unknown', timeUnit = null, concUnit = null }) {
   const n = x.length;
   if (!Y.length) throw new ScienceError('SCI_TOO_FEW_POINTS', { op: 'series', n: 0, required: 1 });
   Y.forEach((y, i) => {
@@ -30,7 +30,7 @@ export function createSeries({ x, Y, rows = [], xUnit = 'unknown', yQuantity = '
     x: xs,
     Y: Ys,
     rows: Ys.map((_, i) => ({ ...(rows[i] || {}) })),
-    xUnit, yQuantity, timeUnit,
+    xUnit, yQuantity, timeUnit, concUnit,
   });
 }
 

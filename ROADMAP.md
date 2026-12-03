@@ -33,9 +33,10 @@ Last updated: 2026-11-12.
   `docs/rules.md` (R1-R109), `docs/examples.md`, `docs/processing_rules.md`,
   `docs/origen.md`, `CHANGELOG.md`.
 
-**In progress:** scientific pipeline (S1 preprocessing and S2
-single-spectrum analysis done). **Not yet started:** calibration, batch
-processing, multi-technique validation.
+**In progress:** scientific pipeline (S1 preprocessing, S2
+single-spectrum analysis, S3 series, photocatalytic kinetics and
+calibration done). **Not yet started:** batch processing, multi-technique
+validation.
 
 ## How to read this roadmap
 

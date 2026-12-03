@@ -207,6 +207,46 @@ def kinetics_doc():
     }
 
 
+def calibration_doc():
+    """Calibration (phase S3c): t/F distributions, weighted line, Mandel, CLS."""
+    from scipy import stats
+    rng = np.random.default_rng(21)
+    c = np.repeat([1.0, 2.0, 4.0, 8.0, 16.0], 3)
+    y = 0.05 * c + 0.01 + rng.normal(0, 1, c.size) * (0.002 + 0.01 * 0.05 * c)
+    sd = {v: np.std(y[c == v], ddof=1) for v in np.unique(c)}
+    sig = np.array([sd[v] for v in c])
+    popt, pcov = curve_fit(lambda x, m, b: m * x + b, c, y, sigma=sig, absolute_sigma=False, xtol=1e-14, ftol=1e-14)
+    pw, pcovw = curve_fit(lambda x, m, b: m * x + b, c, y, sigma=c, absolute_sigma=False, xtol=1e-14, ftol=1e-14)   # 1/x2 weights
+    # Parameters from the exact weighted least squares (curve_fit stops
+    # at ~1e-9 on this badly scaled problem); SEs from curve_fit.
+    def wls(w):
+        A = np.column_stack([c, np.ones_like(c)]) * np.sqrt(w)[:, None]
+        return np.linalg.lstsq(A, y * np.sqrt(w), rcond=None)[0]
+    popt, pw = wls(1 / sig ** 2), wls(1 / c ** 2)
+    lin = np.polyfit(c, y, 1, full=True)[1][0]
+    quad = np.polyfit(c, y, 2, full=True)[1][0]
+    F = (lin - quad) / (quad / (c.size - 3))
+    x = np.linspace(400, 600, 201)
+    a = np.exp(-4 * np.log(2) * ((x - 470) / 50) ** 2)
+    b = 0.8 * np.exp(-4 * np.log(2) * ((x - 560) / 60) ** 2)
+    mix = 0.3 * a + 0.5 * b + 0.01 + rng.normal(0, 0.002, x.size)
+    K = np.column_stack([a, b, np.ones_like(x)])
+    coef, res, *_ = np.linalg.lstsq(K, mix, rcond=None)
+    cov = res[0] / (x.size - 3) * np.linalg.inv(K.T @ K)
+    return {
+        "source": "synthetic standards (seed 21) and a two-dye mixture",
+        "versions": {"numpy": np.__version__, "scipy": scipy.__version__},
+        "t_ppf": [[p_, df, float(stats.t.ppf(p_, df))] for p_, df in [(0.975, 1), (0.975, 3), (0.975, 13), (0.995, 7), (0.9, 40)]],
+        "f_sf": [[f, d1, d2, float(stats.f.sf(f, d1, d2))] for f, d1, d2 in [(0.5, 1, 4), (4.2, 1, 12), (30.0, 1, 7), (2.0, 3, 9)]],
+        "c": c.tolist(), "y": y.tolist(),
+        "replicates": {"popt": popt.tolist(), "perr": np.sqrt(np.diag(pcov)).tolist()},
+        "inv_x2": {"popt": pw.tolist(), "perr": np.sqrt(np.diag(pcovw)).tolist()},
+        "mandel": {"F": float(F), "p": float(stats.f.sf(F, 1, c.size - 3))},
+        "cls": {"x": x.tolist(), "a": a.tolist(), "b": b.tolist(), "mix": mix.tolist(),
+                "coef": coef.tolist(), "se": np.sqrt(np.diag(cov)).tolist()},
+    }
+
+
 def main():
     versions = {"numpy": np.__version__, "scipy": scipy.__version__, "pybaselines": pybaselines.__version__}
     inputs = {"synthetic": synthetic(), "bands_ev": bands_ev()}
@@ -220,6 +260,8 @@ def main():
         print(f"{name}: {len(doc['cases'])} cases")
     (OUT / "kinetics.json").write_text(json.dumps(kinetics_doc()))
     print("kinetics: 3 models + linear + svd")
+    (OUT / "calibration.json").write_text(json.dumps(calibration_doc()))
+    print("calibration: distributions, weighted lines, Mandel, CLS")
 
 
 if __name__ == "__main__":

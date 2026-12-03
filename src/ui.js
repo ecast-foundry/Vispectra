@@ -4,12 +4,12 @@ import { applyPipelineDetailed } from './services/pipeline.js';
 import { exportarCSV, exportarPlot } from './services/export.js';
 import { openDisambiguationModal } from './ui/disambiguationModal.js';
 import { openColumnsModal } from './ui/columnsModal.js';
-import { prepararRolePanel, recompactSeriesConfig, refreshRolePanelFromState } from './ui/rolePanel.js';
+import { prepararRolePanel, recompactSeriesConfig, refreshRolePanelFromState, defaultLabelNumber } from './ui/rolePanel.js';
 import { getOperation } from './science/index.js';
 import { initSciencePanel } from './ui/sciencePanel.js';
 import { initResultsPanel } from './ui/resultsPanel.js';
 import { initSeriesTimesPanel, seriesOptions } from './ui/seriesTimesPanel.js';
-import { guessColumnTimes } from './services/seriesTimes.js';
+import { guessColumnTimes, guessColumnNames } from './services/seriesTimes.js';
 import { initAxesPanel } from './ui/axesPanel.js';
 import { initFramePanel } from './ui/framePanel.js';
 import { initConfigPanel } from './ui/configPanel.js';
@@ -24,6 +24,7 @@ let onProcesar = null;
 let onGraficar = null;
 let columnasGlobales = null;
 let currentOriginalIndices = null;
+let currentNames = null; // { tableColumn: name } from the file header
 
 function bindCollapsiblePanel(checkboxId, panelId) {
   const checkbox = document.getElementById(checkboxId);
@@ -250,7 +251,12 @@ export function initUI(procesarFn, graficarFn) {
           x: selectX ? parseInt(selectX.value) : savedColumnConfig?.x,
           selectedY: Array.from(document.querySelectorAll('.checkbox-y:checked')).map((cb) => parseInt(cb.value)),
         };
-        prepararRolePanel(columnasGlobales.length, currentOriginalIndices, false, onSelectionChange, columnasGlobales, onSeriesToggle);
+        prepararRolePanel(columnasGlobales.length, currentOriginalIndices, false, onSelectionChange, columnasGlobales, onSeriesToggle, currentNames);
+        // Automatic names ("Column 3") follow the language; real ones stay.
+        for (const conf of Object.values(savedSeriesConfig)) {
+          const d = conf && defaultLabelNumber(conf.label);
+          if (d) conf.label = `${t('col_prefix')} ${d.number}`;
+        }
         state.seriesConfig = savedSeriesConfig;
         refreshRolePanelFromState();
         state.columnConfig = savedColumnConfig;
@@ -356,7 +362,9 @@ export function initUI(procesarFn, graficarFn) {
         columnasGlobales = finalColumns;
         currentOriginalIndices = finalIndices;
         // Times written in the header (t_0, t_5s, 2 min…): a suggestion.
+        // Sample names in the header become the series names.
         timesPanel.setSuggestion(guessColumnTimes(result.preamble || [], finalIndices));
+        currentNames = guessColumnNames(result.preamble || [], finalIndices);
         resetView();
 
         setStatus('status_loaded', { name, cols: finalColumns.length, rows: result.totalRows }, {
@@ -367,7 +375,7 @@ export function initUI(procesarFn, graficarFn) {
           },
         });
 
-        prepararRolePanel(finalColumns.length, finalIndices, autoSelect, onSelectionChange, finalColumns, onSeriesToggle);
+        prepararRolePanel(finalColumns.length, finalIndices, autoSelect, onSelectionChange, finalColumns, onSeriesToggle, currentNames);
 
         if (rolePanel) rolePanel.style.display = 'flex';
         document.body.classList.add('has-data');

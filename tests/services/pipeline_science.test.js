@@ -137,4 +137,11 @@ test('applyPipelineDetailed: series steps take all selected columns at once', ()
   assert.ok(d.columns[2].every((v) => v === 0));
   assert.ok(Math.abs(d.columns[3][86] - (cols[3][86] - cols[2][86])) < 1e-15);
   assert.deepEqual(d.columns[0], x);
+  // Calibration: concentrations per column; the column without one is the unknown.
+  const cal = applyPipelineDetailed(cols, 0, [1, 2, 3, 4, 5], [{ type: 'calibration.inverse', signal: 'max', range: [600, 720] }],
+    { xUnit: 'nm', yQuantity: 'absorbance', series: { conc: { 1: 0.9, 2: 0.9 * Math.exp(-0.2), 3: 0.9 * Math.exp(-0.4), 4: 0.9 * Math.exp(-0.6) }, concUnit: 'mg/L' } });
+  const u = cal.results[0].result.values.unknowns;
+  assert.equal(u.length, 1);
+  assert.ok(Math.abs(u[0].c.value - 0.9 * Math.exp(-0.9)) < 1e-6);
+  assert.equal(u[0].c.unit, 'mg/L');
 });

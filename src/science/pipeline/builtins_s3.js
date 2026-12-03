@@ -13,6 +13,7 @@ import { isosbestic } from '../series/isosbestic.js';
 import { seriesSvd } from '../series/svd.js';
 import { seriesSubtract, seriesMean } from '../series/arithmetic.js';
 import { conversion, kineticsFit, langmuirHinshelwood } from '../series/kinetics.js';
+import { calibrationLine, figuresOfMerit, calibrationInverse, cls } from '../series/calibration.js';
 
 const S = 'series';
 const signalParams = {
@@ -50,3 +51,28 @@ for (const [id, model] of [
 register({ id: 'kinetics.langmuir_hinshelwood', kind: S, version: 1, missing: 'propagate',
   params: { c0: { type: 'numbers', required: true }, r0: { type: 'numbers', required: true } },
   run: (_s, p) => langmuirHinshelwood(p) });
+
+// ── Calibration (docs/science/calibration.md): standards are the spectra
+// with a concentration (row meta `conc`), unknowns those without one. ──
+const readParams = {
+  signal: { type: 'enum', values: ['at_x', 'max', 'area'], default: 'max' },
+  at: { type: 'number' },
+  range: { type: 'range' },
+};
+const lineParams = (weighting) => ({
+  ...readParams,
+  through_origin: { type: 'boolean', default: false },
+  weighting: { type: 'enum', values: weighting, default: weighting[0] },
+  path_length: { type: 'number', default: 1, exclusiveMin: 0 },
+});
+register({ id: 'calibration.linear', kind: S, version: 1, missing: 'propagate', params: lineParams(['none']),
+  run: (s, p) => calibrationLine(s, p, 'calibration.linear') });
+register({ id: 'calibration.weighted', kind: S, version: 1, missing: 'propagate', params: lineParams(['replicates', '1/x', '1/x2']),
+  run: (s, p) => calibrationLine(s, p, 'calibration.weighted') });
+register({ id: 'calibration.figures_of_merit', kind: S, version: 1, missing: 'propagate', params: lineParams(['none', 'replicates', '1/x', '1/x2']),
+  run: (s, p) => figuresOfMerit(s, p, 'calibration.figures_of_merit') });
+register({ id: 'calibration.inverse', kind: S, version: 1, missing: 'propagate', params: lineParams(['none', 'replicates', '1/x', '1/x2']),
+  run: (s, p) => calibrationInverse(s, p, 'calibration.inverse') });
+register({ id: 'calibration.cls', kind: S, version: 1, missing: 'propagate',
+  params: { pure: { type: 'numbers', required: true }, offset: { type: 'boolean', default: true } },
+  run: (s, p) => cls(s, p, 'calibration.cls') });

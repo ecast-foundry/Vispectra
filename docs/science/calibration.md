@@ -12,6 +12,23 @@ operations, such as `kinetics.conversion`, can use.
 > spectrum and ε change with pH. Methylene blue forms dimers at higher
 > concentrations (band near 610 nm), so the curve bends.
 
+### Available now
+
+`calibration.linear`, `calibration.weighted`, `calibration.figures_of_merit`,
+`calibration.inverse` and `calibration.cls`. In the app, add a calibration step
+and type the concentration of each standard in **Data of each spectrum**.
+Spectra with a concentration are the standards; spectra without one are the
+unknowns. The signal of each spectrum is read as in kinetics: the band
+maximum in `range` (default), the area, or the value at one x.
+
+- Lines, weighted lines, Mandel's test, t and F distributions, and CLS give the
+  same numbers as SciPy/NumPy (golden tests). The line and the inverse
+  prediction reproduce the worked example in Miller & Miller §5.3–5.6.
+- The confidence and prediction bands are drawn with the line. The table of
+  standards gives each residual divided by s; a standard beyond 3 s is flagged.
+- `calibration.quadratic` is not available yet. When Mandel's test fails,
+  Vispectra reports the highest standard the line still fits.
+
 ---
 
 ### `calibration.linear` — Beer–Lambert line

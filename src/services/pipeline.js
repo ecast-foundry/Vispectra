@@ -34,7 +34,8 @@
 //   - Series steps (kind 'series': difference spectra, isosbestic
 //     points, SVD, kinetics…) take all selected columns at once as one
 //     series: rows where x is a number, sorted by x; times come from
-//     options.series.times[column]. Results carry column: null. A step
+//     options.series.times[column], concentrations (calibration
+//     standards) from options.series.conc[column]. Results carry column: null. A step
 //     that returns a new series (difference spectra) writes its rows
 //     back into the table.
 //
@@ -204,9 +205,14 @@ function runSeriesStep(table, xIndex, yIndices, op, stepIndex, units, opts, { re
     x: rowsIdx.map(([v]) => v),
     Y: cols.map((c) => rowsIdx.map(([, r]) => num(table[c][r]))),
     rows: cols.map((c) => {
-      return { column: c, label: labels[c] ?? `Col ${c}`, ...(hasTime(c) ? { time: Number(times[c]) } : {}) };
+      const conc = opts.conc?.[c];
+      return {
+        column: c, label: labels[c] ?? `Col ${c}`,
+        ...(hasTime(c) ? { time: Number(times[c]) } : {}),
+        ...(conc !== undefined && conc !== null && conc !== '' && Number.isFinite(Number(conc)) ? { conc: Number(conc) } : {}),
+      };
     }),
-    xUnit: units.xUnit, yQuantity: units.yQuantity, timeUnit: opts.timeUnit || 'min',
+    xUnit: units.xUnit, yQuantity: units.yQuantity, timeUnit: opts.timeUnit || 'min', concUnit: opts.concUnit || null,
   });
   const r = runSeriesPipeline(series, [op]);
   r.diagnostics.forEach((d) => {
@@ -227,7 +233,8 @@ function runSeriesStep(table, xIndex, yIndices, op, stepIndex, units, opts, { re
     results.push({ step: stepIndex, op: op.type, column: null, result });
     for (const o of result.overlays || []) {
       overlays.push({
-        step: stepIndex, op: op.type, name: o.name, column: cols[0], series: true,
+        // Curves of one spectrum (o.row) go with its column; others with the first.
+        step: stepIndex, op: op.type, name: o.name, column: cols[o.row ?? 0], series: true,
         values: alignCurve(table[xIndex], o.x, o.y),
       });
     }

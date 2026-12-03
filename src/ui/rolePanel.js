@@ -1,4 +1,4 @@
-import { t } from '../i18n.js';
+import { t, availableLanguages, localeTable } from '../i18n.js';
 import { state } from '../plot/state.js';
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -177,7 +177,23 @@ export function refreshRolePanelFromState() {
   }
 }
 
-export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSelectionChange, rawColumns = null, onSeriesToggle = null) {
+/**
+ * The automatic name of a column ("Column 3", "Columna 3", "Col 3") in
+ * any language, as { number } — or null for a name the user (or the
+ * file header) gave. Used to translate automatic names on a language
+ * change without touching real ones.
+ */
+export function defaultLabelNumber(label) {
+  const prefixes = new Set(['Col', ...availableLanguages().map((l) => localeTable(l)?.col_prefix).filter(Boolean)]);
+  const m = String(label ?? '').match(/^(.+?)\s+(\d+)$/);
+  return m && prefixes.has(m[1]) ? { number: Number(m[2]) } : null;
+}
+
+/**
+ * names (optional): { tableColumn: name } read from the file header;
+ * used as the initial series names of a new file.
+ */
+export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSelectionChange, rawColumns = null, onSeriesToggle = null, names = null) {
   const selectX = document.getElementById('selectX');
   const checkboxesY = document.getElementById('checkboxesY');
   if (!selectX || !checkboxesY) return;
@@ -233,7 +249,7 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
     const opt = document.createElement('option');
     opt.value = i;
     const label = originalIndices ? originalIndices[i] : i;
-    opt.textContent = `${t('col_prefix')} ${label}`;
+    opt.textContent = names?.[i] ? `${names[i]} (${t('col_prefix')} ${label})` : `${t('col_prefix')} ${label}`;
     if (i === xIndex) opt.selected = true;
     selectX.appendChild(opt);
   }
@@ -302,7 +318,7 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
 
       if (!conf.width) conf.width = state.seriesWidthLocked ? state.masterWidth : DEFAULT_WIDTH;
       if (state.seriesWidthLocked) conf.width = state.masterWidth;
-      if (!conf.label) conf.label = `${t('col_prefix')} ${originalIndices ? originalIndices[i] : i}`;
+      if (!conf.label) conf.label = names?.[i] || `${t('col_prefix')} ${originalIndices ? originalIndices[i] : i}`;
 
       if (isActive) {
         if (!conf.color) conf.color = state.defaultColors[k % state.defaultColors.length];

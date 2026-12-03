@@ -133,11 +133,11 @@ function table(rows) {
 const SVG = 'http://www.w3.org/2000/svg';
 
 /** Small line plot: data as a polyline, `lines` as dashed segments. */
-function miniPlot({ x, y, lines = [], region = null, xLabel = '', yLabel = '' }) {
+function miniPlot({ x, y, lines = [], region = null, xLabel = '', yLabel = '', points = false }) {
   const W = 300, H = 150, m = { l: 46, r: 8, t: 8, b: 26 };
   const pts = x.map((v, i) => [v, y[i]]).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b));
   if (pts.length < 2) return null;
-  const all = [...pts, ...lines.flatMap((l) => l.x.map((v, i) => [v, l.y[i]]))];
+  const all = [...pts, ...lines.flatMap((l) => l.x.map((v, i) => [v, l.y[i]]))].filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b));
   const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs);
   const y0 = Math.min(0, ...ys), y1 = Math.max(...ys);
@@ -155,8 +155,14 @@ function miniPlot({ x, y, lines = [], region = null, xLabel = '', yLabel = '' })
   if (region) add('rect', { x: sx(region[0]), y: m.t, width: Math.max(1, sx(region[1]) - sx(region[0])), height: H - m.t - m.b, class: 'sci-mini__region' });
   add('line', { x1: m.l, y1: sy(0), x2: W - m.r, y2: sy(0), class: 'sci-mini__zero' });
   add('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, class: 'sci-mini__frame' });
-  add('polyline', { points: pts.map(([a, b]) => `${sx(a).toFixed(1)},${sy(b).toFixed(1)}`).join(' '), class: 'sci-mini__data' });
-  lines.forEach((l) => add('polyline', { points: l.x.map((v, i) => `${sx(v).toFixed(1)},${sy(l.y[i]).toFixed(1)}`).join(' '), class: 'sci-mini__fit' }));
+  // Lines first (fit, bands), data on top: as points (standards) or a curve.
+  lines.forEach((l) => add('polyline', {
+    points: l.x.map((v, i) => [v, l.y[i]]).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b))
+      .map(([a, b]) => `${sx(a).toFixed(1)},${sy(b).toFixed(1)}`).join(' '),
+    class: `sci-mini__fit${l.name ? ` sci-mini__line--${l.name}` : ''}`,
+  }));
+  if (points) pts.forEach(([a, b]) => add('circle', { cx: sx(a).toFixed(1), cy: sy(b).toFixed(1), r: 2.5, class: 'sci-mini__point' }));
+  else add('polyline', { points: pts.map(([a, b]) => `${sx(a).toFixed(1)},${sy(b).toFixed(1)}`).join(' '), class: 'sci-mini__data' });
   const tx = (v, x, y, anchor) => { const n = add('text', { x, y, 'text-anchor': anchor, class: 'sci-mini__tick' }); n.textContent = v; };
   tx(formatNumber(x0), m.l, H - 8, 'start');
   tx(formatNumber(x1), W - m.r, H - 8, 'end');
@@ -231,7 +237,7 @@ export function initResultsPanel({ ids = {} } = {}) {
         }
         if (r.result.plot) {
           const p = r.result.plot;
-          const svg = miniPlot({ ...p, xLabel: unitSymbol(p.xUnit), yLabel: p.yLabel });
+          const svg = miniPlot({ ...p, xLabel: unitSymbol(p.xUnit), yLabel: hasTranslation(`sci.qty.${p.yLabel}`) ? t(`sci.qty.${p.yLabel}`) : p.yLabel });
           if (svg) col.append(svg);
         }
         if (r.result.residuals) {

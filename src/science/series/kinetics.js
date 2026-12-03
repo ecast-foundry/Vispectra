@@ -3,10 +3,7 @@
 // ============================================================
 // From a series of spectra in time to rate constants.
 //
-// Signal per spectrum (`signal`):
-//   at_x  value at one x (`at`, linear interpolation)
-//   max   height of the band maximum inside `range`
-//   area  area inside `range` (trapezoid)
+// Signal per spectrum (`signal`: at_x | max | area): see signal.js.
 // Concentration: C = (signal − intercept) / slope when a calibration
 // is given, else C ∝ signal (valid inside the Beer–Lambert range).
 //
@@ -29,44 +26,20 @@
 // ============================================================
 
 import { ScienceError } from '../core/errors.js';
-import { rangeIndices } from '../core/grid.js';
 import { linfit } from '../core/linfit.js';
 import { levenbergMarquardt } from '../core/lm.js';
 import { estimate, makeResult } from '../model/result.js';
 import { requireTimes } from '../model/series.js';
-import { bandAt } from './track.js';
+import { signalReader, edgeDiagnostic } from './signal.js';
 
 const rateUnit = (tu) => (tu ? `${tu}⁻¹` : null);
 
-/** Signal of every row, sorted by time: { t, s, labels }. */
-/** "a, b, c" or "a, b … (17)" for messages. */
-const shortList = (items) => (items.length > 3 ? `${items.slice(0, 2).join(', ')} … (${items.length})` : items.join(', '));
-
-export function kineticSignal(series, { signal = 'at_x', at = null, range = null }, op) {
+/** Signal of every row, sorted by time: { t, s, labels, edge }. */
+export function kineticSignal(series, p, op) {
   const t = requireTimes(series, op);
-  const { x } = series;
-  let read;
-  if (signal === 'at_x') {
-    if (!Number.isFinite(at)) throw new ScienceError('SCI_MISSING_PARAM', { op, param: 'at' });
-    if (at < x[0] || at > x[x.length - 1]) throw new ScienceError('SCI_OUT_OF_RANGE', { op, param: 'at', value: at, range: [x[0], x[x.length - 1]] });
-    let j = 0;
-    while (j < x.length - 2 && x[j + 1] < at) j++;
-    const w = (at - x[j]) / (x[j + 1] - x[j]);
-    read = (y) => y[j] + w * (y[j + 1] - y[j]);
-  } else {
-    const [i0, i1] = range ? rangeIndices(x, range[0], range[1]) : [0, x.length - 1];
-    if (i0 < 0 || i1 - i0 < 4) throw new ScienceError('SCI_TOO_FEW_POINTS', { op, n: Math.max(0, i1 - i0 + 1), required: 5 });
-    read = (y) => {
-      const b = bandAt(x, y, i0, i1);
-      return b ? { s: signal === 'area' ? b.area : b.height, edge: b.atEdge } : { s: NaN };
-    };
-  }
-  const rows = series.Y.map((y, i) => {
-    const r = read(y);
-    return { t: t[i], ...(typeof r === 'number' ? { s: r } : r), label: series.rows[i].label ?? i + 1 };
-  }).sort((a, b) => a.t - b.t);
-  // A maximum on the edge of the range is not a band maximum: the range
-  // is too wide (or misplaced) and the signal follows a slope.
+  const read = signalReader(series.x, p, op);
+  const rows = series.Y.map((y, i) => ({ t: t[i], ...read(y), label: series.rows[i].label ?? i + 1 }))
+    .sort((a, b) => a.t - b.t);
   const edge = rows.filter((r) => r.edge).map((r) => r.label);
   return { t: rows.map((r) => r.t), s: rows.map((r) => r.s), labels: rows.map((r) => r.label), edge };
 }
@@ -130,7 +103,7 @@ export function fitKineticModel(model, tt, cc, c0Guess) {
 export function kineticsFit(series, p, model, op) {
   const diagnostics = [];
   const { t, s, edge } = kineticSignal(series, p, op);
-  if (edge.length) diagnostics.push({ severity: 'warn', code: 'SCI_MAXIMUM_AT_EDGE', params: { spectrum: shortList(edge) } });
+  if (edge.length) diagnostics.push(edgeDiagnostic(edge));
   const c = concentrations(s, p, op);
   const light = lightPhase(t, c, p.light_on ?? 0, diagnostics);
   if (!light) throw new ScienceError('SCI_TOO_FEW_POINTS', { op, n: t.filter((v) => v >= (p.light_on ?? 0)).length, required: 3 });
@@ -197,7 +170,7 @@ export function conversion(series, p) {
   const op = 'kinetics.conversion';
   const diagnostics = [];
   const { t, s, labels, edge } = kineticSignal(series, p, op);
-  if (edge.length) diagnostics.push({ severity: 'warn', code: 'SCI_MAXIMUM_AT_EDGE', params: { spectrum: shortList(edge) } });
+  if (edge.length) diagnostics.push(edgeDiagnostic(edge));
   const c = concentrations(s, p, op);
   const lightOn = p.light_on ?? 0;
   const light = lightPhase(t, c, lightOn, diagnostics);

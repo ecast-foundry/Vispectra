@@ -12,6 +12,26 @@ otras operaciones, como `kinetics.conversion`, pueden usar.
 > espectro y su ε cambian con el pH. El azul de metileno forma dímeros a
 > concentraciones altas (banda cerca de 610 nm), así que la curva se dobla.
 
+### Disponible ahora
+
+`calibration.linear`, `calibration.weighted`, `calibration.figures_of_merit`,
+`calibration.inverse` y `calibration.cls`. En la aplicación, agrega un paso de
+calibración y escribe la concentración de cada patrón en **Datos de cada
+espectro**. Los espectros con concentración son los patrones; los que no la
+tienen son las desconocidas. La señal de cada espectro se lee como en la
+cinética: el máximo de la banda dentro de `range` (por defecto), el área o el
+valor en una x.
+
+- Las rectas, las rectas ponderadas, la prueba de Mandel, las distribuciones t
+  y F y el CLS dan los mismos números que SciPy/NumPy (pruebas doradas). La
+  recta y la predicción inversa reproducen el ejemplo resuelto de Miller &
+  Miller §5.3–5.6.
+- Las bandas de confianza y de predicción se dibujan con la recta. La tabla de
+  patrones da cada residuo dividido entre s; se señala un patrón más allá de
+  3 s.
+- `calibration.quadratic` aún no está disponible. Cuando la prueba de Mandel
+  falla, Vispectra informa el patrón más alto que la recta todavía ajusta.
+
 ---
 
 ### `calibration.linear` — Recta de Beer–Lambert

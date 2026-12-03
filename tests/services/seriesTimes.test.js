@@ -1,7 +1,7 @@
 // services/seriesTimes.test.js — times of a series from column headers
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseTimeLabel, guessColumnTimes, convertTime } from '../../src/services/seriesTimes.js';
+import { parseTimeLabel, guessColumnTimes, guessColumnNames, convertTime } from '../../src/services/seriesTimes.js';
 
 test('parseTimeLabel: instrument-style labels', () => {
   assert.deepEqual(parseTimeLabel('t_0'), { value: 0, unit: null });
@@ -29,4 +29,9 @@ test('guessColumnTimes: Cary 60 header (pairs of columns, mixed units)', () => {
   assert.equal(g.times[6], 180);
   assert.equal(guessColumnTimes(['A;B;C'], [0, 1, 2]), null);
   assert.equal(convertTime(2, 'h', 'min'), 120);
+  // Names: the sample line, not the repeated "Abs" / "nm" lines.
+  const names = guessColumnNames(preamble, [0, 1, 3, 5, 7, 9, 11]);
+  assert.deepEqual(names, { 0: 'Baseline', 1: '100%T', 2: 't_0', 3: 't_30s', 4: 't_2min', 5: 't_3min', 6: 't_3h' });
+  assert.deepEqual(guessColumnNames(['nm,std 1 mg/L,"unknown 1"'], [0, 1, 2]), { 0: 'nm', 1: 'std 1 mg/L', 2: 'unknown 1' });
+  assert.equal(guessColumnNames(['1,2,3'], [0, 1, 2]), null);
 });

@@ -37,7 +37,7 @@ against SciPy and pybaselines.
   SciPy 1.18.1 / pybaselines 1.2.1 on synthetic data and on real files from
   `examples/`. Worst relative differences: Savitzky–Golay 2e-12,
   Whittaker 1e-12, AsLS 1e-9, arPLS/airPLS 5e-9, ModPoly/IModPoly 1e-13.
-- Tests: 170 new (300 total), including automatic checks of the layering
+- Tests: 182 new (312 total), including automatic checks of the layering
   rules (ADR-0102), that every operation is documented and that every
   result field has a label.
 - Docs: ADR-0101–0112 and the objectives catalogue in `docs/science/`, in
@@ -119,6 +119,23 @@ against SciPy and pybaselines.
   rows.
 - Long correlation warnings are summarized: count plus the three strongest
   pairs.
+
+**Calibration (phase S3c)**
+- `calibration.linear` and `calibration.weighted` (replicates, 1/x, 1/x²):
+  slope and intercept ± SE, s_y/x, intercept test, Mandel test, ε or
+  absorptivity, confidence and prediction bands, standardized residuals.
+- `calibration.figures_of_merit`: LOD and LOQ (from s_y/x or from blanks),
+  upper linear limit.
+- `calibration.inverse`: concentration of the unknowns ± SE and 95 % interval;
+  flags extrapolation and values below the LOQ.
+- `calibration.cls`: mixtures as sums of pure spectra; warns when the
+  residual has structure (a component is missing).
+- Panel *Data of each spectrum*: concentration per column and its unit, next
+  to the time.
+- Series take their names from the file header (`t_5s`, `std 2 mg/L`).
+  Automatic names ("Column 3") now follow the language.
+- Core: t and F distributions (incomplete beta), golden-tested against
+  scipy.stats.
 
 **Series and kinetics in the app (phase S3b)**
 - Series and kinetics steps in the operation menu; they take all selected

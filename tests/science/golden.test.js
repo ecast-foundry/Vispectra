@@ -166,3 +166,39 @@ for (const name of FIXTURES) {
     values.forEach((v, i) => assert.ok(Math.abs(v - ref[i]) <= 1e-10 * ref[0], `s${i + 1}: ${v} vs ${ref[i]}`));
   });
 }
+
+// ── Phase S3c: calibration (scipy.stats, curve_fit with sigma, polyfit, lstsq) ──
+{
+  const { tQuantile, fSurvival } = await import('../../src/science/core/distributions.js');
+  const { weightedLine, calibrationWeights, mandelTest, cls } = await import('../../src/science/series/calibration.js');
+  const { createSeries } = await import('../../src/science/index.js');
+  const doc = JSON.parse(readFileSync(new URL('calibration.json', DIR), 'utf8'));
+  test('golden calibration: t quantiles and F tails (scipy.stats)', () => {
+    for (const [p, df, ref] of doc.t_ppf) close(tQuantile(p, df), ref, 1e-10, `t ${p} ${df}`);
+    for (const [f, d1, d2, ref] of doc.f_sf) close(fSurvival(f, d1, d2), ref, 1e-10, `F ${f} ${d1} ${d2}`);
+  });
+  for (const [weighting, key] of [['replicates', 'replicates'], ['1/x2', 'inv_x2']]) {
+    test(`golden calibration: weighted line (${weighting}) vs curve_fit sigma`, () => {
+      const { w } = calibrationWeights(doc.c, doc.y, weighting, 'x');
+      const l = weightedLine(doc.c, doc.y, w);
+      close(l.m, doc[key].popt[0], 1e-9, 'slope');
+      close(l.b, doc[key].popt[1], 1e-7, 'intercept');
+      close(Math.sqrt(l.varM), doc[key].perr[0], 1e-6, 'SE slope');
+      close(Math.sqrt(l.varB), doc[key].perr[1], 1e-6, 'SE intercept');
+    });
+  }
+  test('golden calibration: Mandel test (numpy polyfit)', () => {
+    const m = mandelTest(doc.c, doc.y, doc.c.map(() => 1));
+    close(m.F, doc.mandel.F, 1e-7, 'F');
+    close(m.p, doc.mandel.p, 1e-7, 'p');
+  });
+  test('golden calibration: CLS coefficients and SE (numpy lstsq)', () => {
+    const { x, a, b, mix } = doc.cls;
+    const s = createSeries({ x, Y: [a, b, mix], rows: [{}, {}, {}], xUnit: 'nm' });
+    const r = cls(s, { pure: [1, 2], offset: true });
+    r.values.concentrations.forEach((q, j) => {
+      close(q.c.value, doc.cls.coef[j], 1e-9, `coef ${j}`);
+      close(q.c.stderr, doc.cls.se[j], 1e-7, `se ${j}`);
+    });
+  });
+}
