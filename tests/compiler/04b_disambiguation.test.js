@@ -99,3 +99,26 @@ test('no valid resolution: conflicting row column counts', () => {
   assert.equal(r.blocks[0].resolutions.length, 1);
   assert.deepEqual(r.blocks[0].resolutions[0].commas, ['sep']);
 });
+
+// --- R110: a header that names the columns proposes the reading ---
+
+test('R110: "Channel,Counts" above whole numbers proposes two columns; still asked', async () => {
+  const { compile } = await import('../../src/main.js');
+  const body = Array.from({ length: 40 }, (_, i) => `${i + 1},${1000 + 37 * i}`).join('\n');
+  const r = await compile({ name: 'h.csv', text: async () => `Channel,Counts\n${body}\n` });
+  assert.equal(r.status, 'needs_disambiguation');
+  const block = r.ambiguities.blocks[0];
+  assert.equal(block.resolutions[0].isDefault, true);
+  assert.equal(block.resolutions[0].columns, 2);
+  // Without a header, parity (one decimal column) stays the default.
+  const bare = await compile({ name: 'b.csv', text: async () => `${body}\n` });
+  assert.equal(bare.ambiguities.blocks[0].resolutions[0].columns, 1);
+});
+
+test('R110: headerColumns ignores numeric lines and lines without commas', async () => {
+  const { headerColumns } = await import('../../src/compiler/04b_disambiguation.js');
+  const lines = ['Title only', 'x,y,z', '', '1,2,3'].map((content) => ({ content }));
+  assert.equal(headerColumns({ instances: [3] }, lines), 3);
+  assert.equal(headerColumns({ instances: [1] }, lines), null);
+  assert.equal(headerColumns({ instances: [4] }, [...lines, { content: '1,5' }].map((l, i) => (i === 3 ? { content: '9,9' } : l))), null);
+});

@@ -1,0 +1,44 @@
+# Cinética de fotodegradación UV-Vis (p. ej. azul de metileno).
+# Ejemplo: examples/gallery/uvvis_kinetics_MB_photobleaching.csv
+recipe:
+  name: Cinética UV-Vis
+  description: Corrige el salto de lámpara, suaviza, resta la línea base en 790 nm, ajusta pseudo-primer orden a la banda principal y resalta el primer y el último espectro.
+  author: Laboratorio de fotocatálisis
+
+expect:                     # si el archivo no se parece a esto, pregunta
+  x_range: [190, 1100]      # nm
+  min_series: 3
+
+data:
+  x_unit: nm
+  y_quantity: absorbance
+
+columns:
+  x: 'wavelength|longitud|nm'          # por nombre, no por número de columna
+  y: {match: '^t_', drop_flat: true}   # sólo los espectros con tiempo; fuera los planos
+times: header                          # t_30s → 30 s, sin teclear
+labels: {replace: '^t_(\d+)s$', with: '$1 s'}
+
+pipeline:
+  - {type: correct.step, at: 350, side: left, points: 5}
+  - {type: smooth.savgol, window: 15, order: 2}
+  - {type: baseline.offset, at: 790}
+  - {type: kinetics.pseudo_first_order, signal: max, range: [600, 700]}
+
+axis:
+  x: {label: 'Longitud de onda (nm)'}
+  y: {label: 'Absorbancia'}
+
+focus:                                  # enfoca la banda principal, no todo el barrido
+  x: {around: max, in: [400, 800], width: 320}
+  y: {from: 0, pad: 0.06}
+
+highlight:
+  series: ends                          # primero y último; el resto en gris
+  others: fade
+
+export:
+  format: png
+  width: 1200
+  height: 750
+  name: '{file}_cinetica'

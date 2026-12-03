@@ -103,12 +103,71 @@ export function columnProfile(col) {
   if (freq.size === 1) return { kind: 'constant', count };
   const top = Math.max(...freq.values());
   if (count - top <= Math.max(1, Math.floor(0.01 * count))) return { kind: 'flag', count };
-  if (count === rows && vals.every((v) => Number.isInteger(v))) {
-    const step = vals[1] - vals[0];
-    if ((step === 1 || step === -1) && vals.every((v, i) => i === 0 || v - vals[i - 1] === step)) return { kind: 'index', count };
+  // Row numbers: the value follows the row (n, n+1, n+2… or down),
+  // even when some rows are empty (a hole in the file keeps its number).
+  if (count >= 0.9 * rows && vals.every((v) => Number.isInteger(v))) {
+    let offset = null;
+    let sign = 0;
+    let ok = true;
+    for (let i = 0; i < rows && ok; i++) {
+      const v = col[i];
+      if (v === null || v === undefined || v === '') continue;
+      const n = Number(v);
+      if (!sign) {
+        const j = col.findIndex((w, k) => k > i && w !== null && w !== undefined && w !== '');
+        if (j === -1) break;
+        sign = Math.sign((Number(col[j]) - n) / (j - i));
+        if (Math.abs(Number(col[j]) - n) !== j - i) { ok = false; break; }
+        offset = n - sign * i;
+      }
+      if (n !== offset + sign * i) ok = false;
+    }
+    if (ok && sign) return { kind: 'index', count };
   }
   return { kind: 'data', count };
 }
 
 /** True for columns with nothing worth plotting (empty, sparse, constant, flag). */
 export const isUninformative = (profile) => ['empty', 'sparse', 'constant', 'flag'].includes(profile?.kind);
+
+// ── Which column is X ──
+
+/** Column names that usually hold the x axis, in any language. */
+export const X_NAME = /wave|λ|lambda|longitud|nm\b|cm-?1|cm⁻¹|número de onda|wavenumber|energ|\bev\b|2θ|2theta|two.?theta|angle|ángulo|shift|desplaz|freq|frec|time|tiempo|\bx\b/i;
+
+/** True when the finite values only go up, or only go down. */
+export function isMonotonic(col) {
+  const v = [];
+  for (const raw of col || []) {
+    if (raw === null || raw === undefined || raw === '') continue;
+    const n = Number(raw);
+    if (Number.isFinite(n)) v.push(n);
+  }
+  if (v.length < 3) return false;
+  let inc = true, dec = true;
+  for (let i = 1; i < v.length; i++) {
+    if (v[i] <= v[i - 1]) inc = false;
+    if (v[i] >= v[i - 1]) dec = false;
+    if (!inc && !dec) return false;
+  }
+  return true;
+}
+
+/**
+ * The column that is most likely X: a monotonic column with an x-like
+ * name (Wavelength, Raman shift, 2θ, Freq…), else a monotonic column
+ * that is not a row number, else any monotonic one, else the first
+ * informative one. A wavelength in whole nm looks like a row number,
+ * which is why the name comes first.
+ * @param {any[][]} columns
+ * @param {Record<number,string>} [names]
+ * @param {Set<number>} [exclude]  columns not to consider (discarded)
+ */
+export function guessXColumn(columns, names = {}, exclude = new Set()) {
+  const profiles = columns.map((c) => columnProfile(c));
+  const informative = columns.map((_, i) => i).filter((i) => !exclude.has(i) && !isUninformative(profiles[i]));
+  const mono = informative.filter((i) => isMonotonic(columns[i]));
+  return mono.find((i) => X_NAME.test(names?.[i] || ''))
+    ?? mono.find((i) => profiles[i].kind !== 'index')
+    ?? mono[0] ?? informative[0] ?? 0;
+}

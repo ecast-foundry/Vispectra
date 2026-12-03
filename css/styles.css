@@ -933,6 +933,108 @@ body.mode-figure #rolePanel > .panel-config { order: 2; }
 .file-status[data-kind="error"] { color: var(--c-danger); }
 .topbar__right { display: flex; align-items: center; gap: var(--s-2); }
 
+/* ── Recipe: the active one in the top bar, and what it did ── */
+.recipe-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  flex: 0 1 auto;
+  min-width: 72px;
+  border: 1px solid var(--c-accent);
+  border-radius: var(--r-md, 6px);
+  background: var(--c-sci-bg);
+  max-width: 260px;
+}
+.recipe-chip[data-kind="warn"] { border-color: var(--c-warning); }
+.file-bar .recipe-chip button {
+  background: none;
+  border: none;
+  color: var(--c-text);
+  padding: 4px 8px;
+  font-size: 0.8rem;
+}
+.file-bar .recipe-chip .recipe-chip__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.recipe-chip__label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.file-bar .recipe-chip .recipe-chip__off { padding: 4px 7px; border-left: 1px solid var(--c-accent); color: var(--c-text-2); }
+.file-bar .recipe-chip button:hover { background: var(--c-sci-border); }
+.recipe-report {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 50;
+  width: min(420px, 90vw);
+  padding: var(--s-3);
+  background: var(--c-float, var(--c-surface));
+  color: var(--c-text);
+  border: 1px solid var(--c-border-strong);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+.recipe-report__head { font-weight: 600; margin-bottom: var(--s-2); white-space: normal; }
+.recipe-report__tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: var(--s-2); }
+.recipe-report__tags span {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--c-sci-bg);
+  border: 1px solid var(--c-sci-border);
+  color: var(--c-text-2);
+  font-size: 0.75rem;
+}
+.recipe-report ul { margin: 0; padding-left: 1.1em; }
+.recipe-report li { margin: 2px 0; white-space: normal; }
+.recipe-report li[data-kind="warn"] { color: var(--c-warning-text); }
+.recipe-report__foot { display: flex; gap: var(--s-2); margin-top: var(--s-3); }
+.file-bar .recipe-report__foot button { font-size: 0.8rem; padding: 4px 10px; }
+
+/* ── Ask modal: questions a recipe cannot settle alone ── */
+.ask-modal {
+  border: 1px solid var(--c-border-strong);
+  border-radius: 10px;
+  padding: 0;
+  max-width: min(560px, 92vw);
+  background: var(--c-surface);
+  color: var(--c-text);
+  box-shadow: 0 12px 44px rgba(0, 0, 0, 0.35);
+}
+.ask-modal::backdrop { background: var(--c-backdrop); }
+.ask-modal__form { padding: var(--s-5); display: flex; flex-direction: column; gap: var(--s-3); }
+.ask-modal__title { margin: 0; font-size: 1.05rem; }
+.ask-modal__intro { margin: 0; color: var(--c-text-2); font-size: 0.85rem; }
+.ask-modal__q { border: 1px solid var(--c-border); border-radius: 8px; padding: var(--s-2) var(--s-3) var(--s-3); margin: 0; }
+.ask-modal__q legend { padding: 0 4px; font-size: 0.9rem; font-weight: 600; line-height: 1.35; }
+.ask-modal__opt { display: flex; gap: 6px; align-items: baseline; padding: 3px 0; font-size: 0.88rem; cursor: pointer; }
+.ask-modal__actions { display: flex; justify-content: flex-end; gap: var(--s-2); }
+.ask-modal__actions button[type="button"] { background: var(--c-surface); color: var(--c-text); border-color: var(--c-border-strong); }
+
+/* ── Config / recipes panel ── */
+.config-hint { margin: 0 0 var(--s-2); font-size: 0.78rem; color: var(--c-text-2); line-height: 1.4; }
+.config-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--s-2); }
+.config-actions button { flex: 1 1 auto; font-size: 0.8rem; padding: 5px 8px; }
+.config-textarea {
+  width: 100%;
+  height: 140px;
+  font-family: var(--f-mono, monospace);
+  font-size: 0.75rem;
+  padding: 4px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 4px;
+  box-sizing: border-box;
+  background: var(--c-surface);
+  color: var(--c-text);
+}
+.config-apply { width: 100%; margin-top: 6px; }
+.config-status { font-size: 0.75rem; margin-top: 4px; color: var(--c-text-2); }
+.config-status[data-kind="ok"] { color: var(--c-save); }
+.config-status[data-kind="error"] { color: var(--c-danger); }
+
 .app-layout {
   display: grid;
   grid-template-columns: 1fr;

@@ -1,0 +1,19 @@
+# Automatización: suelta esta receta y luego varios archivos.
+# Cada archivo se trata, se enfoca y se exporta solo como PNG.
+recipe:
+  name: Lote PNG
+
+pipeline:
+  - {type: smooth.savgol, window: 11, order: 2}
+  - {type: normalize.max}
+
+focus:
+  x: {signal: 0.05}
+  y: {from: 0, pad: 0.05}
+
+export:
+  format: png
+  width: 1600
+  height: 1000
+  name: '{file}_{date}'
+  auto: true

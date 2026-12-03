@@ -22,6 +22,14 @@ import { state, resetView, resetAxis, clearPin } from './plot/state.js';
 import { initAboutPanel } from './ui/aboutPanel.js';
 import { initThemeSelector } from './ui/theme.js';
 import { initModes, currentMode } from './ui/modes.js';
+import { applyConfigPatch } from './plot/state.js';
+import { stateToConfig, configToStatePatch } from './services/config.js';
+import { parseYAML, stringifyYAML } from './services/yaml.js';
+import {
+  isRecipe, recipeFromConfig, resolveColumns, yFromAnswer, relabel, resolveFocus, resolveHighlight,
+  highlightFromAnswer, highlightStyles, checkExpect, exportPlan, stateToRecipe,
+} from './services/recipe.js';
+import { askQuestions } from './ui/askModal.js';
 
 const LANG_KEY = 'vispectra.lang';
 let archivos = [];
@@ -30,6 +38,10 @@ let onGraficar = null;
 let columnasGlobales = null;
 let currentOriginalIndices = null;
 let currentNames = null; // { tableColumn: name } from the file header
+let currentFileName = '';
+// The recipe that is applied to every file opened (services/recipe.js):
+// { recipe, source, notes: [{ key, params, severity }] }.
+let activeRecipe = null;
 
 function bindCollapsiblePanel(checkboxId, panelId) {
   const checkbox = document.getElementById(checkboxId);
@@ -264,13 +276,9 @@ export function initUI(procesarFn, graficarFn) {
     },
   };
   if (document.getElementById('toggleFramePanel')) initFramePanel(() => actualizarGrafico(), frameOptions);
-  if (document.getElementById('toggleConfigPanel')) {
-    initConfigPanel(() => {
-      refreshRolePanelFromState();
-      science.render();
-      actualizarGrafico();
-    });
-  }
+  // Filled further down, where recipes are applied.
+  const configHooks = {};
+  if (document.getElementById('toggleConfigPanel')) initConfigPanel(configHooks);
   if (document.getElementById('rangePanel')) initRangePanel(() => actualizarGrafico());
   if (document.getElementById('toggleAppearancePanel')) {
     initAppearancePanel(() => actualizarGrafico());
@@ -305,10 +313,11 @@ export function initUI(procesarFn, graficarFn) {
       try { localStorage.setItem(LANG_KEY, e.target.value); } catch { /* private mode */ }
       translateDOM();
       renderStatus();
+      renderRecipeChip();
       batch.render();
       initAxesPanel(() => actualizarGrafico());
       initFramePanel(() => actualizarGrafico(), frameOptions);
-      initConfigPanel(() => { refreshRolePanelFromState(); science.render(); actualizarGrafico(); });
+      initConfigPanel(configHooks);
       initRangePanel(() => actualizarGrafico());
       initAppearancePanel(() => actualizarGrafico());
 
@@ -360,14 +369,326 @@ export function initUI(procesarFn, graficarFn) {
     if (lang !== getLanguage()) langSelector.dispatchEvent(new Event('change'));
   }
 
+  // ── Recipes: a YAML that says what to do with each file ──
+  // services/recipe.js resolves the criteria; this applies them in
+  // order: columns → treatment and style → names → highlight → focus →
+  // export. Every choice is noted; what a criterion cannot settle is
+  // asked (askModal), with the proposed answer preselected.
+  const recipeName = (entry) => entry.recipe.meta.name || entry.source || t('recipe.unnamed');
+  const fileCtx = () => ({ columns: columnasGlobales || [], names: currentNames || {} });
+  const ask = (entry, questions) => askQuestions(questions, {
+    title: t('recipe.ask_title', { name: recipeName(entry) }),
+    intro: currentFileName ? t('recipe.ask_intro', { file: currentFileName }) : '',
+  });
+
+  // Columns of the file on screen; null when the user cancels.
+  async function chooseColumns(recipe) {
+    const entry = activeRecipe;
+    const res = { notes: [], styleOnly: false };
+    if (recipe.columns) {
+      let r = resolveColumns(recipe.columns, fileCtx());
+      if (r.questions.length) {
+        const a = await ask(entry, r.questions);
+        if (!a) return null;
+        const answers = {};
+        if ('x' in a) answers.x = Number(a.x);
+        if ('y' in a) answers.y = yFromAnswer(a.y, fileCtx(), answers.x ?? r.x);
+        r = resolveColumns(recipe.columns, fileCtx(), answers);
+        res.notes.push({ key: 'recipe.note.answered', params: {} });
+      }
+      res.notes.push(...r.notes);
+      res.x = r.x;
+      res.y = r.y;
+    }
+    if (recipe.expect) {
+      const xi = Number.isInteger(res.x) ? res.x : (Number.isInteger(state.columnConfig?.x) ? state.columnConfig.x : 0);
+      const n = res.y ? res.y.length : Math.max(0, (columnasGlobales?.length || 1) - 1);
+      const questions = checkExpect(recipe.expect, { x: columnasGlobales?.[xi] || [], nSeries: n });
+      if (questions.length) {
+        const a = await ask(entry, questions);
+        if (!a || a.expect === 'cancel' || a.expect_series === 'cancel') return null;
+        res.styleOnly = a.expect === 'style';
+        if (res.styleOnly) res.notes.push({ key: 'recipe.note.style_only', params: {}, severity: 'warn' });
+      }
+    }
+    // Nothing was cancelled: the columns are taken.
+    if (recipe.columns) {
+      state.columnConfig = {
+        ...(state.columnConfig || {}), x: res.x, discard: [],
+        selectedY: res.y ?? state.columnConfig?.selectedY ?? null,
+      };
+    }
+    // Legend names from the header, rewritten by the recipe.
+    if (recipe.labels && currentNames) {
+      const idx = Object.keys(currentNames).map(Number).filter((i) => i !== res.x);
+      const renamed = relabel(recipe.labels, currentNames, idx);
+      const n = Object.keys(renamed).length;
+      if (n) {
+        currentNames = { ...currentNames, ...renamed };
+        res.notes.push({ key: 'recipe.note.labels', params: { n } });
+      }
+    }
+    return res;
+  }
+
+  // Everything after the panel is built: treatment, style, highlight,
+  // focus, export. Returns false when the user cancelled a question.
+  async function finishRecipe(entry, cols) {
+    const { recipe } = entry;
+    const notes = [...(cols?.notes || [])];
+    const patch = { ...recipe.patch };
+    if (cols?.styleOnly) { delete patch.science; delete patch.viewLimits; }
+    delete patch.columnConfig;
+    // Series styles of the recipe are added to the file's, not swapped.
+    if (patch.seriesConfig) {
+      const merged = { ...state.seriesConfig };
+      for (const [k, v] of Object.entries(patch.seriesConfig)) merged[k] = { ...(merged[k] || {}), ...v };
+      patch.seriesConfig = merged;
+    }
+    applyConfigPatch(patch);
+    if (patch.science?.pipeline) notes.push({ key: 'recipe.note.treatment', params: { n: patch.science.pipeline.length } });
+    if (recipe.times === 'header' && columnasGlobales) {
+      const n = timesPanel.acceptSuggestion();
+      notes.push(n ? { key: 'recipe.note.times', params: { n } } : { key: 'recipe.note.no_times', params: {}, severity: 'warn' });
+    }
+    refreshPanels();
+
+    if (columnasGlobales) {
+      const selectX = document.getElementById('selectX');
+      const xi = selectX ? parseInt(selectX.value) : 0;
+      const treated = () => {
+        const ys = getActiveYIndices().filter((i) => i !== xi);
+        const full = applyPipelineDetailed(columnasGlobales, xi, ys, state.science.pipeline, scienceOptions());
+        return { x: full.columns[xi], series: ys.map((i) => ({ index: i, label: seriesLabel(i), values: full.columns[i] })) };
+      };
+
+      if (recipe.highlight && !cols?.styleOnly) {
+        const data = treated();
+        let h = resolveHighlight(recipe.highlight, data);
+        if (h.questions.length) {
+          const a = await ask(entry, h.questions);
+          if (!a) return false;
+          h = resolveHighlight(recipe.highlight, data, { highlight: highlightFromAnswer(a.highlight, data) });
+        }
+        notes.push(...h.notes);
+        if (h.emphasize.length) {
+          state.seriesWidthLocked = false;
+          Object.assign(state.seriesConfig, highlightStyles(h, state.seriesConfig, state.masterWidth, {
+            othersLabel: t('recipe.legend_others', { n: h.fade.length }),
+            palette: state.defaultColors,
+          }));
+          if (h.hide.length) {
+            const hidden = new Set(h.hide);
+            state.columnConfig.selectedY = getActiveYIndices().filter((i) => !hidden.has(i));
+          }
+          refreshRolePanelFromState();
+        }
+      }
+
+      if (recipe.focus && !cols?.styleOnly) {
+        const data = treated();
+        let f = resolveFocus(recipe.focus, data);
+        if (f.questions.length) {
+          const a = await ask(entry, f.questions);
+          if (!a) return false;
+          f = resolveFocus(recipe.focus, data, { focus: a.focus });
+        }
+        notes.push(...f.notes);
+        if (f.limits) applyConfigPatch({ viewLimits: f.limits });
+      } else if (patch.science?.pipeline && !patch.viewLimits) {
+        resetView();
+      }
+    }
+
+    const plan = exportPlan(recipe.export, { file: currentFileName, recipe: recipeName(entry) });
+    if (plan) {
+      if (plan.format && selectFormat) { selectFormat.value = plan.format; selectFormat.dispatchEvent(new Event('change')); }
+      if (typeof plan.transparent === 'boolean' && exportTransparent) exportTransparent.checked = plan.transparent;
+      if (plan.width) state.frame.exportWidth = plan.width;
+      if (plan.height) state.frame.exportHeight = plan.height;
+      state.exportName = plan.name || null;
+      notes.push({ key: 'recipe.note.export', params: { format: (plan.format || selectFormat?.value || '').toUpperCase(), name: plan.name || '—' } });
+    }
+
+    entry.notes = notes;
+    renderRecipeChip();
+    fitPlot();
+    actualizarGrafico();
+    if (plan?.auto && columnasGlobales) {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await exportFigure();
+    }
+    return true;
+  }
+
+  // Panels that show the state a recipe may have changed.
+  function refreshPanels() {
+    initAxesPanel(() => actualizarGrafico());
+    initFramePanel(() => actualizarGrafico(), frameOptions);
+    initAppearancePanel(() => actualizarGrafico());
+    initRangePanel(() => actualizarGrafico());
+    refreshRolePanelFromState();
+    science.render();
+  }
+
+  async function applyRecipeToCurrent(entry) {
+    if (!columnasGlobales) {
+      await finishRecipe(entry, null);
+      return;
+    }
+    const cols = await chooseColumns(entry.recipe);
+    if (!cols) { renderRecipeChip(); return; }
+    if (entry.recipe.columns || entry.recipe.labels) {
+      prepararRolePanel(columnasGlobales.length, currentOriginalIndices, false, onSelectionChange, columnasGlobales, onSeriesToggle, currentNames);
+    }
+    await finishRecipe(entry, cols);
+  }
+
+  /** Reads a YAML; a recipe becomes the active one, a saved config is applied as before. */
+  async function activateRecipeText(text, source, { applyToCurrent = true } = {}) {
+    const config = parseYAML(text) || {};
+    if (!isRecipe(config)) {
+      applyConfigPatch(configToStatePatch(config));
+      refreshPanels();
+      actualizarGrafico();
+      return { recipe: false };
+    }
+    const recipe = recipeFromConfig(config);
+    activeRecipe = { recipe, source, notes: [] };
+    renderRecipeChip();
+    if (applyToCurrent) await applyRecipeToCurrent(activeRecipe);
+    else { const patch = { ...recipe.patch }; delete patch.columnConfig; applyConfigPatch(patch); refreshPanels(); }
+    return { recipe: true, name: recipeName(activeRecipe), contents: recipe.contents };
+  }
+
+  // ── The chip in the top bar: the active recipe and what it did ──
+  // Looked up on each call: the language may change before this runs.
+  function renderRecipeChip() {
+    const chip = document.getElementById('recipeChip');
+    const chipName = document.getElementById('recipeChipName');
+    const chipReport = document.getElementById('recipeReport');
+    if (!chip) return;
+    chip.hidden = !activeRecipe;
+    if (!activeRecipe) { if (chipReport) chipReport.hidden = true; return; }
+    const { recipe, notes } = activeRecipe;
+    // A span inside the button: buttons do not ellipsize their own text.
+    const label = document.createElement('span');
+    label.className = 'recipe-chip__label';
+    label.textContent = `📜 ${recipeName(activeRecipe)}`;
+    chipName.replaceChildren(label);
+    chipName.title = `${recipeName(activeRecipe)} — ${t('recipe.chip_help')}`;
+    const warn = (notes || []).some((n) => n.severity === 'warn');
+    chip.dataset.kind = warn ? 'warn' : '';
+    if (!chipReport) return;
+    chipReport.innerHTML = '';
+    const h = document.createElement('div');
+    h.className = 'recipe-report__head';
+    h.textContent = recipe.meta.description || t('recipe.report_title');
+    chipReport.appendChild(h);
+    const tags = document.createElement('div');
+    tags.className = 'recipe-report__tags';
+    for (const c of recipe.contents) {
+      const s = document.createElement('span');
+      s.textContent = t(`recipe.part.${c}`);
+      tags.appendChild(s);
+    }
+    chipReport.appendChild(tags);
+    const ul = document.createElement('ul');
+    for (const n of notes || []) {
+      const li = document.createElement('li');
+      li.textContent = t(n.key, n.params);
+      if (n.severity) li.dataset.kind = n.severity;
+      ul.appendChild(li);
+    }
+    if (!(notes || []).length) {
+      const li = document.createElement('li');
+      li.textContent = t('recipe.note.waiting');
+      ul.appendChild(li);
+    }
+    chipReport.appendChild(ul);
+    const foot = document.createElement('div');
+    foot.className = 'recipe-report__foot';
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.textContent = t('recipe.reapply');
+    again.disabled = !columnasGlobales;
+    again.addEventListener('click', () => { chipReport.hidden = true; applyRecipeToCurrent(activeRecipe); });
+    const off = document.createElement('button');
+    off.type = 'button';
+    off.className = 'btn-secondary';
+    off.textContent = t('recipe.deactivate');
+    off.addEventListener('click', deactivateRecipe);
+    foot.append(again, off);
+    chipReport.appendChild(foot);
+  }
+  function deactivateRecipe() {
+    activeRecipe = null;
+    state.exportName = null;
+    renderRecipeChip();
+  }
+  {
+    const chip = document.getElementById('recipeChip');
+    const chipReport = document.getElementById('recipeReport');
+    document.getElementById('recipeChipName')?.addEventListener('click', () => { if (chipReport) chipReport.hidden = !chipReport.hidden; });
+    document.getElementById('recipeChipOff')?.addEventListener('click', deactivateRecipe);
+    document.addEventListener('click', (e) => {
+      if (chipReport && !chipReport.hidden && chip && !chip.contains(e.target)) chipReport.hidden = true;
+    });
+  }
+
+  // The config panel hands its YAML here, and saves recipes from here.
+  configHooks.apply = (text, source) => activateRecipeText(text, source);
+  configHooks.saveRecipe = () => {
+    const sx = document.getElementById('selectX');
+    const xi = sx ? parseInt(sx.value) : null;
+    const base = currentFileName ? currentFileName.replace(/\.[^.]+$/, '') : '';
+    const name = activeRecipe ? recipeName(activeRecipe) : (base ? t('recipe.default_name', { file: base }) : t('recipe.unnamed'));
+    return {
+      name,
+      yaml: stringifyYAML(stateToRecipe(stateToConfig(state), { name, xName: Number.isInteger(xi) ? currentNames?.[xi] || '' : '' })),
+    };
+  };
+
   // ── Open: button, empty-state click, or drop anywhere on the page ──
   const openPicker = () => input.click();
   document.getElementById('btnOpen')?.addEventListener('click', openPicker);
+  document.getElementById('btnRecipe')?.addEventListener('click', () => {
+    const pick = document.createElement('input');
+    pick.type = 'file';
+    pick.accept = '.yaml,.yml';
+    pick.addEventListener('change', () => takeFiles(pick.files));
+    pick.click();
+  });
   zona.addEventListener('click', openPicker);
-  const takeFiles = (files) => {
-    archivos = Array.from(files || []);
-    if (!archivos.length) return setStatus('status_waiting');
+  // A YAML among the files is a recipe: it is read first, so the data
+  // files that come with it are opened with it.
+  const takeFiles = async (files) => {
+    const all = Array.from(files || []);
+    const yamls = all.filter((f) => /\.ya?ml$/i.test(f.name));
+    archivos = all.filter((f) => !/\.ya?ml$/i.test(f.name));
+    for (const f of yamls) {
+      try {
+        await activateRecipeText(await f.text(), f.name, { applyToCurrent: !archivos.length });
+      } catch (err) {
+        setStatus('recipe_invalid', { name: f.name, message: err.message }, { kind: 'error' });
+        return;
+      }
+    }
+    if (!archivos.length) { if (!yamls.length) setStatus('status_waiting'); return; }
     setStatus('status_files_ready', { n: archivos.length });
+    // A recipe that exports turns several files into several figures:
+    // each one is opened, treated, focused and exported in turn.
+    if (archivos.length > 1 && activeRecipe?.recipe.export?.auto) {
+      const all = archivos;
+      for (const f of all) {
+        archivos = [f];
+        await procesar();
+        await new Promise((r) => setTimeout(r, 400));
+      }
+      archivos = all;
+      setStatus('recipe_batch_done', { n: all.length, name: recipeName(activeRecipe) }, { kind: 'ok' });
+      return;
+    }
     procesar();
   };
   input.addEventListener('change', (e) => {
@@ -447,7 +768,10 @@ export function initUI(procesarFn, graficarFn) {
         // Sample names in the header become the series names.
         timesPanel.setSuggestion(guessColumnTimes(result.preamble || [], finalIndices));
         currentNames = guessColumnNames(result.preamble || [], finalIndices);
+        currentFileName = name;
         resetView();
+        // The active recipe picks the columns before the panel is built.
+        const recipeColumns = activeRecipe ? await chooseColumns(activeRecipe.recipe) : null;
 
         setStatus('status_loaded', { name, cols: finalColumns.length, rows: result.totalRows }, {
           kind: result.status === 'ok' ? 'ok' : 'warn',
@@ -462,7 +786,8 @@ export function initUI(procesarFn, graficarFn) {
         if (rolePanel) rolePanel.style.display = 'flex';
         document.body.classList.add('has-data');
         fitPlot();
-        if (toggleAutoPlot && toggleAutoPlot.checked) actualizarGrafico();
+        if (activeRecipe && recipeColumns) await finishRecipe(activeRecipe, recipeColumns);
+        else if (toggleAutoPlot && toggleAutoPlot.checked) actualizarGrafico();
       }
     } catch (err) {
       console.error(err);
@@ -482,8 +807,10 @@ export function initUI(procesarFn, graficarFn) {
     botonGraficar.addEventListener('click', () => actualizarGrafico());
   }
 
-  if (botonExportar) {
-    botonExportar.addEventListener('click', async () => {
+  // Exports the figure; awaited by recipes that export each file.
+  async function exportFigure() {
+    if (!botonExportar || botonExportar.disabled) return;
+    {
       const prevStatus = status;
       botonExportar.disabled = true;
       setStatus('export_preparing');
@@ -504,7 +831,7 @@ export function initUI(procesarFn, graficarFn) {
         setStatus('export_exporting');
         const svg = document.getElementById('spectrumSvg');
         const transparent = !!(exportTransparent && exportTransparent.checked);
-        await exportarPlot(svg, selectFormat.value, { transparent });
+        await exportarPlot(svg, selectFormat.value, { transparent, name: state.exportName });
         status = prevStatus;
         renderStatus();
       } catch (err) {
@@ -521,8 +848,9 @@ export function initUI(procesarFn, graficarFn) {
         }
         actualizarGrafico();
       }
-    });
+    }
   }
+  botonExportar?.addEventListener('click', () => exportFigure());
 
   if (botonExportCsvRaw) {
     botonExportCsvRaw.addEventListener('click', () => {

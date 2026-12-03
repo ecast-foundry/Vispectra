@@ -63,3 +63,27 @@ test('columnProfile: empty, sparse, constant, flag, index, data', () => {
   assert.equal(columnProfile(fill((i) => (i < 15 ? i : 0))).kind, 'data');
   assert.ok(isUninformative({ kind: 'flag' }) && !isUninformative({ kind: 'index' }));
 });
+
+// --- Row numbers with holes, and which column is X ---
+
+import { guessXColumn, isMonotonic } from '../../src/services/columns.js';
+
+test('columnProfile: row numbers stay an index with empty rows in between', () => {
+  const col = Array.from({ length: 50 }, (_, i) => (i === 13 || i === 14 ? null : i + 1));
+  assert.equal(columnProfile(col).kind, 'index');
+  // Integers that do not follow the row are data.
+  assert.equal(columnProfile(Array.from({ length: 50 }, (_, i) => (i === 13 ? null : 2 * i))).kind, 'data');
+});
+
+test('guessXColumn: an x-like name beats a row number; shape decides without names', () => {
+  const n = 60;
+  const rows = Array.from({ length: n }, (_, i) => i + 1);
+  const nm = Array.from({ length: n }, (_, i) => 300 + i);          // whole nm: looks like an index
+  const y = Array.from({ length: n }, (_, i) => Math.sin(i / 5));
+  assert.equal(guessXColumn([rows, nm, y], { 0: 'No.', 1: 'Wavelength' }), 1);
+  assert.equal(guessXColumn([rows, nm.map((v) => v + 0.5), y]), 1);   // not a row number
+  assert.equal(guessXColumn([y, nm.map((v) => v * 1.5)]), 1);          // first column not monotonic
+  assert.equal(guessXColumn([nm, y]), 0);
+  assert.equal(guessXColumn([rows, nm, y], {}, new Set([1])), 0);
+  assert.ok(isMonotonic([3, null, 2, 1]) && !isMonotonic([1, 3, 2]));
+});

@@ -1,0 +1,21 @@
+# Difracción de rayos X: fondo, picos y la región de interés.
+# Ejemplo: examples/gallery/xrd_nacl_kcl_cuka.xy (sin encabezado: x se adivina)
+recipe:
+  name: XRD — patrón
+  description: Resta el fondo (halo amorfo incluido) con arPLS y marca los picos; enfoca 25–60°.
+
+data:
+  x_unit: deg2theta
+  y_quantity: intensity
+
+pipeline:
+  - {type: baseline.arpls, lambda: 10000000}
+  - {type: peaks.find, prominence: 150, range: [20, 85]}
+
+axis:
+  x: {label: '2θ (°)'}
+  y: {label: 'Intensidad (cuentas)'}
+
+focus:
+  x: [25, 60]
+  y: {from: 0}

@@ -10,6 +10,7 @@ export function exportarPlot(svg, format, options = {}) {
   if (!svg || !svg.innerHTML) return;
 
   const transparent = options.transparent === true;
+  const name = safeFileName(options.name) || `vispectra_plot_${Date.now()}`;
   const frame = state.frame || { width: 800, height: 500 };
   // The drawing's own size: the frame plus a legend placed outside it.
   const vb = svg.viewBox?.baseVal;
@@ -41,12 +42,12 @@ export function exportarPlot(svg, format, options = {}) {
         `$1<rect width="${width}" height="${height}" fill="#ffffff"/>`
       );
     }
-    descargarArchivo(svgString, 'image/svg+xml;charset=utf-8', 'svg');
+    descargarArchivo(svgString, 'image/svg+xml;charset=utf-8', 'svg', name);
   } else if (format === 'png' || format === 'jpeg') {
-    exportarRaster(svgString, format, width, height, transparent);
+    exportarRaster(svgString, format, width, height, transparent, name);
   } else if (format === 'pdf') {
     // A copy: the page may redraw the plot while the PDF is being built.
-    return exportarPDF(svg.cloneNode(true), width, height);
+    return exportarPDF(svg.cloneNode(true), width, height, name);
   }
   return Promise.resolve();
 }
@@ -54,7 +55,7 @@ export function exportarPlot(svg, format, options = {}) {
 // ------------------------------------------------------------
 // PNG / JPEG — Renderiza a canvas a 3x para alta resolución
 // ------------------------------------------------------------
-function exportarRaster(svgString, format, width, height, transparent) {
+function exportarRaster(svgString, format, width, height, transparent, name) {
   // 300 dpi at the figure's size (1 px = 1/96 in).
   const SCALE = 300 / 96;
   const img = new Image();
@@ -79,7 +80,7 @@ function exportarRaster(svgString, format, width, height, transparent) {
     const mime = format === 'jpeg' ? 'image/jpeg' : 'image/png';
     const link = document.createElement('a');
     link.href = canvas.toDataURL(mime, 0.95);
-    link.download = `vispectra_plot_${Date.now()}.${format}`;
+    link.download = `${name}.${format}`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -97,7 +98,7 @@ function exportarRaster(svgString, format, width, height, transparent) {
 // ------------------------------------------------------------
 // PDF — Usa svg2pdf con dimensiones exactas del frame
 // ------------------------------------------------------------
-async function exportarPDF(svg, width, height) {
+async function exportarPDF(svg, width, height, name) {
   if (!window.jspdf || !window.svg2pdf) return alert('PDF libs loading...');
   const { jsPDF } = window.jspdf;
 
@@ -110,18 +111,26 @@ async function exportarPDF(svg, width, height) {
   });
 
   await doc.svg(svg, { x: 0, y: 0, width, height });
-  doc.save(`vispectra_plot_${Date.now()}.pdf`);
+  doc.save(`${name}.pdf`);
 }
 
 // ------------------------------------------------------------
 // Descarga genérica
 // ------------------------------------------------------------
-function descargarArchivo(content, mimeType, extension) {
+/**
+ * A file name from a recipe pattern, without characters that file
+ * systems refuse; '' when nothing is left.
+ */
+export function safeFileName(name) {
+  return String(name ?? '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').replace(/\s+/g, ' ').trim().slice(0, 120);
+}
+
+function descargarArchivo(content, mimeType, extension, name = null) {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `vispectra_${extension === 'csv' ? 'data' : 'plot'}_${Date.now()}.${extension}`;
+  link.download = `${name || `vispectra_${extension === 'csv' ? 'data' : 'plot'}_${Date.now()}`}.${extension}`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

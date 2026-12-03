@@ -196,7 +196,15 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   // ── Helpers ──
   const createLabel = (val, ticksData, isXAxis, isLog, pos) => {
     const activeConfig = isXAxis ? configX : configY;
-    const parts = formatLabelParts(val, ticksData.decimals, activeConfig.format, isLog, useSuper);
+    // `val` is the data value; on a log axis the label of a decade is
+    // written from its exponent (100 → 10²), any other value as a number.
+    const exp = isLog ? Math.log10(val) : NaN;
+    const decade = isLog && Math.abs(exp - Math.round(exp)) < 1e-9;
+    const parts = isLog
+      ? (decade
+        ? formatLabelParts(Math.round(exp), ticksData.decimals, activeConfig.format, true, useSuper)
+        : formatLabelParts(Number(val.toPrecision(3)), val < 1 ? Math.ceil(-Math.log10(val)) : 0, activeConfig.format === 'auto' ? 'fixed' : activeConfig.format, false, useSuper))
+      : formatLabelParts(val, ticksData.decimals, activeConfig.format, isLog, useSuper);
     const text = document.createElementNS(SVG_NS, 'text');
     text.setAttribute('font-size', `${SZ.tick}px`);
     text.setAttribute('font-family', fontStack);

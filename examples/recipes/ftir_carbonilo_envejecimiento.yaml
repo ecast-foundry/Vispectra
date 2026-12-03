@@ -1,0 +1,32 @@
+# FTIR de películas poliméricas: ¿cuánto carbonilo produjo el envejecimiento?
+# Ejemplo: examples/gallery/ftir_polymer_films_eu.csv (formato europeo, x decreciente)
+recipe:
+  name: FTIR — carbonilo
+  description: Pasa %T a absorbancia, corrige la línea base, invierte el eje como es costumbre en IR y enfoca la banda de carbonilo.
+
+expect:
+  x_range: [400, 4000]        # cm-1: abrir un UV-Vis con esta receta pregunta
+
+data:
+  x_unit: cm-1
+  y_quantity: transmittance_pct
+
+columns:
+  x: 'wavenumber|cm-1|número de onda'
+  y: {match: 'PE', exclude: 'PET'}       # sólo polietileno, nuevo y envejecido
+
+pipeline:
+  - {type: convert.transmittance_to_absorbance}
+  - {type: baseline.rubberband}
+  - {type: integrate.area, range: [1650, 1800]}
+
+axis:
+  x: {label: 'Número de onda (cm⁻¹)', invert: true}
+  y: {label: 'Absorbancia'}
+
+focus:
+  x: {around: 1715, width: 300}
+  y: {from: 0}
+
+highlight:
+  series: aged

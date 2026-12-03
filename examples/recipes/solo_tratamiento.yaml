@@ -1,0 +1,8 @@
+# Sólo el tratamiento: lo que un compañero te pasa por chat.
+# Suéltalo en Vispectra (o «Receta…») con cualquier espectro abierto:
+# suaviza y lleva cada curva a 0–1. No usa ninguna x fija, así sirve
+# para cualquier archivo; no toca columnas, ejes ni estilo, y queda
+# activo para los siguientes archivos.
+pipeline:
+  - {type: smooth.savgol, window: 11, order: 2}   # la malla irregular se remuestrea sola
+  - {type: normalize.minmax}
