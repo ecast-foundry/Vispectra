@@ -1,5 +1,6 @@
 import { state } from './state.js';
 import { render } from './renderer.js';
+import { marginsFor } from './sizes.js';
 import { attachInteraction } from './interaction.js';
 import { updateRangePanel } from '../ui/rangePanel.js';
 
@@ -53,7 +54,8 @@ export function drawPlot(columns, xIndex = 0, yIndices = [1]) {
 
   const baseWidth = state.frame.width;
   const baseHeight = state.frame.height;
-  const defaultMargin = { top: 40, right: 40, bottom: 60, left: 70 };
+  // Margins follow the text sizes (S4 templates); 40/40/60/70 at the defaults.
+  const defaultMargin = marginsFor(state.graphConfig.sizes, { hasTitle: !!state.graphConfig.title });
 
   const renderCtx = render(svg, dataPoints, ySeries, state.viewLimits, defaultMargin, baseWidth, baseHeight, yIndices);
 

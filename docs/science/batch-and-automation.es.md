@@ -130,9 +130,30 @@ YAML. **Fase:** S2–S3, cada una junto con su operación.
   gráficas (6 posiciones, 3 estilos de marco) y sobre las superposiciones que
   produce el módulo científico.
 
-### `figure.template` — Plantillas de publicación
+### `figure.template` — Plantillas de publicación (disponible)
 
-- **Qué es.** Preajustes con nombre (una columna, dos columnas,
-  presentación) que fijan el tamaño del marco, las fuentes y los grosores de
-  línea, y se aplican a todas las figuras de un lote.
-- **Fase:** S4.
+**Lienzo y Marco → Plantilla** fija a la vez el marco a su tamaño real, los
+tamaños del texto y el grosor de las curvas:
+
+| Plantilla | Marco | Texto (números–títulos de ejes) | Curvas |
+|---|---|---|---|
+| Pantalla | sigue a la ventana (exporta 800 × 500 px) | 9–10,5 pt | 0,6 pt |
+| Revista: una columna | 8,5 × 6,5 cm | 7–8 pt | 1 pt |
+| Revista: doble columna | 17,8 × 10 cm | 8–9 pt | 1 pt |
+| Presentación (16:9) | 25,4 × 14,29 cm | 16–18 pt | 2,5 pt |
+
+- Los tamaños están en puntos. La figura se dibuja a 96 px por pulgada, lo
+  que suponen los lectores de SVG y PDF: un SVG de una columna mide 8,5 cm en
+  Word, Inkscape o Illustrator, sin reescalar. PNG/JPEG se exportan a
+  300 ppp de ese tamaño.
+- Los márgenes crecen y se encogen con el texto, así que las figuras pequeñas
+  conservan su espacio para los datos.
+- **Apariencia → Tamaños (pt)** edita cada tamaño (números de los ejes,
+  títulos de los ejes, título, leyenda, líneas de los ejes, largo de las
+  marcas). Un cambio manual de tamaños o marco deja la plantilla en
+  *Personalizada*.
+- La plantilla y los tamaños se guardan en el YAML (`graph.template`,
+  `graph.sizes`), de forma explícita, así que una figura guardada se ve igual
+  después.
+- Los lotes todavía no producen figuras. Cuando lo hagan, usarán la plantilla
+  del banco de trabajo.

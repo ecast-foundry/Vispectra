@@ -1,5 +1,6 @@
 import { state, adjustViewForFrameChange } from '../plot/state.js';
 import { t } from '../i18n.js';
+import { TEMPLATES, TEMPLATE_IDS, templatePatch } from '../plot/sizes.js';
 
 const PRESETS = [
   { key: 'fit',   width: null, height: null, i18nKey: 'frame_preset_fit' },
@@ -13,7 +14,41 @@ const PRESETS = [
   { key: 'custom', width: null, height: null, i18nKey: 'frame_preset_custom' },
 ];
 
-export function initFramePanel(onUpdate) {
+/**
+ * Applies a publication template to the state (frame, sizes, curve
+ * widths). Returns false for an unknown id.
+ */
+export function applyTemplate(id) {
+  const patch = templatePatch(id);
+  if (!patch) return false;
+  if (patch.frame.fit) {
+    Object.assign(state.frame, patch.frame);
+  } else {
+    adjustViewForFrameChange(state.frame.width, state.frame.height, patch.frame.width, patch.frame.height, state.frame.mode);
+    Object.assign(state.frame, patch.frame);
+  }
+  state.graphConfig.sizes = patch.sizes;
+  state.graphConfig.template = id;
+  state.masterWidth = patch.masterWidth;
+  state.seriesWidthLocked = true;
+  for (const conf of Object.values(state.seriesConfig || {})) if (conf) conf.width = patch.masterWidth;
+  return true;
+}
+
+/** "8.5 × 6.5 cm · text 7–8 pt · curves 1 pt" for a template. */
+function templateNote(id) {
+  const tpl = TEMPLATES[id];
+  if (!tpl) return t('template_note_custom');
+  const fmt = (v) => String(Number(v.toFixed(2)));
+  const sizes = t('template_note_sizes', { tick: fmt(tpl.sizes.tick), label: fmt(tpl.sizes.label), line: fmt(tpl.line) });
+  return tpl.width ? `${fmt(tpl.width)} × ${fmt(tpl.height)} cm · ${sizes}` : `${t('template_note_screen')} · ${sizes}`;
+}
+
+/**
+ * onTemplate (optional): called after a template is applied, so the
+ * page can refresh the other panels (appearance sizes, curve widths).
+ */
+export function initFramePanel(onUpdate, { onTemplate = null } = {}) {
   const container = document.getElementById('framePanel');
   if (!container) return;
 
@@ -21,7 +56,15 @@ export function initFramePanel(onUpdate) {
     .map(p => `<option value="${p.key}">${t(p.i18nKey)}</option>`)
     .join('');
 
+  const tplOptions = [...TEMPLATE_IDS, 'custom']
+    .map((id) => `<option value="${id}">${t(`template_${id}`)}</option>`)
+    .join('');
+
   container.innerHTML = `
+    <label style="display: flex; justify-content: space-between; margin-bottom: 2px;">${t('frame_template')}:
+      <select id="frameTemplate" style="width: 180px; padding: 2px;">${tplOptions}</select>
+    </label>
+    <div id="frameTemplateNote" style="font-size: 0.75rem; color: #888; margin-bottom: 8px;"></div>
     <label style="display: flex; justify-content: space-between; margin-bottom: 6px;">${t('frame_preset')}:
       <select id="framePreset" style="width: 180px; padding: 2px;">${presetOptions}</select>
     </label>
@@ -55,6 +98,28 @@ export function initFramePanel(onUpdate) {
       </label>
     </div>
   `;
+
+  const tplSelect = document.getElementById('frameTemplate');
+  const tplNote = document.getElementById('frameTemplateNote');
+  const showTemplate = () => {
+    const id = state.graphConfig.template || 'screen';
+    tplSelect.value = id;
+    tplSelect.querySelector('option[value="custom"]').disabled = id !== 'custom';
+    tplNote.textContent = templateNote(id);
+  };
+  showTemplate();
+  tplSelect.addEventListener('change', (e) => {
+    if (!applyTemplate(e.target.value)) return;
+    if (onTemplate) onTemplate();
+    else onUpdate();
+  });
+  // A manual frame change keeps the sizes but leaves the template.
+  const leaveTemplate = () => {
+    if (state.graphConfig.template !== 'custom') {
+      state.graphConfig.template = 'custom';
+      showTemplate();
+    }
+  };
 
   const presetSelect = document.getElementById('framePreset');
   const customRow = document.getElementById('frameCustomRow');
@@ -90,6 +155,7 @@ export function initFramePanel(onUpdate) {
   container.addEventListener('vispectra:frame', showFitNote);
 
   const applyFrameChange = (newWidth, newHeight) => {
+    leaveTemplate();
     state.frame.fit = false;
     showFitNote();
     const oldW = state.frame.width;
@@ -104,6 +170,7 @@ export function initFramePanel(onUpdate) {
     const key = e.target.value;
     if (key === 'fit') {
       customRow.style.display = 'none';
+      if (state.graphConfig.template !== 'screen') leaveTemplate();
       state.frame.fit = true;
       showFitNote();
       onUpdate();

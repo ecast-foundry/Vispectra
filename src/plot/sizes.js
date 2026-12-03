@@ -1,0 +1,115 @@
+// ============================================================
+// PLOT — SIZES AND PUBLICATION TEMPLATES (phase S4, figure.template)
+// ============================================================
+// Text sizes, line widths and tick length of a figure, in points
+// (1 pt = 1/72 in), the unit journals ask for. The plot is drawn in
+// CSS px (1 px = 1/96 in, so 1 pt = 4/3 px), which is also what SVG
+// and PDF readers assume: a 321 px wide figure is 8.5 cm on paper.
+//
+// DEFAULT_SIZES are the sizes the app always used (12 px ticks, 14 px
+// axis titles…), so the screen view does not change.
+//
+// Margins grow and shrink with the text, so that small figures keep
+// their space for the data and large ones don't clip their labels.
+//
+// A template sets the frame (size in cm, fixed), the sizes and the
+// line width of the curves at once. Nothing else (fonts, ticks
+// direction, legend position) is touched.
+// ============================================================
+
+export const PT_TO_PX = 4 / 3;
+export const CM_TO_PX = 96 / 2.54;
+
+/** Sizes in pt. */
+export const DEFAULT_SIZES = Object.freeze({
+  tick: 9,          // tick labels
+  label: 10.5,      // axis titles
+  title: 12,        // plot title
+  legend: 9,        // legend entries
+  minor: 6.75,      // minor tick labels
+  axis: 0.75,       // axis and tick line width
+  tickLength: 3.75, // tick length
+});
+
+const LIMITS = { tick: [4, 48], label: [4, 48], title: [4, 64], legend: [4, 48], minor: [3, 36], axis: [0.1, 6], tickLength: [0, 20] };
+
+/** Sizes with defaults and limits applied (pt). */
+export function resolveSizes(sizes = {}) {
+  const out = {};
+  for (const [k, d] of Object.entries(DEFAULT_SIZES)) {
+    const v = Number(sizes?.[k]);
+    const [lo, hi] = LIMITS[k];
+    out[k] = Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
+  }
+  return out;
+}
+
+/** The same sizes in px, as the renderer draws them. */
+export function sizesPx(sizes) {
+  const s = resolveSizes(sizes);
+  return Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v * PT_TO_PX]));
+}
+
+/**
+ * Margins (px) around the plotting area for these sizes. At the default
+ * sizes they are the historical { top: 40, right: 40, bottom: 60, left: 70 }.
+ */
+export function marginsFor(sizes, { hasTitle = false } = {}) {
+  const p = sizesPx(sizes);
+  const k = p.tick / 12;
+  const top = hasTitle ? Math.max(40 * k, p.title * 2.5) : 40 * k;
+  return {
+    top,
+    right: 40 * k,
+    bottom: (p.tick * 20) / 12 + (p.label * 40) / 14,
+    left: (p.label * 20) / 14 + 10 * k + p.tick * (40 / 12),
+  };
+}
+
+// ── Templates ──
+// width/height in cm (null: the frame follows the window), sizes in pt,
+// line: width of the curves in pt.
+export const TEMPLATES = Object.freeze({
+  screen: {
+    width: null, height: null,
+    sizes: DEFAULT_SIZES,
+    line: 0.6,
+  },
+  single_column: {
+    // 8.5 cm: one column of most journals (ACS 8.25, RSC 8.3, Elsevier 9.0).
+    width: 8.5, height: 6.5,
+    sizes: { tick: 7, label: 8, title: 9, legend: 7, minor: 5.5, axis: 0.5, tickLength: 2.5 },
+    line: 1,
+  },
+  double_column: {
+    // 17.8 cm: full page width (ACS 17.8, RSC 17.1, Elsevier 19.0).
+    width: 17.8, height: 10,
+    sizes: { tick: 8, label: 9, title: 10, legend: 8, minor: 6, axis: 0.75, tickLength: 3 },
+    line: 1,
+  },
+  presentation: {
+    // 16:9 slide, readable from the back of the room.
+    width: 25.4, height: 14.29,
+    sizes: { tick: 16, label: 18, title: 22, legend: 16, minor: 12, axis: 1.5, tickLength: 6 },
+    line: 2.5,
+  },
+});
+
+export const TEMPLATE_IDS = Object.keys(TEMPLATES);
+
+/**
+ * What applying a template changes, as a patch of the plot state:
+ * { frame: { fit, width, height, exportWidth, exportHeight }, sizes, masterWidth }.
+ * Frame sizes are px (rounded). Unknown id → null.
+ */
+export function templatePatch(id) {
+  const tpl = TEMPLATES[id];
+  if (!tpl) return null;
+  const frame = tpl.width
+    ? (() => {
+      const w = Math.round(tpl.width * CM_TO_PX), h = Math.round(tpl.height * CM_TO_PX);
+      return { fit: false, width: w, height: h, exportWidth: w, exportHeight: h };
+    })()
+    : { fit: true, exportWidth: 800, exportHeight: 500 };
+  return { frame, sizes: { ...resolveSizes(tpl.sizes) }, masterWidth: Number((tpl.line * PT_TO_PX).toFixed(2)) };
+}

@@ -123,9 +123,28 @@ alternatives). Accepting it writes the **concrete value** into the YAML.
 - **Phase:** S4. It builds on the plot engine's legend system (6 positions,
   3 frame styles) and on the overlays the scientific module produces.
 
-### `figure.template` — Publication templates
+### `figure.template` — Publication templates (available)
 
-- **What it is.** Named presets (single column, double column, presentation)
-  that set frame size, fonts and line widths, applied to every figure of a
-  batch.
-- **Phase:** S4.
+**Canvas & Frame → Template** sets the frame at its real size, the text sizes
+and the curve widths at once:
+
+| Template | Frame | Text (ticks–axis titles) | Curves |
+|---|---|---|---|
+| Screen | follows the window (exports 800 × 500 px) | 9–10.5 pt | 0.6 pt |
+| Journal: single column | 8.5 × 6.5 cm | 7–8 pt | 1 pt |
+| Journal: double column | 17.8 × 10 cm | 8–9 pt | 1 pt |
+| Presentation (16:9) | 25.4 × 14.29 cm | 16–18 pt | 2.5 pt |
+
+- Sizes are in points. The figure is drawn at 96 px per inch, the size SVG
+  and PDF readers assume: a single-column SVG is 8.5 cm wide in Word,
+  Inkscape or Illustrator, with no scaling. PNG/JPEG are exported at 300 dpi
+  of that size.
+- Margins grow and shrink with the text, so small figures keep their space
+  for the data.
+- **Appearance → Sizes (pt)** edits each size (tick labels, axis titles, title,
+  legend, axis lines, tick length). A manual change of sizes or frame turns
+  the template into *Custom*.
+- The template and the sizes are saved in the YAML (`graph.template`,
+  `graph.sizes`), explicitly, so a saved figure looks the same later.
+- Batch runs don't produce figures yet. When they do, they will use the
+  template of the workbench.
