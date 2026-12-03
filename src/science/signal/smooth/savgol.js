@@ -8,13 +8,19 @@
 // the first and last half-windows are taken from a polynomial fit
 // to the first and last full windows (ADR-0106 parity).
 //
-// Missing data: require-complete. Grid: must be evenly spaced.
+// Missing data: require-complete. Grid: the filter needs even spacing.
+// With grid = 'auto' (default) an uneven x is handled here: the data
+// are linearly resampled onto an even grid with the same number of
+// points, filtered, and interpolated back onto the original x; an info
+// diagnostic (SCI_GRID_RESAMPLED) says so on the step. grid = 'strict'
+// refuses uneven data instead (SCI_NONUNIFORM_GRID), as before.
 // Ref.: Savitzky & Golay, Anal. Chem. 36 (1964) 1627;
 //       Schafer, IEEE Signal Process. Mag. 28 (2011) 111.
 // ============================================================
 
 import { qrThin, pinvRow } from '../../core/linalg/qr.js';
-import { requireUniform, requireComplete } from '../../core/grid.js';
+import { requireUniform, requireComplete, gridDeviation, UNIFORM_TOLERANCE } from '../../core/grid.js';
+import { linear } from '../../core/interp.js';
 import { ScienceError } from '../../core/errors.js';
 
 function factorial(k) {
@@ -88,19 +94,39 @@ export function savgolArray(y, { window, order, deriv = 0, delta = 1 }) {
   return out;
 }
 
+/**
+ * Runs filter(y, delta) on an even grid. Uneven x with grid = 'auto':
+ * resample (linear, same point count), filter, interpolate back.
+ * Returns { y, diagnostics } on the original x.
+ */
+function onEvenGrid(s, op, grid, filter) {
+  if (grid === 'strict' || s.x.length < 2) {
+    return { y: filter(s.y, requireUniform(s.x, op)), diagnostics: [] };
+  }
+  const { step, deviation } = gridDeviation(s.x);
+  if (deviation <= UNIFORM_TOLERANCE) return { y: filter(s.y, step), diagnostics: [] };
+  const n = s.x.length;
+  const even = Float64Array.from({ length: n }, (_, i) => s.x[0] + i * step);
+  even[n - 1] = s.x[n - 1];
+  const filtered = filter(linear(s.x, s.y, even), step);
+  return {
+    y: linear(even, filtered, s.x),
+    diagnostics: [{ severity: 'info', code: 'SCI_GRID_RESAMPLED', params: { op, maxRelativeDeviation: deviation, step } }],
+  };
+}
+
 /** Spectrum-level operation (registered as smooth.savgol). */
-export function savgol(s, { window, order }) {
+export function savgol(s, { window, order, grid = 'auto' }) {
   requireComplete(s.y, 'smooth.savgol');
-  requireUniform(s.x, 'smooth.savgol');
-  return { y: savgolArray(s.y, { window, order }) };
+  return onEvenGrid(s, 'smooth.savgol', grid, (y) => savgolArray(y, { window, order }));
 }
 
 /** derivative.savgol: d^m y / dx^m in units of y per x-unit^m. */
-export function savgolDerivative(s, { window, order, deriv }) {
+export function savgolDerivative(s, { window, order, deriv, grid = 'auto' }) {
   requireComplete(s.y, 'derivative.savgol');
-  const delta = requireUniform(s.x, 'derivative.savgol');
+  const r = onEvenGrid(s, 'derivative.savgol', grid, (y, delta) => savgolArray(y, { window, order, deriv, delta }));
   return {
-    y: savgolArray(s.y, { window, order, deriv, delta }),
+    ...r,
     changes: { yQuantity: 'derivative', meta: { derivativeOrder: deriv, derivativeOf: s.yQuantity } },
   };
 }

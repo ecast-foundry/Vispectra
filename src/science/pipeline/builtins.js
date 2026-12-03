@@ -28,13 +28,15 @@ const T = 'transform';
 const window = (d) => ({ type: 'integer', default: d, min: 3, odd: true });
 const lambda = (d) => ({ type: 'number', default: d, exclusiveMin: 0 });
 const diffOrder = { type: 'integer', default: 2, min: 1, max: 3 };
+// Savitzky–Golay on uneven x: 'auto' resamples internally, 'strict' refuses.
+const evenGrid = { type: 'enum', values: ['auto', 'strict'], default: 'auto' };
 const maxIter = (d) => ({ type: 'integer', default: d, min: 1 });
 const tol = { type: 'number', default: 1e-3, exclusiveMin: 0 };
 
 // ---------- smoothing ----------
 register({
   id: 'smooth.savgol', kind: T, version: 1, missing: 'require-complete',
-  params: { window: window(11), order: { type: 'integer', default: 3, min: 0 } },
+  params: { window: window(11), order: { type: 'integer', default: 3, min: 0 }, grid: evenGrid },
   run: savgol,
 });
 register({
@@ -58,6 +60,7 @@ register({
     deriv: { type: 'integer', default: 1, min: 1, max: 4 },
     window: window(11),
     order: { type: 'integer', default: 3, min: 1 },
+    grid: evenGrid,
   },
   run: savgolDerivative,
 });

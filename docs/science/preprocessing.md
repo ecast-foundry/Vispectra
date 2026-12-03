@@ -28,6 +28,11 @@ Operations that take a spectrum and return a cleaner or re-expressed spectrum
   covering ≲ the FWHM of the narrowest band. The ends of the spectrum are
   handled by local polynomial extrapolation, so treat the first and last
   half-window with care.
+- **Uneven x.** The filter needs even spacing. With `grid: auto` (default)
+  an uneven grid is resampled internally (linear, same number of points),
+  filtered and interpolated back onto your x; the step shows an info note
+  (`SCI_GRID_RESAMPLED`). `grid: strict` refuses instead. Same for
+  `derivative.savgol`.
 - **Phase:** S1 · **Ref.** Savitzky & Golay, *Anal. Chem.* 36 (1964) 1627;
   Schafer, *IEEE Signal Process. Mag.* 28 (2011) 111.
 
@@ -216,7 +221,9 @@ the estimated baseline as an overlay.
 - **What it does to your data.** Makes it usable by methods that assume even
   spacing (Savitzky–Golay, derivatives, FFT). Gaps wider than `max_gap`
   steps stay missing instead of being bridged.
-- **Use it when.** Vispectra refuses an operation with `SCI_NONUNIFORM_GRID`.
+- **Use it when.** Vispectra refuses an operation with `SCI_NONUNIFORM_GRID`,
+  or you want to choose the grid yourself (step, cubic interpolation, a grid
+  shared by several spectra). Savitzky–Golay resamples on its own.
   Real instruments do this: the Cary 60 export in `examples/` varies by ±3 %
   in step.
 - **Watch out.** Interpolation slightly smooths sharp features. Choose a

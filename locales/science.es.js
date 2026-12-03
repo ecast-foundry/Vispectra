@@ -196,6 +196,10 @@ export default {
   'sci.diag.SCI_UNKNOWN_OPERATION': 'Operación desconocida “{type}”.',
   'sci.diag.SCI_KIND_NOT_SUPPORTED': 'Este tipo de operación ({kind}) todavía no puede correr aquí.',
   'sci.diag.SCI_GAP_LEFT_MISSING': '{points} puntos dentro de huecos amplios quedaron como faltantes.',
+  'sci.diag.SCI_GRID_RESAMPLED': 'Espaciado de x irregular (hasta {maxRelativeDeviation} del paso): se remuestreó a una malla uniforme internamente; el resultado está en tus x originales.',
+  'sci.param.grid': 'x irregular',
+  'sci.enum.auto': 'Remuestrear internamente',
+  'sci.enum.strict': 'Rechazar',
 
   // ── Phase S2: single-spectrum analysis ──
   'sci.group.peaks': 'Picos',

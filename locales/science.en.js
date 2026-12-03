@@ -204,6 +204,10 @@ export default {
   'sci.diag.SCI_UNKNOWN_OPERATION': 'Unknown operation “{type}”.',
   'sci.diag.SCI_KIND_NOT_SUPPORTED': 'This kind of operation ({kind}) cannot run here yet.',
   'sci.diag.SCI_GAP_LEFT_MISSING': '{points} points inside wide gaps were left missing.',
+  'sci.diag.SCI_GRID_RESAMPLED': 'Uneven x spacing (up to {maxRelativeDeviation} of the step): resampled to an even grid internally, result given on your original x.',
+  'sci.param.grid': 'Uneven x',
+  'sci.enum.auto': 'Resample internally',
+  'sci.enum.strict': 'Refuse',
 
   // ── Phase S2: single-spectrum analysis ──
   'sci.group.peaks': 'Peaks',
