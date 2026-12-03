@@ -8,7 +8,7 @@ import { prepararRolePanel, recompactSeriesConfig, refreshRolePanelFromState, de
 import { getOperation, createSpectrum } from './science/index.js';
 
 const isNum = (v) => v !== null && v !== '' && Number.isFinite(v);
-import { initSciencePanel } from './ui/sciencePanel.js';
+import { initSciencePanel, changesYScale } from './ui/sciencePanel.js';
 import { initResultsPanel, unitSymbol } from './ui/resultsPanel.js';
 import { initSeriesTimesPanel, seriesOptions } from './ui/seriesTimesPanel.js';
 import { initBatchPanel } from './ui/batchPanel.js';
@@ -21,6 +21,7 @@ import { initAppearancePanel } from './ui/appearancePanel.js';
 import { state, resetView, resetAxis, clearPin } from './plot/state.js';
 import { initAboutPanel } from './ui/aboutPanel.js';
 import { initThemeSelector } from './ui/theme.js';
+import { initModes, currentMode } from './ui/modes.js';
 
 const LANG_KEY = 'vispectra.lang';
 let archivos = [];
@@ -98,9 +99,10 @@ export function initUI(procesarFn, graficarFn) {
   const science = initSciencePanel({
     onChange: onSelectionChange,
     onSelect: (i) => onStepSelected(i),
-    // A quick normalization changes the y scale: a zoomed y range would
-    // hide the curve, so y goes back to automatic (x stays).
-    onQuick: () => resetAxis('y'),
+    // A normalization, baseline, derivative or conversion changes the y
+    // scale: a zoomed y range would hide the curve, so y goes back to
+    // automatic (x stays).
+    onAdd: (step) => { if (changesYScale(step.type)) resetAxis('y'); },
     // Input of step i (the steps before it, enabled ones) for the first
     // active series: what a suggestion is computed on.
     getStepInput: (i) => {
@@ -336,6 +338,9 @@ export function initUI(procesarFn, graficarFn) {
     });
   }
 
+  // ── Work modes: Analysis | Figure ──
+  initModes({ onChange: () => actualizarGrafico() });
+
   // ── Pinned point: "÷ Normalize here / 0 Zero here" next to it ──
   initPinActions(science, () => actualizarGrafico());
 
@@ -551,7 +556,8 @@ export function initUI(procesarFn, graficarFn) {
     // it produced (baseline, fit components, peak marks…).
     const steps = state.science.pipeline;
     const k = state.science.preview;
-    const previewing = Number.isInteger(k) && steps[k] && steps[k].enabled !== false;
+    // The Figure mode always shows the final result.
+    const previewing = currentMode() === 'analysis' && Number.isInteger(k) && steps[k] && steps[k].enabled !== false;
     const full = applyPipelineDetailed(columnasGlobales, xIndex, yIndices, steps, scienceOptions());
     const shown = previewing
       ? applyPipelineDetailed(columnasGlobales, xIndex, yIndices, steps.slice(0, k), scienceOptions())
@@ -670,8 +676,8 @@ function initPinActions(science, redraw) {
     label.textContent = `x = ${fmt(d.x)}`;
     bar.replaceChildren(
       label,
-      button(t('sci.quick.here_norm'), `${t('sci.op.normalize.at')}. ${t('sci.op.normalize.at.help')}`, () => science.quick('normalize.at', pinnedX)),
-      button(t('sci.quick.here_zero'), `${t('sci.op.baseline.offset')}. ${t('sci.op.baseline.offset.help')}`, () => science.quick('baseline.offset', pinnedX)),
+      button(t('sci.quick.here_norm'), `${t('sci.op.normalize.at')}. ${t('sci.op.normalize.at.help')}`, () => science.addStep('normalize.at', pinnedX)),
+      button(t('sci.quick.here_zero'), `${t('sci.op.baseline.offset')}. ${t('sci.op.baseline.offset.help')}`, () => science.addStep('baseline.offset', pinnedX)),
       button('×', t('sci.quick.unpin'), unpin, 'pin-actions__close'),
     );
     bar.hidden = false;

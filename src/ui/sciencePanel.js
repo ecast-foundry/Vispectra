@@ -16,7 +16,8 @@
 //   unitHint     #sciUnitHint         suggestion of the x unit (ADR-0107)
 //   outputUnits  #sciOutputUnits      units after the pipeline
 //   diagnostics  #sciDiagnostics      messages not tied to a step
-//   quick        #sciQuick            quick "Normalize Y" buttons (see placeQuickStep)
+//   palette      #sciPalette          operations by stage of the work (STAGES):
+//                                     one click adds a step where its stage goes
 // Missing optional elements are skipped, so the panel can be laid
 // out differently or split across the page.
 //
@@ -54,10 +55,32 @@ export const SCIENCE_PANEL_IDS = {
   unitHint: 'sciUnitHint',
   outputUnits: 'sciOutputUnits',
   diagnostics: 'sciDiagnostics',
-  quick: 'sciQuick',
+  palette: 'sciPalette',
 };
 
-/** Quick actions of the "Normalize Y" strip: operation and whether it takes the x field. */
+/**
+ * Stages of the work, in the order they are usually done. The palette
+ * shows one stage at a time; a new step goes after the steps of its own
+ * and earlier stages (placeStep), so the pipeline stays in this order
+ * unless the user moves steps by hand.
+ */
+export const STAGES = [
+  { key: 'prepare', families: ['convert', 'interpolate', 'correct'] },
+  { key: 'clean', families: ['smooth', 'baseline'] },
+  { key: 'scale', families: ['normalize', 'derivative'] },
+  { key: 'measure', families: ['peaks', 'integrate', 'optical', 'fit', 'noise'] },
+  { key: 'series', families: ['series', 'kinetics', 'calibration'] },
+];
+export const DEFAULT_STAGE = 'clean';
+
+/** Index of the stage of an operation id (unknown families: after every stage). */
+export function stageRank(type) {
+  const family = String(type).split('.')[0];
+  const i = STAGES.findIndex((st) => st.families.includes(family));
+  return i === -1 ? STAGES.length : i;
+}
+
+/** Quick actions of the "scale" stage: one click, the at-x ones use the x field. */
 export const QUICK_ACTIONS = [
   { key: 'max', type: 'normalize.max' },
   { key: 'minmax', type: 'normalize.minmax' },
@@ -65,6 +88,14 @@ export const QUICK_ACTIONS = [
   { key: 'at', type: 'normalize.at', atX: true },
   { key: 'zero', type: 'baseline.offset', atX: true },
 ];
+
+/** Steps that take the place of an existing one instead of stacking. */
+const slotOf = (type) => (type.startsWith('normalize.') ? 'normalize' : type === 'baseline.offset' ? 'offset' : null);
+
+/** Operations whose result changes the y scale a lot (the y range is reset). */
+export function changesYScale(type) {
+  return /^(normalize|baseline|derivative|convert|optical\.kubelka_munk)\b/.test(type);
+}
 
 /** Menu order follows a typical workflow; unknown families go last. */
 export const FAMILY_ORDER = [
@@ -104,30 +135,27 @@ export function parseNumberList(text) {
 }
 
 /**
- * Where a quick action ("÷ max", "0 at x"…) goes in the pipeline, without
- * stacking: a normalization replaces the enabled normalization already
- * there, and "zero at x" replaces an enabled baseline.offset. A new step
- * goes after the last transform (so analyses after it see the result),
- * and a zero goes before the normalization: subtract, then divide.
+ * Where a new step goes in the pipeline. Normalizations do not stack: a
+ * normalization replaces the enabled one already there, and a zero
+ * (baseline.offset) replaces the previous zero. Otherwise the step goes
+ * after the last step of its own or an earlier stage (STAGES): a
+ * smoothing before the normalization, a peak search after both, a zero
+ * (clean) before the normalization (scale): subtract, then divide.
  * Returns a new array and the index of the step.
  */
-export function placeQuickStep(pipeline, step) {
+export function placeStep(pipeline, step) {
   const steps = [...pipeline];
-  const isNorm = (s) => s.enabled !== false && s.type.startsWith('normalize.');
-  const sameSlot = step.type === 'baseline.offset'
-    ? (s) => s.enabled !== false && s.type === 'baseline.offset'
-    : isNorm;
-  const existing = steps.findIndex(sameSlot);
-  if (existing !== -1) {
-    steps[existing] = { ...step };
-    return { pipeline: steps, index: existing };
+  const slot = slotOf(step.type);
+  if (slot) {
+    const existing = steps.findIndex((s) => s.enabled !== false && slotOf(s.type) === slot);
+    if (existing !== -1) {
+      steps[existing] = { ...step };
+      return { pipeline: steps, index: existing };
+    }
   }
+  const rank = stageRank(step.type);
   let index = 0;
-  steps.forEach((s, i) => { if (getOperation(s.type)?.kind === 'transform') index = i + 1; });
-  if (step.type === 'baseline.offset') {
-    const norm = steps.findIndex(isNorm);
-    if (norm !== -1 && norm < index) index = norm;
-  }
+  steps.forEach((s, i) => { if (stageRank(s.type) <= rank) index = i + 1; });
   steps.splice(index, 0, { ...step });
   return { pipeline: steps, index };
 }
@@ -236,7 +264,7 @@ export function formatSuggestion(v) {
  * getStepInput(i) (optional): the input of step i for the first active
  * series, as a Spectrum — used by the "suggest" button (ADR-0107).
  */
-export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () => {}, onQuick = () => {}, debounceMs = 200, getStepInput = null } = {}) {
+export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () => {}, onAdd = () => {}, debounceMs = 200, getStepInput = null } = {}) {
   const id = { ...SCIENCE_PANEL_IDS, ...ids };
   const el = (k) => document.getElementById(id[k]);
   let diagnostics = [];
@@ -272,7 +300,6 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
   }
 
   function render() {
-    renderQuick();
     renderUnits();
     renderSteps();
     renderHint();
@@ -317,72 +344,157 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     box.append(text, use);
   }
 
+  // ── Palette: operations by stage ──────────────────────────
+  let stage = DEFAULT_STAGE;
+  try { stage = localStorage.getItem('vispectra.stage') || DEFAULT_STAGE; } catch { /* no storage */ }
+  if (!STAGES.some((st) => st.key === stage)) stage = DEFAULT_STAGE;
+  let quickX = '';
+  // The stage's operations fold away after a step is added, so the step
+  // and its parameters are in view; a click on a stage opens it again.
+  let paletteOpen = true;
+
+  function button(text, title, onClick, className = 'sci-op') {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = className;
+    b.textContent = text;
+    if (title) b.title = title;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+  const opTitle = (type) => `${t(`sci.op.${type}`)}. ${t(`sci.op.${type}.help`)}`;
+
   /**
-   * The "Normalize Y" strip: one click adds (or replaces) a normalization;
-   * the x field takes a typed value or the point pinned on the plot.
+   * x field (typed, or the point pinned on the plot), stage tabs with the
+   * number of steps in each, a one-line hint, and the stage's operations
+   * as buttons grouped by family. The "scale" stage starts with the quick
+   * normalizations.
    */
-  function renderQuick() {
-    const box = el('quick');
+  function renderPalette() {
+    const box = el('palette');
     if (!box) return;
-    const typed = box.querySelector('.sci-quick__x')?.value ?? '';
     box.innerHTML = '';
-    const title = document.createElement('div');
-    title.className = 'sci-quick__title';
-    title.textContent = t('sci.quick.title');
-    const plain = document.createElement('div');
-    plain.className = 'sci-quick__row';
-    const atRow = document.createElement('div');
-    atRow.className = 'sci-quick__row sci-quick__row--at';
-    const xLabel = document.createElement('label');
-    xLabel.className = 'sci-quick__xlabel';
+
+    const xRow = document.createElement('label');
+    xRow.className = 'sci-palette__x';
+    const xName = document.createElement('span');
+    xName.textContent = '📍 x =';
     const xInput = document.createElement('input');
     xInput.type = 'text';
     xInput.inputMode = 'decimal';
     xInput.className = 'sci-quick__x';
     xInput.placeholder = t('sci.quick.x_placeholder');
     xInput.title = t('sci.quick.x_help');
-    xInput.value = typed;
-    xInput.addEventListener('input', () => xInput.classList.remove('sci-quick__x--invalid'));
-    xInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') quick('normalize.at'); });
-    xLabel.append('x =', xInput);
-    atRow.append(xLabel);
-    for (const a of QUICK_ACTIONS) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'sci-quick__btn';
-      b.dataset.quick = a.type;
-      b.textContent = t(`sci.quick.${a.key}`);
-      b.title = `${t(`sci.op.${a.type}`)}. ${t(`sci.op.${a.type}.help`)}`;
-      b.addEventListener('click', () => quick(a.type));
-      (a.atX ? atRow : plain).append(b);
+    xInput.value = quickX;
+    xInput.addEventListener('input', () => { quickX = xInput.value; xInput.classList.remove('sci-quick__x--invalid'); });
+    xRow.append(xName, xInput);
+
+    const tabs = document.createElement('div');
+    tabs.className = 'sci-stages';
+    tabs.setAttribute('role', 'tablist');
+    STAGES.forEach((st, i) => {
+      const n = sc().pipeline.filter((s) => stageRank(s.type) === i).length;
+      const tab = button(`${i + 1} ${t(`sci.stage.${st.key}`)}`, t(`sci.stage.${st.key}.hint`), () => {
+        paletteOpen = !(paletteOpen && stage === st.key);
+        stage = st.key;
+        try { localStorage.setItem('vispectra.stage', stage); } catch { /* no storage */ }
+        renderPalette();
+      }, 'sci-stage');
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', String(paletteOpen && st.key === stage));
+      tab.setAttribute('aria-expanded', String(paletteOpen && st.key === stage));
+      if (n) {
+        const count = document.createElement('span');
+        count.className = 'sci-stage__count';
+        count.textContent = String(n);
+        tab.append(count);
+      }
+      tabs.append(tab);
+    });
+
+    const current = STAGES.find((st) => st.key === stage);
+    const hint = document.createElement('div');
+    hint.className = 'sci-palette__hint';
+    hint.textContent = t(`sci.stage.${current.key}.hint`);
+
+    const body = document.createElement('div');
+    body.className = 'sci-palette__body';
+    const groups = new Map(menuGroups());
+    if (current.key === 'scale') {
+      const quickGroup = document.createElement('div');
+      quickGroup.className = 'sci-palette__group sci-quick';
+      const title = document.createElement('div');
+      title.className = 'sci-palette__family';
+      title.textContent = t('sci.quick.title');
+      const row = document.createElement('div');
+      row.className = 'sci-palette__ops';
+      for (const a of QUICK_ACTIONS) {
+        const b = button(t(`sci.quick.${a.key}`), opTitle(a.type), () => addStep(a.type), 'sci-op sci-quick__btn');
+        b.dataset.quick = a.type;
+        row.append(b);
+      }
+      quickGroup.append(title, row);
+      body.append(quickGroup);
     }
-    box.append(title, plain, atRow);
+    for (const family of current.families) {
+      const ids = (groups.get(family) || []).filter((id) => !(current.key === 'scale' && QUICK_ACTIONS.some((a) => a.type === id)));
+      if (!ids.length) continue;
+      const group = document.createElement('div');
+      group.className = 'sci-palette__group';
+      const title = document.createElement('div');
+      title.className = 'sci-palette__family';
+      title.textContent = current.key === 'scale' && family === 'normalize' ? t('sci.quick.more') : t(`sci.group.${family}`);
+      const row = document.createElement('div');
+      row.className = 'sci-palette__ops';
+      for (const id of ids) {
+        const b = button(t(`sci.op.${id}`), opTitle(id), () => addStep(id));
+        b.dataset.op = id;
+        row.append(b);
+      }
+      group.append(title, row);
+      body.append(group);
+    }
+    box.classList.toggle('sci-palette--folded', !paletteOpen);
+    box.append(xRow, tabs);
+    if (paletteOpen) box.append(hint, body);
   }
 
-  /** Adds or replaces a quick step; at-x steps read the x field. Returns false if x is missing. */
-  function quick(type, x = undefined) {
-    const action = QUICK_ACTIONS.find((a) => a.type === type);
-    if (!action) return false;
+  /**
+   * Adds step `type` where its stage goes (placeStep) and opens it. An
+   * operation with an x position takes it from `x` or the x field; the
+   * quick "÷ at x" / "0 at x" need one, other operations are added
+   * anyway and the x is filled in the editor. Returns false if no x.
+   */
+  function addStep(type, x = undefined) {
+    const op = getOperation(type);
+    if (!op) return false;
     const step = { type, ...defaultParams(type) };
-    if (action.atX) {
-      const input = el('quick')?.querySelector('.sci-quick__x');
-      const at = x !== undefined ? x : parseNumber(input?.value);
-      if (!Number.isFinite(at)) {
+    if (op.params?.at) {
+      const at = x !== undefined ? x : parseNumber(quickX);
+      if (Number.isFinite(at)) {
+        step.at = at;
+        if (x !== undefined) quickX = formatQuickX(x);
+      } else if (QUICK_ACTIONS.some((a) => a.type === type && a.atX)) {
+        const input = el('palette')?.querySelector('.sci-quick__x');
         if (input) { input.classList.add('sci-quick__x--invalid'); input.focus(); }
         return false;
       }
-      if (input && x !== undefined) input.value = formatQuickX(x);
-      step.at = at;
     }
-    const placed = placeQuickStep(sc().pipeline, step);
+    const placed = placeStep(sc().pipeline, step);
     sc().pipeline.splice(0, sc().pipeline.length, ...placed.pipeline);
-    onQuick(step);
-    // Show the result, not the step's input: no preview.
-    sc().selected = placed.index;
-    sc().preview = null;
-    renderSteps();
-    onSelect(placed.index);
-    changed();
+    paletteOpen = false;
+    onAdd(step);
+    // Normalizations show their result right away; other steps that draw
+    // something (a baseline, peak marks) open with their preview.
+    if (slotOf(type)) {
+      sc().selected = placed.index;
+      sc().preview = null;
+      renderSteps();
+      onSelect(placed.index);
+      changed();
+    } else {
+      select(placed.index);
+    }
     return true;
   }
 
@@ -428,9 +540,9 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     const close = () => { row.remove(); if (add) add.hidden = false; };
     sel.addEventListener('change', () => {
       if (!sel.value) return;
-      sc().pipeline.push({ type: sel.value, ...defaultParams(sel.value) });
       if (add) add.hidden = false;
-      select(sc().pipeline.length - 1);
+      row.remove();
+      addStep(sel.value);
     });
     sel.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
     sel.addEventListener('blur', () => setTimeout(() => { if (row.isConnected) close(); }, 150));
@@ -508,6 +620,7 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     });
     renderEditor();
     paintStepDiagnostics();
+    renderPalette(); // stage counts follow the steps
   }
 
   function iconButton(symbol, titleKey, onClick, extraClass = '') {
@@ -895,14 +1008,14 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     },
     /** Index of the step open in the editor, or null. */
     selected: () => selectedIndex(),
-    /** Runs a quick action (QUICK_ACTIONS type); at-x actions take x or the x field. */
-    quick,
-    /** Puts a value (the pinned x) in the quick x field. */
+    /** Adds a step where its stage goes; operations with an x take `x` or the x field. */
+    addStep,
+    /** Puts a value (the pinned x) in the x field of the palette. */
     setQuickX(x) {
-      const input = el('quick')?.querySelector('.sci-quick__x');
-      if (!input || document.activeElement === input) return;
-      input.value = formatQuickX(x);
-      input.classList.remove('sci-quick__x--invalid');
+      const input = el('palette')?.querySelector('.sci-quick__x');
+      if (input && document.activeElement === input) return;
+      quickX = formatQuickX(x);
+      if (input) { input.value = quickX; input.classList.remove('sci-quick__x--invalid'); }
     },
     /** Units after the pipeline (from applyPipelineDetailed().units). */
     setOutputUnits(units) {

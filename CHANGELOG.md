@@ -120,6 +120,30 @@ against SciPy and pybaselines.
 - Long correlation warnings are summarized: count plus the three strongest
   pairs.
 
+**Analysis and Figure modes**
+- Two tabs in the top bar split the work. *Analysis*: data on the left (X,
+  Y series, units, data of each spectrum, CSV export), treatment on the
+  right. *Figure*: frame, axes, appearance, series styles and figure export
+  on the left; no right pane, so the plot is wider; previews are off, so the
+  plot shows the final result. YAML config in both. The mode is remembered.
+- The treatment is a palette of operations by stage of the work: Prepare
+  (conversions, grid, corrections), Clean (smoothing, baseline), Scale
+  (normalization, derivatives), Measure (peaks, areas, optics, band
+  fitting, noise), Series. One click adds a step after the steps of its own
+  and earlier stages, so the pipeline stays in working order; steps can
+  still be moved by hand. Tabs show how many steps each stage has; the
+  palette folds after a step is added so its parameters are in view.
+- An x field at the top of the palette (typed, or the point pinned on the
+  plot) fills the x of any operation that has one.
+- Steps that rescale y (normalization, baseline, derivative, conversions,
+  Kubelka–Munk) reset the y range when added.
+
+**Savitzky–Golay on uneven grids**
+- `smooth.savgol` and `derivative.savgol` no longer refuse an uneven x:
+  with `grid: auto` (default) they resample internally, filter and give the
+  result on the original x, with an info note on the step
+  (`SCI_GRID_RESAMPLED`). `grid: strict` keeps the refusal.
+
 **Quick normalization**
 - *Normalize Y* strip at the top of the processing panel: ÷ max, 0–1,
   ÷ area, and an x field with ÷ at x (`normalize.at`) and 0 at x
