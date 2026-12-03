@@ -50,7 +50,7 @@ export const state = {
   // pipeline: steps as in YAML { type, ...params, enabled? }
   // preview:  index of the step whose input + curves are shown, or null
   // selected: index of the step open in the inspector, or null
-  science: { xUnit: 'unknown', yQuantity: 'unknown', pipeline: [], preview: null, selected: null },
+  science: { xUnit: 'unknown', yQuantity: 'unknown', timeUnit: 'min', pipeline: [], preview: null, selected: null },
   // Styles for curves drawn by the pipeline (baselines), keyed like seriesConfig.
   overlayConfig: {},
 

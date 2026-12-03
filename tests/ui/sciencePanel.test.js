@@ -31,11 +31,11 @@ test('defaultParams resolves every default of the operation', () => {
   assert.ok(Object.keys(defaultParams(DEFAULT_OPERATION)).length > 0);
 });
 
-test('menuGroups offers every transform and analysis exactly once, in workflow order', () => {
+test('menuGroups offers every operation exactly once, in workflow order', () => {
   const offered = menuGroups().flatMap(([, ids]) => ids).sort();
-  const transforms = listOperations().filter((o) => o.kind !== 'series').map((o) => o.id).sort();
-  assert.deepEqual(offered, transforms);
+  assert.deepEqual(offered, listOperations().map((o) => o.id).sort());
   assert.equal(menuGroups()[0][0], 'interpolate');
+  assert.deepEqual(menuGroups().slice(-2).map(([f]) => f), ['series', 'kinetics']);
 });
 
 test('groupDiagnostics merges the same message across columns, per step', () => {

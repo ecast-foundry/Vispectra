@@ -31,6 +31,13 @@
 //     and their point marks go to the nearest row, so the plot can draw
 //     them like any other series.
 //
+//   - Series steps (kind 'series': difference spectra, isosbestic
+//     points, SVD, kinetics…) take all selected columns at once as one
+//     series: rows where x is a number, sorted by x; times come from
+//     options.series.times[column]. Results carry column: null. A step
+//     that returns a new series (difference spectra) writes its rows
+//     back into the table.
+//
 // Any step may carry `enabled: false` to be skipped (UI toggle); the
 // flag is never passed to the science module.
 // ============================================================
@@ -44,6 +51,7 @@ import {
 } from '../processor.js';
 import {
   createSpectrum, runPipeline, getOperation, toSourceColumn, toSourceXColumn,
+  createSeries, runSeriesPipeline,
 } from '../science/index.js';
 
 const LEGACY = {
@@ -95,6 +103,10 @@ export function applyPipelineDetailed(columns, xIndex, yIndices, pipeline, optio
     }
 
     const def = getOperation(op.type);
+    if (def && def.kind === 'series') {
+      runSeriesStep(table, xIndex, yIndices, op, stepIndex, units, options.series || {}, { results, overlays, tag });
+      return;
+    }
     const kindX = def ? def.changesX : false;
     const targets = kindX
       ? table.map((_, i) => i).filter((i) => i !== xIndex)
@@ -164,6 +176,62 @@ export function applyPipelineDetailed(columns, xIndex, yIndices, pipeline, optio
   });
 
   return { columns: table, overlays, diagnostics, units, results };
+}
+
+/**
+ * One series step on the selected columns (mutates `table` in place
+ * for steps that return a new series).
+ */
+function runSeriesStep(table, xIndex, yIndices, op, stepIndex, units, opts, { results, overlays, tag }) {
+  let cols = yIndices.filter((i) => i !== xIndex && i >= 0 && i < table.length && hasData(table[i]));
+  const times = opts.times || {};
+  const labels = opts.labels || {};
+  const hasTime = (c) => times[c] !== undefined && times[c] !== null && times[c] !== '' && Number.isFinite(Number(times[c]));
+  // Kinetics reads the time of each spectrum: spectra without one (a
+  // baseline scan, a reference) are left out and named, as long as
+  // some spectra do have a time; otherwise the step reports it.
+  if (op.type.startsWith('kinetics.') && cols.some(hasTime) && !cols.every(hasTime)) {
+    const skipped = cols.filter((c) => !hasTime(c));
+    cols = cols.filter(hasTime);
+    tag({ severity: 'warn', code: 'SCI_SPECTRA_WITHOUT_TIME', params: { spectra: skipped.map((c) => labels[c] ?? `Col ${c}`).join(', ') } });
+  }
+  const rowsIdx = table[xIndex]
+    .map((v, r) => [num(v), r])
+    .filter(([v]) => Number.isFinite(v))
+    .sort((a, b) => a[0] - b[0]);
+  if (cols.length === 0 || rowsIdx.length === 0) return;
+  const series = createSeries({
+    x: rowsIdx.map(([v]) => v),
+    Y: cols.map((c) => rowsIdx.map(([, r]) => num(table[c][r]))),
+    rows: cols.map((c) => {
+      return { column: c, label: labels[c] ?? `Col ${c}`, ...(hasTime(c) ? { time: Number(times[c]) } : {}) };
+    }),
+    xUnit: units.xUnit, yQuantity: units.yQuantity, timeUnit: opts.timeUnit || 'min',
+  });
+  const r = runSeriesPipeline(series, [op]);
+  r.diagnostics.forEach((d) => {
+    const { step, row, ...rest } = d.params || {};
+    tag({ ...d, params: rest }, row !== undefined ? cols[row] : undefined);
+  });
+  if (!r.ok) return;
+  if (r.results.length === 0) {
+    // A new series: write it back (same rows, same columns).
+    r.series.Y.forEach((y, k) => {
+      const col = [...table[cols[k]]];
+      rowsIdx.forEach(([, row], j) => { col[row] = Number.isFinite(y[j]) ? y[j] : null; });
+      table[cols[k]] = col;
+    });
+    return;
+  }
+  for (const { result } of r.results) {
+    results.push({ step: stepIndex, op: op.type, column: null, result });
+    for (const o of result.overlays || []) {
+      overlays.push({
+        step: stepIndex, op: op.type, name: o.name, column: cols[0], series: true,
+        values: alignCurve(table[xIndex], o.x, o.y),
+      });
+    }
+  }
 }
 
 const num = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));

@@ -91,6 +91,20 @@
         <button id="btnAddOp" class="sci-add" type="button" data-i18n="sci.ui.add_step">+ Add operation</button>
       </div>
 
+      <!-- Time of each spectrum (kinetics) — built by src/ui/seriesTimesPanel.js
+           (SERIES_TIMES_IDS). Shown when the pipeline has a kinetics step
+           or the file header carries times. Texts: sci.times.* -->
+      <div class="role-selector series-times" id="seriesTimesPanel" hidden>
+        <label>⏱ <span data-i18n="sci.times.title">Time of each spectrum</span></label>
+        <label class="sci-units__row">
+          <span data-i18n="sci.times.unit">Time unit</span>
+          <select id="seriesTimeUnit"></select>
+        </label>
+        <div id="seriesTimesSuggest" class="sci-hint" hidden></div>
+        <div id="seriesTimesList" class="series-times__list"></div>
+        <div class="sci-note" data-i18n="sci.times.note">Kinetics steps use these times; spectra without a time are reported.</div>
+      </div>
+
       <!-- Axis Settings -->
       <div class="role-selector" style="background: #f0f8ff; border-color: #b3e5fc;">
         <label style="font-weight: bold; cursor: pointer; display: flex; justify-content: space-between; align-items: center;">

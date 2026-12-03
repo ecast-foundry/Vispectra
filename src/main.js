@@ -225,6 +225,9 @@ export async function compile(file, options = {}) {
     body, canonLiteral, numColumns,
     failedRows, totalRows, failureRatio,
     log, diagnostics,
+    // Lines before the data (titles, column headers): the UI reads
+    // suggestions from them, e.g. the time of each spectrum.
+    preamble: lines.slice(0, body.start).map((l) => l.content),
   });
 }
 
@@ -242,6 +245,7 @@ function finalize(partial) {
     failureRatio: partial.failureRatio ?? 0,
     log: partial.log,
     diagnostics: partial.diagnostics,
+    preamble: partial.preamble ?? [],
   };
 }
 

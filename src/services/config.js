@@ -44,6 +44,7 @@ export function stateToConfig(state) {
     data: {
       x_unit:     state.science?.xUnit ?? 'unknown',
       y_quantity: state.science?.yQuantity ?? 'unknown',
+      time_unit:  state.science?.timeUnit ?? 'min',
     },
     pipeline: (state.science?.pipeline || []).map(({ enabled, ...step }) =>
       (enabled === false ? { ...step, enabled: false } : { ...step })),
@@ -126,6 +127,7 @@ export function configToStatePatch(config) {
     const sc = {};
     if (X_UNITS.includes(config.data?.x_unit))          sc.xUnit = config.data.x_unit;
     if (Y_QUANTITIES.includes(config.data?.y_quantity)) sc.yQuantity = config.data.y_quantity;
+    if (['s', 'min', 'h'].includes(config.data?.time_unit)) sc.timeUnit = config.data.time_unit;
     if (Array.isArray(config.pipeline)) {
       // Unknown ids are kept: the science module reports them as diagnostics.
       sc.pipeline = config.pipeline

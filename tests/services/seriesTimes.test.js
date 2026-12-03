@@ -1,0 +1,32 @@
+// services/seriesTimes.test.js — times of a series from column headers
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseTimeLabel, guessColumnTimes, convertTime } from '../../src/services/seriesTimes.js';
+
+test('parseTimeLabel: instrument-style labels', () => {
+  assert.deepEqual(parseTimeLabel('t_0'), { value: 0, unit: null });
+  assert.deepEqual(parseTimeLabel('t_5s'), { value: 5, unit: 's' });
+  assert.deepEqual(parseTimeLabel('t_2min'), { value: 2, unit: 'min' });
+  assert.deepEqual(parseTimeLabel('15 min'), { value: 15, unit: 'min' });
+  assert.deepEqual(parseTimeLabel('t=30'), { value: 30, unit: null });
+  assert.deepEqual(parseTimeLabel('3h'), { value: 3, unit: 'h' });
+  assert.deepEqual(parseTimeLabel('2,5 horas'), { value: 2.5, unit: 'h' });
+  for (const no of ['Wavelength', '664', '100%T', 'Abs', '', null, '5 nm', 'Baseline']) assert.equal(parseTimeLabel(no), null, String(no));
+});
+
+test('guessColumnTimes: Cary 60 header (pairs of columns, mixed units)', () => {
+  const preamble = [
+    'Wavelength;Abs;Wavelength;Abs;Wavelength;Abs;Wavelength;Abs;Wavelength;Abs',
+    'nm;nm;nm;nm;nm;nm;nm;nm;nm;nm',
+    'Baseline;100%T;t_0;t_0;t_30s;t_30s;t_2min;t_2min;t_3min;t_3min;t_3h;t_3h',
+  ];
+  // Table columns: x = file column 0, y = file columns 1, 3, 5, 7, 9, 11.
+  const g = guessColumnTimes(preamble, [0, 1, 3, 5, 7, 9, 11]);
+  assert.equal(g.unit, 'min');
+  assert.equal(g.line, 2);
+  assert.deepEqual(Object.keys(g.times).map(Number), [2, 3, 4, 5, 6]);
+  assert.equal(g.times[3], 0.5);
+  assert.equal(g.times[6], 180);
+  assert.equal(guessColumnTimes(['A;B;C'], [0, 1, 2]), null);
+  assert.equal(convertTime(2, 'h', 'min'), 120);
+});

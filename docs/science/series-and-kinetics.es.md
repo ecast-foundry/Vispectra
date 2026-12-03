@@ -50,6 +50,17 @@ réplica, luz encendida/apagada). Esos metadatos guían los análisis de abajo.
 - Faltan `series.align`, `kinetics.compare` y la comprobación de
   fotosensibilización por colorante.
 
+### En la aplicación
+
+Los pasos de serie y de cinética aparecen al final del menú de operaciones.
+Usan cada columna Y seleccionada como un espectro de la serie. El panel
+**Tiempo de cada espectro** guarda un tiempo por columna y la unidad. Si el
+encabezado del archivo etiqueta cada medición (`t_0`, `t_5s`, `t_2min`,
+`15 min`, `3h`), Vispectra ofrece esos tiempos; no rellena nada hasta que lo
+aceptas. La cinética excluye las columnas sin tiempo (por ejemplo, una línea
+base) y dice cuáles. Los tiempos se guardan con las series en el YAML y la
+unidad como `data.time_unit`.
+
 ---
 
 ## Piezas básicas

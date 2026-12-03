@@ -47,6 +47,16 @@ replicate, light on/off). That metadata drives the analyses below.
 - `series.align`, `kinetics.compare` and the dye-sensitization check are
   still to come.
 
+### In the app
+
+Series and kinetics steps appear at the end of the operation menu. They use
+every selected Y column as one spectrum of the series. The **Time of each
+spectrum** panel holds one time per column and the time unit. When the file
+header labels each scan (`t_0`, `t_5s`, `t_2min`, `15 min`, `3h`), Vispectra
+offers those times; nothing is filled in until you accept. Kinetics leaves out
+the columns without a time (for example a baseline scan) and names them.
+Times are saved with the series in the YAML, and the unit as `data.time_unit`.
+
 ---
 
 ## Building blocks

@@ -462,7 +462,7 @@ export default {
   'sci.diag.SCI_OTHER_MODEL_FITS_BETTER': 'El modelo {model} ajusta mejor (ΔAIC = {delta}).',
   'sci.diag.SCI_ADSORPTION_NOT_EQUILIBRATED': 'La adsorción no había llegado al equilibrio al encender la luz (seguía cambiando {drift_pct} % al final de la fase oscura).',
   'sci.diag.SCI_DARK_PHASE_SHORT': 'Solo {n} punto(s) en oscuridad: no se puede comprobar el equilibrio.',
-  'sci.diag.SCI_MAXIMUM_AT_EDGE': 'En el espectro {row} el máximo está en el borde del rango: amplía el rango.',
+  'sci.diag.SCI_MAXIMUM_AT_EDGE': 'Espectro {spectrum}: el máximo está en el borde del rango, no sobre una banda. Ajusta el rango alrededor de la banda.',
   'sci.diag.SCI_SVD_RANK': 'Número estimado de especies: {rank} (umbral de ruido {threshold}).',
   'sci.diag.SCI_NOISE_CORRELATED': 'El ruido parece correlacionado ({ratio}× mayor de lo esperado), p. ej. tras suavizar: el número de especies puede estar sobreestimado. Haz el SVD con datos sin suavizar.',
   'sci.diag.SCI_C0_FROM_FIRST_LIGHT_POINT': 'No hay espectro al encender la luz: C₀ se toma del primer punto con luz (t = {t}).',
@@ -507,4 +507,17 @@ export default {
   'sci.result.k_app_low_c': 'k_r·K (C baja)',
   'sci.result.k_r_linear': 'k_r (forma lineal)',
   'sci.result.K_linear': 'K (forma lineal)',
+
+  // ── Phase S3b: times of the spectra ──
+  'sci.times.title': 'Tiempo de cada espectro',
+  'sci.times.unit': 'Unidad de tiempo',
+  'sci.times.note': 'Los pasos de cinética usan estos tiempos; se avisa de los espectros sin tiempo.',
+  'sci.times.from_header': 'Se encontraron tiempos en el encabezado del archivo para {n} espectros ({unit}).',
+  'sci.times.use': 'Usarlos',
+  'sci.times.no_columns': 'Selecciona primero los espectros (series Y).',
+  'sci.unit.s': 's',
+  'sci.unit.min': 'min',
+  'sci.unit.h': 'h',
+  'sci.ui.whole_series': 'Todos los espectros (serie)',
+  'sci.diag.SCI_SPECTRA_WITHOUT_TIME': 'Espectros sin tiempo excluidos de la cinética: {spectra}.',
 };

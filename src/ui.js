@@ -8,6 +8,8 @@ import { prepararRolePanel, recompactSeriesConfig, refreshRolePanelFromState } f
 import { getOperation } from './science/index.js';
 import { initSciencePanel } from './ui/sciencePanel.js';
 import { initResultsPanel } from './ui/resultsPanel.js';
+import { initSeriesTimesPanel, seriesOptions } from './ui/seriesTimesPanel.js';
+import { guessColumnTimes } from './services/seriesTimes.js';
 import { initAxesPanel } from './ui/axesPanel.js';
 import { initFramePanel } from './ui/framePanel.js';
 import { initConfigPanel } from './ui/configPanel.js';
@@ -91,7 +93,20 @@ export function initUI(procesarFn, graficarFn) {
   const science = initSciencePanel({ onChange: onSelectionChange, onSelect: (i) => onStepSelected(i) });
   const resultsPanel = initResultsPanel();
   const seriesLabel = (i) => state.seriesConfig[i]?.label || `${t('col_prefix')} ${i}`;
-  const scienceOptions = () => ({ xUnit: state.science.xUnit, yQuantity: state.science.yQuantity });
+  const scienceOptions = () => ({
+    xUnit: state.science.xUnit, yQuantity: state.science.yQuantity,
+    series: seriesOptions(getActiveYIndices(), seriesLabel),
+  });
+  // Series results (kinetics, SVD…) belong to all spectra, not one column.
+  const resultLabel = (i) => (i === null || i === undefined ? t('sci.ui.whole_series') : seriesLabel(i));
+  const timesPanel = initSeriesTimesPanel({
+    getColumns: () => {
+      const sx = document.getElementById('selectX');
+      const xi = sx ? parseInt(sx.value) : -1;
+      return columnasGlobales ? getActiveYIndices().filter((i) => i !== xi).map((index) => ({ index, label: seriesLabel(index) })) : [];
+    },
+    onChange: () => { if (toggleAutoPlot && toggleAutoPlot.checked) actualizarGrafico(); },
+  });
 
   // ── Inspector (right pane): tabs "Step" | "Results" ──
   const inspector = document.getElementById('inspector');
@@ -340,6 +355,8 @@ export function initUI(procesarFn, graficarFn) {
 
         columnasGlobales = finalColumns;
         currentOriginalIndices = finalIndices;
+        // Times written in the header (t_0, t_5s, 2 min…): a suggestion.
+        timesPanel.setSuggestion(guessColumnTimes(result.preamble || [], finalIndices));
         resetView();
 
         setStatus('status_loaded', { name, cols: finalColumns.length, rows: result.totalRows }, {
@@ -453,7 +470,8 @@ export function initUI(procesarFn, graficarFn) {
     science.setDiagnostics(full.diagnostics);
     science.setResults(full.results);
     science.setOutputUnits(previewing ? null : full.units);
-    resultsPanel.setResults(full.results, { columnLabel: seriesLabel, step: science.selected() });
+    resultsPanel.setResults(full.results, { columnLabel: resultLabel, step: science.selected() });
+    timesPanel.render();
     const count = document.getElementById('resultsCount');
     if (count) count.textContent = full.results.length ? String(new Set(full.results.map((r) => r.step)).size) : '';
 

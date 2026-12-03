@@ -39,6 +39,9 @@ import { bandAt } from './track.js';
 const rateUnit = (tu) => (tu ? `${tu}⁻¹` : null);
 
 /** Signal of every row, sorted by time: { t, s, labels }. */
+/** "a, b, c" or "a, b … (17)" for messages. */
+const shortList = (items) => (items.length > 3 ? `${items.slice(0, 2).join(', ')} … (${items.length})` : items.join(', '));
+
 export function kineticSignal(series, { signal = 'at_x', at = null, range = null }, op) {
   const t = requireTimes(series, op);
   const { x } = series;
@@ -53,11 +56,19 @@ export function kineticSignal(series, { signal = 'at_x', at = null, range = null
   } else {
     const [i0, i1] = range ? rangeIndices(x, range[0], range[1]) : [0, x.length - 1];
     if (i0 < 0 || i1 - i0 < 4) throw new ScienceError('SCI_TOO_FEW_POINTS', { op, n: Math.max(0, i1 - i0 + 1), required: 5 });
-    read = (y) => { const b = bandAt(x, y, i0, i1); return b ? (signal === 'area' ? b.area : b.height) : NaN; };
+    read = (y) => {
+      const b = bandAt(x, y, i0, i1);
+      return b ? { s: signal === 'area' ? b.area : b.height, edge: b.atEdge } : { s: NaN };
+    };
   }
-  const rows = series.Y.map((y, i) => ({ t: t[i], s: read(y), label: series.rows[i].label ?? i + 1 }))
-    .sort((a, b) => a.t - b.t);
-  return { t: rows.map((r) => r.t), s: rows.map((r) => r.s), labels: rows.map((r) => r.label) };
+  const rows = series.Y.map((y, i) => {
+    const r = read(y);
+    return { t: t[i], ...(typeof r === 'number' ? { s: r } : r), label: series.rows[i].label ?? i + 1 };
+  }).sort((a, b) => a.t - b.t);
+  // A maximum on the edge of the range is not a band maximum: the range
+  // is too wide (or misplaced) and the signal follows a slope.
+  const edge = rows.filter((r) => r.edge).map((r) => r.label);
+  return { t: rows.map((r) => r.t), s: rows.map((r) => r.s), labels: rows.map((r) => r.label), edge };
 }
 
 function concentrations(s, p, op) {
@@ -118,7 +129,8 @@ export function fitKineticModel(model, tt, cc, c0Guess) {
 
 export function kineticsFit(series, p, model, op) {
   const diagnostics = [];
-  const { t, s } = kineticSignal(series, p, op);
+  const { t, s, edge } = kineticSignal(series, p, op);
+  if (edge.length) diagnostics.push({ severity: 'warn', code: 'SCI_MAXIMUM_AT_EDGE', params: { spectrum: shortList(edge) } });
   const c = concentrations(s, p, op);
   const light = lightPhase(t, c, p.light_on ?? 0, diagnostics);
   if (!light) throw new ScienceError('SCI_TOO_FEW_POINTS', { op, n: t.filter((v) => v >= (p.light_on ?? 0)).length, required: 3 });
@@ -184,7 +196,8 @@ export function kineticsFit(series, p, model, op) {
 export function conversion(series, p) {
   const op = 'kinetics.conversion';
   const diagnostics = [];
-  const { t, s, labels } = kineticSignal(series, p, op);
+  const { t, s, labels, edge } = kineticSignal(series, p, op);
+  if (edge.length) diagnostics.push({ severity: 'warn', code: 'SCI_MAXIMUM_AT_EDGE', params: { spectrum: shortList(edge) } });
   const c = concentrations(s, p, op);
   const lightOn = p.light_on ?? 0;
   const light = lightPhase(t, c, lightOn, diagnostics);

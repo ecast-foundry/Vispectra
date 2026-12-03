@@ -1,0 +1,72 @@
+// ============================================================
+// SERVICES — TIMES OF A SERIES FROM COLUMN HEADERS
+// ============================================================
+// Instruments label each scan in the header: "t_0", "t_5s", "t_2min",
+// "15 min", "t=30", "3h". This reads those labels into times so the
+// user does not type them. It is only a suggestion (ADR-0107): the UI
+// shows it and the user accepts it.
+// ============================================================
+
+export const TIME_UNITS = ['s', 'min', 'h'];
+const TO_SECONDS = { s: 1, min: 60, h: 3600 };
+const UNIT_ALIASES = {
+  s: 's', sec: 's', secs: 's', seg: 's', second: 's', seconds: 's', segundos: 's',
+  m: 'min', min: 'min', mins: 'min', minute: 'min', minutes: 'min', minutos: 'min',
+  h: 'h', hr: 'h', hrs: 'h', hour: 'h', hours: 'h', hora: 'h', horas: 'h',
+};
+
+/**
+ * One header label as a time: { value, unit } (unit null when none is
+ * written, e.g. "t_0"), or null when the label is not a time.
+ * A bare number counts only with a unit ("15 min"), so wavelengths and
+ * sample numbers are not taken for times.
+ */
+export function parseTimeLabel(label) {
+  const s = String(label ?? '').trim().toLowerCase().replace(',', '.');
+  if (!s) return null;
+  let m = s.match(/^t\s*[_=:\s-]?\s*(\d+(?:\.\d+)?)\s*([a-z]*)$/);
+  if (!m) m = s.match(/^(\d+(?:\.\d+)?)\s*([a-z]+)$/);
+  if (!m) return null;
+  const unit = m[2] ? UNIT_ALIASES[m[2]] : null;
+  if (m[2] && !unit) return null;
+  if (!m[2] && !s.startsWith('t')) return null;
+  return { value: Number(m[1]), unit };
+}
+
+const SEPARATORS = [';', '\t', ','];
+
+/**
+ * Times for the columns of a file, from its preamble.
+ * @param {string[]} preamble       lines before the data
+ * @param {number[]} originalIndices  column of the file behind each table column
+ * @returns {{ unit: string, times: Record<number, number>, line: number } | null}
+ *   times keyed by table column; null when no header line has times.
+ */
+export function guessColumnTimes(preamble, originalIndices) {
+  let best = null;
+  preamble.forEach((line, ln) => {
+    for (const sep of SEPARATORS) {
+      const cells = String(line).split(sep);
+      if (cells.length < 2) continue;
+      const parsed = originalIndices.map((oi) => parseTimeLabel(cells[oi]));
+      const n = parsed.filter(Boolean).length;
+      if (n >= 2 && (!best || n > best.n)) best = { n, parsed, ln };
+    }
+  });
+  if (!best) return null;
+  // One unit for all: the one written most often (ties: the larger).
+  const count = {};
+  best.parsed.forEach((p) => { if (p && p.unit) count[p.unit] = (count[p.unit] || 0) + 1; });
+  const unit = Object.keys(count).sort((a, b) => count[b] - count[a] || TO_SECONDS[b] - TO_SECONDS[a])[0] || 'min';
+  const times = {};
+  best.parsed.forEach((p, i) => {
+    if (!p) return;
+    times[i] = (p.value * TO_SECONDS[p.unit || unit]) / TO_SECONDS[unit];
+  });
+  return { unit, times, line: best.ln };
+}
+
+/** Converts a time between units. */
+export function convertTime(v, from, to) {
+  return (v * TO_SECONDS[from]) / TO_SECONDS[to];
+}

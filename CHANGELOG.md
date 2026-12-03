@@ -37,7 +37,7 @@ against SciPy and pybaselines.
   SciPy 1.18.1 / pybaselines 1.2.1 on synthetic data and on real files from
   `examples/`. Worst relative differences: Savitzky–Golay 2e-12,
   Whittaker 1e-12, AsLS 1e-9, arPLS/airPLS 5e-9, ModPoly/IModPoly 1e-13.
-- Tests: 167 new (297 total), including automatic checks of the layering
+- Tests: 170 new (300 total), including automatic checks of the layering
   rules (ADR-0102), that every operation is documented and that every
   result field has a label.
 - Docs: ADR-0101–0112 and the objectives catalogue in `docs/science/`, in
@@ -119,6 +119,16 @@ against SciPy and pybaselines.
   rows.
 - Long correlation warnings are summarized: count plus the three strongest
   pairs.
+
+**Series and kinetics in the app (phase S3b)**
+- Series and kinetics steps in the operation menu; they take all selected
+  columns as one series. Results show as "All spectra (series)".
+- Panel *Time of each spectrum*: one time per column and the time unit,
+  saved in the YAML. Times written in the file header (`t_0`, `t_5s`,
+  `t_2min`, `3h`…) are offered as a suggestion.
+- Kinetics leaves out spectra without a time and names them; it warns when
+  the band maximum sits on the edge of the range.
+- Difference spectra are written back into the table.
 
 **Series and kinetics (phase S3a, engine)**
 - `Series` model (one grid, one row per spectrum with its time) and

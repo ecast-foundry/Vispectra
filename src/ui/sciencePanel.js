@@ -58,7 +58,7 @@ export const SCIENCE_PANEL_IDS = {
 /** Menu order follows a typical workflow; unknown families go last. */
 export const FAMILY_ORDER = [
   'interpolate', 'convert', 'correct', 'baseline', 'smooth', 'derivative', 'normalize',
-  'peaks', 'integrate', 'optical', 'fit', 'noise',
+  'peaks', 'integrate', 'optical', 'fit', 'noise', 'series', 'kinetics',
 ];
 export const DEFAULT_OPERATION = 'smooth.savgol';
 
@@ -92,11 +92,10 @@ export function parseNumberList(text) {
   return items.some((v) => !Number.isFinite(v)) ? NaN : items;
 }
 
-/** Operations offered in the menu (transforms and analyses), grouped by family in FAMILY_ORDER. */
+/** Operations offered in the menu (transforms, analyses, series steps), grouped by family in FAMILY_ORDER. */
 export function menuGroups() {
   const groups = new Map();
   for (const op of listOperations()) {
-    if (op.kind === 'series') continue; // multi-spectrum operations get their own panel (phase S3)
     const family = op.id.split('.')[0];
     if (!groups.has(family)) groups.set(family, []);
     groups.get(family).push(op.id);
@@ -157,7 +156,7 @@ export function formatDiagnostic(entry, columnLabel = (i) => `Col ${i}`) {
 const ICON = { error: '✗', warn: '⚠', info: 'ℹ' };
 
 /** Fields that sum up an analysis in one short value, in order of preference. */
-const SUMMARY_FIELDS = ['band_gap', 'onset', 'urbach_energy_meV', 'count', 'area', 'scale', 'components'];
+const SUMMARY_FIELDS = ['k_app', 'k_r', 'rank', 'degradation_pct', 'shift', 'band_gap', 'onset', 'urbach_energy_meV', 'count', 'area', 'scale', 'components'];
 
 /**
  * One short text for a step's results (first series), e.g. "3.21 ± 0.02 eV"

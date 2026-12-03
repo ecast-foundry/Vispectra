@@ -470,7 +470,7 @@ export default {
   'sci.diag.SCI_OTHER_MODEL_FITS_BETTER': 'The {model} model fits better (ΔAIC = {delta}).',
   'sci.diag.SCI_ADSORPTION_NOT_EQUILIBRATED': 'Adsorption had not reached equilibrium when the light was switched on (still changing {drift_pct} % at the end of the dark phase).',
   'sci.diag.SCI_DARK_PHASE_SHORT': 'Only {n} dark point(s): equilibrium cannot be checked.',
-  'sci.diag.SCI_MAXIMUM_AT_EDGE': 'In spectrum {row} the maximum is at the edge of the range: widen the range.',
+  'sci.diag.SCI_MAXIMUM_AT_EDGE': 'Spectrum {spectrum}: the maximum is at the edge of the range, not on a band. Set the range around the band.',
   'sci.diag.SCI_SVD_RANK': 'Estimated number of species: {rank} (noise threshold {threshold}).',
   'sci.diag.SCI_NOISE_CORRELATED': 'The noise looks correlated ({ratio}× higher than expected), e.g. after smoothing: the number of species may be overestimated. Run the SVD on unsmoothed data.',
   'sci.diag.SCI_C0_FROM_FIRST_LIGHT_POINT': 'No spectrum at light-on: C₀ is taken from the first light point (t = {t}).',
@@ -515,4 +515,17 @@ export default {
   'sci.result.k_app_low_c': 'k_r·K (low C)',
   'sci.result.k_r_linear': 'k_r (linear form)',
   'sci.result.K_linear': 'K (linear form)',
+
+  // ── Phase S3b: times of the spectra ──
+  'sci.times.title': 'Time of each spectrum',
+  'sci.times.unit': 'Time unit',
+  'sci.times.note': 'Kinetics steps use these times; spectra without a time are reported.',
+  'sci.times.from_header': 'Times found in the file header for {n} spectra ({unit}).',
+  'sci.times.use': 'Use them',
+  'sci.times.no_columns': 'Select the spectra (Y series) first.',
+  'sci.unit.s': 's',
+  'sci.unit.min': 'min',
+  'sci.unit.h': 'h',
+  'sci.ui.whole_series': 'All spectra (series)',
+  'sci.diag.SCI_SPECTRA_WITHOUT_TIME': 'Spectra without a time left out of the kinetics: {spectra}.',
 };

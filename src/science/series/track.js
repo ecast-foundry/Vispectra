@@ -42,7 +42,7 @@ export function trackMaximum(series, { range }) {
     const b = bandAt(x, y, i0, i1);
     const meta = series.rows[r];
     if (!b) return { label: meta.label ?? r + 1, time: meta.time ?? null, x: null, height: null, area: null };
-    if (b.atEdge) diagnostics.push({ severity: 'warn', code: 'SCI_MAXIMUM_AT_EDGE', params: { row: meta.label ?? r + 1 } });
+    if (b.atEdge) diagnostics.push({ severity: 'warn', code: 'SCI_MAXIMUM_AT_EDGE', params: { spectrum: meta.label ?? r + 1 } });
     const row = { label: meta.label ?? r + 1, time: Number.isFinite(meta.time) ? meta.time : null, x: b.x, x_se: b.se, height: b.height, area: b.area };
     if (spectral && series.xUnit !== 'eV') row.energy_eV = axisValue(b.x, series.xUnit, 'eV');
     return row;

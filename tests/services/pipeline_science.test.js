@@ -105,3 +105,36 @@ test('resample: empty x cells do not stretch the grid down to 0', () => {
   assert.ok(Math.min(...xs) >= 300);
   assert.deepEqual(r.diagnostics.filter((d) => d.severity === 'error'), []);
 });
+
+// ── Series steps (phase S3b) ──
+test('applyPipelineDetailed: series steps take all selected columns at once', () => {
+  const x = Array.from({ length: 301 }, (_, i) => 750 - i); // descending, as many instruments write
+  const G = (v, c, w) => Math.exp(-4 * Math.LN2 * ((v - c) / w) ** 2);
+  const times = [0, 10, 20, 30, 45];
+  const cols = [x, ...times.map((t) => x.map((v) => 0.9 * Math.exp(-0.02 * t) * G(v, 664, 60)))];
+  const series = { times: { 1: 0, 2: 10, 3: 20, 4: 30, 5: 45 }, timeUnit: 'min' };
+  const k = applyPipelineDetailed(cols, 0, [1, 2, 3, 4, 5], [
+    { type: 'kinetics.pseudo_first_order', signal: 'max', range: [600, 720] },
+  ], { xUnit: 'nm', yQuantity: 'absorbance', series });
+  const r = k.results.find((q) => q.op === 'kinetics.pseudo_first_order');
+  assert.ok(r, JSON.stringify(k.diagnostics));
+  assert.equal(r.column, null);
+  assert.ok(Math.abs(r.result.values.k_app.value - 0.02) < 1e-6);
+  assert.equal(r.result.values.k_app.unit, 'min⁻¹');
+  // No time at all: a clear diagnostic on that step.
+  const noTime = applyPipelineDetailed(cols, 0, [2, 3, 4], [{ type: 'kinetics.zero_order' }],
+    { xUnit: 'nm', yQuantity: 'absorbance', series: { times: {} } });
+  assert.equal(noTime.diagnostics[0].code, 'SCI_TIME_REQUIRED');
+  assert.equal(noTime.diagnostics[0].params.step, 0);
+  // A spectrum without a time next to timed ones is left out and named.
+  const mixed = applyPipelineDetailed(cols, 0, [1, 2, 3, 4], [{ type: 'kinetics.pseudo_first_order', signal: 'max', range: [600, 720] }],
+    { xUnit: 'nm', yQuantity: 'absorbance', series: { times: { 2: 10, 3: 20, 4: 30 }, labels: { 1: 'baseline' } } });
+  assert.equal(mixed.diagnostics[0].code, 'SCI_SPECTRA_WITHOUT_TIME');
+  assert.equal(mixed.diagnostics[0].params.spectra, 'baseline');
+  assert.equal(mixed.results[0].result.values.points, 3);
+  // Difference spectra are written back into the table rows.
+  const d = applyPipelineDetailed(cols, 0, [2, 3], [{ type: 'series.subtract' }], { xUnit: 'nm' });
+  assert.ok(d.columns[2].every((v) => v === 0));
+  assert.ok(Math.abs(d.columns[3][86] - (cols[3][86] - cols[2][86])) < 1e-15);
+  assert.deepEqual(d.columns[0], x);
+});
