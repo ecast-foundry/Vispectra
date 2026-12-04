@@ -1,4 +1,5 @@
 import { state, clearPin, pushHistory } from './state.js';
+import { setSvgRichText } from './richText.js';
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -101,12 +102,26 @@ export function attachInteraction(ctx) {
     return Math.abs(a.x - xReal) < Math.abs(b.x - xReal) ? a : b;
   };
 
+  // The value of series j at the hovered point; on a row it has no
+  // sample in (the fine grid of a trendline), its nearest real sample.
+  const sampled = (point, j) => {
+    const v = point.ys[j];
+    if (v !== undefined) return v;
+    for (let d = 1; d < dataPoints.length; d++) {
+      const a = dataPoints[point.k - d]?.ys[j], b = dataPoints[point.k + d]?.ys[j];
+      if (a !== undefined && a !== null) return a;
+      if (b !== undefined && b !== null) return b;
+      if (point.k - d < 0 && point.k + d >= dataPoints.length) break;
+    }
+    return null;
+  };
+
   const updateSidebarValues = (point, yIdxArray) => {
     document.querySelectorAll('.y-val-display').forEach(span => {
       const colIdx = parseInt(span.dataset.col);
       const yIdxInSeries = yIdxArray.indexOf(colIdx);
       if (yIdxInSeries !== -1) {
-        const val = point.ys[yIdxInSeries];
+        const val = sampled(point, yIdxInSeries);
         span.textContent = val !== null ? `[${val.toFixed(3)}]` : '[-]';
       } else {
         span.textContent = '';
@@ -119,17 +134,17 @@ export function attachInteraction(ctx) {
       const colIdx = parseInt(el.getAttribute('data-legend-col'));
       const yIdxInSeries = yIdxArray.indexOf(colIdx);
       if (yIdxInSeries !== -1) {
-        const val = point.ys[yIdxInSeries];
+        const val = sampled(point, yIdxInSeries);
         el.textContent = val !== null ? val.toFixed(3) : '—';
       } else {
-        el.textContent = el.getAttribute('data-legend-label') || '';
+        setSvgRichText(el, el.getAttribute('data-legend-label') || '');
       }
     });
   };
 
   const clearLegendValues = () => {
     document.querySelectorAll('[data-legend-col]').forEach(el => {
-      el.textContent = el.getAttribute('data-legend-label') || '';
+      setSvgRichText(el, el.getAttribute('data-legend-label') || '');
     });
   };
 

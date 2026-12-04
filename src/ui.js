@@ -90,6 +90,7 @@ export function initUI(procesarFn, graficarFn) {
     salida.title = status.detail ? t(status.detail.key, status.detail.params) + (status.detail.extra || '') : '';
     salida.dataset.kind = status.kind;
   };
+  let statusBeforeErrors = null;
   const setStatus = (key, params = {}, { detail = null, kind = '' } = {}) => {
     status = { key, params, detail, kind };
     renderStatus();
@@ -977,9 +978,11 @@ export function initUI(procesarFn, graficarFn) {
     // Axis titles the user has not written come from the data units,
     // in the current language ("Wavelength (nm)", "Absorbance").
     const u = shown.units || {};
+    // Without units, the names in the file's header ("Temperature (K)");
+    // y only when one series is plotted.
     state.axisDefaults = {
-      x: u.xUnit && u.xUnit !== 'unknown' ? t(`sci.unit.${u.xUnit}`) : null,
-      y: u.yQuantity && u.yQuantity !== 'unknown' ? t(`sci.qty.${u.yQuantity}`) : null,
+      x: u.xUnit && u.xUnit !== 'unknown' ? t(`sci.unit.${u.xUnit}`) : (currentNames?.[xIndex] || null),
+      y: u.yQuantity && u.yQuantity !== 'unknown' ? t(`sci.qty.${u.yQuantity}`) : (yIndices.length === 1 ? currentNames?.[yIndices[0]] || null : null),
     };
     // What analysis steps drew (peak marks, fitted bands…) stays on the
     // figure, and so in the export, unless the step's 📌 is off. The
@@ -996,14 +999,34 @@ export function initUI(procesarFn, graficarFn) {
     const count = document.getElementById('resultsCount');
     if (count) count.textContent = full.results.length ? String(new Set(full.results.map((r) => r.step)).size) : '';
 
+    // Error bars (± another column) are drawn only on values no step
+    // has changed: a normalized or smoothed curve is not what they measured.
+    state.errorValues = {};
+    const errorsOff = [];
+    for (const i of yIndices) {
+      const e = state.seriesConfig[i]?.errorColumn;
+      if (!Number.isInteger(e) || !columns[e]) continue;
+      if ((full.changed || []).includes(i)) errorsOff.push(seriesLabel(i));
+      else state.errorValues[i] = columns[e];
+    }
+    if (errorsOff.length) {
+      if (status.key !== 'errorbars_off') statusBeforeErrors = status;
+      setStatus('errorbars_off', { series: errorsOff.join(', ') }, { kind: 'warn' });
+    } else if (status.key === 'errorbars_off' && statusBeforeErrors) {
+      status = statusBeforeErrors;
+      renderStatus();
+    }
+
     // Overlays become extra plotted columns, styled from their parent series.
     const plotColumns = [...columns];
     const plotY = [...yIndices];
+    const denseCurves = [];
     state.overlayConfig = {};
     for (const o of overlays) {
       const index = plotColumns.length;
       plotColumns.push(o.values);
       plotY.push(index);
+      if (o.curve) denseCurves.push([index, o.curve]);
       const parent = state.seriesConfig[o.column] || {};
       state.overlayConfig[index] = {
         color: parent.color || '#888888',
@@ -1011,6 +1034,22 @@ export function initUI(procesarFn, graficarFn) {
         width: parent.width || 1,
         label: t(`sci.overlay.${o.name}`, { series: seriesLabel(o.column), index: o.index ?? '' }),
       };
+      // A trendline is named by its equation; its band shares one entry.
+      if (o.name === 'trend' || o.name === 'trend_band') {
+        const res = full.results.find((r) => r.step === o.step && r.column === o.column)?.result?.values;
+        if (o.name === 'trend' && res) {
+          state.overlayConfig[index].label = t('sci.overlay.trend', {
+            equation: res.equation, r2: res.r2 === null ? '—' : res.r2.toFixed(4), series: seriesLabel(o.column),
+          });
+        }
+        if (o.name === 'trend_band') {
+          const band = steps[o.step]?.band || 'confidence';
+          state.overlayConfig[index].legendGroup = `${o.step}:${o.column}:trend_band`;
+          state.overlayConfig[index].legendGroupLabel = t(`sci.overlay.trend_band_${band}`, {
+            level: Math.round((res?.level ?? 0.95) * 100), series: seriesLabel(o.column),
+          });
+        }
+      }
       // Marked points (peaks, shoulders, onsets) carry their position as a
       // label, and share one legend entry per step and kind.
       if (o.marker) {
@@ -1030,6 +1069,26 @@ export function initUI(procesarFn, graficarFn) {
         });
       }
     }
+    // Curves with a fine grid of their own (trendlines over a few points)
+    // get rows of their own: undefined in every other column (no sample
+    // there, the lines go on), and undefined in theirs on the data rows.
+    if (denseCurves.length) {
+      const R = (plotColumns[xIndex] || []).length;
+      const extra = denseCurves.reduce((n, [, c]) => n + c.x.length, 0);
+      const none = (n) => new Array(n).fill(undefined);
+      for (let c = 0; c < plotColumns.length; c++) {
+        const base = Array.from({ length: R }, (_, r) => plotColumns[c]?.[r] ?? null);
+        plotColumns[c] = base.concat(none(extra));
+      }
+      plotColumns[xIndex] = plotColumns[xIndex].slice(0, R).concat(denseCurves.flatMap(([, c]) => c.x));
+      let at = R;
+      for (const [index, c] of denseCurves) {
+        const col = none(R + extra);
+        c.y.forEach((v, k) => { col[at + k] = Number.isFinite(v) ? v : null; });
+        plotColumns[index] = col;
+        at += c.x.length;
+      }
+    }
     onGraficar(plotColumns, xIndex, plotY);
     // The frame's proportions may have changed (legend, frame preset):
     // refit, and redraw once at the new size so the canvas stays sharp.
@@ -1045,6 +1104,8 @@ const OVERLAY_STYLE = {
   fit_component: 'dashed',
   fit_baseline: 'dashdot',
   tangent: 'dashed',
+  trend: 'solid',
+  trend_band: 'dotted',
   edge_baseline: 'dashdot',
   sticks_spectrum: 'dashdot',
 };

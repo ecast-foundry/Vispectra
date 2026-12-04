@@ -20,6 +20,7 @@
 // ============================================================
 
 import { t, hasTranslation } from '../i18n.js';
+import { setHtmlRichText } from '../plot/richText.js';
 
 export const RESULTS_PANEL_IDS = { results: 'sciResults' };
 
@@ -36,6 +37,9 @@ export function unitSymbol(unit) {
 
 const isEstimate = (v) => v && typeof v === 'object' && 'value' in v && 'stderr' in v;
 
+const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+const superscript = (n) => String(n).split('').map((c) => SUP[c] ?? c).join('');
+
 /**
  * Value ± SE with the SE rounded to 2 significant figures and the value
  * to the same decimal place; plain numbers to 5 significant figures.
@@ -46,6 +50,13 @@ export function formatNumber(value, se = null) {
   if (!Number.isFinite(value)) return value > 0 ? '∞' : '−∞';
   if (se !== null && se > 0 && Number.isFinite(se)) {
     const d = 1 - Math.floor(Math.log10(se));
+    // Small numbers: (8.6 ± 2.1)×10⁻⁸ instead of 0.000000086 ± 0.000000021.
+    if (d > 6 && value !== 0 && Math.abs(value) < 1e-3) {
+      const e = Math.floor(Math.log10(Math.abs(value)));
+      const m = value / 10 ** e, ms = se / 10 ** e;
+      const dd = Math.max(0, Math.min(10, 1 - Math.floor(Math.log10(ms))));
+      return `(${m.toFixed(dd)} ± ${ms.toFixed(dd)})×10${superscript(e)}`;
+    }
     if (d >= 0 && d <= 10) return `${value.toFixed(d)} ± ${se.toFixed(d)}`;
     // SE ≥ 10 with a value below 10⁶: round both to the SE's second digit.
     if (d < 0 && Math.abs(value) < 1e6 && se < 1e6) {
@@ -104,7 +115,9 @@ function keyValues(values) {
     if (SKIP.has(k)) continue;
     const text = formatValue(v);
     if (text === null) continue;
-    dl.append(el('dt', null, label(k)), el('dd', null, text));
+    const dd = el('dd', null, text);
+    if (k === 'equation') setHtmlRichText(dd, text);
+    dl.append(el('dt', null, label(k)), dd);
   }
   return dl;
 }

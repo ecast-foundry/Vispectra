@@ -14,6 +14,7 @@ import { kubelkaMunk } from '../optical/kubelka-munk.js';
 import { tauc, taucBaselineCorrected, TAUC_EXPONENT } from '../optical/tauc.js';
 import { urbach } from '../optical/urbach.js';
 import { deconvolve } from '../fit/deconvolve.js';
+import { trend, TREND_MODELS } from '../fit/trend.js';
 import { instrumentConvolve, sticks } from '../fit/convolve.js';
 import { PROFILE_NAMES } from '../fit/profiles.js';
 import { ScienceError } from '../core/errors.js';
@@ -48,6 +49,21 @@ register({
     range: { type: 'range' },
   },
   run: findShoulders,
+});
+register({
+  // Regression on the curve itself: a trendline with its statistics.
+  id: 'fit.trend', kind: A, version: 1, missing: 'propagate',
+  overlays: ['trend', 'trend_band'],
+  params: {
+    model: { type: 'enum', values: TREND_MODELS, default: 'linear' },
+    degree: { type: 'integer', default: 2, min: 2, max: 6, when: { model: ['polynomial'] } },
+    range: { type: 'range' },
+    band: { type: 'enum', values: ['confidence', 'prediction', 'none'], default: 'confidence' },
+    level: { type: 'number', default: 0.95, min: 0.5, max: 0.999 },
+    draw_range: { type: 'range' },
+    max_iter: { type: 'integer', default: 200, min: 1, when: { model: ['exponential', 'power'] } },
+  },
+  run: trend,
 });
 register({
   id: 'integrate.area', kind: A, version: 1, missing: 'require-complete',

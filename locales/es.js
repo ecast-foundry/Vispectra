@@ -308,4 +308,9 @@ export default {
   theme_system: "◐ Sistema",
   theme_light: "☀ Claro",
   theme_dark: "☾ Oscuro",
+  style_points: "Solo puntos",
+  series_errors: "Error",
+  series_errors_none: "Sin barras",
+  series_errors_help: "Barras de error: ± los valores de otra columna del archivo (desviación estándar, incertidumbre…).",
+  errorbars_off: "Barras de error ocultas en {series}: el tratamiento cambió esos valores y las barras ya no les corresponden.",
 };

@@ -310,4 +310,9 @@ export default {
   theme_system: "◐ System",
   theme_light: "☀ Light",
   theme_dark: "☾ Dark",
+  style_points: "Points only",
+  series_errors: "Error",
+  series_errors_none: "No bars",
+  series_errors_help: "Error bars: ± the values of another column of the file (standard deviation, uncertainty…).",
+  errorbars_off: "Error bars hidden on {series}: the treatment changed those values and the bars no longer belong to them.",
 };

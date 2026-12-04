@@ -233,6 +233,34 @@ aparecen como notas en el paso: escríbelas en el paso para fijarlas.
   Importa más que coincida la forma que la posición absoluta.
 - **Fase:** S2.
 
+### `fit.trend` — Regresión sobre la curva (línea de tendencia)
+
+- **Qué es.** Un modelo de mínimos cuadrados ajustado a la curva graficada en
+  un rango: lineal, lineal por el origen, polinomial (grado 2–6), logarítmico
+  (y = a + b·ln x), exponencial (y = a·e^(b·x)) o de potencia (y = a·x^b).
+- **Qué le hace a tus datos.** Nada; informa. La ecuación, cada parámetro ±
+  EE con su intervalo de confianza y la p de H₀: θ = 0, R², R² ajustado,
+  s_y/x, la correlación de los parámetros, Durbin–Watson y la prueba de
+  rachas sobre los residuales, y la gráfica de residuales. En la figura: la
+  curva, nombrada por su ecuación y su R², con banda de confianza o de
+  predicción. *Dibujar en* la extiende más allá de los datos (extrapolación,
+  con aviso).
+- **Cómo ajusta.** Todos los modelos se ajustan sobre y, como
+  `scipy.optimize.curve_fit`; los no lineales por Levenberg–Marquardt desde
+  el ajuste log-lineal. Las líneas de tendencia de las hojas de cálculo
+  ajustan ln y en los modelos exponencial y de potencia, lo que pesa distinto
+  los puntos: sus números no son los mismos. Coincide con
+  `scipy.stats.linregress`, mínimos cuadrados de NumPy y `curve_fit`
+  (pruebas).
+- **Cuidado.** Un R² alto no significa que el modelo tenga la forma correcta.
+  Cuando los residuales van en bloques largos de un mismo signo (prueba de
+  rachas, p < 0.01), Vispectra lo dice, sea cual sea el R². Para señal contra
+  concentración entre espectros usa las operaciones de calibración, que
+  agregan LOD/LOQ y la predicción inversa.
+- **Fase:** S4 · **Ref.** Draper & Smith, *Applied Regression Analysis*,
+  3.ª ed. (1998); Montgomery, Peck & Vining, *Introduction to Linear
+  Regression Analysis*, 5.ª ed. (2012).
+
 ### `fit.fsd` — Autodeconvolución de Fourier
 
 - **Qué es.** Angosta matemáticamente todas las bandas dividiendo entre una

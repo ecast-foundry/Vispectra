@@ -289,6 +289,8 @@ high-performance scientific visualization.
   shape a series gets, where it goes (about `markerCount` evenly spaced
   points, shifted per series), and its SVG path (drawn with `Path2D` on
   the canvas).
+- **`richText.js`**: superscripts written with `^` in labels (`×10^−8`,
+  `e^(b·x)`) as SVG `<tspan>` or HTML `<sup>`.
 - **`downsampler.js`**: MinMaxLTTB algorithm. Reduces dense series while
   preserving peak shapes and valleys.
 - **`interaction.js`**: hover crosshair, floating X tooltip, legend live
@@ -317,6 +319,13 @@ serialized to YAML:
 | `markers` | `'none'` / `'auto'` | `'none'` | Shapes along the curves; `'auto'` gives each series its own (`seriesConfig[i].marker` overrides: a shape, `'none'` or `'auto'`) |
 | `markerFill` | `'filled'` / `'open'` | `'filled'` | Filled or hollow shapes |
 | `markerCount` | 1–200 | `10` | Markers per curve in view |
+
+Series styles: `solid`, `dashed`, `dotted`, `dashdot`, and `points`
+(shapes at every point, no line). `seriesConfig[i].errorColumn` draws
+± that column as error bars, only while no step has changed the series.
+In the plotted columns, `null` is a gap (the line breaks) and `undefined`
+is "no sample in this row" (the line goes on): rows added for curves
+with a fine grid of their own, such as a trendline over a few points.
 
 What an analysis step draws (peak and shoulder marks, fitted curves)
 stays on the figure and in its export (`figureOverlays` of

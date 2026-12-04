@@ -13,6 +13,8 @@ let normalChecked = [];
 let onlyChecked = [];
 let onlyModeActive = false;
 
+const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
 function isColumnEmpty(col) {
   if (!col || !Array.isArray(col)) return false;
   for (let i = 0; i < col.length; i++) {
@@ -34,6 +36,7 @@ function guessX(rawColumns, numColumns, discardSet, names) {
 }
 
 function dashArrayFor(style) {
+  if (style === 'points') return '0 100';
   if (style === 'dashed') return '6 4';
   if (style === 'dotted') return '2 4';
   if (style === 'dashdot') return '6 4 2 4';
@@ -82,7 +85,10 @@ export function recompactSeriesConfig(columns, activeYIndices) {
       };
     }
     state.seriesConfig[colIdx].color = state.defaultColors[k % state.defaultColors.length];
-    state.seriesConfig[colIdx].style = state.defaultStyles[Math.floor(k / state.defaultColors.length) % state.defaultStyles.length];
+    // Points without a line are a kind of plot, not a dash pattern: kept.
+    if (state.seriesConfig[colIdx].style !== 'points') {
+      state.seriesConfig[colIdx].style = state.defaultStyles[Math.floor(k / state.defaultColors.length) % state.defaultStyles.length];
+    }
     if (state.seriesWidthLocked) {
       state.seriesConfig[colIdx].width = state.masterWidth;
     }
@@ -102,6 +108,11 @@ export function refreshRolePanelFromState() {
   document.querySelectorAll('.y-marker-select').forEach((sel) => {
     const idx = parseInt(sel.dataset.col);
     sel.value = state.seriesConfig[idx]?.marker || 'auto';
+  });
+  document.querySelectorAll('.y-error-select').forEach((sel) => {
+    const idx = parseInt(sel.dataset.col);
+    const e = state.seriesConfig[idx]?.errorColumn;
+    sel.value = Number.isInteger(e) ? String(e) : '';
   });
   document.querySelectorAll('.y-width-slider').forEach((slider) => {
     const idx = parseInt(slider.dataset.col);
@@ -427,6 +438,7 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
             <option value="dashed">- -</option>
             <option value="dotted">··</option>
             <option value="dashdot">-·</option>
+            <option value="points">${t('style_points')}</option>
           </select>
         </label>
         <label style="display:flex; align-items:center; gap:6px;">
@@ -435,6 +447,15 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
             <option value="auto">${t('marker_auto')}</option>
             <option value="none">${t('marker_none')}</option>
             ${MARKER_SHAPES.map((m) => `<option value="${m}">${MARKER_GLYPHS[m]}</option>`).join('')}
+          </select>
+        </label>
+        <label style="display:flex; align-items:center; gap:6px;" title="${t('series_errors_help')}">
+          <span style="min-width:45px;">${t('series_errors')}</span>
+          <select class="y-error-select" data-col="${i}" style="flex:1; min-width:0; padding:2px; font-size:0.8rem;">
+            <option value="">${t('series_errors_none')}</option>
+            ${Array.from({ length: numColumnas }, (_, c) => c)
+              .filter((c) => c !== i && c !== xIndex && !(rawColumns && isColumnEmpty(rawColumns[c])))
+              .map((c) => `<option value="${c}">± ${escapeHtml(names?.[c] || `${t('col_prefix')} ${c}`)}</option>`).join('')}
           </select>
         </label>
         <label style="display:flex; align-items:center; gap:6px;">
@@ -453,6 +474,14 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
         if (e.target.value === 'auto') delete state.seriesConfig[i].marker;
         else state.seriesConfig[i].marker = e.target.value;
         updateSwatch(i);
+        onSelectionChange();
+      });
+
+      const errorSelect = panel.querySelector('.y-error-select');
+      errorSelect.value = Number.isInteger(state.seriesConfig[i].errorColumn) ? String(state.seriesConfig[i].errorColumn) : '';
+      errorSelect.addEventListener('change', (e) => {
+        if (e.target.value === '') delete state.seriesConfig[i].errorColumn;
+        else state.seriesConfig[i].errorColumn = Number(e.target.value);
         onSelectionChange();
       });
 
