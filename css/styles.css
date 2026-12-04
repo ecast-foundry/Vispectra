@@ -1602,3 +1602,26 @@ body { scrollbar-color: var(--c-border-strong) transparent; }
 .sample-card__count { grid-column: 1 / -1; font-size: 0.72rem; color: var(--c-text-3); }
 .samples-panel__actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .samples-panel__actions button { font-size: 0.78rem; padding: 3px 8px; }
+
+/* --- Mosaic (src/ui/mosaicPanel.js, services/mosaic.js) --- */
+.mosaic-panel .btn-primary { font-size: 0.82rem; padding: 4px 10px; }
+.mosaic-panel .samples-panel__actions select { font-size: 0.78rem; padding: 2px; }
+.mosaic-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.mosaic-item {
+  display: grid; grid-template-columns: auto 56px 1fr; grid-template-rows: auto auto; gap: 2px 6px; align-items: center;
+  padding: 4px; border: 1px solid var(--c-border); border-radius: 6px;
+}
+.mosaic-item__letter { grid-row: 1 / 3; font-weight: 700; font-size: 0.8rem; min-width: 2.2em; text-align: center; }
+.mosaic-thumb { grid-row: 1 / 3; width: 56px; height: 36px; object-fit: contain; background: #fff; border: 1px solid var(--c-border); border-radius: 3px; }
+.mosaic-item__name { font-size: 0.75rem; color: var(--c-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.mosaic-item__tools { display: flex; gap: 3px; }
+.mosaic-item__tools .sci-btn-icon { width: 22px; height: 20px; font-size: 0.72rem; }
+.mosaic-item__tools .sci-btn-icon.is-on { background: var(--c-primary-fill); color: var(--c-on-primary); border-color: var(--c-primary-fill); }
+.mosaic-overlay {
+  position: fixed; inset: 0; z-index: 1000; background: rgba(20, 22, 28, 0.72);
+  display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px; overflow: auto;
+}
+.mosaic-overlay__bar { display: flex; align-items: center; gap: 10px; color: #fff; font-size: 0.85rem; }
+.mosaic-overlay__bar button { font-size: 0.8rem; padding: 4px 10px; }
+.mosaic-sheet { background: #fff; padding: 12px; border-radius: 4px; box-shadow: 0 6px 30px rgba(0,0,0,0.4); max-width: 100%; }
+.mosaic-sheet > svg { display: block; }

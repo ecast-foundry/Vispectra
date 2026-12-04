@@ -144,6 +144,7 @@ Modular DOM components.
 - **Full screen (⛶):** only the plot, to explore it: drag pans, the wheel zooms, Esc exits.
 - **Range panel:** Direct min/max editing, deterministic shift (Δ) per axis, per-axis undo, per-axis reset.
 - **Frame presets:** 7 layouts + custom (200-3000px), 3 resize modes (stretch, extend, crop).
+- **Mosaic:** several figures as one, panels (a), (b)…, one shared legend by sample, exported as one SVG/PNG/PDF ([docs/mosaic.md](docs/mosaic.md)).
 - **Samples across figures:** a project gives each sample its colour, marker and line in every file and technique; series are linked by name, file name or by hand ([docs/samples.md](docs/samples.md)).
 - **Trendlines with statistics:** linear, through the origin, polynomial, logarithmic, exponential, power; equation and R² on the figure with a confidence or prediction band; each parameter ± SE, CI and p; residuals, Durbin–Watson and a runs test that warns when the model misses the shape.
 - **Measured tables:** *points only* style and error bars from another column.

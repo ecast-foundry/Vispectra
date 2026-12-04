@@ -23,6 +23,8 @@ export const state = {
   // exported size); off when a preset or a custom size is chosen.
   frame: { width: 800, height: 500, mode: 'stretch', fit: true, exportWidth: 800, exportHeight: 500 },
   exportMode: false,
+  // Legend entries of the last drawing (renderer.js), for the mosaic.
+  lastLegendEntries: [],
   exportName: null,   // file name of exported figures, from a recipe (services/recipe.js)
   zoomControlsHidden: false,
 
