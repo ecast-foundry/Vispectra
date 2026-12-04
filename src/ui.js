@@ -20,10 +20,10 @@ import { initConfigPanel } from './ui/configPanel.js';
 import { initRangePanel } from './ui/rangePanel.js';
 import { initAppearancePanel } from './ui/appearancePanel.js';
 import { initSamplesPanel } from './ui/samplesPanel.js';
-import { initMosaicPanel } from './ui/mosaicPanel.js';
+import { initInfographicPanel, logoFromFile } from './ui/infographicPanel.js';
 import { initAnnotationsPanel } from './ui/annotationsPanel.js';
 import { applySamples, isProjectConfig, projectFromConfig, completeProject, projectToConfig } from './services/samples.js';
-import { isInfographic, parseInfographic, assignFiles } from './services/infographic.js';
+import { isInfographic, parseInfographic, assignFiles, panelRecipe } from './services/infographic.js';
 import { panelLetter } from './services/mosaic.js';
 
 // The project (samples and their styles) lives across files and sessions.
@@ -148,10 +148,20 @@ export function initUI(procesarFn, graficarFn) {
     hasFigure: () => !!columnasGlobales,
   });
 
-  const mosaicPanel = initMosaicPanel({
+  const goToMode = (mode) => document.querySelector(`[data-mode-tab="${mode}"]`)?.click();
+  const mosaicPanel = initInfographicPanel({
     capture: () => captureFigure(),
     hasFigure: () => !!columnasGlobales,
     setStatus: (key, params, opts) => setStatus(key, params, opts),
+    // ✎ a panel: its file opened with its recipe, in Figure mode.
+    openPanel: async (panel) => {
+      const ok = await openWithRecipe(panel.file, panel.recipe, panel.fileName);
+      if (ok) goToMode('figure');
+      return ok;
+    },
+    rebuild: (panel) => buildPanel(panel.file, panel.recipe, panel.fileName),
+    projectConfig: () => (state.project?.samples?.length ? projectToConfig(state.project) : null),
+    goTo: goToMode,
   });
 
   // A sample made from a series (its style panel).
@@ -436,7 +446,13 @@ export function initUI(procesarFn, graficarFn) {
 
   // ── Work modes: Analysis | Figure ──
   // Out of Figure mode the pointer zooms again (annotations: Figure only).
-  initModes({ onChange: () => { annotationsPanel.stopEditing(); actualizarGrafico(); } });
+  initModes({
+    onChange: (mode) => {
+      annotationsPanel.stopEditing();
+      if (mode === 'infographic') mosaicPanel.render();
+      else actualizarGrafico();
+    },
+  });
 
   // ── Pinned point: "÷ Normalize here / 0 Zero here" next to it ──
   initPinActions(science, () => actualizarGrafico());
@@ -752,35 +768,37 @@ export function initUI(procesarFn, graficarFn) {
     pick.click();
   });
   zona.addEventListener('click', openPicker);
-  // ── Infographic: one YAML that builds a whole figure from a folder ──
-  // Each panel's file is opened with its recipe and kept as it is
-  // exported; then the mosaic (and the poster) is laid out and exported.
+  // ── Infographic (ui/infographicPanel.js): panels from files and recipes ──
   const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-  const readDataURL = (file) => new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result));
-    r.onerror = () => reject(r.error);
-    r.readAsDataURL(file);
-  });
-  const imageAspect = (href) => new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => resolve(img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 1);
-    img.onerror = () => resolve(1);
-    img.src = href;
-  });
 
-  const svgToPng = (href, w, aspect) => new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement('canvas');
-      c.width = w;
-      c.height = Math.round(w / (aspect || 1));
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      resolve(c.toDataURL('image/png'));
-    };
-    img.onerror = () => reject(new Error('logo'));
-    img.src = href;
-  });
+  /**
+   * Opens a file with a recipe (a panel's) as the figure on screen; the
+   * recipe that was active is kept. true when the file was opened.
+   */
+  async function openWithRecipe(file, recipeConfig, source) {
+    const saved = activeRecipe;
+    try {
+      // A panel's figure is exported with the infographic, not on its own.
+      const { export: _ignored, ...recipe } = recipeConfig || {};
+      activeRecipe = { recipe: recipeFromConfig(recipe), source, notes: [] };
+      archivos = [file];
+      freshFile = true;
+      await procesar();
+      return !!columnasGlobales && currentFileName === file.name;
+    } finally {
+      activeRecipe = saved;
+      renderRecipeChip();
+    }
+  }
+
+  /** A panel drawn from a file and its recipe (null if the file fails). */
+  async function buildPanel(file, recipeConfig, source) {
+    if (!(await openWithRecipe(file, recipeConfig, source))) return null;
+    await frames();
+    const panel = await captureFigure();
+    // The recipe as written (the YAML's), not as read back from the screen.
+    return panel ? { ...panel, recipe: recipeConfig } : null;
+  }
 
   async function runInfographic(text, source, files) {
     const info = parseInfographic(parseYAML(text) || {});
@@ -799,49 +817,26 @@ export function initUI(procesarFn, graficarFn) {
     let logo = null;
     if (info.poster?.logo) {
       const { files: [li] } = assignFiles([{ file: info.poster.logo }], files.map((f) => f.name));
-      if (li !== null) {
-        let href = await readDataURL(files[li]);
-        const aspect = await imageAspect(href);
-        // An SVG logo goes in as a PNG of 2400 px: the PDF takes no SVG pictures.
-        if (/^data:image\/svg/i.test(href)) href = await svgToPng(href, 2400, aspect).catch(() => href);
-        logo = { href, aspect };
-      }
+      if (li !== null) logo = await logoFromFile(files[li]);
     }
-    const saved = activeRecipe;
     const panels = [];
-    try {
-      for (let k = 0; k < info.panels.length; k++) {
-        const file = files[idx[k]];
-        setStatus('infographic.panel', { name, n: k + 1, total: info.panels.length, file: file.name });
-        // A panel's figure is exported with the infographic, not on its own.
-        const { export: _ignored, ...panelRecipe } = info.panels[k].recipe;
-        activeRecipe = { recipe: recipeFromConfig(panelRecipe), source: `${name} · ${panelLetter(k, info.mosaic.letters === 'none' ? '(a)' : info.mosaic.letters)}`, notes: [] };
-        archivos = [file];
-        freshFile = true;
-        await procesar();
-        if (!columnasGlobales || currentFileName !== file.name) {
-          setStatus('infographic.failed', { name, file: file.name }, { kind: 'error' });
-          return;
-        }
-        await frames();
-        const panel = await captureFigure();
-        panels.push({ ...panel, span: info.panels[k].span });
+    for (let k = 0; k < info.panels.length; k++) {
+      const file = files[idx[k]];
+      setStatus('infographic.panel', { name, n: k + 1, total: info.panels.length, file: file.name });
+      const panel = await buildPanel(file, info.panels[k].recipe, `${name} · ${panelLetter(k, info.mosaic.letters === 'none' ? '(a)' : info.mosaic.letters)}`);
+      if (!panel) {
+        setStatus('infographic.failed', { name, file: file.name }, { kind: 'error' });
+        return;
       }
-    } finally {
-      activeRecipe = saved;
-      renderRecipeChip();
+      panels.push({ ...panel, span: info.panels[k].span });
     }
-    mosaicPanel.setMosaic({ ...info.mosaic, panels, poster: info.poster ? { ...info.poster, logo } : null, posterOn: false });
+    mosaicPanel.setMosaic({ ...info.mosaic, name: info.meta.name, panels, poster: info.poster ? { ...info.poster, logo } : null, posterOn: !!info.poster });
     for (const o of info.outputs) {
       setStatus('export_exporting');
-      await mosaicPanel.exportAs(o);
+      await mosaicPanel.exportAs({ ...o, widthCm: o.widthCm ?? 0 });
       await new Promise((r) => setTimeout(r, 300));
     }
-    document.querySelector('[data-mode-tab="figure"]')?.click();
-    // The Mosaic section open, so the panels and the poster are at hand.
-    const toggle = document.getElementById('toggleMosaicPanel');
-    if (toggle && !toggle.checked) toggle.click();
-    mosaicPanel.openOverlay();
+    goToMode('infographic');
     setStatus('infographic.done', { name, n: panels.length, outputs: info.outputs.map((o) => `${o.name}.${o.format}`).join(', ') || '—' }, { kind: 'ok' });
   }
 
@@ -1146,6 +1141,17 @@ export function initUI(procesarFn, graficarFn) {
     return withExportFigure(async (svg) => {
       const panel = {
         name: currentFileName || '',
+        // Its file and its recipe: the panel can be edited, redrawn and
+        // saved as a YAML (services/infographic.js).
+        file: archivos[0] && archivos[0].name === currentFileName ? archivos[0] : null,
+        fileName: currentFileName || '',
+        recipe: (() => {
+          const r = panelRecipe(stateToConfig(state));
+          // The columns as drawn: X and the series shown (not "auto").
+          const xs = Number(document.getElementById('selectX')?.value);
+          r.columns = { ...(r.columns || {}), x: Number.isInteger(xs) ? xs : (r.columns?.x ?? null), selected_y: getActiveYIndices() };
+          return r;
+        })(),
         svg: serialize(svg),
         entries: (state.lastLegendEntries || []).map((e) => ({ ...e })),
         samples: [...new Set(getActiveYIndices().map((i) => state.seriesConfig[i]?.linkedSample).filter(Boolean))],

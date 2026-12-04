@@ -10,8 +10,9 @@ const classes = () => {
 };
 
 test('modes: only known modes, analysis by default', () => {
-  assert.deepEqual(MODES, ['analysis', 'figure']);
+  assert.deepEqual(MODES, ['analysis', 'figure', 'infographic']);
   assert.equal(normalizeMode('figure'), 'figure');
+  assert.equal(normalizeMode('infographic'), 'infographic');
   assert.equal(normalizeMode('x'), 'analysis');
   assert.equal(normalizeMode(null), 'analysis');
 });

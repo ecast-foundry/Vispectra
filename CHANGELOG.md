@@ -154,6 +154,22 @@ against SciPy and pybaselines.
 - The YAML reader accepts comments after values and one-line lists and
   maps (`[300, 600]`, `{match: '^t_', top: 3}`), as people write by hand.
 
+**Infographic mode** ([docs/infographic.md](docs/infographic.md))
+- A third tab, *Infographic*: the panels (move, own row, ✎ edit, remove,
+  redraw all), the layout, the poster (title, subtitle, authors, notes,
+  footer, colour, logo) and the export on the left; the infographic, as
+  it will be exported, in the centre, redrawn on every change.
+- A panel keeps its data file and its recipe: ✎ opens it in Figure as it
+  was and *↻ Update the panel* puts it back; *⟳ Redraw panels* draws them
+  all again (after changing a sample's colour). Kept in the browser,
+  files included.
+- *💾 YAML* writes the infographic (what all panels share goes once in
+  `style`); *📦 Folder (.zip)* adds the data files and the logo: unzipped
+  and dropped onto Vispectra, it builds and exports itself.
+- Opening an infographic YAML ends in this tab, ready to edit.
+- The Mosaic section of Figure mode is now a small block: add the figure
+  to the infographic, or update the panel being edited.
+
 **Print quality of PNG and JPEG**
 - Resolution chosen (150–1200 dpi; selector next to the format, `dpi:` in
   recipes and infographics) and, in infographics, a print width

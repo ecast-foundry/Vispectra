@@ -1,25 +1,50 @@
-# Infographic: one folder, one YAML, the whole figure
+# Infographic: several figures, a poster, one export
 
 > 🇬🇧 English · [🇪🇸 Español](infographic.es.md)
 
+The **🧩 Infographic** tab puts several figures together as one, (a),
+(b), (c)…, for an article, and if wanted puts a poster around it: title,
+notes, logo and footer.
+
+## In the app
+
+1. In **Figure**, open a file and get its figure the way you want it:
+   treatment, axes, samples, [annotations](annotations.md).
+2. **＋ Add to the infographic** (at the end of the left bar). The figure
+   becomes a panel, as it is exported, together with its file and recipe.
+3. Repeat with other files and go to the **Infographic** tab. In the
+   centre is the infographic as it will be exported, redrawn on every
+   change.
+
+On the left:
+
+| Section | What it does |
+| --- | --- |
+| **Panels** | move (↑ ↓), on a row of its own (⇔), **✎ edit** (opens its file in Figure as it was; there **↻ Update the panel**), remove (✕); **⟳ Redraw panels** draws them all again from their files, e.g. after changing a sample's colour |
+| **Layout** | columns, letters, letter position, legend (each panel's or one shared), gap ([mosaic](mosaic.md)) |
+| **Poster** | title, subtitle, authors, notes (one per line), footer, colour, logo |
+| **Export** | name, format, dpi and print width (PNG/JPEG); **💾 YAML** and **📦 Folder (.zip)** |
+
+**The folder (.zip)** holds the YAML, the data files and the logo. Unzip
+it and drag it onto Vispectra: the infographic builds and exports itself.
+That is how it is shared or automated. Panels and their files are kept in
+the browser between sessions.
+
+In texts, `^(…)` raises and `_(…)` lowers: `E_(g)`, `cm^(−1)`.
+
+## Automation: a folder and a YAML
+
 A folder with your data files and **one YAML** that says what to do with
 each. When it is opened (drag the folder onto the window, or select all
-its files), Vispectra:
-
-1. loads the samples (same colour and marker in every panel);
-2. opens each file with its recipe (treatment, axes, focus, annotations)
-   and keeps it as a panel, as it is exported;
-3. lays the panels out in a [mosaic](mosaic.md) with letters and one
-   legend;
-4. exports what the YAML asks for: the figure for the article (PDF, SVG or
-   PNG) and, if wanted, a **poster** with a title, notes and a footer.
-
-The mosaic is left open in the preview, to check it or export it again.
+its files), Vispectra loads the samples, opens each file with its recipe,
+lays the panels out, exports what the YAML asks for, and leaves it all
+open in the Infographic tab to keep editing. The YAML is written by the
+app (💾), or by hand.
 
 Full example: [`examples/infographic/`](../examples/infographic/) (three
 TiO₂ seen by XRD, Tauc, Raman and photocatalysis).
 
-## The YAML
+### The YAML
 
 ```yaml
 vispectra: infographic
@@ -78,7 +103,7 @@ poster:
 - **Text:** `^(…)` raises and `_(…)` lowers, in annotations, notes, title
   and axes (axes: `^` only). The footer is plain text.
 
-## Tools that help
+### Tools that help
 
 | For | Use |
 | --- | --- |
@@ -88,5 +113,6 @@ poster:
 | Points with error bars | `series: {1: {style: points, errorColumn: 4}}` |
 
 Code: `src/services/infographic.js` (reading the YAML; pure),
-`runInfographic` in `src/ui.js`, the poster in `composeMosaic`
+the tab in `src/ui/infographicPanel.js`, `runInfographic` in
+`src/ui.js`, the poster in `composeMosaic`
 (`src/services/mosaic.js`).

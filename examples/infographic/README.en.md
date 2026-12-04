@@ -39,6 +39,11 @@ use them as data for a paper.
 
 ## Making your own
 
+The easy way is in the app: build each figure in *Figure*, add it to the
+infographic, arrange it and write the poster in the *Infographic* tab,
+and save the **📦 Folder (.zip)**: a folder like this one, which rebuilds
+itself when opened. Or edit this folder by hand:
+
 Copy the folder, replace the CSVs with yours and edit the YAML. Each
 panel is a [recipe](../../docs/recipes.md), with its
 [annotations](../../docs/annotations.md) written in it. The full format is

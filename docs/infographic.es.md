@@ -1,26 +1,51 @@
-# Infografía: una carpeta, un YAML, la figura completa
+# Infografía: varias gráficas, un cartel, una exportación
 
 > [🇬🇧 English](infographic.md) · 🇪🇸 Español
 
+La pestaña **🧩 Infografía** junta varias gráficas en una figura, (a),
+(b), (c)…, para un artículo, y si quieres le pone un cartel alrededor:
+título, notas, logo y pie.
+
+## En la app
+
+1. En **Gráfica**, abre un archivo y deja su gráfica como la quieres:
+   tratamiento, ejes, muestras, [anotaciones](annotations.es.md).
+2. **＋ Agregar a la infografía** (al final de la barra izquierda). La
+   gráfica queda como un panel tal como se exporta, junto con su archivo y
+   su receta.
+3. Repite con otros archivos y pasa a la pestaña **Infografía**. Al
+   centro está la infografía tal como se va a exportar, y cambia con cada
+   ajuste.
+
+A la izquierda:
+
+| Sección | Qué hace |
+| --- | --- |
+| **Paneles** | mover (↑ ↓), solo en su fila (⇔), **✎ editar** (abre su archivo en Gráfica como estaba; ahí **↻ Actualizar el panel**), quitar (✕); **⟳ Rehacer paneles** vuelve a dibujar todos desde sus archivos, por ejemplo después de cambiar el color de una muestra |
+| **Diseño** | columnas, letras, posición de las letras, leyenda (la de cada panel o una sola), separación ([mosaico](mosaic.es.md)) |
+| **Cartel** | título, subtítulo, autores, notas (una por renglón), pie, color, logo |
+| **Exportar** | nombre, formato, ppp y ancho de impresión (PNG/JPEG); **💾 YAML** y **📦 Carpeta (.zip)** |
+
+**La carpeta (.zip)** trae el YAML, los archivos de datos y el logo.
+Descomprímela y arrástrala a Vispectra: la infografía se arma y se
+exporta sola. Así se comparte o se automatiza. Los paneles y sus archivos
+se guardan en el navegador entre sesiones.
+
+En los textos, `^(…)` sube y `_(…)` baja: `E_(g)`, `cm^(−1)`.
+
+## La automatización: una carpeta y un YAML
+
 Una carpeta con tus archivos de datos y **un YAML** que dice qué hacer con
 cada uno. Al abrirla (arrastra la carpeta a la ventana, o selecciona todos
-sus archivos), Vispectra:
-
-1. carga las muestras (mismo color y marcador en todos los paneles);
-2. abre cada archivo con su receta (tratamiento, ejes, enfoque,
-   anotaciones) y lo guarda como un panel, tal como se exporta;
-3. acomoda los paneles en un [mosaico](mosaic.es.md) con letras y una sola
-   leyenda;
-4. exporta lo que pida el YAML: la figura para el artículo (PDF, SVG o
-   PNG) y, si quieres, un **cartel** con título, notas y pie.
-
-El mosaico queda abierto en la vista previa para revisarlo o exportarlo
-de nuevo.
+sus archivos), Vispectra carga las muestras, abre cada archivo con su
+receta, acomoda los paneles, exporta lo que pida el YAML y deja todo
+abierto en la pestaña Infografía para seguir editándolo. El YAML lo
+escribe la app (💾), o se escribe a mano.
 
 Ejemplo completo: [`examples/infographic/`](../examples/infographic/)
 (tres TiO₂ vistos con DRX, Tauc, Raman y fotocatálisis).
 
-## El YAML
+### El YAML
 
 ```yaml
 vispectra: infographic
@@ -80,7 +105,7 @@ poster:
 - **Texto:** `^(…)` sube y `_(…)` baja, en anotaciones, notas, título y
   ejes (los ejes, solo `^`). El pie es texto simple.
 
-## Herramientas que ayudan
+### Herramientas que ayudan
 
 | Para | Usa |
 | --- | --- |
@@ -90,5 +115,6 @@ poster:
 | Puntos con barras de error | `series: {1: {style: points, errorColumn: 4}}` |
 
 Código: `src/services/infographic.js` (lectura del YAML; puro),
-`runInfographic` en `src/ui.js`, el cartel en `composeMosaic`
+la pestaña en `src/ui/infographicPanel.js`, `runInfographic` en
+`src/ui.js`, el cartel en `composeMosaic`
 (`src/services/mosaic.js`).

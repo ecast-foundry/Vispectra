@@ -496,6 +496,41 @@ input.sci-quick__x--invalid { border-color: var(--c-danger); background: var(--c
 body.mode-analysis [data-mode="figure"],
 body.mode-figure [data-mode="analysis"],
 body.mode-figure .pin-actions { display: none !important; }
+/* Infographic mode: its own panel on the left, the infographic in the
+   centre; nothing of the figure on screen (ui/infographicPanel.js). */
+body:not(.mode-infographic) [data-mode="infographic"],
+body.mode-infographic [data-mode="analysis"],
+body.mode-infographic [data-mode="figure"],
+body.mode-infographic #rolePanel,
+body.mode-infographic #plotStage,
+body.mode-infographic .pin-actions { display: none !important; }
+body.mode-infographic .app-layout { grid-template-columns: 320px minmax(0, 1fr) !important; }
+.info-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  background: var(--c-surface-2, #eef1f5);
+  border-radius: var(--r-lg, 10px);
+}
+.info-stage__bar { font-size: 0.8rem; color: var(--c-text-2); align-self: stretch; text-align: center; }
+.info-sheet { width: 100%; display: flex; justify-content: center; }
+.info-sheet > svg { display: block; width: 100%; height: auto; background: #fff; box-shadow: var(--sh-md, 0 2px 12px rgba(0,0,0,.15)); }
+.info-stage__empty { margin: auto; max-width: 440px; text-align: center; color: var(--c-text-2); line-height: 1.5; }
+.info-stage__title { font-size: 1.1rem; font-weight: 600; color: var(--c-text); margin-bottom: var(--s-2); }
+.info-heading { font-weight: 600; font-size: 0.85rem; margin: var(--s-3) 0 var(--s-1); padding-top: var(--s-2); border-top: 1px solid var(--c-border); }
+.info-panel > .info-heading:first-child { border-top: none; margin-top: 0; padding-top: 0; }
+.info-field { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--c-text-2); margin: 4px 0; }
+.info-notes { width: 100%; box-sizing: border-box; font: inherit; font-size: 0.82rem; resize: vertical; }
+.info-logo { display: flex; align-items: center; gap: 6px; }
+.info-logo__img { max-height: 28px; max-width: 70px; }
+.info-num { width: 7em; }
+.mosaic-item.is-editing { outline: 2px solid var(--c-primary); outline-offset: 1px; border-radius: var(--r-md); }
+.info-editing { color: var(--c-primary); font-weight: 600; }
 /* Figure mode: the figure panels first, the series after them */
 body.mode-figure #rolePanel > .auto-plot-toggle,
 body.mode-figure #rolePanel > #botonGraficar { order: -10; }

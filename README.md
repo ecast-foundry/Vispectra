@@ -146,7 +146,7 @@ Modular DOM components.
 - **Frame presets:** 7 layouts + custom (200-3000px), 3 resize modes (stretch, extend, crop).
 - **Annotations:** text, arrows, braces, boxes, x = / y = lines and pictures on the figure, anchored to the data or the frame ([docs/annotations.md](docs/annotations.md)).
 - **Mosaic:** several figures as one, panels (a), (b)…, one shared legend by sample, exported as one SVG/PNG/PDF ([docs/mosaic.md](docs/mosaic.md)).
-- **Infographic:** a folder with data files and one YAML; opening it builds every panel, lays them out and exports the article figure and a poster ([docs/infographic.md](docs/infographic.md), example in [`examples/infographic/`](examples/infographic/)).
+- **Infographic:** its own tab: figures as panels (a), (b)…, editable again from their files, a poster around them (title, notes, logo), one export; saved as a YAML or a folder (.zip) that rebuilds itself when opened ([docs/infographic.md](docs/infographic.md), example in [`examples/infographic/`](examples/infographic/)).
 - **Samples across figures:** a project gives each sample its colour, marker and line in every file and technique; series are linked by name, file name or by hand ([docs/samples.md](docs/samples.md)).
 - **Trendlines with statistics:** linear, through the origin, polynomial, logarithmic, exponential, power; equation and R² on the figure with a confidence or prediction band; each parameter ± SE, CI and p; residuals, Durbin–Watson and a runs test that warns when the model misses the shape.
 - **Measured tables:** *points only* style and error bars from another column.
