@@ -9,7 +9,7 @@ import { markerFor, markerIndices, markerPath, LINE_SHAPES, MARKER_SHAPES } from
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const getFontStack = (family) => {
+export const getFontStack = (family) => {
   if (family === 'cm') return "'KaTeX_Main', 'Latin Modern Roman', 'CMU Serif', 'Computer Modern', 'Times New Roman', Times, serif";
   if (family === 'serif') return "'Times New Roman', Times, serif";
   if (family === 'sans') return "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
@@ -663,6 +663,17 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
     return grid.freeze();
   };
   let legendRect = null;
+
+  // What the legend shows, resolved (a mosaic draws one legend for
+  // several figures from these: services/mosaic.js).
+  state.lastLegendEntries = legendEntries.map((e) => {
+    const conf = seriesConf(yIndices[e.j]) || {};
+    const marker = shapeOf[e.j] || null;
+    return {
+      label: e.label, color: conf.color, style: conf.style || 'solid', width: conf.width || 1.5,
+      marker, fill: marker ? shapeFill(marker, conf.color) : null, sample: conf.linkedSample || null,
+    };
+  });
 
   // ── Legend ──
   if (showLegend) {

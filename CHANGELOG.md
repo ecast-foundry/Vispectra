@@ -154,6 +154,16 @@ against SciPy and pybaselines.
 - The YAML reader accepts comments after values and one-line lists and
   maps (`[300, 600]`, `{match: '^t_', top: 3}`), as people write by hand.
 
+**Mosaic: several figures as one** ([docs/mosaic.md](docs/mosaic.md))
+- Panel *Mosaic* (Figure mode): add the figure on screen as a panel,
+  reorder, put on a row of its own, replace or remove panels; columns,
+  letters (a) (b)… in the corner or above, gap; preview; export as one
+  SVG, PNG or PDF. Panels are kept in the browser.
+- One shared legend (top, bottom or right): one entry per sample of the
+  project, then the other curves without repeats; the panels are then
+  drawn without their own legends.
+- Export and capture share one path (`withExportFigure` in ui.js).
+
 **Samples: one identity across every figure** ([docs/samples.md](docs/samples.md))
 - A project of samples (panel *Samples*, reachable before a file is
   open): id, name, colour, marker, line and the words that recognise it.

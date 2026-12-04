@@ -225,6 +225,17 @@
       </div>
     </div>
 
+    <!-- Mosaic: several figures as one, panels (a), (b)… (Figure mode;
+         reachable before a file is open) — src/ui/mosaicPanel.js,
+         services/mosaic.js -->
+    <div class="role-selector panel-mosaic" id="mosaicSection" data-mode="figure">
+      <label class="panel-toggle">
+        <span>🧩 <span data-i18n="panel_mosaic">Mosaic</span></span>
+        <input type="checkbox" id="toggleMosaicPanel">
+      </label>
+      <div id="mosaicPanel" class="panel-body" style="display: none;"></div>
+    </div>
+
     <!-- Samples of the work and their styles, across files and
          figures; reachable before a file is open — src/ui/samplesPanel.js,
          services/samples.js -->

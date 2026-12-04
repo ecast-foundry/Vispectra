@@ -20,6 +20,7 @@ import { initConfigPanel } from './ui/configPanel.js';
 import { initRangePanel } from './ui/rangePanel.js';
 import { initAppearancePanel } from './ui/appearancePanel.js';
 import { initSamplesPanel } from './ui/samplesPanel.js';
+import { initMosaicPanel } from './ui/mosaicPanel.js';
 import { applySamples, isProjectConfig, projectFromConfig, completeProject, projectToConfig } from './services/samples.js';
 
 // The project (samples and their styles) lives across files and sessions.
@@ -137,6 +138,12 @@ export function initUI(procesarFn, graficarFn) {
     onChange: () => { saveProject(); if (columnasGlobales) actualizarGrafico(); },
     linkedCount: (id) => getActiveYIndices().filter((i) => state.seriesConfig[i]?.linkedSample === id).length,
   });
+  const mosaicPanel = initMosaicPanel({
+    capture: () => captureFigure(),
+    hasFigure: () => !!columnasGlobales,
+    setStatus: (key, params, opts) => setStatus(key, params, opts),
+  });
+
   // A sample made from a series (its style panel).
   window.addEventListener('vispectra:project', () => { saveProject(); samplesPanel.render(); });
 
@@ -210,6 +217,7 @@ export function initUI(procesarFn, graficarFn) {
       setStatus('status_loaded', { name, cols: cols.length, rows: cols[0].length }, { kind: 'ok' });
       if (rolePanel) rolePanel.style.display = 'flex';
       document.body.classList.add('has-data');
+      mosaicPanel?.render();
       fitPlot();
       actualizarGrafico();
     },
@@ -348,6 +356,7 @@ export function initUI(procesarFn, graficarFn) {
   bindCollapsiblePanel('toggleConfigPanel', 'configPanel');
   bindCollapsiblePanel('toggleAppearancePanel', 'appearancePanel');
   bindCollapsiblePanel('toggleSamplesPanel', 'samplesPanel');
+  bindCollapsiblePanel('toggleMosaicPanel', 'mosaicPanel');
   bindCollapsiblePanel('toggleXYPanel', 'xyPanel');
 
   // ── Export options: enable/disable "Transparent" per format ──
@@ -380,6 +389,7 @@ export function initUI(procesarFn, graficarFn) {
       initRangePanel(() => actualizarGrafico());
       initAppearancePanel(() => actualizarGrafico());
       samplesPanel.render();
+      mosaicPanel.render();
 
       science.render();
       if (columnasGlobales) {
@@ -902,6 +912,7 @@ export function initUI(procesarFn, graficarFn) {
 
         if (rolePanel) rolePanel.style.display = 'flex';
         document.body.classList.add('has-data');
+        mosaicPanel?.render();
         fitPlot();
         if (activeRecipe && recipeColumns) await finishRecipe(activeRecipe, recipeColumns);
         else if (toggleAutoPlot && toggleAutoPlot.checked) actualizarGrafico();
@@ -924,49 +935,86 @@ export function initUI(procesarFn, graficarFn) {
     botonGraficar.addEventListener('click', () => actualizarGrafico());
   }
 
+  /**
+   * Draws the figure as it is exported (its export size, SVG only), runs
+   * fn on it and draws it back as on screen.
+   */
+  async function withExportFigure(fn) {
+    // A frame that follows the window exports at its export size, not at
+    // whatever size the window happens to have; it follows again after.
+    const fitted = state.frame.fit ? { width: state.frame.width, height: state.frame.height } : null;
+    try {
+      if (fitted) {
+        state.frame.fit = false;
+        state.frame.width = state.frame.exportWidth || 800;
+        state.frame.height = state.frame.exportHeight || 500;
+      }
+      state.exportMode = true;
+      actualizarGrafico();
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      return await fn(document.getElementById('spectrumSvg'));
+    } finally {
+      state.exportMode = false;
+      if (fitted) {
+        state.frame.fit = true;
+        state.frame.width = fitted.width;
+        state.frame.height = fitted.height;
+        fitPlot();
+      }
+      actualizarGrafico();
+    }
+  }
+
   // Exports the figure; awaited by recipes that export each file.
   async function exportFigure() {
     if (!botonExportar || botonExportar.disabled) return;
-    {
-      const prevStatus = status;
-      botonExportar.disabled = true;
-      setStatus('export_preparing');
-
-      // A frame that follows the window exports at its export size, not at
-      // whatever size the window happens to have; it follows again after.
-      const fitted = state.frame.fit ? { width: state.frame.width, height: state.frame.height } : null;
-      try {
-        if (fitted) {
-          state.frame.fit = false;
-          state.frame.width = state.frame.exportWidth || 800;
-          state.frame.height = state.frame.exportHeight || 500;
-        }
-        state.exportMode = true;
-        actualizarGrafico();
-        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-
+    const prevStatus = status;
+    botonExportar.disabled = true;
+    setStatus('export_preparing');
+    try {
+      await withExportFigure(async (svg) => {
         setStatus('export_exporting');
-        const svg = document.getElementById('spectrumSvg');
         const transparent = !!(exportTransparent && exportTransparent.checked);
         await exportarPlot(svg, selectFormat.value, { transparent, name: state.exportName });
-        status = prevStatus;
-        renderStatus();
-      } catch (err) {
-        console.error('Export failed:', err);
-        setStatus('status_error', { message: `${t('export_failed')}: ${err.message}` }, { kind: 'error' });
-      } finally {
-        botonExportar.disabled = false;
-        state.exportMode = false;
-        if (fitted) {
-          state.frame.fit = true;
-          state.frame.width = fitted.width;
-          state.frame.height = fitted.height;
-          fitPlot();
-        }
-        actualizarGrafico();
-      }
+      });
+      status = prevStatus;
+      renderStatus();
+    } catch (err) {
+      console.error('Export failed:', err);
+      setStatus('status_error', { message: `${t('export_failed')}: ${err.message}` }, { kind: 'error' });
+    } finally {
+      botonExportar.disabled = false;
     }
   }
+
+  /**
+   * The figure on screen as a mosaic panel: its SVG as exported, the same
+   * without its legend (for a shared one) and the entries of its legend.
+   */
+  async function captureFigure() {
+    if (!columnasGlobales) return null;
+    const serialize = (svg) => new XMLSerializer().serializeToString(svg);
+    return withExportFigure(async (svg) => {
+      const panel = {
+        name: currentFileName || '',
+        svg: serialize(svg),
+        entries: (state.lastLegendEntries || []).map((e) => ({ ...e })),
+        samples: [...new Set(getActiveYIndices().map((i) => state.seriesConfig[i]?.linkedSample).filter(Boolean))],
+      };
+      panel.svgBare = panel.svg;
+      if (state.graphConfig.legend.show) {
+        state.graphConfig.legend.show = false;
+        try {
+          actualizarGrafico();
+          panel.svgBare = serialize(svg);
+        } finally {
+          state.graphConfig.legend.show = true;
+        }
+      }
+      return panel;
+    });
+  }
+
   botonExportar?.addEventListener('click', () => exportFigure());
 
   if (botonExportCsvRaw) {

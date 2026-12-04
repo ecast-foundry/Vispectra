@@ -289,6 +289,10 @@ high-performance scientific visualization.
   shape a series gets, where it goes (about `markerCount` evenly spaced
   points, shifted per series), and its SVG path (drawn with `Path2D` on
   the canvas).
+- **`services/mosaic.js`**: panels (figures as exported, with and
+  without legend, plus `state.lastLegendEntries` from the renderer) laid
+  out in rows, lettered, ids scoped per panel, one shared legend;
+  `ui/mosaicPanel.js` captures, previews and exports.
 - **`services/samples.js`** (used here): the project of samples; links
   series to samples and writes their style into the series config at
   each draw (`linkedSample`, `sampleLabel`, `sampleMarker`, not saved).
