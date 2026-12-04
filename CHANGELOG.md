@@ -154,6 +154,30 @@ against SciPy and pybaselines.
 - The YAML reader accepts comments after values and one-line lists and
   maps (`[300, 600]`, `{match: '^t_', top: 3}`), as people write by hand.
 
+**Figure: analysis, markers, a clean start, full screen**
+- What the analysis finds is part of the figure: peak and shoulder marks
+  (with their labels) and fitted curves are drawn in Figure mode and
+  exported as seen. Previewing a step adds its marks on top instead of
+  hiding the others. Marks follow the final curve when a later step
+  rescales it; fitted curves are left out when a later step changes the
+  data, and everything when a later step changes x. 📌 on a step takes
+  it off the figure (`figure: false`).
+- Markers along the curves (`src/plot/markers.js`): circle, square,
+  triangle, diamond, inverted triangle, cross, plus, star. *Appearance →
+  Markers on the curves*: none or one shape per series, filled or open,
+  how many per curve; each series can pick its own in its style panel.
+  Drawn in SVG, on the canvas and in the legend; saved in the YAML
+  (`graph.markers`, `markerFill`, `markerCount`, `series[i].marker`).
+- A new file starts clean (`resetForNewFile`): treatment, columns, axes
+  (labels, limits, scale), title, data units, series styles (unless
+  locked) and the view go back to the defaults. The look of the figure
+  (template, fonts, legend, markers, frame) stays; an active recipe, or
+  a saved configuration dropped with the file, is applied after.
+  *Process* again on the same file keeps what was done.
+- Full screen (⛶ on the plot): only the plot; drag pans, the wheel
+  zooms around the cursor (Shift: x only, Alt: y only), Shift+drag is
+  the box zoom, double click shows everything, Esc exits.
+
 **JCAMP-DX** (`src/formats/jcamp.js`, ADR-0113)
 - Files that declare `##JCAMP-DX=` are decoded by the standard instead of
   being inferred: `(X++(Y..Y))` in AFFN or compressed (SQZ, DIF, DUP,

@@ -142,8 +142,12 @@ Componentes DOM modulares.
 - **Interacción hover:** Crosshair sigue al ratón; valores de sidebar y leyenda se actualizan en vivo; tooltip flotante `X = ...` sobre el plot.
 - **Pin (clic):** Congela crosshair, valores de sidebar, valores de leyenda y tooltip X. Clic de nuevo para soltar.
 - **Zoom de caja:** Arrastra sobre el plot para hacer zoom; doble clic para reset.
+- **Pantalla completa (⛶):** solo la gráfica, para recorrerla: arrastrar desplaza, la rueda acerca, Esc sale.
 - **Panel de rango:** Edición directa de min/max, desplazamiento determinista (Δ) por eje, undo por eje, reset por eje.
 - **Presets de marco:** 7 layouts + custom (200-3000px), 3 modos de redimensionado (stretch, extend, crop).
+- **Marcadores:** ○ □ △ ◇ ▽ ✕ + ☆ sobre las curvas, uno distinto por serie o elegido por serie, llenos o huecos; también en la leyenda.
+- **El análisis en la figura:** las marcas de picos y hombros y las curvas ajustadas quedan en la figura final y en la exportación, tal como se ven; 📌 en un paso lo quita.
+- **Un archivo nuevo empieza limpio:** tratamiento, columnas, ejes y título vuelven a lo de fábrica; el aspecto de la figura (plantilla, fuentes, marcadores, lienzo) se conserva, y una receta activa se sigue aplicando.
 - **Estilado por serie:** Color/estilo/grosor por serie; color y estilo se auto-compactan entre series activas no vacías; "Lock styles" opcional para congelar elecciones manuales; grosor por serie con slider maestro y toggle "Lock all".
 - **Rendimiento:** La búsqueda binaria aísla los puntos visibles durante el zoom; MinMaxLTTB hace downsampling de datasets >2,000 puntos preservando la forma de los picos; modo de exportación forzado a SVG para salida vectorial en archivos masivos.
 

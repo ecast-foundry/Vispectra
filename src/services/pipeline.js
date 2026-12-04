@@ -39,8 +39,16 @@
 //     that returns a new series (difference spectra) writes its rows
 //     back into the table.
 //
-// Any step may carry `enabled: false` to be skipped (UI toggle); the
-// flag is never passed to the science module.
+// Any step may carry `enabled: false` to be skipped (UI toggle) and
+// `figure: false` to keep its marks and curves out of the figure; the
+// flags are never passed to the science module.
+//
+// figureOverlays: what analysis steps drew (peak and shoulder marks,
+// fitted bands, onsets) that still fits the final data, so the figure
+// and its export show it. Marks follow later changes of y (they are
+// moved onto the final curve); curves are left out when a later step
+// changed the data they were fitted on; anything is left out when a
+// later step changed x.
 // ============================================================
 
 import {
@@ -77,7 +85,8 @@ const hasData = (col) => Array.isArray(col) && col.some((v) => v !== null && v !
  *   columns: Array<Array<number|null>>,
  *   overlays: { step: number, op: string, name: string, column: number, values: Array<number|null> }[],
  *   diagnostics: { severity: string, code: string, params: object }[],
- *   units: { xUnit: string, yQuantity: string }
+ *   units: { xUnit: string, yQuantity: string },
+ *   figureOverlays: object[]   (see the header)
  * }}
  *   Diagnostics carry params.step (index in `pipeline`) and params.column.
  *   `units` are those of the output, after every step.
@@ -88,10 +97,16 @@ export function applyPipelineDetailed(columns, xIndex, yIndices, pipeline, optio
   const diagnostics = [];
   const results = [];
   let units = { xUnit: options.xUnit || 'unknown', yQuantity: options.yQuantity || 'unknown' };
+  // The last step that changed each column, and x (for figureOverlays).
+  const changedAt = {};
+  let xChangedAt = -1;
+  const firstOverlay = overlays.length;
+  const inFigure = {};
 
   pipeline.forEach((raw, stepIndex) => {
     if (!raw || raw.enabled === false) return;
-    const { enabled, ...op } = raw;
+    const { enabled, figure, ...op } = raw;
+    inFigure[stepIndex] = figure !== false;
     const tag = (d, column) => diagnostics.push({ ...d, params: { ...d.params, step: stepIndex, ...(column !== undefined ? { column } : {}) } });
 
     if (!(typeof op.type === 'string' && op.type.includes('.'))) {
@@ -105,7 +120,9 @@ export function applyPipelineDetailed(columns, xIndex, yIndices, pipeline, optio
 
     const def = getOperation(op.type);
     if (def && def.kind === 'series') {
+      const before = table.map((c) => c);
       runSeriesStep(table, xIndex, yIndices, op, stepIndex, units, options.series || {}, { results, overlays, tag });
+      table.forEach((c, i) => { if (c !== before[i]) changedAt[i] = stepIndex; });
       return;
     }
     const kindX = def ? def.changesX : false;
@@ -161,8 +178,10 @@ export function applyPipelineDetailed(columns, xIndex, yIndices, pipeline, optio
       }
     }
 
+    for (const i of Object.keys(newCols)) changedAt[i] = stepIndex;
     if (kindX) {
       if (!newX) return; // nothing succeeded: table unchanged, diagnostics already reported
+      xChangedAt = stepIndex;
       const rows = newX.length;
       table = table.map((col, i) => {
         if (i === xIndex) return newX;
@@ -176,7 +195,19 @@ export function applyPipelineDetailed(columns, xIndex, yIndices, pipeline, optio
     if (nextUnits) units = nextUnits;
   });
 
-  return { columns: table, overlays, diagnostics, units, results };
+  const figureOverlays = [];
+  for (const o of overlays.slice(firstOverlay)) {
+    const def = getOperation(o.op);
+    if (!def || def.kind === 'transform' || !inFigure[o.step]) continue;
+    if (xChangedAt > o.step) continue;
+    const stale = (changedAt[o.column] ?? -1) > o.step;
+    if (!stale) { figureOverlays.push(o); continue; }
+    if (!o.marker) continue;
+    const col = table[o.column];
+    figureOverlays.push({ ...o, values: o.values.map((v, i) => (v === null || v === undefined ? null : (col[i] ?? null))) });
+  }
+
+  return { columns: table, overlays, diagnostics, units, results, figureOverlays };
 }
 
 /**

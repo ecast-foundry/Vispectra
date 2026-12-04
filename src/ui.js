@@ -19,7 +19,7 @@ import { initFramePanel } from './ui/framePanel.js';
 import { initConfigPanel } from './ui/configPanel.js';
 import { initRangePanel } from './ui/rangePanel.js';
 import { initAppearancePanel } from './ui/appearancePanel.js';
-import { state, resetView, resetAxis, clearPin } from './plot/state.js';
+import { state, resetView, resetAxis, clearPin, resetForNewFile } from './plot/state.js';
 import { initAboutPanel } from './ui/aboutPanel.js';
 import { initThemeSelector } from './ui/theme.js';
 import { initModes, currentMode } from './ui/modes.js';
@@ -34,6 +34,11 @@ import { askQuestions } from './ui/askModal.js';
 
 const LANG_KEY = 'vispectra.lang';
 let archivos = [];
+// A file that arrives starts clean (resetForNewFile); "Process" again on
+// the same file keeps what was done. A saved configuration dropped with
+// the files is applied after the reset.
+let freshFile = false;
+let pendingConfigPatch = null;
 let onProcesar = null;
 let onGraficar = null;
 let columnasGlobales = null;
@@ -210,8 +215,14 @@ export function initUI(procesarFn, graficarFn) {
     const total = { w: w0 > 0 ? w0 : 800, h: h0 > 0 ? h0 : 500 };
     // The range panel sits under the plot inside the stage.
     const range = document.getElementById('rangePanel');
-    const freeW = stage.clientWidth;
-    const freeH = stage.clientHeight - (range && stage.contains(range) ? range.offsetHeight + 8 : 0);
+    const hint = document.getElementById('fsHint');
+    const cs = getComputedStyle(stage);
+    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    const freeW = stage.clientWidth - padX;
+    const freeH = stage.clientHeight - padY
+      - (range && stage.contains(range) && range.offsetHeight ? range.offsetHeight + 8 : 0)
+      - (hint && hint.offsetHeight ? hint.offsetHeight + 8 : 0);
     if (freeW < 50) return false;
 
     if (state.frame.fit) {
@@ -235,6 +246,25 @@ export function initUI(procesarFn, graficarFn) {
     plotWrapper.style.width = `${Math.max(200, width)}px`;
     return Math.abs(before - Math.max(200, width)) > 1;
   }
+  // ── Full screen: only the plot, to explore it (pan, zoom) ──
+  const btnFullscreen = document.getElementById('btnFullscreen');
+  if (btnFullscreen && stage && stage.requestFullscreen) {
+    btnFullscreen.addEventListener('click', () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else stage.requestFullscreen().catch((err) => console.warn('Full screen refused:', err));
+    });
+    document.addEventListener('fullscreenchange', () => {
+      const on = document.fullscreenElement === stage;
+      document.body.classList.toggle('plot-fullscreen', on);
+      btnFullscreen.setAttribute('data-i18n-title', on ? 'fullscreen_exit' : 'fullscreen_enter');
+      btnFullscreen.title = t(on ? 'fullscreen_exit' : 'fullscreen_enter');
+      btnFullscreen.textContent = on ? '✕' : '⛶';
+      requestAnimationFrame(() => { fitPlot(); if (columnasGlobales) actualizarGrafico(); });
+    });
+  } else if (btnFullscreen) {
+    btnFullscreen.hidden = true;
+  }
+
   if (stage && 'ResizeObserver' in window) {
     let pending = null;
     new ResizeObserver(() => {
@@ -668,9 +698,13 @@ export function initUI(procesarFn, graficarFn) {
     const all = Array.from(files || []);
     const yamls = all.filter((f) => /\.ya?ml$/i.test(f.name));
     archivos = all.filter((f) => !/\.ya?ml$/i.test(f.name));
+    pendingConfigPatch = null;
     for (const f of yamls) {
       try {
-        await activateRecipeText(await f.text(), f.name, { applyToCurrent: !archivos.length });
+        const text = await f.text();
+        const config = archivos.length ? (parseYAML(text) || {}) : null;
+        if (config && !isRecipe(config)) { pendingConfigPatch = configToStatePatch(config); continue; }
+        await activateRecipeText(text, f.name, { applyToCurrent: !archivos.length });
       } catch (err) {
         setStatus('recipe_invalid', { name: f.name, message: err.message }, { kind: 'error' });
         return;
@@ -684,6 +718,7 @@ export function initUI(procesarFn, graficarFn) {
       const all = archivos;
       for (const f of all) {
         archivos = [f];
+        freshFile = true;
         await procesar();
         await new Promise((r) => setTimeout(r, 400));
       }
@@ -691,6 +726,7 @@ export function initUI(procesarFn, graficarFn) {
       setStatus('recipe_batch_done', { n: all.length, name: recipeName(activeRecipe) }, { kind: 'ok' });
       return;
     }
+    freshFile = true;
     procesar();
   };
   input.addEventListener('change', (e) => {
@@ -768,6 +804,13 @@ export function initUI(procesarFn, graficarFn) {
       }
 
       if (result.status === 'ok' || result.status === 'partial') {
+        if (freshFile) {
+          resetForNewFile();
+          if (pendingConfigPatch) applyConfigPatch(pendingConfigPatch);
+          pendingConfigPatch = null;
+          refreshPanels();
+        }
+        freshFile = false;
         // Spectra in rows, X declared in the header, x/y pairs on different
         // grids: proposed, then asked (services/layout.js).
         const layout = await chooseLayout(result, name);
@@ -938,7 +981,12 @@ export function initUI(procesarFn, graficarFn) {
       x: u.xUnit && u.xUnit !== 'unknown' ? t(`sci.unit.${u.xUnit}`) : null,
       y: u.yQuantity && u.yQuantity !== 'unknown' ? t(`sci.qty.${u.yQuantity}`) : null,
     };
-    const overlays = previewing ? full.overlays.filter((o) => o.step === k) : [];
+    // What analysis steps drew (peak marks, fitted bands…) stays on the
+    // figure, and so in the export, unless the step's 📌 is off. The
+    // preview (👁) of step k adds that step's own curves on its input.
+    const overlays = previewing
+      ? [...(shown.figureOverlays || []), ...full.overlays.filter((o) => o.step === k)]
+      : (full.figureOverlays || []);
 
     science.setDiagnostics(full.diagnostics);
     science.setResults(full.results);

@@ -1,6 +1,7 @@
 import { t, availableLanguages, localeTable } from '../i18n.js';
 import { state } from '../plot/state.js';
 import { columnProfile, isUninformative, guessXColumn } from '../services/columns.js';
+import { MARKER_SHAPES, MARKER_GLYPHS, markerPath, LINE_SHAPES } from '../plot/markers.js';
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const DEFAULT_WIDTH = 0.8;
@@ -54,6 +55,15 @@ function updateSwatch(colIdx) {
   line.setAttribute('stroke', conf.color || '#888888');
   line.setAttribute('stroke-width', String(conf.width || state.masterWidth || DEFAULT_WIDTH));
   line.setAttribute('stroke-dasharray', dashArrayFor(conf.style));
+  // A shape chosen for this series shows on its swatch.
+  let mark = svg.querySelector('path');
+  const shape = conf.marker && conf.marker !== 'auto' && conf.marker !== 'none' ? conf.marker : null;
+  if (!shape) { mark?.remove(); return; }
+  if (!mark) { mark = document.createElementNS(SVG_NS, 'path'); svg.appendChild(mark); }
+  mark.setAttribute('d', markerPath(shape, 25, 8, 4));
+  mark.setAttribute('fill', LINE_SHAPES.has(shape) ? 'none' : (state.graphConfig.markerFill === 'open' ? '#ffffff' : (conf.color || '#888888')));
+  mark.setAttribute('stroke', conf.color || '#888888');
+  mark.setAttribute('stroke-width', '1.2');
 }
 
 export function recompactSeriesConfig(columns, activeYIndices) {
@@ -88,6 +98,10 @@ export function refreshRolePanelFromState() {
   document.querySelectorAll('.y-style-select').forEach((sel) => {
     const idx = parseInt(sel.dataset.col);
     if (state.seriesConfig[idx]?.style) sel.value = state.seriesConfig[idx].style;
+  });
+  document.querySelectorAll('.y-marker-select').forEach((sel) => {
+    const idx = parseInt(sel.dataset.col);
+    sel.value = state.seriesConfig[idx]?.marker || 'auto';
   });
   document.querySelectorAll('.y-width-slider').forEach((slider) => {
     const idx = parseInt(slider.dataset.col);
@@ -416,6 +430,14 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
           </select>
         </label>
         <label style="display:flex; align-items:center; gap:6px;">
+          <span style="min-width:45px;">${t('series_marker')}</span>
+          <select class="y-marker-select" data-col="${i}" style="flex:1; padding:2px; font-size:0.8rem;">
+            <option value="auto">${t('marker_auto')}</option>
+            <option value="none">${t('marker_none')}</option>
+            ${MARKER_SHAPES.map((m) => `<option value="${m}">${MARKER_GLYPHS[m]}</option>`).join('')}
+          </select>
+        </label>
+        <label style="display:flex; align-items:center; gap:6px;">
           <span style="min-width:45px;">${t('style_width')}</span>
           <input type="range" class="y-width-slider" data-col="${i}" min="${MIN_WIDTH}" max="5" step="${STEP_WIDTH}" value="${currentWidth}" style="flex:1;" ${state.seriesWidthLocked ? 'disabled' : ''}>
           <input type="number" class="y-width-value width-input" data-col="${i}" min="${MIN_WIDTH}" max="${MAX_WIDTH}" step="${STEP_WIDTH}" value="${currentWidth.toFixed(2)}" ${state.seriesWidthLocked ? 'disabled' : ''}>
@@ -424,6 +446,15 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
 
       const styleSelect = panel.querySelector('.y-style-select');
       styleSelect.value = state.seriesConfig[i].style || 'solid';
+
+      const markerSelect = panel.querySelector('.y-marker-select');
+      markerSelect.value = state.seriesConfig[i].marker || 'auto';
+      markerSelect.addEventListener('change', (e) => {
+        if (e.target.value === 'auto') delete state.seriesConfig[i].marker;
+        else state.seriesConfig[i].marker = e.target.value;
+        updateSwatch(i);
+        onSelectionChange();
+      });
 
       const colorInput = panel.querySelector('.y-color-input');
       colorInput.addEventListener('input', (e) => {
@@ -467,6 +498,7 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
     }
 
     checkboxesY.appendChild(row);
+    if (i !== xIndex && !isEmpty && state.seriesConfig[i]) updateSwatch(i);
   }
 
   // ── Show-empty toggle ──

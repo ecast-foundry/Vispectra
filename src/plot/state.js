@@ -1,4 +1,8 @@
 import { DEFAULT_SIZES } from './sizes.js';
+function defaultAxis() {
+  return { scale: 'linear', mode: 'auto', count: 5, step: 0.5, format: 'auto', minor: 0, label: '', showMinorLabels: false, invert: false };
+}
+
 export const state = {
   viewLimits: { minX: null, maxX: null, minY: null, maxY: null },
   viewHistory: [{ limits: { minX: null, maxX: null, minY: null, maxY: null }, axis: 'xy' }],
@@ -26,8 +30,8 @@ export const state = {
   },
 
   axisConfig: {
-    x: { scale: 'linear', mode: 'auto', count: 5, step: 0.5, format: 'auto', minor: 0, label: '', showMinorLabels: false, invert: false },
-    y: { scale: 'linear', mode: 'auto', count: 5, step: 0.5, format: 'auto', minor: 0, label: '', showMinorLabels: false, invert: false }
+    x: defaultAxis(),
+    y: defaultAxis(),
   },
 
   graphConfig: {
@@ -45,6 +49,9 @@ export const state = {
     template: 'screen',        // 'screen' | 'single_column' | 'double_column' | 'presentation' | 'custom'
     sizes: { ...DEFAULT_SIZES },  // pt: tick, label, title, legend, minor, axis, tickLength
     pointLabels: true,         // label marked points (peaks…) with their position (plot/layout.js)
+    markers: 'none',           // shapes along the curves: 'none' | 'auto' (plot/markers.js)
+    markerFill: 'filled',      // 'filled' | 'open'
+    markerCount: 10,           // markers per curve in view
   },
 
   seriesConfig: {},
@@ -63,6 +70,33 @@ export const state = {
   defaultColors: ['#000000', '#cc0000', '#0055cc', '#009933', '#6600cc', '#ff9900', '#00cccc', '#cc00cc'],
   defaultStyles: ['solid', 'dashed', 'dotted', 'dashdot']
 };
+
+/**
+ * A new file starts clean: what belongs to the data (columns, axes, the
+ * title, data units, the treatment, series styles, the view) goes back
+ * to the defaults. The look of the figure (template, fonts, legend,
+ * markers, frame) is kept. Series styles are kept when they are locked.
+ */
+export function resetForNewFile() {
+  state.columnConfig = { x: null, discard: [], selectedY: null };
+  state.axisConfig = { x: defaultAxis(), y: defaultAxis() };
+  state.graphConfig.title = '';
+  if (!state.seriesConfigLocked) state.seriesConfig = {};
+  state.overlayConfig = {};
+  state.science = {
+    ...state.science,
+    xUnit: 'unknown', yQuantity: 'unknown', timeUnit: 'min', concUnit: 'mg/L',
+    pipeline: [], preview: null, selected: null,
+  };
+  clearPinState();
+  resetView();
+}
+
+function clearPinState() {
+  state.isPinned = false;
+  state.pinnedX = null;
+  state.pinnedBounds = null;
+}
 
 export function resetView() {
   state.viewLimits = { minX: null, maxX: null, minY: null, maxY: null };

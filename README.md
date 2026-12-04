@@ -141,8 +141,12 @@ Modular DOM components.
 - **Hover interaction:** Crosshair follows mouse; sidebar and legend values update live; floating `X = ...` tooltip over the plot.
 - **Pin (click):** Freezes crosshair, sidebar values, legend values, and X tooltip. Click again to release.
 - **Box zoom:** Drag on the plot to zoom; double-click to reset.
+- **Full screen (⛶):** only the plot, to explore it: drag pans, the wheel zooms, Esc exits.
 - **Range panel:** Direct min/max editing, deterministic shift (Δ) per axis, per-axis undo, per-axis reset.
 - **Frame presets:** 7 layouts + custom (200-3000px), 3 resize modes (stretch, extend, crop).
+- **Markers:** ○ □ △ ◇ ▽ ✕ + ☆ along the curves, one shape per series or chosen per series, filled or open; also in the legend.
+- **Analysis on the figure:** peak and shoulder marks and fitted curves stay on the final figure and in the export, exactly as seen; 📌 on a step takes it off.
+- **A new file starts clean:** treatment, columns, axes and title go back to the defaults; the look of the figure (template, fonts, markers, frame) stays, and an active recipe still applies.
 - **Series styling:** Per-series color/style/width; color and style auto-compact across active non-empty series; optional "Lock styles" to freeze manual choices; per-series width with master width slider and "Lock all" toggle.
 - **Performance:** Binary-search isolates visible points during zoom; MinMaxLTTB downsamples datasets >2,000 points while preserving peak shapes; force-SVG export mode for vector output on massive files.
 

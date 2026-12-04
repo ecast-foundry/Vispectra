@@ -13,6 +13,7 @@ export default {
   'sci.ui.y_quantity': 'Magnitud Y',
   'sci.ui.unit_hint': 'X va de {min} a {max}: parece {unit}.',
   'sci.ui.use': 'Usar',
+  'sci.ui.in_figure': 'En la figura: sus marcas y curvas quedan en la gráfica final y en la exportación',
   'sci.ui.declared_hint': 'El archivo declara X en {x} e Y en {y}: {unit}, {quantity}.',
   'sci.ui.add_step': '+ Agregar operación',
   'sci.ui.no_steps': 'Aún no hay pasos. Elige una operación arriba: se acomoda sola en el orden.',

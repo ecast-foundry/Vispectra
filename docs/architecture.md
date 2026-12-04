@@ -270,7 +270,10 @@ high-performance scientific visualization.
   (each step is `{ limits, axis }` with `axis ∈ 'x'|'y'|'xy'`),
   `currentTool`, `frame`, `columnConfig`, `axisConfig`, `graphConfig`,
   `seriesConfig`, `seriesConfigLocked`, `seriesWidthLocked`,
-  `masterWidth`, `exportMode`. Exposes `resetView`, `clearPin`,
+  `masterWidth`, `exportMode`. Exposes `resetView`, `resetForNewFile`
+  (a file that arrives starts clean: columns, axes, title, data units,
+  treatment, series styles unless locked, view; the look of the figure
+  stays), `clearPin`,
   `pushHistory`, `undo`, `redo`, `undoAxis`, `resetAxis`,
   `adjustViewForFrameChange`, `applyConfigPatch`.
 - **`axes.js`**: pure tick generation (Linear/Log10, Auto/Count/Step/Nice)
@@ -282,12 +285,18 @@ high-performance scientific visualization.
   >2,000 points. Uses binary search to isolate visible data during zoom.
   Honors `graphConfig` style options (frame, tick direction, mirror
   ticks, grid, legend frame, font, super-exponent).
+- **`markers.js`**: shapes along the curves (○ □ △ ◇ ▽ ✕ + ☆): which
+  shape a series gets, where it goes (about `markerCount` evenly spaced
+  points, shifted per series), and its SVG path (drawn with `Path2D` on
+  the canvas).
 - **`downsampler.js`**: MinMaxLTTB algorithm. Reduces dense series while
   preserving peak shapes and valleys.
 - **`interaction.js`**: hover crosshair, floating X tooltip, legend live
   values, pin (click to freeze), box zoom (drag), double-click reset.
-  No floating toolbar; all interactions are direct gestures or via the
-  range panel.
+  In full screen (the ⛶ button on the plot, Fullscreen API on
+  `#plotStage`): drag pans, the wheel zooms around the cursor (Shift: x
+  only, Alt: y only), Shift+drag is the box zoom. No floating toolbar;
+  all interactions are direct gestures or via the range panel.
 - **`index.js`**: orchestrator. Prepares data, calls `render()`, attaches
   interaction, updates range panel.
 
@@ -305,6 +314,16 @@ serialized to YAML:
 | `grid` | `'none'` / `'major'` / `'both'` | `'none'` | Grid lines |
 | `legendFrame` | `'none'` / `'thin'` / `'default'` | `'thin'` | Legend background border |
 | `useSuperExponent` | boolean | `true` | `1.5e-3` → `1.5x10^-3` via `<tspan>`; log ticks as `10^-2` |
+| `markers` | `'none'` / `'auto'` | `'none'` | Shapes along the curves; `'auto'` gives each series its own (`seriesConfig[i].marker` overrides: a shape, `'none'` or `'auto'`) |
+| `markerFill` | `'filled'` / `'open'` | `'filled'` | Filled or hollow shapes |
+| `markerCount` | 1–200 | `10` | Markers per curve in view |
+
+What an analysis step draws (peak and shoulder marks, fitted curves)
+stays on the figure and in its export (`figureOverlays` of
+`applyPipelineDetailed`): marks follow the final curve when a later
+step rescales it, fitted curves are left out when a later step changes
+the data, and everything is left out when a later step changes x. The 📌
+button of a step takes it off the figure (`figure: false` in the step).
 
 #### Per-axis options
 
