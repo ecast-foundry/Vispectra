@@ -38,5 +38,8 @@ A panel is a snapshot: changing a sample's colour later does not change
 it; ↻ redraws it from the figure on screen. Panels are kept in the
 browser (IndexedDB) between sessions.
 
+A mosaic can also be built in one go from a folder and a YAML, with a
+poster around it: see [infographic](infographic.md).
+
 Code: `src/services/mosaic.js` (layout, letters, shared legend,
 composition; pure), `src/ui/mosaicPanel.js` (panel, preview, export).

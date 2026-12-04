@@ -90,6 +90,27 @@ function bandGapValues(eg, fit, region, p, k, method) {
   };
 }
 
+/**
+ * optical.tauc_plot: the Tauc plot as the figure itself — x in eV,
+ * y = (y·E)^(1/n) — for showing it (the band gap is still measured by
+ * optical.tauc, placed before this step).
+ */
+export function taucPlot(s, p = {}) {
+  const op = 'optical.tauc_plot';
+  const k = TAUC_EXPONENT[p.transition];
+  if (k === undefined) throw new ScienceError('SCI_BAD_PARAM', { op, param: 'transition', value: p.transition, expected: Object.keys(TAUC_EXPONENT) });
+  const n = s.x.length;
+  const x = new Float64Array(n), y = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const E = axisValue(s.x[i], s.xUnit, 'eV');
+    if (!Number.isFinite(E)) throw new ScienceError('SCI_NONPOSITIVE_X', { op, value: s.x[i] });
+    x[i] = E;
+    const q = s.y[i] * E;
+    y[i] = Number.isFinite(q) && q >= 0 ? q ** k : NaN;
+  }
+  return { x, y, changes: { xUnit: 'eV', yQuantity: 'tauc' }, report: { transition: p.transition, exponent: k } };
+}
+
 export function tauc(s, p = {}) {
   const op = 'optical.tauc';
   const { E, t, k } = taucCurve(s, p, op);

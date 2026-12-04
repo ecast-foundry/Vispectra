@@ -71,3 +71,26 @@ test('composeMosaic: panels translated, letters, shared legend from the bare fig
   const one = composeMosaic({ ...m, panels: m.panels.slice(0, 1) });
   assert.ok(!one.svg.includes('mosaic-letter'), 'a single panel has no letter');
 });
+
+test('wrapText and plainText: words kept whole, marks not measured', async () => {
+  const { wrapText, plainText } = await import('../../src/services/mosaic.js');
+  const measure = (s, size) => s.length * size * 0.5;
+  assert.deepEqual(wrapText('uno dos tres cuatro', 50, 10, measure), ['uno dos', 'tres', 'cuatro']);
+  assert.deepEqual(wrapText('a\nb', 500, 10, measure), ['a', 'b']);
+  assert.equal(plainText('E_(g) = 3.2 eV, cm^−1'), 'Eg = 3.2 eV, cm−1');
+});
+
+test('composeMosaic with a poster: header, accent bar, notes, footer around the mosaic', () => {
+  const m = { ...defaultMosaic(), legend: 'panels', panels: [{ svg: fig(400, 300, 'A') }, { svg: fig(400, 300, 'B') }] };
+  const plain = composeMosaic(m);
+  const out = composeMosaic(m, {
+    measure: (s, size) => s.length * size * 0.5,
+    poster: { title: 'Fotocatalizadores de TiO_2', subtitle: 'Caracterización', authors: 'A. Autor', notes: ['E_g = 3.2 eV', 'k = 0.03 min^−1'], footer: 'Datos sintéticos', padding: 30, accent: '#123456', logo: { href: 'data:image/png;base64,AAAA', aspect: 2 } },
+  });
+  assert.equal(out.width, plain.width + 60);
+  assert.ok(out.height > plain.height + 150);
+  assert.ok(out.svg.includes('font-weight="bold"') && out.svg.includes('TiO<tspan baseline-shift="-0.3em"'));
+  assert.ok(out.svg.includes('class="poster-mosaic"') && out.svg.includes('<image '));
+  assert.equal((out.svg.match(/fill="#123456"/g) || []).length >= 3, true, 'bar, box edge, bullets');
+  assert.ok(out.svg.includes('Datos sintéticos'));
+});

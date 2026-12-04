@@ -85,6 +85,18 @@ unidad como `data.time_unit`.
   más clara de ver aparecer intermediarios.
 - **Fase:** S1.
 
+### `series.stack` — Gráfico apilado
+
+- **Qué es.** Cada espectro sube k · separación · R (R: el mayor rango entre
+  ellos; k contado desde arriba o desde abajo) para que no se encimen.
+- **Úsalo cuando.** Compares difractogramas, Raman o IR de varias muestras en
+  una misma figura.
+- **Cuidado.** Es para mostrar: los valores en y dejan de ser comparables
+  entre curvas. Ponlo después de cualquier tratamiento o medición, oculta los
+  números de y (formato de eje *Sin números*) y rotula el eje «u. a.,
+  desplazado».
+- **Fase:** S1.
+
 ### `series.track_maximum` — Seguir una banda a lo largo de la serie
 
 - **Qué es.** Localiza el máximo de una banda (con precisión mejor que el paso

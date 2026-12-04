@@ -42,6 +42,13 @@ export function parseSuperscripts(s, { subscripts = false } = {}) {
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+/**
+ * How far a subscript goes down, as a length: the keyword 'sub' takes the
+ * font's own offset, and Computer Modern's puts it almost on the next
+ * line. −0.3em of the 0.7em subscript ≈ 0.2 of the text's size.
+ */
+export const SUB_SHIFT = '-0.3em';
+
 /** Fills an SVG <text> (or <tspan>) with the label, superscripts raised. */
 export function setSvgRichText(el, s, { subscripts = false } = {}) {
   while (el.firstChild) el.removeChild(el.firstChild);
@@ -52,7 +59,7 @@ export function setSvgRichText(el, s, { subscripts = false } = {}) {
         parent.appendChild(document.createTextNode(p.text));
       } else {
         const ts = document.createElementNS(SVG_NS, 'tspan');
-        ts.setAttribute('baseline-shift', p.sup ? 'super' : 'sub');
+        ts.setAttribute('baseline-shift', p.sup ? 'super' : SUB_SHIFT);
         ts.setAttribute('font-size', '0.7em');
         add(ts, p.sup || p.sub);
         parent.appendChild(ts);

@@ -52,6 +52,7 @@ export function initAxesPanel(onUpdate) {
           <option value="auto">${t('axis_format_auto')}</option>
           <option value="fixed">${t('axis_format_fixed')}</option>
           <option value="scientific">${t('axis_format_scientific')}</option>
+          <option value="none">${t('axis_format_none')}</option>
         </select>
       </label>
 

@@ -102,7 +102,7 @@ export function configToStatePatch(config) {
       if (['auto', 'count', 'step', 'nice'].includes(src.mode))  dst.mode  = src.mode;
       if (Number.isFinite(src.count))                            dst.count = src.count;
       if (Number.isFinite(src.step))                             dst.step  = src.step;
-      if (['auto', 'fixed', 'scientific'].includes(src.format))  dst.format = src.format;
+      if (['auto', 'fixed', 'scientific', 'none'].includes(src.format)) dst.format = src.format;
       if (Number.isFinite(src.minor))                            dst.minor = src.minor;
       if (typeof src.label === 'string')                         dst.label = src.label;
       if (typeof src.showMinorLabels === 'boolean')              dst.showMinorLabels = src.showMinorLabels;

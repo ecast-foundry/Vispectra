@@ -148,6 +148,7 @@ export function describeRecipe(r) {
   if (r.focus || p.viewLimits) out.push('focus');
   if (r.highlight) out.push('highlight');
   if (p.axisConfig || p.graphConfig || p.frame || p.seriesConfig) out.push('style');
+  if (p.annotations?.length) out.push('annotations');
   if (r.expect) out.push('expect');
   if (r.export) out.push('export');
   return out;

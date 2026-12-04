@@ -738,4 +738,12 @@ export default {
   'sci.diag.SCI_TREND_NONPOSITIVE_X': '{points} puntos con x ≤ 0 quedaron fuera (el modelo usa ln x).',
   'sci.diag.SCI_TREND_RESIDUAL_PATTERN': 'Los residuales no son aleatorios (prueba de rachas, p = {p}): el modelo no sigue la forma de los datos, aunque R² = {r2}. Revisa la gráfica de residuales o prueba otro modelo.',
   'sci.diag.SCI_TREND_EXTRAPOLATED': 'La curva se dibuja fuera de los datos ajustados ({from} – {to}): eso es extrapolar.',
+  'sci.op.series.stack': 'Apilar (desplazar en y)',
+  'sci.op.series.stack.help': 'Sube cada espectro para que no se encimen, como se comparan los DRX o Raman de varias muestras. Los valores en y dejan de ser comparables: oculta sus números.',
+  'sci.param.gap': 'Separación (× el mayor rango)',
+  'sci.enum.first_top': 'El primero arriba',
+  'sci.enum.first_bottom': 'El primero abajo',
+  'sci.qty.tauc': 'Tauc (F·hν)ⁿ',
+  'sci.op.optical.tauc_plot': 'Gráfica de Tauc (como figura)',
+  'sci.op.optical.tauc_plot.help': 'Pone la gráfica de Tauc en la figura: x en eV, y = (y·E)^(1/n). Para medir Eg, pon optical.tauc antes de este paso.',
 };

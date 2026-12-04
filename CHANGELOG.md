@@ -154,6 +154,25 @@ against SciPy and pybaselines.
 - The YAML reader accepts comments after values and one-line lists and
   maps (`[300, 600]`, `{match: '^t_', top: 3}`), as people write by hand.
 
+**Infographic: one folder, one YAML, the whole figure** ([docs/infographic.md](docs/infographic.md))
+- A YAML with `vispectra: infographic`, opened with its data files (a
+  dropped folder is read with its subfolders): each panel's file is opened
+  with its recipe (a shared `style` under it), kept as a mosaic panel, and
+  the mosaic is exported as listed: the article figure and, if asked, a
+  poster (title, subtitle, authors, logo, notes in a box, footer).
+- Example: `examples/infographic/` — three TiO₂ by XRD, Tauc, Raman and
+  photocatalysis, synthetic data with known answers
+  (`examples/tools/generate_infographic.mjs`), checked by a test.
+- `series.stack` (stacked plot) and the axis format *No numbers*.
+- `optical.tauc_plot`: the Tauc plot as the figure (x in eV, y = (F·E)ⁿ).
+- Axis labels take ^superscripts (cm^(−1)).
+- A shared mosaic legend leaves out fits and marked peaks (they belong to
+  their panel).
+- Fixed: an axis end no longer gets a label crowding the nearest tick
+  (2.50 next to 2.60); a quoted YAML list item with ": " inside is a
+  string, not a key; subscripts in PNG/SVG sit where they do in the PDF
+  (Computer Modern's own subscript offset dropped them almost a line).
+
 **PDF: Unicode text, raised and lowered text**
 - The PDF embeds TrueType fonts like the figure's: CMU Serif (Computer
   Modern), Tinos (Times metrics), Arimo (Arial metrics), fetched once per

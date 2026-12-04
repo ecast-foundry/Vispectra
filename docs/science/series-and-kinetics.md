@@ -80,6 +80,18 @@ Times are saved with the series in the YAML, and the unit as `data.time_unit`.
   clearest way to see intermediates appear.
 - **Phase:** S1.
 
+### `series.stack` — Stacked plot
+
+- **What it is.** Each spectrum is raised by k · gap · R (R: the largest
+  range among them; k counted from the top or the bottom), so they do not
+  overlap.
+- **Use it when.** Comparing diffractograms, Raman or IR spectra of
+  several samples in one figure.
+- **Watch out.** It is for showing: the y values are no longer comparable
+  between curves. Put it after any treatment or measurement, hide the y
+  numbers (axis format *No numbers*) and label the axis "a.u., offset".
+- **Phase:** S1.
+
 ### `series.track_maximum` — Following a band across the series
 
 - **What it is.** Locates a band's maximum (with sub-grid precision) and its
