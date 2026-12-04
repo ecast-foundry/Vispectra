@@ -1,7 +1,8 @@
 import { state } from '../plot/state.js';
 import { t } from '../i18n.js';
 import { applyPipeline } from './pipeline.js';
-import { embedPdfFonts, flattenBaselineShift } from './pdfFonts.js';
+import { embedPdfFonts, flattenBaselineShift, rasterFontFaces } from './pdfFonts.js';
+import { rasterScale, pngWithDpi, jpegWithDpi } from './raster.js';
 
 // ============================================================
 // PLOT EXPORT (SVG / PNG / JPEG / PDF)
@@ -45,7 +46,10 @@ export function exportarPlot(svg, format, options = {}) {
     }
     descargarArchivo(svgString, 'image/svg+xml;charset=utf-8', 'svg', name);
   } else if (format === 'png' || format === 'jpeg') {
-    exportarRaster(svgString, format, width, height, transparent, name);
+    // dpi: resolution; widthCm: print width (else the figure's own size).
+    return exportarRaster(svg.cloneNode(true), format, width, height, {
+      transparent, name, dpi: options.dpi, widthCm: options.widthCm,
+    });
   } else if (format === 'pdf') {
     // A copy: the page may redraw the plot while the PDF is being built.
     return exportarPDF(svg.cloneNode(true), width, height, name);
@@ -54,46 +58,88 @@ export function exportarPlot(svg, format, options = {}) {
 }
 
 // ------------------------------------------------------------
-// PNG / JPEG — Renderiza a canvas a 3x para alta resolución
+// PNG / JPEG — drawn on a canvas at the resolution asked for, with the
+// figure's fonts inside, and the dpi written in the file.
 // ------------------------------------------------------------
-function exportarRaster(svgString, format, width, height, transparent, name) {
-  // 300 dpi at the figure's size (1 px = 1/96 in).
-  const SCALE = 300 / 96;
-  const img = new Image();
-  const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-  const url = URL.createObjectURL(svgBlob);
+async function exportarRaster(svg, format, width, height, { transparent, name, dpi = 300, widthCm = null }) {
+  const plan = rasterScale(width, height, { dpi: Number(dpi) || 300, widthCm: Number(widthCm) || null });
+  // The fonts inside the SVG (an image cannot see the page's); offline,
+  // the system's are used.
+  let fonts = true;
+  try {
+    const css = await rasterFontFaces(svg);
+    if (css) {
+      const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+      style.textContent = css;
+      svg.insertBefore(style, svg.firstChild);
+    }
+  } catch (err) {
+    console.warn('Raster fonts not available, system fonts used:', err);
+    fonts = false;
+  }
+  let svgString = new XMLSerializer().serializeToString(svg);
+  if (!svgString.includes('xmlns="http://www.w3.org/2000/svg"')) svgString = svgString.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+  svgString = svgString.replace(/<svg([^>]*)>/, (m, attrs) => {
+    const clean = attrs.replace(/\s+width="[^"]*"/g, '').replace(/\s+height="[^"]*"/g, '').replace(/\s+style="[^"]*"/g, '');
+    return `<svg${clean} width="${width}" height="${height}" style="display:block;">`;
+  });
 
-  img.onload = () => {
+  const url = URL.createObjectURL(new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' }));
+  try {
+    const img = new Image();
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = () => reject(new Error('SVG → canvas failed'));
+      img.src = url;
+    });
     const canvas = document.createElement('canvas');
-    canvas.width = Math.round(width * SCALE);
-    canvas.height = Math.round(height * SCALE);
+    [canvas.width, canvas.height] = plan.pixels;
     const ctx = canvas.getContext('2d');
-
-    // JPEG no soporta transparencia → siempre blanco.
-    // PNG respeta el flag `transparent`.
+    // JPEG has no transparency: always white. PNG honours `transparent`.
     if (format === 'jpeg' || !transparent) {
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
-
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
     const mime = format === 'jpeg' ? 'image/jpeg' : 'image/png';
+    const blob = await new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('canvas too large'))), mime, 0.95));
+    const raw = new Uint8Array(await blob.arrayBuffer());
+    const bytes = format === 'jpeg' ? jpegWithDpi(raw, plan.dpi) : pngWithDpi(raw, plan.dpi);
     const link = document.createElement('a');
-    link.href = canvas.toDataURL(mime, 0.95);
+    const out = URL.createObjectURL(new Blob([bytes], { type: mime }));
+    link.href = out;
     link.download = `${name}.${format}`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(out), 2000);
+    return { raster: { dpi: plan.dpi, pixels: plan.pixels, widthCm: plan.widthCm, clamped: plan.clamped }, fonts };
+  } finally {
     URL.revokeObjectURL(url);
-  };
+  }
+}
 
-  img.onerror = (err) => {
-    console.error('SVG → Canvas failed:', err);
-    URL.revokeObjectURL(url);
-  };
+/**
+ * What to tell after an export (a status message), from its result:
+ * fonts missing, or the size of a PNG/JPEG. null: nothing to say.
+ */
+export function exportNotice(result) {
+  if (!result) return null;
+  if (result.raster) {
+    const r = result.raster;
+    const params = { w: r.pixels[0], h: r.pixels[1], dpi: r.dpi, cm: (Math.round(r.widthCm * 10) / 10).toString() };
+    if (r.clamped) return { key: 'export_raster_clamped', params, kind: 'warn' };
+    if (result.fonts === false) return { key: 'raster_fonts_fallback', params, kind: 'warn' };
+    return { key: 'export_raster_done', params, kind: 'ok' };
+  }
+  if (result.fonts === false) return { key: 'pdf_fonts_fallback', params: {}, kind: 'warn' };
+  return null;
+}
 
-  img.src = url;
+/** The resolution chosen in the Export section (dpi), 300 if none. */
+export function chosenDpi() {
+  const v = Number(document.getElementById('exportDpi')?.value);
+  return v > 0 ? v : 300;
 }
 
 // ------------------------------------------------------------
@@ -108,7 +154,9 @@ async function exportarPDF(svg, width, height, name) {
     orientation,
     unit: 'px',
     format: [width, height],
-    hotfixes: ['px_scaling']
+    hotfixes: ['px_scaling'],
+    // Deflate the streams: a picture (a logo) is stored raw otherwise.
+    compress: true
   });
 
   // Unicode fonts (services/pdfFonts.js); without them, the standard ones.

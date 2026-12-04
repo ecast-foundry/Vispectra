@@ -6,7 +6,10 @@
 nothing else to do, `infografia_TiO2.yaml` builds the figure and downloads:
 
 - `Figura_3_caracterizacion_TiO2.pdf`: the four panels, for the article;
-- `cartel_TiO2.png`: the same figure with a title, notes, logo and footer.
+- `cartel_TiO2.pdf`: the same figure with a title, notes, logo and footer;
+  vector, for print at any size;
+- `cartel_TiO2.png`: the poster as an image, 60 cm wide at 300 dpi
+  (7087 px; the dpi is written in the file).
 
 | Panel | File | What is done |
 | --- | --- | --- |

@@ -19,7 +19,9 @@
 //              (a file of the folder), accent, background, padding;
 //              ^(…) raises and _(…) lowers, except in the footer
 //              (plain, so file names keep their underscores)
-//   export:    - { name, format: pdf|svg|png, poster: false, transparent }
+//   export:    - { name, format: pdf|svg|png|jpeg, poster: false, transparent,
+//                 dpi: 300, width_cm }   PNG/JPEG: resolution and print
+//                                        width (else the figure's own size)
 //
 // Pure: no DOM, no state.
 // ============================================================
@@ -76,9 +78,11 @@ export function parseInfographic(config) {
   const exportList = (Array.isArray(config.export) ? config.export : isObj(config.export) ? [config.export] : []);
   const outputs = exportList.filter(isObj).map((e, k) => ({
     name: str(e.name) || `${str(meta.name) || 'infographic'}${k ? `_${k + 1}` : ''}`,
-    format: ['svg', 'png', 'pdf'].includes(e.format) ? e.format : 'pdf',
+    format: ['svg', 'png', 'jpeg', 'pdf'].includes(e.format) ? e.format : 'pdf',
     poster: e.poster === true && !!poster,
     transparent: e.transparent === true,
+    dpi: Number.isFinite(e.dpi) && e.dpi >= 72 && e.dpi <= 2400 ? Math.round(e.dpi) : 300,
+    widthCm: Number.isFinite(e.width_cm) && e.width_cm > 0 && e.width_cm <= 500 ? e.width_cm : null,
   }));
   if (exportList.some((e) => isObj(e) && e.poster === true) && !poster) problems.push({ key: 'infographic.problem_no_poster', params: {} });
   return {

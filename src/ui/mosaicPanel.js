@@ -15,7 +15,7 @@ import { state } from '../plot/state.js';
 import { t } from '../i18n.js';
 import { getFontStack } from '../plot/renderer.js';
 import { sizesPx } from '../plot/sizes.js';
-import { exportarPlot, safeFileName } from '../services/export.js';
+import { exportarPlot, safeFileName, exportNotice, chosenDpi } from '../services/export.js';
 import { defaultMosaic, composeMosaic, svgParts, panelLetter, LETTER_STYLES, MOSAIC_LEGENDS } from '../services/mosaic.js';
 
 // ── Storage: one record in IndexedDB ──
@@ -128,8 +128,9 @@ export function initMosaicPanel({ capture, hasFigure = () => true, setStatus = (
     try {
       const transparent = opts.transparent ?? !!document.getElementById('exportTransparent')?.checked;
       const name = safeFileName(opts.name || `${(state.project?.name || 'vispectra').trim()} ${t('mosaic_file_suffix')}`.replace(/\s+/g, '_'));
-      const result = await exportarPlot(el, fmt, { transparent, name });
-      if (result?.fonts === false) setStatus('pdf_fonts_fallback', {}, { kind: 'warn' });
+      const result = await exportarPlot(el, fmt, { transparent, name, dpi: opts.dpi ?? chosenDpi(), widthCm: opts.widthCm });
+      const notice = exportNotice(result);
+      if (notice) setStatus(notice.key, notice.params, { kind: notice.kind });
     } catch (err) {
       console.error('Mosaic export failed:', err);
       setStatus('status_error', { message: `${t('export_failed')}: ${err.message}` }, { kind: 'error' });
@@ -237,10 +238,10 @@ export function initMosaicPanel({ capture, hasFigure = () => true, setStatus = (
     /** A whole mosaic at once (an infographic): its options, panels and poster. */
     setMosaic(next) { mosaic = { ...defaultMosaic(), ...next }; changed(); },
     /** Exports with these settings; poster: with the poster around it or not. */
-    async exportAs({ format: f, name, transparent, poster = false }) {
+    async exportAs({ format: f, name, transparent, poster = false, dpi, widthCm }) {
       const was = mosaic.posterOn;
       mosaic.posterOn = poster && !!mosaic.poster;
-      try { await exportMosaic({ format: f, name, transparent }); } finally { mosaic.posterOn = was; }
+      try { await exportMosaic({ format: f, name, transparent, dpi, widthCm }); } finally { mosaic.posterOn = was; }
     },
   };
 }

@@ -245,6 +245,34 @@ export async function embedPdfFonts(doc, svg, { fetcher } = {}) {
   return true;
 }
 
+// ── The same fonts in a PNG/JPEG ────────────────────────────
+// A SVG drawn as an image cannot see the page's fonts: without them a
+// raster export falls back to whatever the system has. The fonts the
+// figure uses go inside the SVG copy as @font-face with data: URLs.
+
+/** @font-face rules for the fonts the SVG's texts use; '' when there is no text. */
+export async function rasterFontFaces(svg, { fetcher } = {}) {
+  const texts = [...svg.querySelectorAll('text')];
+  if (!texts.length) return '';
+  const uses = texts.map((t) => ({
+    t,
+    key: fontKeyOf(inherited(t, 'font-family')),
+    style: styleKey(inherited(t, 'font-weight'), inherited(t, 'font-style')),
+  }));
+  const wanted = new Map();
+  for (const u of uses) {
+    wanted.set(`${u.key}|${u.style}`, { key: u.key, style: u.style });
+    // The fallback font in the same style, for the characters a font lacks.
+    wanted.set(`${FALLBACK}|${u.style}`, { key: FALLBACK, style: u.style });
+  }
+  const fonts = await Promise.all([...wanted.values()].map(async ({ key, style }) => ({ key, style, f: await fetchFont(PDF_FONTS[key].files[style], fetcher) })));
+  for (const u of uses) {
+    const orig = inherited(u.t, 'font-family');
+    u.t.setAttribute('font-family', `${PDF_FONTS[u.key].family}, ${PDF_FONTS[FALLBACK].family}${orig ? `, ${orig}` : ''}`);
+  }
+  return fonts.map(({ key, style, f }) => `@font-face{font-family:${PDF_FONTS[key].family};src:url(data:font/ttf;base64,${f.base64}) format("truetype");font-weight:${style.startsWith('bold') ? 700 : 400};font-style:${style.endsWith('italic') ? 'italic' : 'normal'}}`).join('');
+}
+
 // ── Raised and lowered text for the PDF ─────────────────────
 // svg2pdf ignores baseline-shift (super/sub): the text would stay on the
 // line. Each shifted tspan gets the same shift as a dy, and the text
