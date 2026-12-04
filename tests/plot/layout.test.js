@@ -78,3 +78,25 @@ test('labelDecimals', () => {
   assert.equal(labelDecimals(3), 2);
   assert.equal(labelDecimals(0.5), 3);
 });
+
+test('placeLabels: inside the frame with a margin, never over each other, never nearer another mark when there is room', async () => {
+  const { placeLabels, InkGrid } = await import('../../src/plot/layout.js');
+  const grid = new InkGrid(400, 300, 3).freeze();
+  const plot = { left: 50, top: 20, width: 300, height: 200 };
+  // Two marks close together near the top edge, one at the right edge.
+  const items = [
+    { x: 120, y: 24, r: 4, w: 40, h: 12, priority: 2 },
+    { x: 150, y: 30, r: 4, w: 40, h: 12, priority: 1 },
+    { x: 347, y: 120, r: 4, w: 40, h: 12, priority: 0 },
+  ];
+  const out = placeLabels(grid, plot, items);
+  out.forEach((b, i) => {
+    assert.ok(b, `label ${i} placed`);
+    const m = 2 + 0.15 * b.h;
+    assert.ok(b.x >= plot.left + m && b.y >= plot.top + m && b.x + b.w <= plot.left + plot.width - m && b.y + b.h <= plot.top + plot.height - m, `label ${i} inside`);
+  });
+  const [a, c] = out;
+  assert.ok(Math.min(a.x + a.w, c.x + c.w) <= Math.max(a.x, c.x) || Math.min(a.y + a.h, c.y + c.h) <= Math.max(a.y, c.y), 'no overlap');
+  const gap = (b, p) => Math.hypot(Math.max(b.x - p.x, 0, p.x - b.x - b.w), Math.max(b.y - p.y, 0, p.y - b.y - b.h));
+  out.forEach((b, i) => items.forEach((o, m) => { if (m !== i) assert.ok(gap(b, items[i]) <= gap(b, o) + 2, `label ${i} nearer its own mark`); }));
+});

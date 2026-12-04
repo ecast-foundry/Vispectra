@@ -136,19 +136,27 @@ export function placeLabels(grid, plot, items, { obstacles = [], gap = 2 } = {})
   const placed = obstacles.map((o) => ({ ...o }));
   const out = new Array(items.length).fill(null);
   const order = items.map((it, i) => i).sort((a, b) => (items[b].priority ?? 0) - (items[a].priority ?? 0));
-  const inside = (b) => b.x >= plot.left && b.y >= plot.top && b.x + b.w <= plot.left + plot.width && b.y + b.h <= plot.top + plot.height;
+  // A margin from the frame: a viewer that draws the exported SVG with a
+  // substitute font (metrics a little different) still keeps it inside.
+  const inside = (b) => {
+    const m = 2 + 0.15 * b.h;
+    return b.x >= plot.left + m && b.y >= plot.top + m && b.x + b.w <= plot.left + plot.width - m && b.y + b.h <= plot.top + plot.height - m;
+  };
   for (const i of order) {
     const { x, y, w, h } = items[i];
     const r = (items[i].r ?? 4) + gap;
     const spots = [];
-    // Near ring (no leader), then a far ring with a leader line.
-    for (const [ring, d] of [[0, r], [1, r + 2.5 * h]]) {
+    // Next to the mark (no leader), then two rings further out with a
+    // leader line; above first, as peaks are usually read from above.
+    for (const [ring, d] of [[0, r], [1, r + 1.6 * h], [2, r + 3.2 * h]]) {
       spots.push(
         [ring, x - w / 2, y - d - h],      // above
         [ring, x + d * 0.7, y - d * 0.7 - h], // above right
         [ring, x - d * 0.7 - w, y - d * 0.7 - h], // above left
         [ring, x + d, y - h / 2],          // right
         [ring, x - d - w, y - h / 2],      // left
+        [ring, x + d * 0.7, y + d * 0.7],  // below right
+        [ring, x - d * 0.7 - w, y + d * 0.7], // below left
         [ring, x - w / 2, y + d],          // below
       );
     }
@@ -156,10 +164,20 @@ export function placeLabels(grid, plot, items, { obstacles = [], gap = 2 } = {})
     spots.forEach(([ring, bx, by], k) => {
       const box = { x: bx, y: by, w, h };
       if (!inside(box)) return;
+      // Clear of the anchors of the other labels (their marks) too.
+      if (items.some((o, m) => m !== i && o.x > bx - (o.r ?? 4) && o.x < bx + w + (o.r ?? 4) && o.y > by - (o.r ?? 4) && o.y < by + h + (o.r ?? 4))) return;
+      // Never over another label or the legend, with a little air between.
+      const airy = { x: bx - 1.5, y: by - 1.5, w: w + 3, h: h + 3 };
       let hit = 0;
-      for (const p of placed) hit += overlapArea(box, p);
-      if (hit > 0) return; // never over another label or the legend
-      const cost = 4 * grid.fraction(bx, by, w, h) + ring * 0.6 + k * 0.01;
+      for (const p of placed) hit += overlapArea(airy, p);
+      if (hit > 0) return;
+      // A label nearer to another mark than to its own is read as that
+      // one's: avoided unless nothing else fits.
+      const gapTo = (px, py) => Math.hypot(Math.max(bx - px, 0, px - bx - w), Math.max(by - py, 0, py - by - h));
+      const own = gapTo(x, y);
+      const misleading = items.some((o, m) => m !== i && gapTo(o.x, o.y) + 2 < own);
+      // Covering a curve costs more than going one ring further out.
+      const cost = 8 * grid.fraction(bx, by, w, h) + ring * 0.6 + (misleading ? 1.5 : 0) + (k % 8) * 0.01;
       if (!best || cost < best.cost) best = { cost, box, leader: ring > 0 };
     });
     if (!best) continue;

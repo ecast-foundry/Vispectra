@@ -154,6 +154,17 @@ against SciPy and pybaselines.
 - The YAML reader accepts comments after values and one-line lists and
   maps (`[300, 600]`, `{match: '^t_', top: 3}`), as people write by hand.
 
+**Peak labels: measured, inside the frame, next to their own mark**
+- Labels are placed from the real size of their text (measured), not
+  from the number of characters: with units (cm⁻¹) or another font they
+  no longer spill out of the frame, and their leader line ends on them.
+- A margin from the frame edges, so an exported SVG opened with a
+  substitute font still keeps them inside; a little air between labels.
+- More places to try (eight directions, three distances); a place nearer
+  another mark than its own is avoided; leader lines in the colour of
+  their series; labels do not cover the other marks. When there is no
+  room without overlapping, the label is left out.
+
 **Regression on the curve, points, error bars**
 - `fit.trend` (`src/science/fit/trend.js`): a trendline fitted to the
   plotted curve over a range: linear, through the origin, polynomial

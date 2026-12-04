@@ -840,7 +840,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
         const text = `${p.x.toFixed(dec)}${conf.labelUnit ? ` ${conf.labelUnit}` : ''}`;
         const px = mapX(p.x), py = mapY(yv);
         if (py < margin.top || py > margin.top + plotHeight) continue;
-        items.push({ x: px, y: py, r, w: text.length * fontPx * 0.56 + 2, h: fontPx * 1.15, priority: -py, text, color: conf.color || '#333' });
+        items.push({ x: px, y: py, r, w: text.length * fontPx * 0.62 + 3, h: fontPx * 1.15, priority: -py, text, color: conf.color || '#333' });
       }
     });
     // The same position on several spectra (a peak shared by a series)
@@ -853,6 +853,31 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
           items.splice(b, 1);
         }
       }
+    }
+    // Real widths: an estimate from the number of characters misses
+    // superscripts (cm⁻¹) and the font, and then the label spills out of
+    // the frame or its leader line ends beside it.
+    if (items.length && items.length <= 60) {
+      const probe = document.createElementNS(SVG_NS, 'text');
+      probe.setAttribute('font-size', `${fontPx}px`);
+      probe.setAttribute('font-family', fontStack);
+      probe.setAttribute('visibility', 'hidden');
+      svg.appendChild(probe);
+      probe.setAttribute('x', '0'); probe.setAttribute('y', '0');
+      for (const it of items) {
+        probe.textContent = it.text;
+        let bb = null;
+        try { bb = probe.getBBox(); } catch { bb = null; }
+        if (bb && bb.width > 0) {
+          // Box of the glyphs as drawn; the text's baseline sits `ascent` below its top.
+          it.w = bb.width + 3;
+          it.h = bb.height + 1;
+          it.ascent = -bb.y + 0.5;
+        } else {
+          it.w = it.text.length * fontPx * 0.62 + 3;
+        }
+      }
+      probe.remove();
     }
     if (items.length && items.length <= 60) {
       const spots = placeLabels(inkGrid(), plotRect, items, { obstacles: legendRect ? [legendRect] : [] });
@@ -869,12 +894,14 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
           line.setAttribute('x1', (it.x + ((tx - it.x) * it.r) / d).toFixed(2));
           line.setAttribute('y1', (it.y + ((ty - it.y) * it.r) / d).toFixed(2));
           line.setAttribute('x2', tx.toFixed(2)); line.setAttribute('y2', ty.toFixed(2));
-          line.setAttribute('stroke', '#888'); line.setAttribute('stroke-width', String(Math.max(0.5, SZ.axis * 0.6)));
+          // In the colour of its series: the link to its mark reads at a glance.
+          line.setAttribute('stroke', it.color); line.setAttribute('stroke-opacity', '0.7');
+          line.setAttribute('stroke-width', String(Math.max(0.5, SZ.axis * 0.6)));
           group.appendChild(line);
         }
         const text = document.createElementNS(SVG_NS, 'text');
-        text.setAttribute('x', (b.x + 1).toFixed(2));
-        text.setAttribute('y', (b.y + b.h * 0.8).toFixed(2));
+        text.setAttribute('x', (b.x + 1.5).toFixed(2));
+        text.setAttribute('y', (b.y + (it.ascent ?? b.h * 0.8)).toFixed(2));
         text.setAttribute('font-size', `${fontPx}px`);
         text.setAttribute('font-family', fontStack);
         text.setAttribute('fill', it.color);
