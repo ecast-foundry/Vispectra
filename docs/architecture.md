@@ -289,6 +289,9 @@ high-performance scientific visualization.
   shape a series gets, where it goes (about `markerCount` evenly spaced
   points, shifted per series), and its SVG path (drawn with `Path2D` on
   the canvas).
+- **`services/samples.js`** (used here): the project of samples; links
+  series to samples and writes their style into the series config at
+  each draw (`linkedSample`, `sampleLabel`, `sampleMarker`, not saved).
 - **`richText.js`**: superscripts written with `^` in labels (`×10^−8`,
   `e^(b·x)`) as SVG `<tspan>` or HTML `<sup>`.
 - **`downsampler.js`**: MinMaxLTTB algorithm. Reduces dense series while

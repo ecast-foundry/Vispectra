@@ -44,7 +44,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
         seen.add(conf.legendGroup);
         legendEntries.push({ j, label: conf.legendGroupLabel || conf.label, grouped: true });
       } else {
-        legendEntries.push({ j, label: conf?.label || `Col ${yIndices[j]}`, grouped: false });
+        legendEntries.push({ j, label: conf?.sampleLabel || conf?.label || `Col ${yIndices[j]}`, grouped: false });
       }
     });
   }
@@ -78,7 +78,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
     if (!conf || conf.style === 'markers') return null;
     const k = dataOrder.indexOf(j);
     // Points without a line always carry a shape: theirs, else one per series.
-    if (conf.style === 'points') return markerFor(conf, k, graph) || (conf.marker === 'none' ? 'circle' : MARKER_SHAPES[k % MARKER_SHAPES.length]);
+    if (conf.style === 'points') return markerFor(conf, k, graph) || (conf.marker === 'none' ? 'circle' : conf.sampleMarker || MARKER_SHAPES[k % MARKER_SHAPES.length]);
     return markerFor(conf, k, graph);
   });
   const shapeR = (w) => (3.4 + 0.7 * (w || 1)) * kT;

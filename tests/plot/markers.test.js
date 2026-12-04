@@ -33,3 +33,9 @@ test('markerPath: every shape is a closed or stroked SVG path around its centre'
     assert.ok(nums.every((v) => Math.abs(v) < 60), shape);
   }
 });
+
+test('markerFor: a series of a sample keeps the sample shape when the figure draws shapes', () => {
+  assert.equal(markerFor({ sampleMarker: 'diamond' }, 0, { markers: 'auto' }), 'diamond');
+  assert.equal(markerFor({ sampleMarker: 'diamond' }, 0, { markers: 'none' }), null, 'no shapes on curves unless asked');
+  assert.equal(markerFor({ sampleMarker: 'diamond', marker: 'star' }, 0, { markers: 'auto' }), 'star', 'the series own choice wins');
+});
