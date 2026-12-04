@@ -124,7 +124,8 @@ export function initMosaicPanel({ capture, hasFigure = () => true, setStatus = (
     try {
       const transparent = !!document.getElementById('exportTransparent')?.checked;
       const name = safeFileName(`${(state.project?.name || 'vispectra').trim()} ${t('mosaic_file_suffix')}`.replace(/\s+/g, '_'));
-      await exportarPlot(el, format, { transparent, name });
+      const result = await exportarPlot(el, format, { transparent, name });
+      if (result?.fonts === false) setStatus('pdf_fonts_fallback', {}, { kind: 'warn' });
     } catch (err) {
       console.error('Mosaic export failed:', err);
       setStatus('status_error', { message: `${t('export_failed')}: ${err.message}` }, { kind: 'error' });

@@ -1,6 +1,7 @@
 import { state } from '../plot/state.js';
 import { t } from '../i18n.js';
 import { applyPipeline } from './pipeline.js';
+import { embedPdfFonts, flattenBaselineShift } from './pdfFonts.js';
 
 // ============================================================
 // PLOT EXPORT (SVG / PNG / JPEG / PDF)
@@ -110,8 +111,12 @@ async function exportarPDF(svg, width, height, name) {
     hotfixes: ['px_scaling']
   });
 
+  // Unicode fonts (services/pdfFonts.js); without them, the standard ones.
+  const fonts = await embedPdfFonts(doc, svg);
+  flattenBaselineShift(svg);
   await doc.svg(svg, { x: 0, y: 0, width, height });
   doc.save(`${name}.pdf`);
+  return { fonts };
 }
 
 // ------------------------------------------------------------

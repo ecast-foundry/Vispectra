@@ -289,6 +289,12 @@ high-performance scientific visualization.
   shape a series gets, where it goes (about `markerCount` evenly spaced
   points, shifted per series), and its SVG path (drawn with `Path2D` on
   the canvas).
+- **PDF fonts** (`services/pdfFonts.js`, called by `services/export.js`):
+  the SVG copy is rewritten to fonts embedded in the jsPDF document (CMU
+  Serif / Tinos / Arimo for cm / serif / sans, fallback Tinos per
+  character from the cmap), the same fonts are registered in the page
+  (svg2pdf measures text with a canvas), and baseline-shift tspans become
+  dy shifts.
 - **`annotations.js` / `annotationEditor.js`**: `state.annotations`
   drawn last by the renderer (data-anchored ones clipped; `behind` ones
   before the curves' group); while `state.annotationEditing`, a layer
