@@ -33,6 +33,7 @@ operation. `tests/examples/` runs most of them.
 | X written in the header (`*START`, `*STEP`, `*COUNT`), counts four per row | `xrd/public/rigaku_miniflex_CdO_In2O3.asc` | asks to rebuild X (new): 4001 counts, 10–90°, the last row holding one count |
 | One X per series, on different grids | `reflectance/public/drs_CuCHA_wavenumber_xy_pairs.txt` | asks to put them on one X (new): the last two pairs sit one row off the first six and are interpolated linearly, never extrapolated |
 | Same, but grids that coincide row by row | `uv-vis/public/quenchers_uv_xy_pairs.csv` | asks the same; the values are copied, nothing is interpolated |
+| JCAMP-DX, compressed Y (SQZ, DIF, DUP), NTUPLES, compound files, peak tables | `ftir/synthetic/ftir_PE_aged_difdup.jdx`, `uv-vis/synthetic/uvvis_MB_three_times_link.jdx`, `nmr/public/bruker_1h_pig_blood_ntuples_dif.dx`, `mass-spec/public/ei_hrms_library_356_peak_tables.jdx` | decoded by the standard (new, ADR-0113); the declared units are offered. 2D NTUPLES are refused |
 | Missing values written as numbers (`-9999`, `-1.23e34`) | — | **gap** (R85, out of scope); no example yet |
 | `1, ,2` (blank between commas) | tests only | gives two empty columns where there is one; harmless, not fixed |
 
@@ -126,8 +127,10 @@ In order of what it would unlock:
    Unlocks `correct.step`.
 5. **A file with numeric sentinels** (USGS spectral library, `-1.23e34`).
    The USGS site refused automated downloads from here.
-6. **Formats outside text:** JCAMP-DX with compressed Y (`##XYDATA=(X++(Y..Y))`),
-   SPC, `.xlsx`. Many public datasets come only in these.
+6. **Formats outside text:** SPC, `.xlsx`. JCAMP-DX is read now, but the
+   only open-licence JCAMP files found are NMR and mass spectra: a real
+   IR or UV-Vis JCAMP-DX under CC BY or CC0 is still to find (the NIST
+   collections are not openly licensed).
 
 Not possible from here: the Raman Open Database (CC0) did not answer, and
 the USGS library sits behind a browser check.

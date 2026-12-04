@@ -154,6 +154,28 @@ against SciPy and pybaselines.
 - The YAML reader accepts comments after values and one-line lists and
   maps (`[300, 600]`, `{match: '^t_', top: 3}`), as people write by hand.
 
+**JCAMP-DX** (`src/formats/jcamp.js`, ADR-0113)
+- Files that declare `##JCAMP-DX=` are decoded by the standard instead of
+  being inferred: `(X++(Y..Y))` in AFFN or compressed (SQZ, DIF, DUP,
+  `?`), with the Y check on every DIF line; `(XY..XY)` point and peak
+  tables; one-dimensional NTUPLES (an NMR spectrum's real and imaginary
+  pages); compound files with LINK blocks; `$$` comments.
+- Blocks on one grid become one X and one column per block; peak tables on
+  different positions share the union of positions; continuous blocks on
+  different grids come as x/y pairs, which the layout step proposes to
+  align.
+- The units a file declares (`##XUNITS`, `##YUNITS`) are offered in the
+  treatment panel with a **Use** button; %T is told apart from a fraction.
+- Two-dimensional NTUPLES (2D NMR) are refused with
+  `JCAMP_2D_UNSUPPORTED`. A count that differs from `##NPOINTS` and a
+  failed Y check are reported.
+- Checked on real files: a Bruker ¹H NMR spectrum (65 536 points per page,
+  DIF) decodes to the `##FIRST`, `##LAST`, `##MIN` and `##MAX` it
+  declares, with 5183 Y checks passed; also on Varian, JEOL and Nanalysis
+  exports and a 356-spectrum mass library.
+- `encodeJcamp` writes a spectrum in DIFDUP (used by the example
+  generator and the tests).
+
 **Files whose table needs one more step** (`services/layout.js`)
 - After a file is read, Vispectra checks three shapes and, when it finds
   one, asks with the proposed reading selected (ADR-0107):
@@ -182,7 +204,7 @@ against SciPy and pybaselines.
   `edge-cases`), each split by origin: `instrument/` (the five files that
   were at the top level), `public/` and `synthetic/` (the former
   `gallery/`). `recipes/` and `tools/` stay at the top.
-- `public/` folders: about 40 real files from 18 public datasets (CC BY
+- `public/` folders: about 40 real files from 20 public datasets (CC BY
   4.0 and CC0; Zenodo, Dryad, Mendeley Data), chosen because they are
   messy: UV-Vis, fluorescence, diffuse reflectance, Raman, FTIR, XRD
   (Rigaku, PANalytical) and electrochemistry (CHI). File contents are

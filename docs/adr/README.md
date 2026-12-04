@@ -37,6 +37,7 @@ assigned in order of writing, never reused.
 | [0110](0110-provenance-and-yaml.md) | Provenance and YAML `pipeline:` / `analysis:` blocks | Proposed |
 | [0111](0111-batch-in-web-workers.md) | Batch execution in Web Workers | Proposed |
 | [0112](0112-uncertainty-is-part-of-the-result.md) | Every estimated quantity carries its uncertainty | Proposed |
+| [0113](0113-standard-formats-are-decoded.md) | Published standard formats are decoded, not inferred | Proposed |
 
 ## Template
 

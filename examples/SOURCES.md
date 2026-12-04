@@ -43,6 +43,8 @@ downloads them into `examples/<technique>/public/_large/` (ignored by git).
 | `electrochemistry/public/cv_PCD2_THF.txt` | `CV PCD2_THF_no std.txt` | [2] | CC BY 4.0 |
 | `edge-cases/public/biochar_raman_band_fits_text_columns.csv` | `2 band deconvolution.csv` | [16] | CC BY 4.0 |
 | `edge-cases/public/nanoruler_calibration_points.txt` | `calibration curve (Figure 3b).txt` | [4] | CC BY 4.0 |
+| `nmr/public/bruker_1h_pig_blood_ntuples_dif.dx` | `Sample-blood-160.dx` | [19] | CC BY 4.0 |
+| `mass-spec/public/ei_hrms_library_356_peak_tables.jdx` | `ChromChem_USC_EIQTOF_library_JCAMP.jdx` | [20] | CC BY 4.0 |
 
 ## Files fetched by `fetch_large.mjs`
 
@@ -71,3 +73,5 @@ downloads them into `examples/<technique>/public/_large/` (ignored by git).
 16. Lis, G.; Drobniak, A.; Mastalerz, M. (2026). *Raman Spectroscopy and Reflectance as Probes for Structural Evolution of Biochar*. Zenodo. [doi:10.5281/zenodo.18221431](https://doi.org/10.5281/zenodo.18221431)
 17. Markus, K.; Arnold, G.; Moroz, L. et al. (2024). *Reflectance spectra of oldhamite and mixtures of oldhamite and enstatite*. Zenodo. [doi:10.5281/zenodo.15174002](https://doi.org/10.5281/zenodo.15174002)
 18. Dahl, J. C.; Wang, X.; Chan, E. M. et al. (2020). *High-throughput Synthesis and Transformations of CsPbBr nanocrystals characterized by UV-Vis Absorption and Fluorescence*. Dryad. [doi:10.6078/D1XT4F](https://doi.org/10.6078/D1XT4F)
+19. Schokker, D.; Vervoort, J.; Jansman, A.; te Pas, M. (2020). *Fecal and Blood Metabolites of Pigs*. Zenodo. [doi:10.5281/zenodo.4043154](https://doi.org/10.5281/zenodo.4043154)
+20. Castro, V.; Quintana, J. B.; López-Vázquez, J.; Carro, N.; Cobas, J.; Bilbao, D. et al. (2021). *EI-HRMS library of spectra aquired on a GC-QTOF. Available in Agilent PCDL and JCAMP formats*. Zenodo. [doi:10.5281/zenodo.5647960](https://doi.org/10.5281/zenodo.5647960)
