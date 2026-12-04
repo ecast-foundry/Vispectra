@@ -228,7 +228,9 @@ export function stringifyYAML(obj, indent = 0) {
 function formatScalar(value) {
   if (typeof value === 'string') {
     if (/^[\d.+-]/.test(value) || value === 'true' || value === 'false' ||
-        value === 'null' || value === '' || /[:#\n]/.test(value)) {
+        value === 'null' || value === '' || /[:#\n]/.test(value) ||
+        // Read back as a collection, a quoted string, an alias…; or spaces lost.
+        /^[[\]{}'"&*!|>%@`,?]/.test(value) || value !== value.trim()) {
       return JSON.stringify(value);
     }
     return value;

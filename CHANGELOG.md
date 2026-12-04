@@ -154,6 +154,29 @@ against SciPy and pybaselines.
 - The YAML reader accepts comments after values and one-line lists and
   maps (`[300, 600]`, `{match: '^t_', top: 3}`), as people write by hand.
 
+**Batches: the same infographic for every sample** ([docs/infographic.md](docs/infographic.md#batches-the-same-infographic-for-every-sample))
+- A *Batch* section in the Infographic tab: the infographic is the
+  template (each panel a technique), files named `{sample}_{technique}`;
+  out come one sheet per sample with the same recipes and a comparison
+  sheet (every sample per technique, on one x grid), with their tables,
+  in one .zip. A table shows which files there are; missing ones are
+  reported. `{sample}` in the poster's texts becomes the sample's name.
+- Samples of a batch not in the project are added, so each keeps its
+  colour and marker on every sheet.
+- In the YAML: `batch:` and panels with `technique:` instead of `file:`;
+  *💾 Batch YAML* writes it. Example: `examples/batch/`.
+- Exports can hand their file over instead of downloading it (`sink`),
+  for the .zip.
+
+**Fixed**
+- A recipe with the series shown as indices (`selected_y`, as a panel of
+  the infographic saves them) now shows them all: before, only the first
+  came back when a panel with several series was edited or redrawn.
+- A name that two samples match (`N-TiO2_xrd` for TiO2 and N-TiO2) goes
+  to the most specific one, not the first in the list.
+- The YAML writer quotes values that start with `{`, `[`, a quote or `*`
+  (they were read back as something else).
+
 **Infographic mode** ([docs/infographic.md](docs/infographic.md))
 - A third tab, *Infographic*: the panels (move, own row, ✎ edit, remove,
   redraw all), the layout, the poster (title, subtitle, authors, notes,

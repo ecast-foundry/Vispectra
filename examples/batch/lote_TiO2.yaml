@@ -1,0 +1,120 @@
+# ─────────────────────────────────────────────────────────────────────
+# Lote: la misma ficha para cada muestra, y una comparación
+# ─────────────────────────────────────────────────────────────────────
+# Abre la carpeta completa en Vispectra (arrástrala a la ventana, o
+# selecciona todos sus archivos). Los archivos se llaman
+# {muestra}_{técnica}.csv; este YAML dice qué receta lleva cada técnica.
+# Sale un solo .zip con:
+#
+#   ficha_TiO2-SG.pdf, ficha_N-TiO2.pdf, ficha_P25.pdf
+#       una lámina por muestra: sus cuatro técnicas con la misma receta
+#   ficha_comparacion.pdf
+#       las tres muestras juntas en cada técnica
+#   datos/comparacion_*.csv
+#       las tablas con que se dibujó la comparación
+#
+# Una muestra nueva es un archivo más por técnica: TiO2-Fe_xrd.csv…
+# Los datos son los de examples/infographic/, uno por archivo
+# (examples/tools/generate_batch.mjs).
+
+vispectra: infographic
+infographic:
+  name: Ficha TiO2
+  description: DRX, Tauc, Raman y fotocatálisis de cada muestra, con la misma receta.
+
+# Cada archivo: muestra y técnica, separadas por _
+batch:
+  pattern: '{sample}_{technique}'
+  sheets: true          # una lámina por muestra
+  comparison: true      # y una con todas, técnica por técnica
+
+# Las muestras: el mismo color y marcador en todas las láminas.
+project: Fotocatalizadores de TiO2
+legend: sample
+samples:
+  TiO2-SG: {name: TiO₂ sol-gel, color: '#2b6cb0', marker: circle}
+  N-TiO2: {name: N-TiO₂, color: '#d97706', marker: diamond}
+  P25: {name: P25 (comercial), color: '#2f855a', marker: square}
+
+style:
+  frame: {width: 560, height: 400}
+  graph:
+    fontFamily: cm
+    tickDirection: in
+    mirrorTicks: true
+    grid: none
+    legendFrame: none
+    sizes: {tick: 11, label: 13, legend: 11}
+
+mosaic: {columns: 2, gap: 18, letters: '(a)', letter_position: inside, letter_size: 17, legend: top}
+
+# Un panel por técnica: `technique` en lugar de `file`.
+panels:
+  - technique: xrd
+    recipe:
+      data: {x_unit: deg2theta, y_quantity: intensity}
+      columns: {x: 0, y: [1]}
+      pipeline:
+        - {type: baseline.asls}
+        - {type: normalize.max}
+        - {type: series.stack, gap: 1.05}   # en la comparación, una sobre otra
+      axis:
+        x: {label: '2θ (°)'}
+        y: {label: 'Intensidad (u. a.)', format: none}
+      focus: {x: [20, 80]}
+
+  - technique: drs
+    recipe:
+      data: {x_unit: nm, y_quantity: reflectance_pct}
+      columns: {x: 0, y: [1]}
+      pipeline:
+        - {type: optical.kubelka_munk}
+        - {type: optical.tauc, transition: indirect}
+        - {type: optical.tauc_plot, transition: indirect}
+      axis:
+        x: {label: 'hν (eV)'}
+        y: {label: '(F(R)·hν)^(1/2) (u. a.)'}
+      focus: {x: [2.5, 4.5], y: [0, 3.5]}
+
+  - technique: raman
+    recipe:
+      data: {x_unit: cm-1, y_quantity: intensity}
+      columns: {x: 0, y: [1]}
+      pipeline:
+        - {type: baseline.asls}
+        - {type: normalize.max}
+        - {type: series.stack, gap: 1.05}
+      axis:
+        x: {label: 'Desplazamiento Raman (cm^(−1))'}
+        y: {label: 'Intensidad (u. a.)', format: none}
+      focus: {x: [100, 750]}
+
+  - technique: cinetica
+    recipe:
+      columns: {x: 0, y: [1]}
+      series:
+        1: {style: points, errorColumn: 2}
+      pipeline:
+        - {type: fit.trend, model: exponential, range: [0, 120], band: none}
+      axis:
+        x: {label: 't (min)'}
+        y: {label: 'C/C₀'}
+      focus: {x: [-40, 130], y: [0, 1.1]}
+      annotations:
+        - {type: rect, space: data, p1: [-40, 0], p2: [0, 1.1], fill: '#4a5568', fillOpacity: 0.12, color: '#4a5568', width: 0}
+        - {type: text, space: data, p1: [-20, 0.05], text: 'oscuridad', size: 10, italic: true, align: middle, color: '#4a5568'}
+
+# Cada exportación se hace para cada lámina: ficha_<muestra>.pdf…
+export:
+  - {name: ficha, format: pdf, poster: true}
+
+# {sample} se vuelve el nombre de cada muestra.
+poster:
+  title: '{sample}: ficha de caracterización'
+  subtitle: DRX, Tauc, Raman y fotodegradación de azul de metileno, con la misma receta
+  authors: Grupo de Materiales Fotoactivos (ejemplo) · Vispectra
+  logo: 'logo'
+  accent: '#1f4e79'
+  notes:
+    - 'Misma receta para cada muestra: línea base asLS y normalización (DRX, Raman), Kubelka–Munk y Tauc indirecta (DRS), pseudo-primer orden bajo luz visible.'
+  footer: 'Datos sintéticos (examples/tools/generate_batch.mjs). Hecho con Vispectra a partir de lote_TiO2.yaml.'

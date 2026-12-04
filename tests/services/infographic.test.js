@@ -136,7 +136,9 @@ test('built in the app → YAML → read back: the same panels, recipes, mosaic 
   assert.equal(info.project.samples.S1.name, 'Uno');
   // And it is a recipe the app applies: columns, series, annotations, focus.
   const r = recipeFromConfig(info.panels[0].recipe);
-  assert.deepEqual(r.patch.columnConfig?.selectedY ?? r.patch.columnConfig?.selected_y, [1, 2]);
+  // The series shown come back as the recipe's columns (applied to the file).
+  assert.deepEqual(r.columns.y, [1, 2]);
+  assert.equal(r.columns.x, 0);
   assert.equal(r.patch.annotations[0].text, '(101)\nanatasa');
   assert.equal(r.patch.seriesConfig[1].errorColumn, 3);
   assert.deepEqual(r.focus, { x: [20, 80] });

@@ -305,6 +305,10 @@ high-performance scientific visualization.
   `ui/infographicPanel.js` is the Infographic tab (panels with their
   file and recipe, poster, live preview, export, YAML and .zip folder via
   `services/infographic.js` and `services/zip.js`).
+- **`services/sheets.js`**: batches of the infographic: files grouped by
+  `{sample}_{technique}`, a sheet per sample (the template's recipes on
+  each file), the comparison table (curves on one x grid); pure. The
+  Infographic tab runs it and zips the exports (`exportarPlot` `sink`).
 - **`services/samples.js`** (used here): the project of samples; links
   series to samples and writes their style into the series config at
   each draw (`linkedSample`, `sampleLabel`, `sampleMarker`, not saved).

@@ -32,6 +32,35 @@ the browser between sessions.
 
 In texts, `^(…)` raises and `_(…)` lowers: `E_(g)`, `cm^(−1)`.
 
+## Batches: the same infographic for every sample
+
+"Same sample, different techniques", for many samples. The infographic
+you have built is the **template**: each panel is a technique, with its
+recipe.
+
+1. Name your files `{sample}_{technique}`: `TiO2-SG_xrd.csv`,
+   `TiO2-SG_raman.csv`, `P25_xrd.csv`… (change the pattern under
+   *Names*; it takes the [file-name metadata](science/batch-and-automation.md) fields).
+2. Under **Batch**, choose the files of every sample. Each panel takes
+   its technique from its file's name, or you choose it. A table shows
+   which file there is for each sample and technique.
+3. **▶ Run the batch** downloads one `.zip` with:
+   - **one sheet per sample**: each panel drawn again from that sample's
+     file, with the same recipe (treatment, axes, focus, annotations);
+   - **a comparison sheet**: in each panel, every sample together (their
+     curves in one table, interpolated onto the first one's x), with the
+     panel's recipe. If the recipe stacks (`series.stack`), they stack;
+   - `data/comparison_<technique>.csv`: the comparison tables.
+
+Samples not yet in the [project](samples.md) are added with a colour and
+marker of their own, so each sample looks the same on its sheet and in
+the comparison. In the poster, `{sample}` becomes the sample's name:
+`title: '{sample}: characterisation sheet'`. A sample missing a technique
+gets its sheet without that panel, and the message says so. **💾 Batch
+YAML** saves all of this to repeat it (below).
+
+Example: [`examples/batch/`](../examples/batch/).
+
 ## Automation: a folder and a YAML
 
 A folder with your data files and **one YAML** that says what to do with
@@ -102,6 +131,25 @@ poster:
   that the dpi is lowered and a message says so.
 - **Text:** `^(…)` raises and `_(…)` lowers, in annotations, notes, title
   and axes (axes: `^` only). The footer is plain text.
+
+### A batch in the YAML
+
+```yaml
+batch:
+  pattern: '{sample}_{technique}'   # quoted: it starts with {
+  sheets: true                      # one sheet per sample
+  comparison: true                  # and the comparison one
+panels:
+  - technique: xrd                  # instead of file:
+    recipe: {…}
+export:
+  - {name: sheet, format: pdf, poster: true}   # sheet_<sample>.pdf, sheet_comparison.pdf
+poster:
+  title: '{sample}: characterisation sheet'
+```
+
+Opening the folder runs the batch and leaves the first sheet in the
+Infographic tab.
 
 ### Tools that help
 

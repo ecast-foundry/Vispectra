@@ -8,8 +8,13 @@ import { rasterScale, pngWithDpi, jpegWithDpi } from './raster.js';
 // PLOT EXPORT (SVG / PNG / JPEG / PDF)
 // ============================================================
 
+/**
+ * options.sink(bytes, fileName, mime): the file is handed over (to a
+ * batch's .zip) instead of downloaded.
+ */
 export function exportarPlot(svg, format, options = {}) {
   if (!svg || !svg.innerHTML) return;
+  const sink = typeof options.sink === 'function' ? options.sink : null;
 
   const transparent = options.transparent === true;
   const name = safeFileName(options.name) || `vispectra_plot_${Date.now()}`;
@@ -44,15 +49,16 @@ export function exportarPlot(svg, format, options = {}) {
         `$1<rect width="${width}" height="${height}" fill="#ffffff"/>`
       );
     }
+    if (sink) { sink(new TextEncoder().encode(svgString), `${name}.svg`, 'image/svg+xml'); return Promise.resolve({}); }
     descargarArchivo(svgString, 'image/svg+xml;charset=utf-8', 'svg', name);
   } else if (format === 'png' || format === 'jpeg') {
     // dpi: resolution; widthCm: print width (else the figure's own size).
     return exportarRaster(svg.cloneNode(true), format, width, height, {
-      transparent, name, dpi: options.dpi, widthCm: options.widthCm,
+      transparent, name, dpi: options.dpi, widthCm: options.widthCm, sink,
     });
   } else if (format === 'pdf') {
     // A copy: the page may redraw the plot while the PDF is being built.
-    return exportarPDF(svg.cloneNode(true), width, height, name);
+    return exportarPDF(svg.cloneNode(true), width, height, name, sink);
   }
   return Promise.resolve();
 }
@@ -61,7 +67,7 @@ export function exportarPlot(svg, format, options = {}) {
 // PNG / JPEG — drawn on a canvas at the resolution asked for, with the
 // figure's fonts inside, and the dpi written in the file.
 // ------------------------------------------------------------
-async function exportarRaster(svg, format, width, height, { transparent, name, dpi = 300, widthCm = null }) {
+async function exportarRaster(svg, format, width, height, { transparent, name, dpi = 300, widthCm = null, sink = null }) {
   const plan = rasterScale(width, height, { dpi: Number(dpi) || 300, widthCm: Number(widthCm) || null });
   // The fonts inside the SVG (an image cannot see the page's); offline,
   // the system's are used.
@@ -105,6 +111,8 @@ async function exportarRaster(svg, format, width, height, { transparent, name, d
     const blob = await new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('canvas too large'))), mime, 0.95));
     const raw = new Uint8Array(await blob.arrayBuffer());
     const bytes = format === 'jpeg' ? jpegWithDpi(raw, plan.dpi) : pngWithDpi(raw, plan.dpi);
+    const result = { raster: { dpi: plan.dpi, pixels: plan.pixels, widthCm: plan.widthCm, clamped: plan.clamped }, fonts };
+    if (sink) { sink(bytes, `${name}.${format}`, mime); return result; }
     const link = document.createElement('a');
     const out = URL.createObjectURL(new Blob([bytes], { type: mime }));
     link.href = out;
@@ -145,7 +153,7 @@ export function chosenDpi() {
 // ------------------------------------------------------------
 // PDF — Usa svg2pdf con dimensiones exactas del frame
 // ------------------------------------------------------------
-async function exportarPDF(svg, width, height, name) {
+async function exportarPDF(svg, width, height, name, sink = null) {
   if (!window.jspdf || !window.svg2pdf) return alert('PDF libs loading...');
   const { jsPDF } = window.jspdf;
 
@@ -163,7 +171,8 @@ async function exportarPDF(svg, width, height, name) {
   const fonts = await embedPdfFonts(doc, svg);
   flattenBaselineShift(svg);
   await doc.svg(svg, { x: 0, y: 0, width, height });
-  doc.save(`${name}.pdf`);
+  if (sink) sink(new Uint8Array(doc.output('arraybuffer')), `${name}.pdf`, 'application/pdf');
+  else doc.save(`${name}.pdf`);
   return { fonts };
 }
 

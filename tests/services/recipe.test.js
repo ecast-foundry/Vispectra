@@ -77,10 +77,15 @@ focus:
   assert.ok(r.contents.includes('columns') && r.contents.includes('focus'));
 });
 
-test('parseRecipe: columns by index stay a plain config patch', () => {
+test('parseRecipe: series shown by index (as a panel saves them) are applied to the file like y', () => {
   const r = parseRecipe('columns:\n  x: 0\n  selected_y: [1, 2]\n');
-  assert.equal(r.columns, null);
-  assert.deepEqual(r.patch.columnConfig, { x: 0, selectedY: [1, 2] });
+  assert.deepEqual(r.columns.y, [1, 2]);
+  assert.equal(r.columns.x, 0);
+  assert.equal(r.patch.columnConfig, undefined);
+  // Without a list of series: a plain config patch, as before.
+  const auto = parseRecipe('columns:\n  x: 0\n  selected_y: null\n');
+  assert.equal(auto.columns, null);
+  assert.equal(auto.patch.columnConfig.x, 0);
 });
 
 // --- Columns ---

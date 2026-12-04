@@ -50,9 +50,11 @@ export function parseInfographic(config) {
   const style = isObj(config.style) ? config.style : {};
   const panels = [];
   (Array.isArray(config.panels) ? config.panels : []).forEach((p, k) => {
-    if (!isObj(p) || !p.file) { problems.push({ key: 'infographic.problem_panel', params: { n: k + 1 } }); return; }
+    // A panel names its file, or (in a batch) its technique.
+    if (!isObj(p) || (!p.file && !p.technique)) { problems.push({ key: 'infographic.problem_panel', params: { n: k + 1 } }); return; }
     panels.push({
-      file: str(p.file),
+      file: p.file ? str(p.file) : '',
+      ...(p.technique ? { technique: str(p.technique).toLowerCase() } : {}),
       span: Number.isInteger(p.span) && p.span > 0 ? p.span : 1,
       recipe: deepMerge(style, isObj(p.recipe) ? p.recipe : {}),
     });
@@ -85,7 +87,17 @@ export function parseInfographic(config) {
     widthCm: Number.isFinite(e.width_cm) && e.width_cm > 0 && e.width_cm <= 500 ? e.width_cm : null,
   }));
   if (exportList.some((e) => isObj(e) && e.poster === true) && !poster) problems.push({ key: 'infographic.problem_no_poster', params: {} });
+  // batch: the infographic repeated for every sample of the folder
+  // (services/sheets.js): files named {sample}_{technique}.
+  const b = config.batch;
+  const batch = b === true || isObj(b) ? {
+    pattern: str(isObj(b) && b.pattern) || '{sample}_{technique}',
+    sheets: !(isObj(b) && b.sheets === false),
+    comparison: !(isObj(b) && b.comparison === false),
+  } : null;
+  if (batch && panels.some((p) => !p.technique)) problems.push({ key: 'infographic.problem_batch_technique', params: {} });
   return {
+    batch,
     meta: { name: str(meta.name), description: str(meta.description), author: str(meta.author) },
     project: isObj(config.samples) || Array.isArray(config.samples) ? { project: config.project, legend: config.legend, samples: config.samples } : null,
     panels, mosaic, poster, outputs, problems,
