@@ -74,15 +74,12 @@ Componentes DOM modulares.
     │   ├── compiler/       # Tests unitarios de las fases del compilador
     │   ├── services/       # Tests unitarios de la capa de servicios
     │   └── main.test.js    # Tests de integración del orquestador
-    ├── examples/
-    │   ├── cary60_pvdf_hfp_40pctgo_2025-05-13.csv
-    │   ├── CNNi.csv
-    │   ├── L1Ref.txt
-    │   ├── 26032024_Characterisation_UV_T2.3_FORTH.csv
-    │   ├── curvedata_opticaldensity.csv
-    │   ├── gallery/        # Espectros sintéticos densos y archivos abstractos (generate_gallery.js)
-    │   ├── recipes/        # Recetas de ejemplo (docs/recipes.es.md)
-    │   └── generate_test_data.js
+    ├── examples/           # Qué cubre cada ejemplo: examples/COVERAGE.es.md
+    │   ├── uv-vis/         # Una carpeta por técnica (también reflectance, fluorescence,
+    │   │   ├── instrument/ #   raman, ftir, xrd, electrochemistry, edge-cases), cada una con:
+    │   │   ├── public/     #   archivos reales y sucios de conjuntos públicos (SOURCES.md)
+    │   │   └── synthetic/  #   espectros sintéticos densos (tools/generate_gallery.js)
+    │   └── recipes/        # Recetas de ejemplo (docs/recipes.es.md)
     ├── docs/
     │   ├── architecture.md
     │   ├── rules.md
@@ -109,7 +106,7 @@ Componentes DOM modulares.
 - **Configuración (YAML v2):** Serialización completa del estado visual (columnas, marco, eje, grafo, series, vista). Round-trip fiel.
 - **UI:** Modular. Modales personalizados, bloqueo de grosor por serie, compactación de color/estilo con bloqueo, leyenda con valores en vivo al pasar el ratón, tooltip flotante de X.
 - **Tests:** 112 pasando (`npm test`), cubriendo fases del compilador, servicios y orquestador.
-- **Fixtures:** 5 archivos UV-Vis reales en `examples/`, incluyendo una exportación del Cary 60 con notación mixta.
+- **Fixtures:** en `examples/<técnica>/`: exportaciones de equipos en `instrument/` (incluida una del Cary 60 con notación mixta), unos 40 archivos sucios de conjuntos públicos en `public/` (UV-Vis, fluorescencia, reflectancia, Raman, FTIR, DRX, electroquímica) y espectros sintéticos con semilla en `synthetic/`.
 
 ## Características principales
 
@@ -160,13 +157,13 @@ Componentes DOM modulares.
 
 Abre la URL local, arrastra un archivo espectroscópico a la interfaz. Se soporta drag and drop.
 
-Hay archivos de ejemplo en `examples/`. Para verificar el pipeline del compilador:
+Hay archivos de ejemplo en `examples/`; [`examples/COVERAGE.es.md`](examples/COVERAGE.es.md) dice cuál ejercita cada herramienta. Para verificar el pipeline del compilador:
 
     npm test
 
 La documentación completa vive en `docs/`:
 - [`docs/architecture.md`](docs/architecture.md) — fases del pipeline, contratos, decisiones de diseño
-- [`docs/rules.md`](docs/rules.md) — reglas del parser (R1–R109)
+- [`docs/rules.md`](docs/rules.md) — reglas del parser (R1–R112)
 - [`docs/processing_rules.md`](docs/processing_rules.md) — pipeline científico planeado
 - [`docs/origen.md`](docs/origen.md) — origen y motivación del proyecto
 

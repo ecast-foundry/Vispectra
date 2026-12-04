@@ -1,5 +1,5 @@
 # Impedancia: diagrama de Bode con ejes logarítmicos.
-# Ejemplo: examples/gallery/abstract_impedance_randles.csv
+# Ejemplo: examples/electrochemistry/synthetic/abstract_impedance_randles.csv
 # Nada de espectroscopía: demuestra que la receta habla de columnas y
 # ejes, no de un formato conocido.
 recipe:

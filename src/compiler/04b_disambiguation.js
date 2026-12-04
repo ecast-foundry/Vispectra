@@ -11,9 +11,13 @@ export function detectAmbiguities(blocks, lines) {
   const enriched = [];
 
   for (const block of blocks) {
-    const structures = block.instances.map(i => lex(lines[i].content).structure);
+    const lexed = block.instances.map(i => lex(lines[i].content));
+    const structures = lexed.map(l => l.structure);
     const commaCount = countCommas(block.pattern);
     const hasHardSeparator = block.pattern.includes('|');
+    // R111: a comma followed by blanks in any row separates columns.
+    const forcedSep = Array.from({ length: commaCount }, (_, k) => lexed.some(l => l.spacedCommas?.[k]));
+    const roleFor = (k, other) => (forcedSep[k] ? 'sep' : other);
 
     if (commaCount === 0 || block.pattern.includes('v')) {
       enriched.push({ ...block, resolutions: [], isAmbiguous: false });
@@ -26,7 +30,7 @@ export function detectAmbiguities(blocks, lines) {
     // Structural validity is required: if allDec does not fit, the block
     // is garbage (commas are mandated to be decimal but do not compose).
     if (hasHardSeparator) {
-      const allDec = Array(commaCount).fill('dec');
+      const allDec = Array.from({ length: commaCount }, (_, k) => roleFor(k, 'dec'));
       let columns = -1;
       let consistent = structures.length > 0;
       for (const struct of structures) {
@@ -84,7 +88,7 @@ export function detectAmbiguities(blocks, lines) {
       continue;
     }
 
-    const resolutions = enumerateResolutions(structures, commaCount, hasHardSeparator, headerColumns(block, lines));
+    const resolutions = enumerateResolutions(structures, commaCount, hasHardSeparator, headerColumns(block, lines), forcedSep);
 
     let isGarbage = false;
     if (resolutions.length > 0) {
@@ -159,9 +163,9 @@ export function headerColumns(block, lines) {
   return null;
 }
 
-function enumerateResolutions(structures, commaCount, hasHardSeparator, namedColumns = null) {
+function enumerateResolutions(structures, commaCount, hasHardSeparator, namedColumns = null, forcedSep = []) {
   if (hasHardSeparator) {
-    const allDec = Array(commaCount).fill('dec');
+    const allDec = Array.from({ length: commaCount }, (_, k) => (forcedSep[k] ? 'sep' : 'dec'));
     let columns = -1;
     if (structures.length > 0) {
       const result = countColumns(structures[0], allDec);
@@ -178,6 +182,7 @@ function enumerateResolutions(structures, commaCount, hasHardSeparator, namedCol
     for (let k = 0; k < commaCount; k++) {
       commas.push((bits >> k) & 1 ? 'dec' : 'sep');
     }
+    if (commas.some((c, k) => c === 'dec' && forcedSep[k])) continue;
 
     let valid = true;
     let columns = -1;

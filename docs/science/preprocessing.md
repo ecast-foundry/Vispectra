@@ -224,7 +224,7 @@ the estimated baseline as an overlay.
 - **Use it when.** Vispectra refuses an operation with `SCI_NONUNIFORM_GRID`,
   or you want to choose the grid yourself (step, cubic interpolation, a grid
   shared by several spectra). Savitzky–Golay resamples on its own.
-  Real instruments do this: the Cary 60 export in `examples/` varies by ±3 %
+  Real instruments do this: the Cary 60 export in `examples/uv-vis/instrument/` varies by ±3 %
   in step.
 - **Watch out.** Interpolation slightly smooths sharp features. Choose a
   step close to the original one.

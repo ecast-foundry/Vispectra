@@ -1,5 +1,5 @@
 # Raman de minerales con fluorescencia y rayos cósmicos.
-# Ejemplo: examples/gallery/raman_minerals_fluorescence.csv (6201 puntos por espectro)
+# Ejemplo: examples/raman/synthetic/raman_minerals_fluorescence.csv (6201 puntos por espectro)
 recipe:
   name: Raman — minerales
   description: Quita picos de rayo cósmico con mediana, resta la fluorescencia con arPLS, normaliza y busca picos; enfoca la región de huellas digitales.

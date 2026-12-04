@@ -1,4 +1,4 @@
-// examples/recipes.test.js — every example recipe on its gallery file,
+// examples/recipes.test.js — every example recipe on its synthetic file,
 // through the same path as the app: compile → columns by criteria →
 // treatment → focus → highlight. No question should be needed where the
 // file is the one the recipe was written for; a mismatched file should
@@ -14,16 +14,22 @@ import { parseRecipe, resolveColumns, resolveFocus, resolveHighlight, checkExpec
 
 const root = new URL('../../examples/', import.meta.url);
 const read = (rel) => readFileSync(new URL(rel, root), 'utf8');
+// Synthetic files live in the synthetic/ folder of their technique.
+const TECHNIQUE = {
+  raman_: 'raman', ftir_: 'ftir', uvvis_: 'uv-vis', pl_: 'fluorescence', xrd_: 'xrd',
+  abstract_impedance: 'electrochemistry', abstract_: 'edge-cases', heavy_raman: 'raman',
+};
+const synthetic = (name) => `${TECHNIQUE[Object.keys(TECHNIQUE).find((k) => name.startsWith(k))]}/synthetic/${name}`;
 
 async function open(rel) {
-  const text = read(`gallery/${rel}`);
+  const text = read(synthetic(rel));
   const r = await compile({ name: rel, text: async () => text });
   assert.equal(r.status, 'ok', `${rel}: ${r.status}`);
   const { unique, originalIndices } = deduplicateColumns(r.columns);
   return {
     columns: unique,
-    names: guessColumnNames(r.preamble || [], originalIndices) || {},
-    times: guessColumnTimes(r.preamble || [], originalIndices),
+    names: guessColumnNames(r.preamble || [], originalIndices, r.firstRow) || {},
+    times: guessColumnTimes(r.preamble || [], originalIndices, r.firstRow),
   };
 }
 
@@ -49,7 +55,7 @@ test('gallery: every file compiles without failed rows', async () => {
   for (const f of ['raman_minerals_fluorescence.csv', 'ftir_polymer_films_eu.csv', 'uvvis_kinetics_MB_photobleaching.csv',
     'pl_temperature_ccd.txt', 'xrd_nacl_kcl_cuka.xy', 'abstract_impedance_randles.csv',
     'abstract_messy_instrument_export.txt', 'abstract_math_functions.tsv']) {
-    const text = read(`gallery/${f}`);
+    const text = read(synthetic(f));
     const r = await compile({ name: f, text: async () => text });
     assert.equal(r.status, 'ok', f);
     assert.equal(r.failedRows, 0, f);
@@ -68,7 +74,7 @@ test('gallery: the messy export — header names found under metadata, units row
 });
 
 test('gallery: commas between whole numbers are ambiguous — the compiler asks', async () => {
-  const text = read('gallery/abstract_ambiguous_commas.csv');
+  const text = read('edge-cases/synthetic/abstract_ambiguous_commas.csv');
   const r = await compile({ name: 'a.csv', text: async () => text });
   assert.equal(r.status, 'needs_disambiguation');
 });
@@ -191,7 +197,7 @@ test('recipes that only carry style or treatment apply to any file', async () =>
   assert.equal(lot.export.auto, true);
 });
 
-test('the heavy line scan (optional, --heavy) reads and its recipe-free defaults hold', { skip: !existsSync(new URL('gallery/heavy_raman_linescan_240x2048.csv', root)) }, async () => {
+test('the heavy line scan (optional, --heavy) reads and its recipe-free defaults hold', { skip: !existsSync(new URL('raman/synthetic/heavy_raman_linescan_240x2048.csv', root)) }, async () => {
   const f = await open('heavy_raman_linescan_240x2048.csv');
   assert.equal(f.columns.length, 241);
   assert.equal(f.columns[0].length, 2048);

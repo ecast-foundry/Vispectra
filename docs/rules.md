@@ -24,8 +24,9 @@
 - **R9.** `.5` (leading dot followed by digit) is a number.
 - **R10.** An incomplete exponent (`1e`, `1e+`) is not consumed as part of the number; the `e` falls back to a gap.
 - **R11.** Runs of commas are preserved. They are not collapsed.
-- **R12.** Gaps between values with no adjacent comma emit `|` (hard separator).
-- **R13.** Leading and trailing hard separators are ignored.
+- **R12.** Gaps between values with no adjacent comma emit `|` (hard separator). Blanks right after a comma belong to the comma: `1.5, 2.0` is `n,n`, not `n,|n`. Blanks between two commas (`1, ,2`) stay a gap: they are an empty slot.
+- **R13.** Leading and trailing hard separators are ignored, and so are commas before the first number. The parser drops the same tokens as the lexer, so a row that starts with a label (`p0A1,4.0,3.9`) or an empty cell (`,1,2`) reads like the others.
+- **R112.** Digits inside a word are part of the word. A digit right after a letter or `_` does not start a number, nor does any digit or dot that follows it in the same word: `Abs Diesel_DE80_1`, `p0A1`, `H2O` and `Column_0` are text. Before this rule, a header such as `Wavelength (nm);Abs Diesel_DE80_1` read as the data row `80;1`. Numbers followed by letters (`250nm`) are still out of scope (R87).
 
 ## 4. Comma semantics
 
@@ -50,6 +51,7 @@
 - **R98.** A block is ambiguous if it contains at least one `z`, at least one comma, and no `n` in its rows.
 - **R99.** Resolutions are grouped by comma pattern, not by full canon.
 - **R110.** When the nearest non-empty line above an ambiguous block splits on commas into *k* names (no numbers), and exactly one resolution yields *k* columns, that resolution is the default instead of parity. `Channel,Counts` above `1,1022` proposes two columns. The block stays ambiguous: the user is still asked (R74); only the preselected answer changes.
+- **R111.** A comma followed by blanks separates columns. A decimal comma is followed by digits (R4), so `35, 39, 24, 30` is four columns and is not asked about. In `1,5, 2,3` the middle comma separates; the other two are still asked about, with `1.5` and `2.3` proposed (R97). One spaced comma in any row of a block fixes that comma for the whole block.
 - **R70.** Do not guess silently.
 - **R71.** If notations are mixed → warn.
 - **R72.** Strict mode (abort) and permissive mode (parse, flag).
@@ -117,3 +119,4 @@
 | R96-R105 | New in v5.0. Literal canon, block disambiguation, abstract canon. |
 | R106-R109 | New in v5.6. Hard separators (`|`), automatic decimal assignment, and smart block filtering/padding in `main.js`. |
 | R110 | New. A header that names the columns proposes the default reading of an ambiguous block. |
+| R111-R112 | New. A comma followed by blanks is a separator; digits inside a word are text. Found with public instrument files (CHI potentiostat, Rigaku, Cary exports). |

@@ -290,3 +290,11 @@ test('every recipe string exists in both languages with the same placeholders', 
   const src = readFileSync(new URL('../../src/services/recipe.js', import.meta.url), 'utf8');
   for (const m of src.matchAll(/'(recipe\.(?:q|opt|note)\.[\w]+)'/g)) assert.ok(en[m[1]], m[1]);
 });
+
+test('recipe: layout apply|keep is read, anything else is left to the question', async () => {
+  const { parseRecipe } = await import('../../src/services/recipe.js');
+  assert.equal(parseRecipe('layout: apply\n').layout, 'apply');
+  assert.equal(parseRecipe('layout: keep\n').layout, 'keep');
+  assert.equal(parseRecipe('layout: maybe\nrecipe: {name: x}\n').layout, null);
+  assert.ok(parseRecipe('layout: apply\n').contents.includes('layout'));
+});

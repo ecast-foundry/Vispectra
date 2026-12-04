@@ -8,10 +8,11 @@ dist/
 .project
 .projectile
 proyecto_completo.txt
-examples/big_test.csv
+examples/edge-cases/synthetic/big_test.csv
 
 diff.txt
 gitlog.txt
 .venv-golden/
 __pycache__/
-examples/gallery/heavy_*.csv
+examples/raman/synthetic/heavy_*.csv
+examples/*/public/_large/

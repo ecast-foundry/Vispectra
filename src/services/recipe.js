@@ -19,6 +19,10 @@
 //   labels:    {replace: '^t_(\d+)s$', with: '$1 s'}  legend names
 //   times:     header — take the times written in the column names
 //              (t_30s, 15 min…) for kinetics, without asking
+//   layout:    apply | keep | ask — files whose table needs one more
+//              step (spectra in rows, X declared in the header, x/y
+//              pairs on different grids; services/layout.js): take the
+//              proposed reading, keep the table as read, or ask (default)
 //   focus:     the view window, found on the *treated* data:
 //                x: [300, 600]
 //                x: {around: max|min|<x>, width: 80, in: [250, 700]}
@@ -45,7 +49,7 @@ import { configToStatePatch } from './config.js';
 import { columnProfile, isUninformative, isMonotonic, guessXColumn } from './columns.js';
 
 /** Sections that only a recipe has (a saved config never writes them). */
-const RECIPE_SECTIONS = ['recipe', 'focus', 'highlight', 'expect', 'export', 'labels', 'times'];
+const RECIPE_SECTIONS = ['recipe', 'focus', 'highlight', 'expect', 'export', 'labels', 'times', 'layout'];
 export const METRICS = ['max', 'range', 'area', 'mean', 'last'];
 const FADE_COLOR = '#b9b9b9';
 
@@ -121,6 +125,7 @@ export function recipeFromConfig(config) {
     columns,
     labels: config.labels && typeof config.labels === 'object' ? config.labels : null,
     times: config.times === 'header' ? 'header' : null,
+    layout: ['apply', 'keep'].includes(config.layout) ? config.layout : null,
     focus: config.focus && typeof config.focus === 'object' ? config.focus : null,
     highlight: config.highlight ?? null,
     expect: config.expect && typeof config.expect === 'object' ? config.expect : null,
@@ -139,6 +144,7 @@ export function describeRecipe(r) {
   if (r.columns || p.columnConfig) out.push('columns');
   if (r.labels) out.push('labels');
   if (r.times) out.push('times');
+  if (r.layout) out.push('layout');
   if (r.focus || p.viewLimits) out.push('focus');
   if (r.highlight) out.push('highlight');
   if (p.axisConfig || p.graphConfig || p.frame || p.seriesConfig) out.push('style');

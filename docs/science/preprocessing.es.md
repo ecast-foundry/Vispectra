@@ -240,7 +240,7 @@ deriva del instrumento. Todos los métodos devuelven el espectro corregido
   `SCI_NONUNIFORM_GRID`, o quieres elegir tú la malla (paso, interpolación
   cúbica, una malla común a varios espectros). Savitzky–Golay remuestrea por
   su cuenta. Los instrumentos reales lo provocan: la exportación de
-  la Cary 60 en `examples/` varía ±3 % en el paso.
+  la Cary 60 en `examples/uv-vis/instrument/` varía ±3 % en el paso.
 - **Cuidado.** La interpolación suaviza un poco los rasgos angostos. Elige un
   paso cercano al original.
 - **Fase:** S1.

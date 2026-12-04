@@ -5,7 +5,7 @@
 // the MinMaxLTTB downsampler, and the Canvas renderer.
 //
 // Usage:
-//   node examples/generate_test_data.js [rows] [cols]
+//   node examples/tools/generate_test_data.js [rows] [cols]
 //
 // Default: 100,000 rows x 50 columns (~20 MB)
 // ============================================================
@@ -19,7 +19,7 @@ const __dirname = path.dirname(__filename);
 
 const rows = parseInt(process.argv[2]) || 100000;
 const cols = parseInt(process.argv[3]) || 50;
-const outPath = path.join(__dirname, 'big_test.csv');
+const outPath = path.join(__dirname, '..', 'edge-cases', 'synthetic', 'big_test.csv');
 
 const stream = fs.createWriteStream(outPath);
 

@@ -1,5 +1,5 @@
 # Impedancia: diagrama de Nyquist (x = Z', que no es monótona).
-# Ejemplo: examples/gallery/abstract_impedance_randles.csv
+# Ejemplo: examples/electrochemistry/synthetic/abstract_impedance_randles.csv
 recipe:
   name: Nyquist
 

@@ -670,6 +670,7 @@ export default {
   'sci.batch.diag.BATCH_COMPILE_FAILED': 'Not recognized as a data table ({reason}).',
   'sci.batch.diag.BATCH_PARTIAL': '{failed} of {rows} rows could not be read.',
   'sci.batch.diag.BATCH_NO_Y_COLUMNS': 'No Y column with data.',
+  'sci.batch.diag.BATCH_LAYOUT_APPLIED': 'The table had another shape ({kind}); the proposed reading was taken.',
   'sci.batch.diag.BATCH_GRIDS_RESAMPLED': '{n} spectra were on another x grid and were interpolated onto the first file’s grid.',
   'sci.batch.series_row': 'All spectra (series)',
   'sci.diag.SCI_CONVERGED_DAMPED': 'Converged after damping the weight updates ({iterations} iterations): the plain iteration was cycling.',

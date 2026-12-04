@@ -5,15 +5,20 @@ the output of every pipeline phase, and the resulting columns.
 
 **Status:** implemented. Every case below is reproducible against the
 current codebase and is backed by unit tests in `tests/compiler/`. Real
-instrument files exercising the same patterns live in `examples/`.
+instrument files exercising the same patterns live in `examples/<technique>/instrument/`
+and `examples/<technique>/public/`.
 
 ## Reference material
 
-- [`rules.md`](rules.md) — the parser rules (R1–R110) these cases illustrate.
+- [`rules.md`](rules.md) — the parser rules (R1–R112) these cases illustrate.
 - [`architecture.md`](architecture.md) — phase contracts and pipeline.
 - `tests/compiler/` — unit tests for each phase.
-- `examples/` — five real UV-Vis files (Cary 60, CNNi, L1Ref, FORTH,
-  curvedata) that exercise the same patterns at scale.
+- `examples/uv-vis/instrument/`, `examples/reflectance/instrument/` — five
+  real instrument files (Cary 60, CNNi, L1Ref, FORTH, curvedata) that
+  exercise the same patterns at scale.
+- `examples/<technique>/public/` — messy files from public datasets; R111
+  and R112 came from them. `examples/COVERAGE.md` lists what each one
+  exercises.
 
 ## 1. Pure American (`200.0,0.5`)
 
@@ -105,6 +110,32 @@ returns a finite number. `Number` is strict, so `-1.-5`, `1e5.2`,
 R74 makes this the default behavior: when ambiguity persists, Vispectra
 degrades to user intervention. It never guesses silently (R70).
 
+## 8. Comma and blank between columns (`9.995e+3, 5.292e+1, -9.976e+0`)
+
+CHI potentiostats write this. Before R111 each blank after a comma was a
+second separator, so every other column came out empty and the header
+names landed one column off.
+
+| Phase | Output |
+|---|---|
+| `tokenizer` | the blanks after each comma belong to the comma, marked `spaced` |
+| `02_lexer` | `n,n,n` (was `n,\|n,\|n`) |
+| `04b_disambiguation` | hasN → R98: commas are separators. Spaced commas are separators in any case (R111) |
+| `06_parser` | `[9995, 52.92, -9.976]` |
+
+The same rule reads a Rigaku `.asc` body (`35, 39, 24, 30`) as four
+columns without asking, although it has only whole numbers: a decimal
+comma is followed by digits (R4), never by a blank.
+
+## 9. Digits inside a header name (`Wavelength (nm);Abs Diesel_DE80_1`)
+
+| Phase | Output |
+|---|---|
+| `tokenizer` | `Diesel_DE80_1` is one word: a digit after a letter or `_` does not start a number (R112) |
+| `02_lexer` | empty structure (was `z\|z`, the same canon as the data `z\|n`) |
+| `04_canon` | the header is not part of the data body |
+| `main.js` | the header goes to the preamble; the first X is 400, not 80 |
+
 ## Cross-references
 
 | Case | Rule | Test | Fixture |
@@ -116,6 +147,8 @@ degrades to user intervention. It never guesses silently (R70).
 | Trailing comma | 01b policy | (pending) | `CNNi.csv` |
 | Sign + exponent | R16 | `06_parser.test.js` | `cary60_*.csv` |
 | Ambiguous block | R70, R74, R98 | `04b_disambiguation.test.js` | — |
+| Comma and blank | R12, R111 | `tokenizer.test.js`, `04b_disambiguation.test.js` | `electrochemistry/public/chi660e_eis_NiOH2.txt`, `xrd/public/rigaku_miniflex_CdO_In2O3.asc` |
+| Digits in a name | R112 | `tokenizer.test.js`, `04b_disambiguation.test.js` | `uv-vis/public/diesel_DE80_digits_in_header.csv` |
 
 The trailing-comma policy is the only case without dedicated unit tests.
 It is exercised indirectly via CNNi.csv in the integration tests; direct

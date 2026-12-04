@@ -73,15 +73,12 @@ Modular DOM components.
     │   ├── compiler/       # Unit tests for the compiler phases
     │   ├── services/       # Unit tests for the services layer
     │   └── main.test.js    # Integration tests for the orchestrator
-    ├── examples/
-    │   ├── cary60_pvdf_hfp_40pctgo_2025-05-13.csv
-    │   ├── CNNi.csv
-    │   ├── L1Ref.txt
-    │   ├── 26032024_Characterisation_UV_T2.3_FORTH.csv
-    │   ├── curvedata_opticaldensity.csv
-    │   ├── gallery/        # Dense synthetic spectra and abstract files (generate_gallery.js)
-    │   ├── recipes/        # Example recipes (docs/recipes.md)
-    │   └── generate_test_data.js
+    ├── examples/           # Map of what each example covers: examples/COVERAGE.md
+    │   ├── uv-vis/         # One folder per technique (also reflectance, fluorescence,
+    │   │   ├── instrument/ #   raman, ftir, xrd, electrochemistry, edge-cases), each with:
+    │   │   ├── public/     #   messy real files from public datasets (SOURCES.md)
+    │   │   └── synthetic/  #   dense synthetic spectra (tools/generate_gallery.js)
+    │   └── recipes/        # Example recipes (docs/recipes.md)
     ├── docs/
     │   ├── architecture.md
     │   ├── rules.md
@@ -108,7 +105,7 @@ Modular DOM components.
 - **Configuration (YAML v2):** Full visual state serialization (columns, frame, axis, graph, series, view). Round-trip faithful.
 - **UI:** Modular. Custom modals, per-series width lock, color/style compaction with lock, hover legend with live values, floating X tooltip.
 - **Tests:** 112 passing (`npm test`), covering compiler phases, services, and orchestrator integration.
-- **Fixtures:** 5 real-world UV-Vis files in `examples/`, including a Cary 60 export with mixed notation.
+- **Fixtures:** in `examples/<technique>/`: instrument exports in `instrument/` (including a Cary 60 export with mixed notation), about 40 messy files from public datasets in `public/` (UV-Vis, fluorescence, reflectance, Raman, FTIR, XRD, electrochemistry), and seeded synthetic spectra in `synthetic/`.
 
 ## Key Features
 
@@ -159,13 +156,13 @@ Modular DOM components.
 
 Open the local URL, drop a spectroscopic file into the interface. Drag and drop is supported.
 
-Sample files are available in `examples/`. To verify the compiler pipeline:
+Sample files are available in `examples/`; [`examples/COVERAGE.md`](examples/COVERAGE.md) says which one exercises each tool. To verify the compiler pipeline:
 
     npm test
 
 Full documentation lives in `docs/`:
 - [`docs/architecture.md`](docs/architecture.md) — pipeline phases, contracts, design decisions
-- [`docs/rules.md`](docs/rules.md) — parser rules (R1–R109)
+- [`docs/rules.md`](docs/rules.md) — parser rules (R1–R112)
 - [`docs/processing_rules.md`](docs/processing_rules.md) — planned scientific pipeline
 - [`docs/origen.md`](docs/origen.md) — project origin and motivation
 

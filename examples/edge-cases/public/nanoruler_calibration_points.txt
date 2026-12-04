@@ -1,0 +1,1 @@
+'S.I. values (y values)'	'Stiffness values (x values)'	'stiffness associated error (x e'	'S.I. associated error (y error)'1.026075	0.038	0.005	0.006305531.12739	0.033	0.003	0.003376191.16666	0.028	0.005	0.0111241.37776	0.018	0.002	0.004609341.43873	0.012	0.002	0.001495551.45642	0.006	0.001	0.00242835

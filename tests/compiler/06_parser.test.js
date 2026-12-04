@@ -138,8 +138,9 @@ test('parse: column count mismatch (defensive)', () => {
 });
 
 test('parse: dec without left value', () => {
-  // Comma at start: no pending value.
-  const r = parseLine({ index: 0, content: ',1.5' }, plan('_,_', ['dec'], 1));
+  // A decimal comma right after a hard separator: no pending value.
+  // (A comma at the start of the line is dropped, as the lexer drops it.)
+  const r = parseLine({ index: 0, content: '1.5;,5' }, plan('_|,_', ['dec'], 2));
   assert.equal(r.ok, false);
   assert.ok(['DEC_WITHOUT_LEFT_VALUE', 'UNKNOWN_PATTERN_CHAR'].includes(r.diagnostics[0].code));
 });
