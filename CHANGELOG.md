@@ -154,15 +154,58 @@ against SciPy and pybaselines.
 - The YAML reader accepts comments after values and one-line lists and
   maps (`[300, 600]`, `{match: '^t_', top: 3}`), as people write by hand.
 
-**Example gallery**
-- `examples/generate_gallery.js` writes dense, seeded spectra from
-  physical models: Raman of five minerals with fluorescence and cosmic
-  rays, FTIR of polymer films in European format, a 61-spectrum UV-Vis
-  bleaching kinetics, temperature-dependent photoluminescence on an
-  uneven CCD grid, and an XRD pattern with a Kα doublet. It also writes
-  abstract files: impedance (Bode and Nyquist), a messy instrument export,
-  pure mathematical functions, a deliberately ambiguous file, and an
-  optional 240 × 2048 line scan.
+**Files whose table needs one more step** (`services/layout.js`)
+- After a file is read, Vispectra checks three shapes and, when it finds
+  one, asks with the proposed reading selected (ADR-0107):
+  - one spectrum per row, the axis in a row of the body or in the header
+    (a header with two axes, `250…700` and `e400…e550`, offers both). The
+    text before the numbers of each row names the series;
+  - X declared in the header (`*START`/`*STEP`/`*COUNT`, `##FIRSTX`/
+    `##DELTAX`/`##NPOINTS`) with the counts k per row; the counts are
+    taken in reading order, a shorter last row included;
+  - x/y pairs whose grids differ: all series go on the X of the longest
+    pair, by linear interpolation, never extrapolated. Grids that match
+    row by row are copied. When the y columns share a generic name
+    (`Abs`), the sample name written above the x column is used.
+- A recipe answers the question with `layout: apply` or `layout: keep`.
+  **Batch…** takes the proposal and says so (`BATCH_LAYOUT_APPLIED`).
+- The compile result carries `rowLabels` (the text before the first
+  number of each row) and `looseRows` (rows of numbers no block read).
+- **Batch…** as one series orders the series by time, else temperature,
+  else concentration from the file names, else the names in natural
+  order (`4 K` before `10 K`). The PL set from 4 to 300 K used to come in
+  file-name order.
+
+**Examples**
+- `examples/` has one folder per technique (`uv-vis`, `reflectance`,
+  `fluorescence`, `raman`, `ftir`, `xrd`, `electrochemistry`,
+  `edge-cases`), each split by origin: `instrument/` (the five files that
+  were at the top level), `public/` and `synthetic/` (the former
+  `gallery/`). `recipes/` and `tools/` stay at the top.
+- `public/` folders: about 40 real files from 18 public datasets (CC BY
+  4.0 and CC0; Zenodo, Dryad, Mendeley Data), chosen because they are
+  messy: UV-Vis, fluorescence, diffuse reflectance, Raman, FTIR, XRD
+  (Rigaku, PANalytical) and electrochemistry (CHI). File contents are
+  untouched; licences and citations are in `SOURCES.md`. Bigger
+  sets (oldhamite–enstatite mixtures with known fractions, 1351 CsPbBr₃
+  spectra stored in rows) are fetched by `tools/fetch_large.mjs` and
+  kept out of git. `tests/examples/public.test.js` reads every file and
+  checks a value visible in the raw file.
+- `examples/COVERAGE.md` (and `.es.md`) maps every analysis tool to the
+  example that exercises it, with results measured on real data (Tauc on
+  TiO₂: 3.24 eV; carbonyl area of aged films: 0.27 → 0.8; PL of Cs₂NaCrF₆
+  from 4 to 300 K: 790 → 807 nm). It lists what Vispectra cannot read
+  yet and what data to look for next. The four gaps these files showed
+  (spectra in rows, X in the header, x/y pairs on different grids,
+  temperature order in Batch) are closed above.
+- `examples/tools/generate_gallery.js` writes dense, seeded spectra
+  from physical models: Raman of five minerals with fluorescence and
+  cosmic rays, FTIR of polymer films in European format, a 61-spectrum
+  UV-Vis bleaching kinetics, temperature-dependent photoluminescence on
+  an uneven CCD grid, and an XRD pattern with a Kα doublet. It also
+  writes abstract files: impedance (Bode and Nyquist), a messy
+  instrument export, pure mathematical functions, a deliberately
+  ambiguous file, and an optional 240 × 2048 line scan.
 - `examples/recipes/`: ten recipes, one per use. `tests/examples/` runs
   each on its file through the app's path and checks known numbers.
 
@@ -179,6 +222,24 @@ against SciPy and pybaselines.
   R110). The user is still asked.
 - Partial YAML no longer resets the frame's *fit to window*, the
   discarded columns or the selected Y when it does not mention them.
+- A comma followed by blanks (`9.995e+3, 5.292e+1`, as CHI
+  potentiostats write) split into a separator plus an empty column, and
+  the header names landed one column off. It is one separator now (rule
+  R111), and a Rigaku body such as `35, 39, 24, 30` is no longer asked
+  about.
+- Digits inside a word were read as numbers, so a header such as
+  `Wavelength (nm);Abs Diesel_DE80_1` became the data row `80;1`, and
+  `Column_0,Column_1` in the stress-test file did the same. Digits after
+  a letter or `_` are text now (rule R112).
+- Rows that start with a label or an empty cell (`p0A1,4.0,…`, `,1,2`)
+  failed to parse once the label was no longer read as numbers; the
+  parser now drops what the lexer drops (R13).
+- Text columns in the data (`peanut shells;300;1;D;1388.5`) shifted the
+  header names: the temperature column was called "Feedstock biomass".
+  Names are now placed by the first data row. Names in single quotes
+  lose the quotes.
+- `examples/vispectra_config_1796250999623.yaml` was not a config but
+  the instructions of a file chooser, saved by mistake. Removed.
 
 **Analysis and Figure modes**
 - Two tabs in the top bar split the work. *Analysis*: data on the left (X,

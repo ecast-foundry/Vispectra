@@ -2,7 +2,7 @@
 // SCIENCE — SIGNAL — RESAMPLE TO A UNIFORM GRID
 // ============================================================
 // Real instruments do not always record evenly spaced points (a
-// Cary 60 export in examples/ varies by ±3 % in step). Methods that
+// Cary 60 export in examples/uv-vis/instrument/ varies by ±3 % in step). Methods that
 // assume even spacing (Savitzky–Golay, FFT) refuse such data
 // (ADR-0108); this explicit step resamples it first.
 //

@@ -1,5 +1,5 @@
 # FTIR de películas poliméricas: ¿cuánto carbonilo produjo el envejecimiento?
-# Ejemplo: examples/gallery/ftir_polymer_films_eu.csv (formato europeo, x decreciente)
+# Ejemplo: examples/ftir/synthetic/ftir_polymer_films_eu.csv (formato europeo, x decreciente)
 recipe:
   name: FTIR — carbonilo
   description: Pasa %T a absorbancia, corrige la línea base, invierte el eje como es costumbre en IR y enfoca la banda de carbonilo.

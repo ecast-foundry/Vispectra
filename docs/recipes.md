@@ -26,7 +26,7 @@ gallery in `tests/examples/recipes.test.js`.
 | Applied to | the file on screen | the file on screen **and the next ones** |
 
 A YAML is a recipe when it has a recipe-only section (`recipe`, `focus`,
-`highlight`, `expect`, `export`, `labels`, `times`), when it picks columns
+`highlight`, `expect`, `export`, `labels`, `times`, `layout`), when it picks columns
 by criteria, or when it lacks any of `frame`, `axis` or `graph`. A file
 saved with **Save full config** is applied as before.
 
@@ -87,6 +87,20 @@ times: header                                    # kinetics: t_30s, 15 minâ€¦ â†
 
 Write regexes in **single quotes**: a backslash in single quotes is
 literal. Double quotes need it doubled.
+
+### `layout`: files whose table needs one more step
+
+Some files are read right but are not "X, then one column per spectrum":
+spectra in rows, X declared in the header (`*START`, `*STEP`), or x/y
+pairs on grids that differ. Vispectra proposes a reading and asks.
+
+```yaml
+layout: apply    # take the proposed reading without asking
+layout: keep     # keep the table as read
+```
+
+Without `layout`, it asks. Examples of each shape are listed in
+`examples/README.md`.
 
 ### `focus`: where to look, decided on the treated data
 

@@ -1,14 +1,14 @@
 // ============================================================
 // VISPECTRA — EXAMPLE GALLERY GENERATOR
 // ============================================================
-// Writes examples/gallery/: dense, realistic spectra built from
+// Writes examples/<technique>/synthetic/: dense, realistic spectra built from
 // physical models (band positions from the literature, line shapes,
 // noise, instrument artifacts), plus abstract files that only make
 // sense if the compiler reads structure instead of a known format.
 // Deterministic: the same seed gives the same bytes.
 //
-//   node examples/generate_gallery.js          all but the heavy one
-//   node examples/generate_gallery.js --heavy  also the 240-spectrum line scan (~4 MB)
+//   node examples/tools/generate_gallery.js          all but the heavy one
+//   node examples/tools/generate_gallery.js --heavy  also the 240-spectrum line scan (~4 MB)
 //
 // Synthetic, not measured: the band positions are real, the samples
 // are not. See examples/README.md for what each file exercises and
@@ -20,8 +20,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const out = path.join(here, 'gallery');
-fs.mkdirSync(out, { recursive: true });
+// Each file goes to the synthetic/ folder of its technique.
+const examples = path.dirname(here);
+const FOLDER = {
+  raman_: 'raman', ftir_: 'ftir', uvvis_: 'uv-vis', pl_: 'fluorescence', xrd_: 'xrd',
+  abstract_impedance: 'electrochemistry', abstract_: 'edge-cases', heavy_raman: 'raman',
+};
+const folderOf = (name) => FOLDER[Object.keys(FOLDER).find((k) => name.startsWith(k))];
 const heavy = process.argv.includes('--heavy');
 
 // ── Deterministic randomness ──
@@ -50,7 +55,9 @@ const gauss = (x, c, fwhm) => Math.exp(-4 * Math.LN2 * ((x - c) / fwhm) ** 2);
 const pseudoVoigt = (x, c, fwhm, eta = 0.5) => eta * lorentz(x, c, fwhm) + (1 - eta) * gauss(x, c, fwhm);
 
 function write(name, text) {
-  const file = path.join(out, name);
+  const dir = path.join(examples, folderOf(name), 'synthetic');
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, name);
   fs.writeFileSync(file, text);
   const kb = (Buffer.byteLength(text) / 1024).toFixed(0);
   console.log(`  ${name.padEnd(44)} ${kb.padStart(6)} KB`);
@@ -65,7 +72,7 @@ const table = (header, x, cols, { sep = ',', fx = (v) => v.toFixed(2), fy = (v) 
   return lines.join('\n') + '\n';
 };
 
-console.log(`Writing ${path.relative(process.cwd(), out)}/`);
+console.log(`Writing examples/<technique>/synthetic/`);
 
 // ============================================================
 // 1. Raman — five minerals on a fluorescence background, with

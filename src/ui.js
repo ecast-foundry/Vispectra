@@ -13,6 +13,7 @@ import { initResultsPanel, unitSymbol } from './ui/resultsPanel.js';
 import { initSeriesTimesPanel, seriesOptions } from './ui/seriesTimesPanel.js';
 import { initBatchPanel } from './ui/batchPanel.js';
 import { guessColumnTimes, guessColumnNames } from './services/seriesTimes.js';
+import { detectLayouts, applyLayout, layoutQuestion, layoutChoice, layoutNames } from './services/layout.js';
 import { initAxesPanel } from './ui/axesPanel.js';
 import { initFramePanel } from './ui/framePanel.js';
 import { initConfigPanel } from './ui/configPanel.js';
@@ -719,6 +720,29 @@ export function initUI(procesarFn, graficarFn) {
 
   // ── Process (automatic when a file arrives; the button re-runs it) ──
   botonProcesar.addEventListener('click', () => procesar());
+
+  /**
+   * The table of a file whose shape needs one more step, or null to keep
+   * the table as read. The active recipe can answer (layout: apply|keep);
+   * otherwise the user is asked, with the proposed reading selected.
+   * Cancel keeps the table as read.
+   */
+  async function chooseLayout(result, file) {
+    const [proposal] = detectLayouts(result);
+    if (!proposal) return null;
+    const q = layoutQuestion(proposal);
+    let answer = activeRecipe?.recipe?.layout === 'keep' ? 'keep'
+      : activeRecipe?.recipe?.layout === 'apply' ? q.default : undefined;
+    if (answer === undefined) {
+      const answers = await askQuestions([q], { title: t('layout.title', { file }), intro: t('layout.intro') });
+      answer = answers ? answers.layout : 'keep';
+    }
+    const choice = layoutChoice(answer);
+    if (choice === null) return null;
+    const table = applyLayout(proposal, result, choice);
+    return { ...table, names: layoutNames(table, result, guessColumnNames) };
+  }
+
   async function procesar() {
     if (archivos.length === 0) return setStatus('status_waiting');
     const name = archivos[0].name;
@@ -743,12 +767,17 @@ export function initUI(procesarFn, graficarFn) {
       }
 
       if (result.status === 'ok' || result.status === 'partial') {
-        const { unique, originalIndices } = deduplicateColumns(result.columns);
-        let autoSelect = false;
+        // Spectra in rows, X declared in the header, x/y pairs on different
+        // grids: proposed, then asked (services/layout.js).
+        const layout = await chooseLayout(result, name);
+        const { unique, originalIndices } = layout
+          ? { unique: layout.columns, originalIndices: layout.columns.map((_, i) => i) }
+          : deduplicateColumns(result.columns);
+        let autoSelect = Boolean(layout);
         let finalColumns = unique;
         let finalIndices = originalIndices;
 
-        if (unique.length < result.columns.length) {
+        if (!layout && unique.length < result.columns.length) {
           const shouldCollapse = await openColumnsModal(
             result.columns.length - unique.length,
             unique.length,
@@ -766,8 +795,15 @@ export function initUI(procesarFn, graficarFn) {
         currentOriginalIndices = finalIndices;
         // Times written in the header (t_0, t_5s, 2 min…): a suggestion.
         // Sample names in the header become the series names.
-        timesPanel.setSuggestion(guessColumnTimes(result.preamble || [], finalIndices));
-        currentNames = guessColumnNames(result.preamble || [], finalIndices);
+        if (layout) {
+          currentNames = layout.names;
+          // Times written in the new names (transposed rows called "30 min"…).
+          const line = finalColumns.map((_, i) => currentNames[i] || '').join('\t');
+          timesPanel.setSuggestion(guessColumnTimes([line], finalIndices));
+        } else {
+          timesPanel.setSuggestion(guessColumnTimes(result.preamble || [], finalIndices, result.firstRow));
+          currentNames = guessColumnNames(result.preamble || [], finalIndices, result.firstRow);
+        }
         currentFileName = name;
         resetView();
         // The active recipe picks the columns before the panel is built.
@@ -780,6 +816,8 @@ export function initUI(procesarFn, graficarFn) {
             params: { status: result.status, cols: finalColumns.length, from: result.columns.length, rows: result.totalRows, failed: result.failedRows },
           },
         });
+
+        if (layout?.note) setStatus('layout.loaded', { name, note: t(layout.note.key, layout.note.params) }, { kind: 'ok' });
 
         prepararRolePanel(finalColumns.length, finalIndices, autoSelect, onSelectionChange, finalColumns, onSeriesToggle, currentNames);
 

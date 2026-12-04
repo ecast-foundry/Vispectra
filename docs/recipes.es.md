@@ -28,7 +28,7 @@ preguntas las muestra `src/ui/askModal.js`. Ejemplos en
 | Se aplica a | el archivo en pantalla | el archivo en pantalla **y los siguientes** |
 
 Un YAML es una receta cuando tiene una sección propia de receta (`recipe`,
-`focus`, `highlight`, `expect`, `export`, `labels`, `times`), cuando elige
+`focus`, `highlight`, `expect`, `export`, `labels`, `times`, `layout`), cuando elige
 columnas por criterio, o cuando le falta `frame`, `axis` o `graph`. Un
 archivo guardado con **Guardar config completa** se aplica como antes.
 
@@ -89,6 +89,21 @@ times: header                                    # cinética: t_30s, 15 min… �
 
 Escribe los regex entre **comillas simples**: ahí la diagonal invertida es
 literal. Entre comillas dobles hay que escribirla doble.
+
+### `layout`: archivos cuya tabla necesita un paso más
+
+Algunos archivos se leen bien pero no vienen como «X y una columna por
+espectro»: espectros en renglones, X declarada en el encabezado
+(`*START`, `*STEP`) o pares x/y en mallas distintas. Vispectra propone
+una lectura y pregunta.
+
+```yaml
+layout: apply    # tomar la lectura propuesta sin preguntar
+layout: keep     # dejar la tabla como se leyó
+```
+
+Sin `layout`, pregunta. Hay un ejemplo de cada forma en
+`examples/README.md`.
 
 ### `focus`: dónde mirar, decidido sobre los datos tratados
 

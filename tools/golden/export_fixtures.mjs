@@ -17,9 +17,9 @@ const OUT = 'tests/fixtures/golden/inputs';
 
 const FIXTURES = [
   // Cary 60, PVDF-HFP + 40 % GO, degradation series. Columns 2–3: t_0.
-  { name: 'cary60_t0', file: 'examples/cary60_pvdf_hfp_40pctgo_2025-05-13.csv', x: 2, y: 3 },
+  { name: 'cary60_t0', file: 'examples/uv-vis/instrument/cary60_pvdf_hfp_40pctgo_2025-05-13.csv', x: 2, y: 3 },
   // CNNi: column 1 is wavelength (800 → 200 nm), column 2 the first sample.
-  { name: 'cnni_s1', file: 'examples/CNNi.csv', x: 1, y: 2 },
+  { name: 'cnni_s1', file: 'examples/uv-vis/instrument/CNNi.csv', x: 1, y: 2 },
 ];
 
 mkdirSync(OUT, { recursive: true });

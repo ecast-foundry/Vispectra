@@ -1,0 +1,73 @@
+# Sources of the public files
+
+Every file in a `public/` folder (`examples/<technique>/public/`) comes from a public dataset under an open
+licence. The contents are untouched; only the file names were changed
+(no spaces, commas or `#`), so that they are easy to use from a shell.
+The original name is listed for each file.
+
+The licences allow redistribution. CC BY 4.0 asks for credit: cite the
+dataset below when you use a file, in Vispectra or elsewhere. CC0 asks for
+nothing, but the authors are listed anyway.
+
+Files over ~1.2 MB are not in git. `node examples/tools/fetch_large.mjs`
+downloads them into `examples/<technique>/public/_large/` (ignored by git).
+
+## Files in git
+
+| File | Original name | Dataset | Licence |
+|---|---|---|---|
+| `uv-vis/public/mb_kinetics_one_file_per_time/UVVis_SMA_NEGERI_1_LABO_A_1_{0,30,60,90,120}min.txt` | same | [1] | CC BY 4.0 |
+| `uv-vis/public/dye_PCD1_on_TiO2.txt` | `UV-Vis, PCD1, TiO2.txt` | [2] | CC BY 4.0 |
+| `uv-vis/public/dye_PCD1_in_THF.txt` | `UV-Vis, PCD1, THF.txt` | [2] | CC BY 4.0 |
+| `uv-vis/public/diesel_DE80_digits_in_header.csv` | `Diesel_DE_80_1.csv` | [3] | CC BY 4.0 |
+| `uv-vis/public/aunp_lipids_old_mac_line_endings.txt` | `UV-Visible spectra (Figure 2a).txt` | [4] | CC BY 4.0 |
+| `fluorescence/public/cary_eclipse_stern_volmer_quench.csv` | `220810 PKS SVQuench.csv` | [5] | CC BY 4.0 |
+| `uv-vis/public/quenchers_uv_xy_pairs.csv` | `PKS-SVQuench UV.csv` | [5] | CC BY 4.0 |
+| `fluorescence/public/pl_vs_temperature_Cs2NaCrF6/Cs2NaCrF6_VTPL_{4…300}K.csv` | same | [6] | CC BY 4.0 |
+| `reflectance/public/drs_TiO2_300C_no_header_eu.csv` | `DRS_TiO2_annealed_at_300_oC.csv` | [7] | CC BY 4.0 |
+| `reflectance/public/drs_C3N4_bulk_eu.csv` | `DRS_C3N4_bulk_from_urea_600_oC.csv` | [7] | CC BY 4.0 |
+| `reflectance/public/drs_TiO2_C3N4_300C_eu.csv` | `DRS_TiO2_C3N4_composite_annealed_at_300_oC.csv` | [7] | CC BY 4.0 |
+| `reflectance/public/soils_vswir_350-2500nm.csv` | `VSWIR_reflectance.csv` | [8] | CC BY 4.0 |
+| `reflectance/public/drs_CuCHA_wavenumber_xy_pairs.txt` | `Figure-02-03.txt` | [9] | CC BY 4.0 |
+| `raman/public/NiOH2_raw_with_rayleigh.txt` | `Raman/RAW DATA/Ni(OH)2.txt` | [10] | CC BY 4.0 |
+| `raman/public/minerals_grain_size_60_spectra.csv` | `spectra_raman_grainsize.csv` | [11] | CC BY 4.0 |
+| `raman/public/minerals_grain_size_metadata.csv` | `metadata_raman_grainsize.csv` | [11] | CC BY 4.0 |
+| `raman/public/plants_spectra_in_rows.csv` | `AllSpectraRaw.csv` | [12] | CC BY 4.0 |
+| `ftir/public/diesel_additive_transmittance_pct.csv` | `DIA280126    T%.CSV` | [3] | CC BY 4.0 |
+| `ftir/public/plasticulture_film_aging_triplicates.csv` | `ESR06_17.csv` | [13] | CC BY 4.0 |
+| `xrd/public/CdO.xy` | same | [14] | CC BY 4.0 |
+| `xrd/public/GCN_CdO_In2O3_weak.xy` | `GCN CdO In2O3.xy` | [14] | CC BY 4.0 |
+| `xrd/public/rigaku_miniflex_CdO_In2O3.asc` | `CdO-In2O3.asc` | [14] | CC BY 4.0 |
+| `xrd/public/panalytical_PtPd_scan_points.csv` | `JZJ170303-1.csv` | [15] | CC0 |
+| `electrochemistry/public/chi660e_eis_NiOH2.txt` | `EIS/Ni(OH)2 EIS.txt` | [10] | CC BY 4.0 |
+| `electrochemistry/public/cv_PCD2_THF.txt` | `CV PCD2_THF_no std.txt` | [2] | CC BY 4.0 |
+| `edge-cases/public/biochar_raman_band_fits_text_columns.csv` | `2 band deconvolution.csv` | [16] | CC BY 4.0 |
+| `edge-cases/public/nanoruler_calibration_points.txt` | `calibration curve (Figure 3b).txt` | [4] | CC BY 4.0 |
+
+## Files fetched by `fetch_large.mjs`
+
+| Folder in `_large/` | Dataset | Licence |
+|---|---|---|
+| `reflectance/public/_large/oldhamite_enstatite_mixtures/` (13 files, ~1.2 MB each; `#` removed from the names) | [17] | CC BY 4.0 |
+| `uv-vis/public/_large/cspbbr3/` (zip, 3 MB; two CSV files of 5.4 and 4.1 MB inside) | [18] | CC0 |
+
+## Datasets
+
+1. Raditya, D. (2026). *Raw UV-Vis Spectroscopy Data for Methylene Blue Degradation Using MOF/ZnO Composite Membranes*. Mendeley Data. [doi:10.17632/4d7mkzmbvh.1](https://doi.org/10.17632/4d7mkzmbvh.1)
+2. D'Amico, F.; Bartolini, M.; Coppola, C. et al. (2026). *Experimental data for "D–A–π–A Fused Pentacyclic Organic Dyes as Sensitizers for Dye-Sensitized Solar Cells Operating Under Low-Light Conditions"*. Zenodo. [doi:10.5281/zenodo.21393181](https://doi.org/10.5281/zenodo.21393181)
+3. Ielo, I. (2026). *UV-Vis and IR spectra*. Zenodo. [doi:10.5281/zenodo.18937885](https://doi.org/10.5281/zenodo.18937885)
+4. Caselli, L.; Ridolfi, A.; Cardellini, J. et al. (2021). *A plasmon-based nanoruler to probe the mechanical properties of synthetic and biogenic nanosized lipid vesicles* (data). Zenodo. [zenodo.org/records/6479234](https://zenodo.org/records/6479234)
+5. Zhang, Y.; Sahoo, P. K.; Ren, P. et al. (2023). *Transition metal-free approach for late-stage benzylic C(sp3)–H etherifications and esterifications* (data). Zenodo. [doi:10.5281/zenodo.7684265](https://doi.org/10.5281/zenodo.7684265)
+6. Tzanetopoulos, E.; Gamelin, D. (2020). *A Versatile Method for Synthesizing Colloidal Cr³⁺-Based Fluoride Nanocrystals: Near-IR-Emitting Cs₂NaCrF₆, Na₃CrF₆, and Yb³⁺-Doped Cs₂NaCrF₆* (data). Zenodo. [doi:10.5281/zenodo.17346136](https://doi.org/10.5281/zenodo.17346136)
+7. Kuzhir, P.; Maltanava, H.; Belko, N. (2025). *Diffuse reflectance spectra for titanium dioxide, graphitic carbon nitride, and their composites*. Zenodo. [doi:10.5281/zenodo.14608640](https://doi.org/10.5281/zenodo.14608640)
+8. Sadrian, M. R.; Calvin, W. M. (2022). *Spectral Measurements of Parent Soils from Globally Important Dust Aerosol Entrainment Regions*. Zenodo. [doi:10.5281/zenodo.6841789](https://doi.org/10.5281/zenodo.6841789)
+9. Khaleghi Abasabadi, R.; Janssens, T. V. W.; Bordiga, S. et al. (2025). *Probing the effect of the Si/Al ratio in Cu-CHA zeolite catalysts on SO₂ exposure: in situ DR UV-vis spectroscopy and deactivation measurements*. Zenodo. [doi:10.5281/zenodo.15489308](https://doi.org/10.5281/zenodo.15489308)
+10. Abd El-salam, M. E. (2026). *Experimental Electrochemical and Spectroscopic Dataset of Ni(OH)₂ material for Energy Storage Applications*. Zenodo. [doi:10.5281/zenodo.24040977](https://doi.org/10.5281/zenodo.24040977)
+11. Breitenfeld, L. B.; Dyar, M. D.; Sklute, E. C. et al. (2024). *Effect of Particle Size on Raman Signal Strength of Silicate Minerals* (dataset). Zenodo. [doi:10.5281/zenodo.11246682](https://doi.org/10.5281/zenodo.11246682)
+12. Rodriguez, A.; Barbero Barcenilla, B.; Hall, E. et al. (2026). *Dataset for: Raman spectroscopy as a tool for assessing plant growth in space and on lunar regolith simulants*. Zenodo. [doi:10.5281/zenodo.18985147](https://doi.org/10.5281/zenodo.18985147)
+13. Cugler Moreira, A. C.; Fabrizi, A.; Wilken, F. et al. (2024). *UV light and abrasion's role in degrading plasticulture films*. Zenodo. [doi:10.5281/zenodo.14417456](https://doi.org/10.5281/zenodo.14417456)
+14. Dahiya, H.; Dahiya, B.; Sabarwal, S. (2026). *Raw powder X-ray diffraction (XRD) data for GCN, CdO, In₂O₃, CdO-In₂O₃, CdO-In₂O₃-GCN*. Zenodo. [doi:10.5281/zenodo.18522088](https://doi.org/10.5281/zenodo.18522088)
+15. Jin, Z.; Xiao, H.; Zhou, W. et al. (2017). *Data from: Synthesis and hydrogenation application of Pt–Pd bimetallic nanocatalysts stabilized by macrocycle-modified dendrimer*. Dryad. [doi:10.5061/dryad.7j4t8](https://doi.org/10.5061/dryad.7j4t8)
+16. Lis, G.; Drobniak, A.; Mastalerz, M. (2026). *Raman Spectroscopy and Reflectance as Probes for Structural Evolution of Biochar*. Zenodo. [doi:10.5281/zenodo.18221431](https://doi.org/10.5281/zenodo.18221431)
+17. Markus, K.; Arnold, G.; Moroz, L. et al. (2024). *Reflectance spectra of oldhamite and mixtures of oldhamite and enstatite*. Zenodo. [doi:10.5281/zenodo.15174002](https://doi.org/10.5281/zenodo.15174002)
+18. Dahl, J. C.; Wang, X.; Chan, E. M. et al. (2020). *High-throughput Synthesis and Transformations of CsPbBr nanocrystals characterized by UV-Vis Absorption and Fluorescence*. Dryad. [doi:10.6078/D1XT4F](https://doi.org/10.6078/D1XT4F)

@@ -27,6 +27,7 @@ import { deduplicateColumns } from './columns.js';
 import { applyPipelineDetailed } from './pipeline.js';
 import { compilePattern, parseFileName } from './filenameMeta.js';
 import { convertTime } from './seriesTimes.js';
+import { detectLayouts, applyLayout } from './layout.js';
 
 const yieldToBrowser = () => new Promise((r) => setTimeout(r, 0));
 const isEstimate = (v) => v && typeof v === 'object' && 'value' in v && 'stderr' in v;
@@ -113,7 +114,17 @@ export async function runBatch(files, opts) {
       continue;
     }
     if (result.status === 'partial') entry.diagnostics.push({ severity: 'warn', code: 'BATCH_PARTIAL', params: { failed: result.failedRows, rows: result.totalRows } });
-    const table = deduplicateColumns(result.columns).unique;
+    // A file that needs one more step (spectra in rows, X declared in the
+    // header, x/y pairs) gets the proposed reading: a batch cannot ask
+    // file by file. The diagnostic says so.
+    const [layout] = detectLayouts(result);
+    let table;
+    if (layout) {
+      table = applyLayout(layout, result, 0).columns;
+      entry.diagnostics.push({ severity: 'info', code: 'BATCH_LAYOUT_APPLIED', params: { kind: layout.kind } });
+    } else {
+      table = deduplicateColumns(result.columns).unique;
+    }
     const pick = pickColumns(table, columns);
     if (!pick.y.length) {
       entry.status = 'failed';
@@ -186,9 +197,15 @@ function runAsSeries(loaded, { pipeline, units, concUnit, out }) {
     }
   }
   if (resampled) diagnostics.push({ severity: 'warn', code: 'BATCH_GRIDS_RESAMPLED', params: { n: resampled } });
-  // Rows in time order when every spectrum has a time (plots read better).
+  // Series in the order of what varies: time, else temperature, else
+  // concentration (from the file names), else the names in natural
+  // order (4 K before 10 K before 300 K). Plots and tracks read better.
   const yIdx = columns.map((_, i) => i).slice(1);
-  if (yIdx.every((i) => Number.isFinite(times[i]))) yIdx.sort((a, b) => times[a] - times[b]);
+  const metaOf = (c) => loaded.find((l) => l.entry.seriesColumns?.includes(c))?.entry.meta || {};
+  const by = (get) => yIdx.every((i) => Number.isFinite(get(i))) && ((a, b) => get(a) - get(b));
+  const order = by((i) => times[i]) || by((i) => metaOf(i).temp) || by((i) => conc[i])
+    || ((a, b) => String(labels[a]).localeCompare(String(labels[b]), undefined, { numeric: true }));
+  yIdx.sort(order);
   const r = applyPipelineDetailed(columns, 0, yIdx, pipeline, {
     ...units, series: { times, conc, labels, timeUnit, concUnit },
   });

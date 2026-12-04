@@ -1,5 +1,5 @@
 # Cinética de fotodegradación UV-Vis (p. ej. azul de metileno).
-# Ejemplo: examples/gallery/uvvis_kinetics_MB_photobleaching.csv
+# Ejemplo: examples/uv-vis/synthetic/uvvis_kinetics_MB_photobleaching.csv
 recipe:
   name: Cinética UV-Vis
   description: Corrige el salto de lámpara, suaviza, resta la línea base en 790 nm, ajusta pseudo-primer orden a la banda principal y resalta el primer y el último espectro.

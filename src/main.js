@@ -15,6 +15,7 @@ import { parseLine } from './compiler/06_parser.js';
 import { verify } from './compiler/07_semantics.js';
 import { createColumns, inject } from './compiler/08_codegen.js';
 import { createLog } from './compiler/09_diagnostics.js';
+import { tokenize } from './compiler/tokenizer.js';
 
 const DEFAULT_MAX_FAILURE_RATIO = 0.20;
 
@@ -228,6 +229,17 @@ export async function compile(file, options = {}) {
     // Lines before the data (titles, column headers): the UI reads
     // suggestions from them, e.g. the time of each spectrum.
     preamble: lines.slice(0, body.start).map((l) => l.content),
+    // The first data line: it tells which header cell names which column
+    // when the data has text cells (services/seriesTimes.js).
+    firstRow: lines[body.start]?.content ?? null,
+    // The text before the first number of each row (`p0A1`, `ID01 ISS`),
+    // or ''. A file with spectra in rows names them this way
+    // (services/layout.js).
+    rowLabels: lines.slice(body.start, body.end).map((l) => rowLabel(l.content)),
+    // Rows of numbers no block read: inside the body, and the few right
+    // after it (a shorter last row of counts, k per row, falls outside).
+    // { row, content }, row counted from the body start. At most 50.
+    looseRows: looseRows(lines, body, lineToPlan),
   });
 }
 
@@ -246,7 +258,34 @@ function finalize(partial) {
     log: partial.log,
     diagnostics: partial.diagnostics,
     preamble: partial.preamble ?? [],
+    firstRow: partial.firstRow ?? null,
+    rowLabels: partial.rowLabels ?? [],
+    looseRows: partial.looseRows ?? [],
   };
+}
+
+function looseRows(lines, body, lineToPlan) {
+  const out = [];
+  for (let i = body.start; i < body.end && out.length < 50; i++) {
+    if (!lineToPlan.has(i) && lines[i].content.trim()) out.push({ row: i - body.start, content: lines[i].content });
+  }
+  for (let i = body.end; i < Math.min(lines.length, body.end + 5); i++) {
+    if (!/^[\s\d.,;eE+-]+$/.test(lines[i].content) || !/\d/.test(lines[i].content)) break;
+    out.push({ row: i - body.start, content: lines[i].content });
+  }
+  return out;
+}
+
+/** The label written before the first number of a row, cells joined by a blank. */
+function rowLabel(content) {
+  if (!/^\s*["']?[\p{L}_]/u.test(content)) return '';
+  const words = [];
+  for (const tok of tokenize(content)) {
+    if (tok.type === 'number') break;
+    if (tok.type === 'separator') words.push(tok.raw);
+    else words.push(',');
+  }
+  return words.join('').split(/[,;\t]+/).map((c) => c.trim().replace(/^(["'])(.*)\1$/, '$2')).filter(Boolean).join(' ');
 }
 
 function pushNullRow(columns) {

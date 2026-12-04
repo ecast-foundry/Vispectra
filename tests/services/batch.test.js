@@ -89,3 +89,20 @@ test('runBatch (files): every file processed alike; tidy rows carry the file-nam
   assert.ok(out.files.find((f) => f.name === 'notes.csv').diagnostics.some((d) => d.code === 'BATCH_COMPILE_FAILED'));
   assert.ok(toCSV(out.tidy).startsWith('file,time,replicate,column,step,op,field,value,stderr,unit'));
 });
+
+test('runBatch (series): without times, the series follows the temperature in the names, not the file order', async () => {
+  const files = [10, 125, 4, 300, 50].map((T, i) => mbFile(`PL_${T}K.csv`, 1 / (1 + T / 100), { seed: i + 3 }));
+  const out = await runBatch(files, {
+    compile, mode: 'series', pattern: 'PL_{temp}K',
+    units: { xUnit: 'nm', yQuantity: 'absorbance' },
+    pipeline: [{ type: 'series.track_maximum', range: [600, 720] }],
+  });
+  const order = out.series.y.map((c) => out.series.labels[c]);
+  assert.deepEqual(order, ['PL_4K.csv', 'PL_10K.csv', 'PL_50K.csv', 'PL_125K.csv', 'PL_300K.csv']);
+});
+
+test('runBatch (series): no numbers from the pattern → natural order of the names', async () => {
+  const files = ['s10.csv', 's2.csv', 's1.csv'].map((n, i) => mbFile(n, 1, { seed: i + 9 }));
+  const out = await runBatch(files, { compile, mode: 'series', units: { xUnit: 'nm', yQuantity: 'absorbance' }, pipeline: [] });
+  assert.deepEqual(out.series.y.map((c) => out.series.labels[c]), ['s1.csv', 's2.csv', 's10.csv']);
+});
