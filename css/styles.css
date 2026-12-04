@@ -1549,3 +1549,30 @@ body { scrollbar-color: var(--c-border-strong) transparent; }
 .sci-suggest__out { display: grid; gap: 4px; font-size: 0.8rem; }
 .sci-suggest__msg { background: var(--c-primary-light); border-radius: var(--r-sm); padding: var(--s-1) var(--s-2); }
 .sci-suggest__out .sci-hint__use { justify-self: start; }
+
+/* --- Full screen: only the plot (src/ui.js, src/plot/interaction.js) --- */
+.plot-fs-btn {
+  position: absolute; top: 6px; right: 6px; z-index: 5;
+  width: 28px; height: 28px; padding: 0; line-height: 1;
+  font-size: 16px; border-radius: var(--r-md, 6px);
+  border: 1px solid var(--c-border); background: var(--c-surface, #fff); color: var(--c-text-2);
+  opacity: 0.35; cursor: pointer; transition: opacity 0.15s;
+}
+#plotWrapper:hover .plot-fs-btn, .plot-fs-btn:focus-visible { opacity: 1; }
+.plot-fs-hint { display: none; }
+.plot-stage:fullscreen {
+  background: var(--c-bg, #f5f7fa);
+  padding: 12px 16px;
+  justify-content: center;
+  box-sizing: border-box;
+}
+.plot-stage:fullscreen > #rangePanel,
+.plot-stage:fullscreen > .drop-zone { display: none; }
+.plot-stage:fullscreen .plot-fs-btn { opacity: 0.6; }
+.plot-stage:fullscreen .plot-fs-hint {
+  display: block; flex: none;
+  font-size: 0.8rem; color: var(--c-text-3);
+  animation: fs-hint-fade 6s forwards;
+}
+@keyframes fs-hint-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+.plot-stage:fullscreen #spectrumSvg { cursor: grab; }

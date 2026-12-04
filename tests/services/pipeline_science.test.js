@@ -148,3 +148,43 @@ test('applyPipelineDetailed: series steps take all selected columns at once', ()
   assert.ok(Math.abs(u[0].c.value - 0.9 * Math.exp(-0.9)) < 1e-6);
   assert.equal(u[0].c.unit, 'mg/L');
 });
+
+// ── What analysis steps leave on the figure (figureOverlays) ──
+const G = (x, c, w) => Math.exp(-4 * Math.LN2 * ((x - c) / w) ** 2);
+const xs = Array.from({ length: 401 }, (_, i) => 400 + i * 0.5);
+const two = xs.map((x) => 2 * G(x, 470, 8) + G(x, 540, 10) + 0.01);
+
+test('figure overlays: peak marks of an analysis step stay on the final figure', () => {
+  const r = applyPipelineDetailed([xs, two], 0, [1], [{ type: 'peaks.find' }]);
+  const marks = r.figureOverlays.filter((o) => o.marker);
+  assert.equal(marks.length, 1);
+  const at = marks[0].values.map((v, i) => (v === null ? null : xs[i])).filter((v) => v !== null);
+  assert.deepEqual(at, [470, 540]);
+});
+
+test('figure overlays: a later normalization moves the marks onto the final curve', () => {
+  const r = applyPipelineDetailed([xs, two], 0, [1], [{ type: 'peaks.find' }, { type: 'normalize.max' }]);
+  const m = r.figureOverlays.find((o) => o.marker);
+  const i = xs.indexOf(470);
+  assert.ok(Math.abs(m.values[i] - r.columns[1][i]) < 1e-12);
+  assert.ok(Math.abs(m.values[i] - 1) < 1e-3);
+});
+
+test('figure overlays: 📌 off leaves a step out; baselines (transform curves) are never on the figure', () => {
+  const off = applyPipelineDetailed([xs, two], 0, [1], [{ type: 'peaks.find', figure: false }]);
+  assert.deepEqual(off.figureOverlays, []);
+  assert.ok(off.overlays.length > 0, 'the preview still has them');
+  const base = applyPipelineDetailed([xs, two], 0, [1], [{ type: 'baseline.offset', at: 400 }, { type: 'peaks.find' }]);
+  assert.ok(base.figureOverlays.every((o) => o.op === 'peaks.find'));
+});
+
+test('figure overlays: a fit is dropped when a later step changes the data, and everything when x changes', () => {
+  const fit = [{ type: 'fit.deconvolve', centers: [470, 540] }];
+  const nm = { xUnit: 'nm' };
+  const kept = applyPipelineDetailed([xs, two], 0, [1], fit, nm);
+  assert.ok(kept.figureOverlays.some((o) => o.name === 'fit_total'), JSON.stringify(kept.diagnostics));
+  const after = applyPipelineDetailed([xs, two], 0, [1], [...fit, { type: 'normalize.max' }], nm);
+  assert.ok(!after.figureOverlays.some((o) => o.name === 'fit_total'));
+  const moved = applyPipelineDetailed([xs, two], 0, [1], [{ type: 'peaks.find' }, { type: 'convert.axis', to: 'eV' }], { xUnit: 'nm' });
+  assert.deepEqual(moved.figureOverlays, []);
+});

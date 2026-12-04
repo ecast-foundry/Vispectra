@@ -71,6 +71,18 @@ export function attachInteraction(ctx) {
 
   const inPlotArea = (pos) => pos.x >= margin.left && pos.x <= baseWidth - margin.right;
 
+  // ── Full screen (src/ui.js): drag pans, the wheel zooms around the
+  //    cursor (Shift: x only, Alt: y only), Shift+drag is the box zoom.
+  //    Pixels map back to data with unmapX/unmapY, so log and inverted
+  //    axes pan and zoom as drawn.
+  const fullScreen = () => !!document.fullscreenElement && document.fullscreenElement.contains(svg);
+  const edges = { left: margin.left, right: baseWidth - margin.right, top: margin.top, bottom: baseHeight - margin.bottom };
+  const limitsFromPixels = (l, r, t, b) => {
+    const x1 = unmapX(l), x2 = unmapX(r), y1 = unmapY(b), y2 = unmapY(t);
+    return { minX: Math.min(x1, x2), maxX: Math.max(x1, x2), minY: Math.min(y1, y2), maxY: Math.max(y1, y2) };
+  };
+  const finite = (lim) => Object.values(lim).every(Number.isFinite) && lim.maxX > lim.minX && lim.maxY > lim.minY;
+
   // ── Binary search: dataPoints is sorted by x (done in drawPlot).
   //    Previously O(n) over the full dataset on every hover move; with
   //    zoom-out on a 100k file that's 100k iterations per mousemove.
@@ -285,6 +297,7 @@ export function attachInteraction(ctx) {
     if (e.detail > 1) { e.preventDefault(); return; }
     const pos = getMousePos(e);
     if (!inPlotArea(pos)) return;
+    if (fullScreen() && !e.shiftKey && e.button === 0) { startPan(e, pos); return; }
 
     state.isDragging = true;
     state.dragStart = pos;
@@ -325,6 +338,57 @@ export function attachInteraction(ctx) {
       clearAll();
     }
   });
+
+  // Pan: the limits come from where the drag started (this closure's
+  // mapping), so redraws during the drag do not accumulate errors.
+  function startPan(e, start) {
+    e.preventDefault();
+    clearPin();
+    clearAll();
+    hoverGroup.setAttribute('style', 'display: none; pointer-events: none;');
+    frozenRect = svg.getBoundingClientRect();
+    let last = null;
+    let raf = null;
+    svg.style.cursor = 'grabbing';
+    const move = (ev) => {
+      const p = getMousePos(ev);
+      const dx = p.x - start.x, dy = p.y - start.y;
+      const lim = limitsFromPixels(edges.left - dx, edges.right - dx, edges.top - dy, edges.bottom - dy);
+      if (!finite(lim)) return;
+      last = lim;
+      if (raf === null) raf = requestAnimationFrame(() => { raf = null; state.viewLimits = last; redraw(); });
+    };
+    const up = () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+      if (raf !== null) cancelAnimationFrame(raf);
+      svg.style.cursor = '';
+      frozenRect = null;
+      if (last) { state.viewLimits = last; pushHistory(last, 'xy'); redraw(); }
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  }
+
+  overlay.addEventListener('wheel', (e) => {
+    if (!fullScreen()) return;
+    const pos = getMousePos(e);
+    if (!inPlotArea(pos)) return;
+    e.preventDefault();
+    const f = Math.exp(Math.max(-1, Math.min(1, e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015))));
+    const zx = e.altKey ? 1 : f, zy = e.shiftKey ? 1 : f;
+    const lim = limitsFromPixels(
+      pos.x + (edges.left - pos.x) * zx, pos.x + (edges.right - pos.x) * zx,
+      pos.y + (edges.top - pos.y) * zy, pos.y + (edges.bottom - pos.y) * zy,
+    );
+    if (!finite(lim)) return;
+    state.viewLimits = lim;
+    // One history entry per burst of wheel steps.
+    clearTimeout(state.wheelTimer);
+    state.wheelTimer = setTimeout(() => pushHistory(state.viewLimits, 'xy'), 350);
+    clearPin();
+    redraw();
+  }, { passive: false });
 
   overlay.addEventListener('dblclick', (e) => {
     e.preventDefault();

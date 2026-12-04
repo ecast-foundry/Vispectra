@@ -34,6 +34,9 @@ export function stateToConfig(state) {
       template:          state.graphConfig.template ?? 'screen',
       sizes:             resolveSizes(state.graphConfig.sizes),
       pointLabels:       state.graphConfig.pointLabels !== false,
+      markers:           state.graphConfig.markers ?? 'none',
+      markerFill:        state.graphConfig.markerFill ?? 'filled',
+      markerCount:       state.graphConfig.markerCount ?? 10,
       seriesWidthLocked: state.seriesWidthLocked === true,
       masterWidth:       state.masterWidth,
     },
@@ -115,6 +118,9 @@ export function configToStatePatch(config) {
     if (TEMPLATE_IDS.includes(g.template) || g.template === 'custom') gc.template      = g.template;
     if (g.sizes && typeof g.sizes === 'object')                  gc.sizes            = resolveSizes(g.sizes);
     if (typeof g.pointLabels === 'boolean')                      gc.pointLabels      = g.pointLabels;
+    if (['none', 'auto'].includes(g.markers))                    gc.markers          = g.markers;
+    if (['filled', 'open'].includes(g.markerFill))               gc.markerFill       = g.markerFill;
+    if (Number.isInteger(g.markerCount) && g.markerCount >= 1 && g.markerCount <= 200) gc.markerCount = g.markerCount;
 
     // These two live on state root, not on graphConfig
     if (typeof g.seriesWidthLocked === 'boolean') patch.seriesWidthLocked = g.seriesWidthLocked;

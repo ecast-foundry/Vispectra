@@ -4,6 +4,7 @@ import { InkGrid, placeLegend, legendBox, placeLabels, labelDecimals } from './l
 import { state } from './state.js';
 import { t } from '../i18n.js';
 import { downsampleMinMaxLTTB } from './downsampler.js';
+import { markerFor, markerIndices, markerPath, LINE_SHAPES } from './markers.js';
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -65,6 +66,19 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   // 1.5 px stroke at the default sizes).
   const markerR = (w) => (3 + (w || 1.5)) * kT;
   const MARKER_W = 1.5 * SZ.axis;
+
+  // Shapes along the data curves (plot/markers.js): one per series when
+  // the figure asks for them, in the order the series are plotted.
+  const graph = state.graphConfig;
+  const dataOrder = [];
+  ySeries.forEach((_, j) => { if (state.seriesConfig[yIndices[j]]) dataOrder.push(j); });
+  const shapeOf = ySeries.map((_, j) => {
+    const conf = state.seriesConfig[yIndices[j]];
+    return conf && conf.style !== 'markers' ? markerFor(conf, dataOrder.indexOf(j), graph) : null;
+  });
+  const shapeR = (w) => (3.4 + 0.7 * (w || 1)) * kT;
+  const shapeStroke = (w) => Math.max(0.8, Math.min(2, w || 1));
+  const shapeFill = (shape, color) => (LINE_SHAPES.has(shape) ? 'none' : graph.markerFill === 'open' ? '#ffffff' : color);
 
   // ── Extra space for legend ──
   let extraW = 0, extraH = 0;
@@ -405,6 +419,19 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
     svg.appendChild(titleEl);
   }
 
+  /** The markers of series j as one SVG path ('' when it has none). */
+  function shapesPath(j, sConf) {
+    const shape = shapeOf[j];
+    if (!shape) return '';
+    const ys = drawableDataPoints.map((p) => {
+      const v = p.ys[j];
+      return v === null || (isLogY && v <= 0) || (isLogX && p.x <= 0) ? null : v;
+    });
+    const r = shapeR(sConf.width);
+    return markerIndices(ys, dataOrder.indexOf(j), dataOrder.length, graph.markerCount || 10)
+      .map((i) => markerPath(shape, mapX(drawableDataPoints[i].x), mapY(ys[i]), r)).join('');
+  }
+
   // ── Lines ──
   const MAX_POINTS_FOR_SVG_INTERACTIVE = 2000;
   const MAX_POINTS_FOR_SVG_EXPORT = 10000;
@@ -467,6 +494,17 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
         path.setAttribute('stroke-linejoin', 'round');
         clippedGroup.appendChild(path);
       }
+      const d = shapesPath(j, sConf);
+      if (d) {
+        const m = document.createElementNS(SVG_NS, 'path');
+        m.setAttribute('d', d);
+        m.setAttribute('fill', shapeFill(shapeOf[j], sConf.color));
+        m.setAttribute('stroke', sConf.color);
+        m.setAttribute('stroke-width', shapeStroke(sConf.width));
+        m.setAttribute('stroke-linejoin', 'round');
+        m.setAttribute('class', 'series-markers');
+        clippedGroup.appendChild(m);
+      }
     }
   } else {
     const displayDataPoints = downsampleForCanvas(drawableDataPoints, ySeries, ySeries.length > 10 ? 1000 : 2000);
@@ -524,6 +562,15 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
           else { ctx.lineTo(px, py); }
         }
         ctx.stroke();
+        const d = shapesPath(j, sConf);
+        if (d && typeof Path2D !== 'undefined') {
+          const shape = new Path2D(d);
+          ctx.setLineDash([]);
+          const fill = shapeFill(shapeOf[j], sConf.color);
+          if (fill !== 'none') { ctx.fillStyle = fill; ctx.fill(shape); }
+          ctx.lineWidth = shapeStroke(sConf.width);
+          ctx.stroke(shape);
+        }
       }
     });
   }
@@ -583,6 +630,15 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
         line.setAttribute('stroke', conf.color); line.setAttribute('stroke-width', conf.width);
         line.setAttribute('stroke-dasharray', dashArray);
         group.appendChild(line);
+        const shape = shapeOf[index];
+        if (shape) {
+          const m = document.createElementNS(SVG_NS, 'path');
+          m.setAttribute('d', markerPath(shape, x + 12.5 * kG, y, shapeR(conf.width)));
+          m.setAttribute('fill', shapeFill(shape, conf.color));
+          m.setAttribute('stroke', conf.color);
+          m.setAttribute('stroke-width', shapeStroke(conf.width));
+          group.appendChild(m);
+        }
       }
 
       const text = document.createElementNS(SVG_NS, 'text');

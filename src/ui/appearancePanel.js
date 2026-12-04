@@ -91,6 +91,22 @@ export function initAppearancePanel(onUpdate) {
         ${row('style_point_labels', `<input type="checkbox" id="ap-point-labels">`)}
       `)}
 
+      ${group('markers_title', `
+        ${row('markers_mode', `
+          <select id="ap-markers" style="width: 150px; padding: 2px;">
+            <option value="none">${t('markers_none')}</option>
+            <option value="auto">${t('markers_auto')}</option>
+          </select>
+        `)}
+        ${row('markers_fill', `
+          <select id="ap-marker-fill" style="width: 150px; padding: 2px;">
+            <option value="filled">${t('markers_filled')}</option>
+            <option value="open">${t('markers_open')}</option>
+          </select>
+        `)}
+        ${row('markers_count', `<input type="number" id="ap-marker-count" min="1" max="200" step="1" style="width: 70px; padding: 2px;">`)}
+      `)}
+
       ${group('sizes_title', SIZE_FIELDS.map(([k, key, step]) => row(key, `<input type="number" class="ap-size" data-size="${k}" min="0" step="${step}" style="width: 70px; padding: 2px;">`)).join(''))}
     </div>
   `;
@@ -108,6 +124,9 @@ export function initAppearancePanel(onUpdate) {
   const elGrid = document.getElementById('ap-grid');
   const elSuperExp = document.getElementById('ap-super-exp');
   const elPointLabels = document.getElementById('ap-point-labels');
+  const elMarkers = document.getElementById('ap-markers');
+  const elMarkerFill = document.getElementById('ap-marker-fill');
+  const elMarkerCount = document.getElementById('ap-marker-count');
 
   // ── Sync from state ──
   const syncUI = () => {
@@ -124,6 +143,9 @@ export function initAppearancePanel(onUpdate) {
     elGrid.value = g.grid || 'none';
     elSuperExp.checked = g.useSuperExponent !== false;
     elPointLabels.checked = g.pointLabels !== false;
+    elMarkers.value = g.markers || 'none';
+    elMarkerFill.value = g.markerFill || 'filled';
+    elMarkerCount.value = String(g.markerCount || 10);
     const sz = resolveSizes(g.sizes);
     container.querySelectorAll('.ap-size').forEach((el) => { el.value = String(Number(sz[el.dataset.size].toFixed(2))); });
 
@@ -154,6 +176,13 @@ export function initAppearancePanel(onUpdate) {
   elGrid.addEventListener('change', handle((e) => { state.graphConfig.grid = e.target.value; }));
   elSuperExp.addEventListener('change', handle((e) => { state.graphConfig.useSuperExponent = e.target.checked; }));
   elPointLabels.addEventListener('change', handle((e) => { state.graphConfig.pointLabels = e.target.checked; }));
+  elMarkers.addEventListener('change', handle((e) => { state.graphConfig.markers = e.target.value; syncUI(); }));
+  elMarkerFill.addEventListener('change', handle((e) => { state.graphConfig.markerFill = e.target.value; }));
+  elMarkerCount.addEventListener('change', handle((e) => {
+    const n = Math.max(1, Math.min(200, Math.round(Number(e.target.value)) || 10));
+    state.graphConfig.markerCount = n;
+    e.target.value = String(n);
+  }));
   // Sizes in pt; a manual change leaves the publication template.
   container.querySelectorAll('.ap-size').forEach((el) => el.addEventListener('change', handle(() => {
     const sizes = resolveSizes({ ...state.graphConfig.sizes, [el.dataset.size]: Number(el.value) });

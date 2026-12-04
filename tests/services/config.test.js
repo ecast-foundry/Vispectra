@@ -86,3 +86,44 @@ test('config: empty pipeline and invalid units', () => {
   const patch = importYAMLToPatch('data:\n  x_unit: furlong\n  y_quantity: absorbance\npipeline: []\n');
   assert.deepEqual(patch.science, { yQuantity: 'absorbance', pipeline: [] });
 });
+
+test('config: markers on the curves round-trip; bad values are dropped', async () => {
+  const { stateToConfig, configToStatePatch } = await import('../../src/services/config.js');
+  const { state } = await import('../../src/plot/state.js');
+  const before = { ...state.graphConfig };
+  state.graphConfig.markers = 'auto';
+  state.graphConfig.markerFill = 'open';
+  state.graphConfig.markerCount = 14;
+  const g = stateToConfig(state).graph;
+  assert.deepEqual([g.markers, g.markerFill, g.markerCount], ['auto', 'open', 14]);
+  assert.deepEqual(configToStatePatch({ graph: g }).graphConfig.markers, 'auto');
+  const bad = configToStatePatch({ graph: { markers: 'many', markerFill: 'x', markerCount: 0 } }).graphConfig;
+  assert.equal('markers' in bad || 'markerFill' in bad || 'markerCount' in bad, false);
+  state.graphConfig = before;
+});
+
+test('resetForNewFile: what belongs to the data goes, the look of the figure stays', async () => {
+  const { state, resetForNewFile } = await import('../../src/plot/state.js');
+  state.columnConfig = { x: 3, discard: [1], selectedY: [4] };
+  state.axisConfig.x.label = 'Raman shift'; state.axisConfig.x.invert = true;
+  state.graphConfig.title = 'old'; state.graphConfig.fontFamily = 'sans'; state.graphConfig.markers = 'auto';
+  state.science = { ...state.science, xUnit: 'nm', pipeline: [{ type: 'peaks.find' }], preview: 0 };
+  state.seriesConfig = { 1: { color: '#f00' } };
+  state.seriesConfigLocked = false;
+  state.viewLimits = { minX: 1, maxX: 2, minY: 0, maxY: 1 };
+  resetForNewFile();
+  assert.deepEqual(state.columnConfig, { x: null, discard: [], selectedY: null });
+  assert.equal(state.axisConfig.x.label, '');
+  assert.equal(state.axisConfig.x.invert, false);
+  assert.equal(state.graphConfig.title, '');
+  assert.deepEqual([state.science.xUnit, state.science.pipeline, state.science.preview], ['unknown', [], null]);
+  assert.deepEqual(state.seriesConfig, {});
+  assert.equal(state.viewLimits.minX, null);
+  assert.deepEqual([state.graphConfig.fontFamily, state.graphConfig.markers], ['sans', 'auto']);
+  state.seriesConfigLocked = true;
+  state.seriesConfig = { 1: { color: '#f00' } };
+  resetForNewFile();
+  assert.deepEqual(state.seriesConfig, { 1: { color: '#f00' } }, 'locked styles stay');
+  state.seriesConfigLocked = false;
+  state.graphConfig.fontFamily = 'cm'; state.graphConfig.markers = 'none';
+});

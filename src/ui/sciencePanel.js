@@ -770,6 +770,17 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
       preview.setAttribute('aria-pressed', String(sc().preview === i));
       head.append(preview);
     }
+    // What an analysis step draws (marks, fitted bands) stays on the
+    // figure and in its export; 📌 takes it out (step.figure = false).
+    if (op?.overlays?.length && op.kind !== 'transform') {
+      const pin = iconButton('📌', 'sci.ui.in_figure', () => {
+        if (step.figure === false) delete step.figure; else step.figure = false;
+        pin.setAttribute('aria-pressed', String(step.figure !== false));
+        changed();
+      }, 'sci-step__preview sci-step__pin');
+      pin.setAttribute('aria-pressed', String(step.figure !== false));
+      head.append(pin);
+    }
     card.append(head);
 
     if (op) {
