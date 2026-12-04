@@ -106,7 +106,11 @@ export function recipeFromConfig(config) {
   // Columns by criteria (or "y" written as in a recipe) are resolved per
   // file; plain indices stay in the patch as in a saved config.
   let columns = null;
-  if (columnsNeedFile(rest.columns)) {
+  // The series shown, as a saved panel writes them (selected_y: [1, 2, 3]):
+  // a recipe applies them to its file like y.
+  const c = rest.columns;
+  const shown = c && typeof c === 'object' && !('y' in c) && isIndexList(c.selected_y) && c.selected_y.length > 0;
+  if (columnsNeedFile(rest.columns) || shown) {
     columns = { ...rest.columns };
     if (!('y' in columns) && 'selected_y' in columns) columns.y = columns.selected_y;
     delete rest.columns;

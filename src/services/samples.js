@@ -52,16 +52,23 @@ function patternTest(p) {
 /** Every test that recognises a sample: its id, its name (3+ chars), its patterns. */
 function testsOf(sample) {
   const words = [sample.id, ...(String(sample.name || '').trim().length >= 3 ? [sample.name] : []), ...(sample.match || [])];
-  return words.filter((w) => w !== undefined && w !== null && String(w).trim()).map(patternTest);
+  return words.filter((w) => w !== undefined && w !== null && String(w).trim()).map((w) => ({ word: String(w), test: patternTest(w) }));
 }
 
-/** The sample a text names (the first in the project's order), or null. */
+/**
+ * The sample a text names, or null. When several do, the most specific
+ * (the longest word that matched: "N-TiO2_xrd" is N-TiO2, not TiO2);
+ * on a tie, the first in the project's order.
+ */
 export function sampleForText(project, text) {
   if (!text) return null;
+  let best = null, bestLen = -1;
   for (const s of project?.samples || []) {
-    if (testsOf(s).some((test) => test(String(text)))) return s.id;
+    for (const { word, test } of testsOf(s)) {
+      if (word.length > bestLen && test(String(text))) { best = s.id; bestLen = word.length; }
+    }
   }
-  return null;
+  return best;
 }
 
 /**

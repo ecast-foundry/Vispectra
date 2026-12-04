@@ -88,3 +88,11 @@ test('project YAML: round trip; bad colours and shapes dropped; told apart from 
   const hand = projectFromConfig(parseYAML('samples:\n  A1:\n    name: Muestra A\n    color: red\n    marker: hexagon\n    match: [lote 7]\n'));
   assert.deepEqual(hand.samples[0], { id: 'A1', name: 'Muestra A', color: null, marker: null, line: 'solid', match: ['lote 7'] });
 });
+
+test('sampleForText: the most specific sample wins (N-TiO2 over TiO2)', async () => {
+  const { sampleForText } = await import('../../src/services/samples.js');
+  const project = { samples: [{ id: 'TiO2' }, { id: 'N-TiO2' }] };
+  assert.equal(sampleForText(project, 'N-TiO2_xrd'), 'N-TiO2');
+  assert.equal(sampleForText(project, 'TiO2_xrd'), 'TiO2');
+  assert.equal(sampleForText(project, 'ZnO'), null);
+});

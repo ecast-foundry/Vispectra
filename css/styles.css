@@ -529,6 +529,13 @@ body.mode-infographic .app-layout { grid-template-columns: 320px minmax(0, 1fr) 
 .info-logo { display: flex; align-items: center; gap: 6px; }
 .info-logo__img { max-height: 28px; max-width: 70px; }
 .info-num { width: 7em; }
+.info-pattern { font-family: var(--font-mono, monospace); font-size: 12px; }
+.info-batch-techs .samples-panel__row > span { min-width: 7em; }
+.info-batch-grid { width: 100%; border-collapse: collapse; font-size: 12px; margin: 6px 0; }
+.info-batch-grid th, .info-batch-grid td { padding: 2px 6px; border-bottom: 1px solid var(--border, #e2e8f0); text-align: center; }
+.info-batch-grid th:first-child, .info-batch-grid td:first-child { text-align: left; max-width: 10em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.info-batch-grid td.is-ok { color: var(--ok, #2f855a); }
+.info-batch-grid td.is-missing { color: var(--muted, #a0aec0); }
 .mosaic-item.is-editing { outline: 2px solid var(--c-primary); outline-offset: 1px; border-radius: var(--r-md); }
 .info-editing { color: var(--c-primary); font-weight: 600; }
 /* Figure mode: the figure panels first, the series after them */

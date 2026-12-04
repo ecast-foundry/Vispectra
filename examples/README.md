@@ -15,6 +15,7 @@ One folder per technique, each split by where the files come from:
     ├── edge-cases/        public/      synthetic/   (not spectra, or built to break a reader)
     ├── recipes/           YAML files that say what to do with a file
     ├── infographic/       a folder that builds a four-panel figure and a poster
+    ├── batch/             one file per sample and technique: a sheet per sample, and a comparison
     └── tools/             generators and the downloader
 
 | Subfolder | What | In git |

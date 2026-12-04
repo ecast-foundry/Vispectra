@@ -33,6 +33,37 @@ se guardan en el navegador entre sesiones.
 
 En los textos, `^(…)` sube y `_(…)` baja: `E_(g)`, `cm^(−1)`.
 
+## Lotes: la misma infografía para cada muestra
+
+«Misma muestra, distintas técnicas», para muchas muestras. La infografía
+que tienes armada sirve de **plantilla**: cada panel es una técnica, con
+su receta.
+
+1. Nombra tus archivos `{muestra}_{técnica}`: `TiO2-SG_xrd.csv`,
+   `TiO2-SG_raman.csv`, `P25_xrd.csv`… (el patrón se cambia en
+   *Nombres*; usa los campos de [metadatos del nombre](science/batch-and-automation.es.md)).
+2. En **Lote**, elige los archivos de todas las muestras. Cada panel
+   toma su técnica del nombre de su archivo, o la eliges tú. Una tabla
+   muestra qué archivo hay de cada muestra y técnica.
+3. **▶ Hacer el lote** descarga un solo `.zip` con:
+   - **una lámina por muestra**: cada panel vuelto a dibujar desde el
+     archivo de esa muestra, con la misma receta (tratamiento, ejes,
+     enfoque, anotaciones);
+   - **una lámina de comparación**: en cada panel, todas las muestras
+     juntas (sus curvas en una sola tabla, interpoladas a la x de la
+     primera), con la receta del panel. Si la receta apila (`series.stack`),
+     quedan apiladas;
+   - `datos/comparacion_<técnica>.csv`: las tablas de la comparación.
+
+Las muestras que no están en el [proyecto](samples.es.md) se agregan con
+un color y un marcador propios, así que cada muestra se ve igual en su
+lámina y en la comparación. En el cartel, `{sample}` se vuelve el nombre
+de la muestra: `title: '{sample}: ficha de caracterización'`. Si a una
+muestra le falta una técnica, su lámina sale sin ese panel y el mensaje lo
+dice. **💾 YAML del lote** guarda todo esto para repetirlo (abajo).
+
+Ejemplo: [`examples/batch/`](../examples/batch/).
+
 ## La automatización: una carpeta y un YAML
 
 Una carpeta con tus archivos de datos y **un YAML** que dice qué hacer con
@@ -104,6 +135,25 @@ poster:
   pide más, baja los ppp y lo avisa.
 - **Texto:** `^(…)` sube y `_(…)` baja, en anotaciones, notas, título y
   ejes (los ejes, solo `^`). El pie es texto simple.
+
+### Un lote en el YAML
+
+```yaml
+batch:
+  pattern: '{sample}_{technique}'   # entre comillas: empieza con {
+  sheets: true                      # una lámina por muestra
+  comparison: true                  # y la de comparación
+panels:
+  - technique: xrd                  # en lugar de file:
+    recipe: {…}
+export:
+  - {name: ficha, format: pdf, poster: true}   # ficha_<muestra>.pdf, ficha_comparacion.pdf
+poster:
+  title: '{sample}: ficha de caracterización'
+```
+
+Al abrir la carpeta, el lote se hace solo y deja la primera lámina en la
+pestaña Infografía.
 
 ### Herramientas que ayudan
 

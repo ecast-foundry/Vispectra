@@ -163,5 +163,6 @@ tamaños del texto y el grosor de las curvas:
 - La plantilla y los tamaños se guardan en el YAML (`graph.template`,
   `graph.sizes`), de forma explícita, así que una figura guardada se ve igual
   después.
-- Los lotes todavía no producen figuras. Cuando lo hagan, usarán la plantilla
-  del banco de trabajo.
+- Los lotes de figuras se hacen en la pestaña Infografía: una lámina por
+  muestra con la misma receta, y una de comparación
+  ([infografía → lotes](../infographic.es.md#lotes-la-misma-infografía-para-cada-muestra)).

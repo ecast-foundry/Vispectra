@@ -22,7 +22,7 @@ import { initAppearancePanel } from './ui/appearancePanel.js';
 import { initSamplesPanel } from './ui/samplesPanel.js';
 import { initInfographicPanel, logoFromFile } from './ui/infographicPanel.js';
 import { initAnnotationsPanel } from './ui/annotationsPanel.js';
-import { applySamples, isProjectConfig, projectFromConfig, completeProject, projectToConfig } from './services/samples.js';
+import { applySamples, isProjectConfig, projectFromConfig, completeProject, projectToConfig, emptyProject, newSample } from './services/samples.js';
 import { isInfographic, parseInfographic, assignFiles, panelRecipe } from './services/infographic.js';
 import { panelLetter } from './services/mosaic.js';
 
@@ -162,6 +162,25 @@ export function initUI(procesarFn, graficarFn) {
     rebuild: (panel) => buildPanel(panel.file, panel.recipe, panel.fileName),
     projectConfig: () => (state.project?.samples?.length ? projectToConfig(state.project) : null),
     goTo: goToMode,
+    buildPanel: (file, recipe, source) => buildPanel(file, recipe, source),
+    ensureSamples: (ids) => {
+      if (!ids.length) return 0;
+      const project = state.project || emptyProject();
+      for (const id of ids) project.samples = [...(project.samples || []), newSample(project, { id, palette: state.defaultColors })];
+      state.project = project;
+      saveProject();
+      samplesPanel.render();
+      return ids.length;
+    },
+    // The first curve shown, as read (before the treatment): for the
+    // comparison sheets of a batch.
+    readCurve: async (file, recipe, source) => {
+      if (!(await openWithRecipe(file, recipe, source))) return null;
+      const xi = Number(document.getElementById('selectX')?.value) || 0;
+      const [yi] = getActiveYIndices();
+      if (yi === undefined || !columnasGlobales[xi] || !columnasGlobales[yi]) return null;
+      return { x: columnasGlobales[xi].slice(), y: columnasGlobales[yi].slice(), xName: currentNames?.[xi] || 'x' };
+    },
   });
 
   // A sample made from a series (its style panel).
@@ -804,7 +823,9 @@ export function initUI(procesarFn, graficarFn) {
     const info = parseInfographic(parseYAML(text) || {});
     const name = info.meta.name || source;
     if (!info.panels.length) { setStatus('infographic.problem_no_panels', {}, { kind: 'error' }); return; }
-    const { files: idx, missing } = assignFiles(info.panels, files.map((f) => f.name));
+    const bad = info.problems.find((pr) => pr.key === 'infographic.problem_batch_technique');
+    if (bad) { setStatus(bad.key, bad.params, { kind: 'error' }); return; }
+    const { files: idx, missing } = info.batch ? { files: [], missing: [] } : assignFiles(info.panels, files.map((f) => f.name));
     if (missing.length) {
       setStatus('infographic.missing', { name, files: missing.map((k) => info.panels[k].file).join(', ') }, { kind: 'error' });
       return;
@@ -818,6 +839,20 @@ export function initUI(procesarFn, graficarFn) {
     if (info.poster?.logo) {
       const { files: [li] } = assignFiles([{ file: info.poster.logo }], files.map((f) => f.name));
       if (li !== null) logo = await logoFromFile(files[li]);
+    }
+    if (info.batch) {
+      const done = await mosaicPanel.runSheets({
+        template: info.panels, techniques: info.panels.map((p) => p.technique),
+        // Pictures, documents and the README are not data.
+        files: files.filter((f) => !/\.(png|jpe?g|svg|webp|gif|pdf|md|zip)$/i.test(f.name)),
+        pattern: info.batch.pattern, sheets: info.batch.sheets, comparison: info.batch.comparison,
+        layout: info.mosaic, poster: info.poster ? { ...info.poster, logo } : null,
+        outputs: info.outputs.length ? info.outputs : [{ name, format: 'pdf' }], name,
+      });
+      // The first sheet stays on screen, to look at and edit.
+      if (done?.firstSheet) mosaicPanel.setMosaic({ ...done.firstSheet, name: info.meta.name, posterOn: !!info.poster });
+      goToMode('infographic');
+      return;
     }
     const panels = [];
     for (let k = 0; k < info.panels.length; k++) {

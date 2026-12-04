@@ -155,5 +155,6 @@ and the curve widths at once:
   the template into *Custom*.
 - The template and the sizes are saved in the YAML (`graph.template`,
   `graph.sizes`), explicitly, so a saved figure looks the same later.
-- Batch runs don't produce figures yet. When they do, they will use the
-  template of the workbench.
+- Batches of figures are made in the Infographic tab: one sheet per
+  sample with the same recipe, and a comparison sheet
+  ([infographic → batches](../infographic.md#batches-the-same-infographic-for-every-sample)).

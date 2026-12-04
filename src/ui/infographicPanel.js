@@ -29,6 +29,11 @@ import { infographicToConfig } from '../services/infographic.js';
 import { stringifyYAML } from '../services/yaml.js';
 import { makeZip } from '../services/zip.js';
 import { DPI_CHOICES } from '../services/raster.js';
+import {
+  DEFAULT_PATTERN, groupFiles, panelTechniques, batchPlan, posterFor, joinCurves, columnsToCSV,
+  recipeForSample, recipeForComparison, batchToConfig,
+} from '../services/sheets.js';
+import { sampleForText } from '../services/samples.js';
 
 // ── Storage: one record in IndexedDB (the key of the former mosaic) ──
 const DB = 'vispectra', STORE = 'kv', KEY = 'mosaic';
@@ -158,18 +163,23 @@ const emptyPoster = () => ({ title: '', subtitle: '', authors: '', notes: [], fo
  *   rebuild: (panel) => Promise<object|null>, the panel drawn again from its file and recipe
  *   projectConfig: () => object|null,       the samples (projectToConfig)
  *   goTo: (mode) => void,
+ *   buildPanel: (file, recipe, source) => Promise<object|null>, a panel from a file (batches)
+ *   readCurve: (file, recipe, source) => Promise<{x, y, xName}|null>, the first curve of a file as read
+ *   ensureSamples: (ids) => number,  samples of a batch added to the project (how many were new)
  * }} hooks
  */
 export function initInfographicPanel(hooks = {}) {
-  const { capture, hasFigure = () => true, setStatus = () => {}, openPanel = async () => false, rebuild = async () => null, projectConfig = () => null, goTo = () => {} } = hooks;
+  const { capture, hasFigure = () => true, setStatus = () => {}, openPanel = async () => false, rebuild = async () => null, projectConfig = () => null, goTo = () => {}, buildPanel = async () => null, readCurve = async () => null, ensureSamples = () => 0 } = hooks;
   const side = document.getElementById('infoPanel');
   const stage = document.getElementById('infoStage');
   const block = document.getElementById('mosaicPanel');
-  let mosaic = { ...defaultMosaic(), name: '', print: { format: 'pdf', dpi: 300, widthCm: null }, poster: null, posterOn: false };
+  const defaultBatch = () => ({ pattern: DEFAULT_PATTERN, sheets: true, comparison: true });
+  let mosaic = { ...defaultMosaic(), name: '', print: { format: 'pdf', dpi: 300, widthCm: null }, poster: null, posterOn: false, batch: defaultBatch() };
+  let batchFiles = [];  // the files of the next batch (not kept)
   let editing = null;   // index of the panel open in Figure mode
   let busy = false;
   let timer = null;
-  load().then((m) => { if (m?.panels) { mosaic = { ...mosaic, ...m, print: { ...mosaic.print, ...(m.print || {}) } }; render(); } });
+  load().then((m) => { if (m?.panels) { mosaic = { ...mosaic, ...m, print: { ...mosaic.print, ...(m.print || {}) }, batch: { ...defaultBatch(), ...(m.batch || {}) } }; render(); } });
 
   const letter = (k) => panelLetter(k, mosaic.letters === 'none' ? '(a)' : mosaic.letters);
   const changed = ({ side: redrawSide = true } = {}) => {
@@ -179,13 +189,23 @@ export function initInfographicPanel(hooks = {}) {
   // Typing: the preview follows after a pause.
   const typed = () => { clearTimeout(timer); timer = setTimeout(() => changed({ side: false }), 250); };
 
-  function compose(withPoster = mosaic.posterOn) {
+  /** The sample of the infographic on screen (for {sample} in its poster). */
+  function ownSample() {
+    const id = mosaic.panels.find((p) => p.samples?.length)?.samples[0];
+    if (id) return sampleOf(id).name;
+    const g = groupFiles(mosaic.panels.map((p) => p.fileName || ''), mosaic.batch?.pattern || DEFAULT_PATTERN);
+    return g.samples.length === 1 ? sampleOf(g.samples[0]).name : null;
+  }
+
+  function compose(withPoster = mosaic.posterOn, m = mosaic) {
     const fontStack = getFontStack(state.graphConfig.fontFamily);
     const measure = makeMeasure(fontStack);
+    let poster = withPoster && m.poster ? m.poster : null;
+    if (poster && m === mosaic) { const own = ownSample(); if (own) poster = posterFor(poster, own); }
     try {
-      return composeMosaic(mosaic, {
+      return composeMosaic(m, {
         measure, fontStack, legendSize: sizesPx(state.graphConfig.sizes).legend,
-        poster: withPoster && mosaic.poster ? mosaic.poster : null,
+        poster,
       });
     } finally { measure.done(); }
   }
@@ -234,10 +254,10 @@ export function initInfographicPanel(hooks = {}) {
     } finally { busy = false; }
   }
 
-  async function exportNow(opts = {}) {
-    if (!mosaic.panels.length) return;
+  async function exportNow(opts = {}, m = mosaic) {
+    if (!m.panels.length) return;
     const fmt = opts.format || mosaic.print.format;
-    const { svg } = compose(opts.poster ?? mosaic.posterOn);
+    const { svg } = compose(opts.poster ?? mosaic.posterOn, m);
     const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
     const el = document.importNode(doc.documentElement, true);
     el.setAttribute('style', 'position:absolute; left:-99999px; top:0');
@@ -246,8 +266,8 @@ export function initInfographicPanel(hooks = {}) {
       const transparent = opts.transparent ?? false;
       const base = opts.name || `${(mosaic.name || state.project?.name || 'vispectra').trim()}${(opts.poster ?? mosaic.posterOn) ? `_${t('info_poster_suffix')}` : ''}`;
       const name = safeFileName(base.replace(/\s+/g, '_'));
-      const result = await exportarPlot(el, fmt, { transparent, name, dpi: opts.dpi ?? mosaic.print.dpi, widthCm: opts.widthCm ?? mosaic.print.widthCm });
-      const notice = exportNotice(result);
+      const result = await exportarPlot(el, fmt, { transparent, name, dpi: opts.dpi ?? mosaic.print.dpi, widthCm: opts.widthCm ?? mosaic.print.widthCm, sink: opts.sink });
+      const notice = opts.sink ? null : exportNotice(result);
       if (notice) setStatus(notice.key, notice.params, { kind: notice.kind });
     } catch (err) {
       console.error('Infographic export failed:', err);
@@ -276,6 +296,146 @@ export function initInfographicPanel(hooks = {}) {
     if (logo?.name && logo.src && !seen.has(logo.name)) files.push({ name: `${folder}/${logo.name}`, bytes: dataUrlBytes(logo.src) });
     download(makeZip(files), 'application/zip', `${folder}.zip`);
     setStatus('info_folder_saved', { name: `${folder}.zip`, n: files.length - 1 }, { kind: 'ok' });
+  }
+
+
+  // ── Batch: this infographic for every sample (services/sheets.js) ──
+  /** A sample of the files as the project knows it: { id, name }. */
+  function sampleOf(s) {
+    const list = state.project?.samples || [];
+    const low = String(s).toLowerCase();
+    const hit = list.find((x) => String(x.id).toLowerCase() === low)
+      || list.find((x) => String(x.name || '').toLowerCase() === low)
+      || list.find((x) => x.id === sampleForText(state.project, s));
+    return { id: hit?.id || s, name: hit?.name || s };
+  }
+
+  /**
+   * Makes the sheets of a batch into one .zip:
+   *   template   [{ recipe, span, technique }] (the panels, or a YAML's)
+   *   techniques the technique of each template panel
+   *   files      the data files of every sample
+   *   layout     the mosaic options; poster: with {sample} in its texts
+   *   outputs    [{ name, format, poster, dpi, widthCm, transparent }]
+   * Returns { sheets, comparison, missing, firstSheet } or null.
+   */
+  /** The files by sample and technique; samples in the project's order. */
+  function grouped(names, pattern) {
+    const group = groupFiles(names, pattern);
+    const order = (state.project?.samples || []).map((x) => x.id);
+    const rank = (s) => { const i = order.indexOf(sampleOf(s).id); return i < 0 ? order.length : i; };
+    group.samples.sort((a, b) => rank(a) - rank(b));
+    return group;
+  }
+
+  async function runSheets({ template, techniques, files, pattern, sheets = true, comparison = true, layout = mosaic, poster = mosaic.poster, outputs, name }) {
+    const group = grouped(files.map((f) => f.name), pattern);
+    if (group.error) { setStatus('info_batch_err_pattern', {}, { kind: 'error' }); return null; }
+    if (!group.samples.length) { setStatus('info_batch_err_nothing', {}, { kind: 'error' }); return null; }
+    if (techniques.some((tech) => !tech)) { setStatus('info_batch_err_technique', {}, { kind: 'error' }); return null; }
+    // Every sample in the project: the same colour and marker on every
+    // sheet and in the comparison.
+    ensureSamples(group.samples.filter((s) => !(state.project?.samples || []).some((x) => x.id === sampleOf(s).id)));
+    const plan = batchPlan(group, techniques);
+    const base = asciiName(name || mosaic.name || 'vispectra');
+    const folder = `${base}_${t('info_batch_suffix')}`;
+    const entries = [];
+    const sink = (bytes, fileName) => entries.push({ name: `${folder}/${fileName}`, bytes });
+    const at = (k) => panelLetter(k, layout.letters === 'none' ? '(a)' : layout.letters);
+    const sheetOf = (panels, title) => ({ ...defaultMosaic(), ...layout, panels, poster: posterFor(poster, title) });
+    const missing = [];
+    let firstSheet = null;
+    let made = 0;
+    const exportSheet = async (m, suffix) => {
+      for (const o of outputs) {
+        await exportNow({ ...o, name: `${asciiName(o.name || base)}_${suffix}`, sink }, m);
+      }
+    };
+    if (sheets) {
+      for (let i = 0; i < plan.sheets.length; i++) {
+        const { sample, files: idx } = plan.sheets[i];
+        const smp = sampleOf(sample);
+        const panels = [];
+        for (let k = 0; k < template.length; k++) {
+          if (idx[k] === null) { missing.push(`${sample}: ${techniques[k]}`); continue; }
+          setStatus('info_batch_progress', { sample: smp.name, n: i + 1, total: plan.sheets.length, letter: at(k) });
+          const panel = await buildPanel(files[idx[k]], recipeForSample(template[k].recipe), `${name || ''} · ${sample}`);
+          if (!panel) { missing.push(`${sample}: ${files[idx[k]].name}`); continue; }
+          panels.push({ ...panel, span: template[k].span || 1, technique: techniques[k] });
+        }
+        if (!panels.length) continue;
+        const m = sheetOf(panels, smp.name);
+        await exportSheet(m, asciiName(sample));
+        firstSheet ||= m;
+        made++;
+      }
+    }
+    let compared = false;
+    if (comparison) {
+      const panels = [];
+      for (let k = 0; k < template.length; k++) {
+        const samples = plan.comparison[k];
+        if (!samples.length) continue;
+        setStatus('info_batch_progress_comp', { letter: at(k) });
+        const curves = [];
+        let xName = 'x';
+        for (const s of samples) {
+          const c = await readCurve(files[group.grid[s][techniques[k]]], recipeForSample(template[k].recipe), `${name || ''} · ${s}`);
+          if (!c) { missing.push(`${s}: ${techniques[k]}`); continue; }
+          xName = c.xName || xName;
+          curves.push({ label: sampleOf(s).id, x: c.x, y: c.y });
+        }
+        if (!curves.length) continue;
+        const { columns } = joinCurves(curves);
+        const csv = columnsToCSV([xName, ...curves.map((c) => c.label)], columns);
+        const fileName = `${t('info_batch_comparison')}_${asciiName(techniques[k])}.csv`;
+        entries.push({ name: `${folder}/${t('info_batch_data')}/${fileName}`, bytes: csv });
+        const file = new File([csv], fileName, { type: 'text/csv' });
+        const panel = await buildPanel(file, recipeForComparison(template[k].recipe, curves.length), `${name || ''} · ${t('info_batch_comparison')}`);
+        if (panel) panels.push({ ...panel, span: template[k].span || 1, technique: techniques[k] });
+      }
+      if (panels.length) {
+        await exportSheet(sheetOf(panels, group.samples.map((s) => sampleOf(s).name).join(', ')), t('info_batch_comparison'));
+        compared = true;
+      }
+    }
+    if (!entries.length) { setStatus('info_batch_err_nothing', {}, { kind: 'error' }); return null; }
+    download(makeZip(entries), 'application/zip', `${folder}.zip`);
+    const note = missing.length ? ` ${t('info_batch_missing', { list: missing.join('; ') })}` : '';
+    setStatus('info_batch_done', { sheets: made, comparison: compared ? t('info_batch_with_comparison') : '', name: `${folder}.zip`, note }, { kind: missing.length ? 'warn' : 'ok' });
+    return { sheets: made, comparison: compared, missing, firstSheet };
+  }
+
+  /** The technique of each panel for the files chosen. */
+  const currentTechniques = () => {
+    const group = grouped(batchFiles.map((f) => f.name), mosaic.batch.pattern);
+    return { group, techniques: panelTechniques(mosaic.panels, mosaic.batch.pattern, group.techniques) };
+  };
+
+  async function runBatchHere() {
+    if (busy) return;
+    busy = true;
+    try {
+      const { techniques } = currentTechniques();
+      const pr = mosaic.print;
+      await runSheets({
+        template: mosaic.panels, techniques, files: batchFiles, pattern: mosaic.batch.pattern,
+        sheets: mosaic.batch.sheets, comparison: mosaic.batch.comparison,
+        outputs: [{ format: pr.format, poster: mosaic.posterOn && !!mosaic.poster, dpi: pr.dpi, widthCm: pr.widthCm }],
+        name: mosaic.name || state.project?.name || 'vispectra',
+      });
+      goTo('infographic');
+    } catch (err) {
+      console.error('Batch failed:', err);
+      setStatus('status_error', { message: err.message }, { kind: 'error' });
+    } finally { busy = false; renderSide(); }
+  }
+
+  function saveBatchYaml() {
+    const { techniques } = currentTechniques();
+    const { config, missing } = batchToConfig(mosaic, { project: projectConfig(), pattern: mosaic.batch.pattern, techniques, sheets: mosaic.batch.sheets, comparison: mosaic.batch.comparison });
+    if (missing.length) { setStatus('info_batch_err_technique', {}, { kind: 'error' }); return; }
+    download(`# ${t('info_batch_yaml_header')}\n${stringifyYAML(config)}\n`, 'application/x-yaml;charset=utf-8', `${asciiName(mosaic.name || 'infografia')}_${t('info_batch_suffix')}.yaml`);
   }
 
   // ── Controls ──
@@ -395,11 +555,66 @@ export function initInfographicPanel(hooks = {}) {
     ];
   }
 
+
+  function batchSection() {
+    const out = [heading('info_batch')];
+    out.push(h('div', { class: 'sci-note' }, t('info_batch_help')));
+    if (!mosaic.panels.length) return out;
+    const b = mosaic.batch;
+    const input = h('input', { type: 'file', multiple: true, hidden: true });
+    input.addEventListener('change', () => { batchFiles = Array.from(input.files || []).filter((f) => !/\.ya?ml$/i.test(f.name)); input.value = ''; renderSide(); });
+    const pattern = h('input', { type: 'text', value: b.pattern, spellcheck: 'false', class: 'info-pattern' });
+    pattern.addEventListener('change', () => { b.pattern = pattern.value.trim() || DEFAULT_PATTERN; save(mosaic); renderSide(); });
+    out.push(
+      h('div', { class: 'samples-panel__row' }, h('span', {}, t('info_batch_files')),
+        h('span', { class: 'info-logo' },
+          h('button', { type: 'button', class: 'btn-secondary', onclick: () => input.click() }, t('info_batch_choose')),
+          h('span', { class: 'sci-note' }, t('info_batch_count', { n: batchFiles.length })), input)),
+      row('info_batch_pattern', pattern));
+    const { group, techniques } = currentTechniques();
+    if (batchFiles.length && group.error) out.push(h('div', { class: 'sci-note is-warn' }, t('info_batch_err_pattern')));
+    // The technique of each panel.
+    const options = [...new Set([...group.techniques, ...techniques.filter(Boolean)])];
+    const techs = h('div', { class: 'info-batch-techs' });
+    mosaic.panels.forEach((p, k) => {
+      const sel = h('select', {}, h('option', { value: '' }, '—'), ...options.map((o) => h('option', { value: o }, o)));
+      sel.value = techniques[k] || '';
+      sel.addEventListener('change', () => { p.technique = sel.value || null; save(mosaic); renderSide(); });
+      techs.append(h('label', { class: 'samples-panel__row' }, h('span', {}, `${letter(k)} ${t('info_batch_technique')}`), sel));
+    });
+    out.push(techs);
+    // What will be made: samples × the panels' techniques.
+    if (group.samples.length) {
+      const used = [...new Set(techniques.filter(Boolean))];
+      const table = h('table', { class: 'info-batch-grid' },
+        h('thead', {}, h('tr', {}, h('th', {}, t('info_batch_sample')), ...used.map((tech) => h('th', {}, tech)))),
+        h('tbody', {}, ...group.samples.map((s) => h('tr', {}, h('td', { title: s }, sampleOf(s).name),
+          ...used.map((tech) => h('td', { class: group.grid[s][tech] !== undefined ? 'is-ok' : 'is-missing' }, group.grid[s][tech] !== undefined ? '✓' : '—'))))));
+      out.push(table);
+    }
+    if (group.unmatched.length) out.push(h('div', { class: 'sci-note' }, t('info_batch_unmatched', { list: group.unmatched.join(', ') })));
+    if (group.duplicates.length) out.push(h('div', { class: 'sci-note' }, t('info_batch_duplicates', { list: group.duplicates.join(', ') })));
+    const check = (key, label) => {
+      const el = h('input', { type: 'checkbox' });
+      el.checked = !!b[key];
+      el.addEventListener('change', () => { b[key] = el.checked; save(mosaic); renderSide(); });
+      return h('label', { class: 'samples-panel__row' }, h('span', {}, t(label)), el);
+    };
+    out.push(check('sheets', 'info_batch_sheets'), check('comparison', 'info_batch_comparison_on'));
+    const ready = group.samples.length > 0 && techniques.every(Boolean) && (b.sheets || b.comparison);
+    out.push(
+      h('div', { class: 'samples-panel__actions' },
+        h('button', { type: 'button', class: 'btn-primary', disabled: !ready || busy, onclick: runBatchHere }, t('info_batch_run', { n: group.samples.length, format: mosaic.print.format.toUpperCase() }))),
+      h('div', { class: 'samples-panel__actions' },
+        h('button', { type: 'button', class: 'btn-secondary', disabled: !techniques.every(Boolean), title: t('info_batch_yaml_help'), onclick: saveBatchYaml }, t('info_batch_yaml'))));
+    return out;
+  }
+
   function renderSide() {
     if (!side) return;
     side.innerHTML = '';
     side.className = 'panel-body samples-panel mosaic-panel info-panel';
-    side.append(...panelsSection(), ...layoutSection(), ...posterSection(), ...exportSection());
+    side.append(...panelsSection(), ...layoutSection(), ...posterSection(), ...exportSection(), ...batchSection());
   }
 
   // ── Figure mode: add the figure, or update the panel being edited ──
@@ -447,9 +662,14 @@ export function initInfographicPanel(hooks = {}) {
     renderStage,
     /** A whole infographic at once (from a YAML): options, panels, poster. */
     setMosaic(next) {
-      mosaic = { ...defaultMosaic(), name: '', poster: null, posterOn: false, ...next, print: { ...mosaic.print, ...(next.print || {}) } };
+      mosaic = { ...defaultMosaic(), name: '', poster: null, posterOn: false, ...next, print: { ...mosaic.print, ...(next.print || {}) }, batch: { ...defaultBatch(), ...(mosaic.batch || {}), ...(next.batch || {}) } };
       editing = null;
       changed();
+    },
+    /** A batch from a YAML: the sheets of every sample, in one .zip. */
+    runSheets: async (opts) => {
+      busy = true;
+      try { return await runSheets(opts); } finally { busy = false; }
     },
     /** Exports with these settings; poster: with the poster around it or not. */
     exportAs: ({ format, name, transparent, poster = false, dpi, widthCm }) => exportNow({ format, name, transparent, poster: poster && !!mosaic.poster, dpi, widthCm }),
