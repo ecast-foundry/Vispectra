@@ -74,6 +74,8 @@ export function markerFor(conf, k, graph = {}) {
   const own = conf?.marker;
   if (own && own !== 'auto') return own === 'none' || !MARKER_SHAPES.includes(own) ? null : own;
   if (graph.markers !== 'auto') return null;
+  // A series of a sample keeps the sample's shape (services/samples.js).
+  if (conf?.sampleMarker && MARKER_SHAPES.includes(conf.sampleMarker)) return conf.sampleMarker;
   return MARKER_SHAPES[((k % MARKER_SHAPES.length) + MARKER_SHAPES.length) % MARKER_SHAPES.length];
 }
 

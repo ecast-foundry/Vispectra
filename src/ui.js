@@ -19,6 +19,22 @@ import { initFramePanel } from './ui/framePanel.js';
 import { initConfigPanel } from './ui/configPanel.js';
 import { initRangePanel } from './ui/rangePanel.js';
 import { initAppearancePanel } from './ui/appearancePanel.js';
+import { initSamplesPanel } from './ui/samplesPanel.js';
+import { applySamples, isProjectConfig, projectFromConfig, completeProject, projectToConfig } from './services/samples.js';
+
+// The project (samples and their styles) lives across files and sessions.
+const PROJECT_KEY = 'vispectra.project';
+function loadSavedProject() {
+  try {
+    const raw = localStorage.getItem(PROJECT_KEY);
+    if (raw) state.project = completeProject(projectFromConfig(JSON.parse(raw)), state.defaultColors);
+  } catch { /* private mode or a broken entry: start empty */ }
+}
+function saveProject() {
+  try {
+    localStorage.setItem(PROJECT_KEY, JSON.stringify(projectToConfig(state.project)));
+  } catch { /* private mode */ }
+}
 import { state, resetView, resetAxis, clearPin, resetForNewFile } from './plot/state.js';
 import { initAboutPanel } from './ui/aboutPanel.js';
 import { initThemeSelector } from './ui/theme.js';
@@ -115,6 +131,15 @@ export function initUI(procesarFn, graficarFn) {
   };
 
   // Scientific processing panel (units, pipeline steps, diagnostics).
+  let lastLinkSig = '';
+  loadSavedProject();
+  const samplesPanel = initSamplesPanel({
+    onChange: () => { saveProject(); if (columnasGlobales) actualizarGrafico(); },
+    linkedCount: (id) => getActiveYIndices().filter((i) => state.seriesConfig[i]?.linkedSample === id).length,
+  });
+  // A sample made from a series (its style panel).
+  window.addEventListener('vispectra:project', () => { saveProject(); samplesPanel.render(); });
+
   const science = initSciencePanel({
     onChange: onSelectionChange,
     onSelect: (i) => onStepSelected(i),
@@ -322,6 +347,7 @@ export function initUI(procesarFn, graficarFn) {
   bindCollapsiblePanel('toggleFramePanel', 'framePanel');
   bindCollapsiblePanel('toggleConfigPanel', 'configPanel');
   bindCollapsiblePanel('toggleAppearancePanel', 'appearancePanel');
+  bindCollapsiblePanel('toggleSamplesPanel', 'samplesPanel');
   bindCollapsiblePanel('toggleXYPanel', 'xyPanel');
 
   // ── Export options: enable/disable "Transparent" per format ──
@@ -353,6 +379,7 @@ export function initUI(procesarFn, graficarFn) {
       initConfigPanel(configHooks);
       initRangePanel(() => actualizarGrafico());
       initAppearancePanel(() => actualizarGrafico());
+      samplesPanel.render();
 
       science.render();
       if (columnasGlobales) {
@@ -703,6 +730,12 @@ export function initUI(procesarFn, graficarFn) {
     for (const f of yamls) {
       try {
         const text = await f.text();
+        // A project (samples and their styles) replaces the current one.
+        if (isProjectConfig(parseYAML(text) || {})) {
+          const n = samplesPanel.loadProjectText(text);
+          setStatus('project_loaded', { name: f.name, n }, { kind: 'ok' });
+          continue;
+        }
         const config = archivos.length ? (parseYAML(text) || {}) : null;
         if (config && !isRecipe(config)) { pendingConfigPatch = configToStatePatch(config); continue; }
         await activateRecipeText(text, f.name, { applyToCurrent: !archivos.length });
@@ -960,6 +993,20 @@ export function initUI(procesarFn, graficarFn) {
     if (!selectX) return;
     const xIndex = parseInt(selectX.value);
     const yIndices = getActiveYIndices();
+
+    // Series of a sample of the project take its style (services/samples.js).
+    applySamples(state.project, state.seriesConfig, yIndices, {
+      nameOf: (i) => currentNames?.[i] || state.seriesConfig[i]?.label || '',
+      fileName: currentFileName || '',
+      palette: state.defaultColors,
+      locked: state.seriesConfigLocked,
+    });
+    const linkSig = yIndices.map((i) => `${i}:${state.seriesConfig[i]?.linkedSample || ''}:${state.seriesConfig[i]?.color || ''}`).join('|');
+    if (linkSig !== lastLinkSig) {
+      lastLinkSig = linkSig;
+      refreshRolePanelFromState();
+      samplesPanel.render();
+    }
 
     science.setXValues(columnasGlobales[xIndex]);
 

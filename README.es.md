@@ -145,6 +145,7 @@ Componentes DOM modulares.
 - **Pantalla completa (⛶):** solo la gráfica, para recorrerla: arrastrar desplaza, la rueda acerca, Esc sale.
 - **Panel de rango:** Edición directa de min/max, desplazamiento determinista (Δ) por eje, undo por eje, reset por eje.
 - **Presets de marco:** 7 layouts + custom (200-3000px), 3 modos de redimensionado (stretch, extend, crop).
+- **Muestras a través de las figuras:** un proyecto le da a cada muestra su color, marcador y línea en todos los archivos y técnicas; las series se vinculan por nombre, por nombre de archivo o a mano ([docs/samples.es.md](docs/samples.es.md)).
 - **Líneas de tendencia con estadística:** lineal, por el origen, polinomial, logarítmica, exponencial y de potencia; ecuación y R² en la figura con banda de confianza o de predicción; cada parámetro ± EE, IC y p; residuales, Durbin–Watson y una prueba de rachas que avisa cuando el modelo no sigue la forma.
 - **Tablas de mediciones:** estilo *solo puntos* y barras de error desde otra columna.
 - **Marcadores:** ○ □ △ ◇ ▽ ✕ + ☆ sobre las curvas, uno distinto por serie o elegido por serie, llenos o huecos; también en la leyenda.

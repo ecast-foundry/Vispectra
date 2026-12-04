@@ -154,6 +154,18 @@ against SciPy and pybaselines.
 - The YAML reader accepts comments after values and one-line lists and
   maps (`[300, 600]`, `{match: '^t_', top: 3}`), as people write by hand.
 
+**Samples: one identity across every figure** ([docs/samples.md](docs/samples.md))
+- A project of samples (panel *Samples*, reachable before a file is
+  open): id, name, colour, marker, line and the words that recognise it.
+  A series is linked by hand, by its name or by the file name (single
+  series); it is drawn in the sample's style and named by it in the
+  legend, in every file and technique. Other series take the palette
+  without the samples' colours. Several series of one sample share its
+  colour with different lines.
+- Saved in the browser and as a project YAML (save, open, or drop it
+  with the files); a new file does not reset it. *＋ New sample from
+  this series* in a series' style panel; a tag on each linked series.
+
 **Peak labels: measured, inside the frame, next to their own mark**
 - Labels are placed from the real size of their text (measured), not
   from the number of characters: with units (cm⁻¹) or another font they

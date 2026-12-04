@@ -4,6 +4,9 @@ function defaultAxis() {
 }
 
 export const state = {
+  // Samples of the work and their styles (services/samples.js); kept
+  // across files and sessions, saved as a project YAML.
+  project: { name: '', legend: 'sample', samples: [] },
   viewLimits: { minX: null, maxX: null, minY: null, maxY: null },
   viewHistory: [{ limits: { minX: null, maxX: null, minY: null, maxY: null }, axis: 'xy' }],
   historyIndex: 0,

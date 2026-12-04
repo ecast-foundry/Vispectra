@@ -46,7 +46,11 @@ export function stateToConfig(state) {
       selected_y: state.columnConfig.selectedY ?? null,
     },
     series: Object.fromEntries(
-      Object.entries(state.seriesConfig || {}).map(([k, v]) => [k, { ...v }])
+      // What the samples write at each draw (services/samples.js) is not saved.
+      Object.entries(state.seriesConfig || {}).map(([k, v]) => {
+        const { sampleLabel, linkedSample, sampleMarker, ...own } = v || {};
+        return [k, own];
+      })
     ),
     series_locked: state.seriesConfigLocked === true,
     view: { ...state.viewLimits },

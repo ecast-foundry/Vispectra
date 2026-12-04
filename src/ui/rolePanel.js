@@ -2,6 +2,10 @@ import { t, availableLanguages, localeTable } from '../i18n.js';
 import { state } from '../plot/state.js';
 import { columnProfile, isUninformative, guessXColumn } from '../services/columns.js';
 import { MARKER_SHAPES, MARKER_GLYPHS, markerPath, LINE_SHAPES } from '../plot/markers.js';
+import { freePalette, newSample } from '../services/samples.js';
+
+/** The palette without the colours the samples of the project have taken. */
+const palette = () => freePalette(state.project, state.defaultColors);
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const DEFAULT_WIDTH = 0.8;
@@ -84,7 +88,7 @@ export function recompactSeriesConfig(columns, activeYIndices) {
         label: `Col ${colIdx}`,
       };
     }
-    state.seriesConfig[colIdx].color = state.defaultColors[k % state.defaultColors.length];
+    state.seriesConfig[colIdx].color = palette()[k % palette().length];
     // Points without a line are a kind of plot, not a dash pattern: kept.
     if (state.seriesConfig[colIdx].style !== 'points') {
       state.seriesConfig[colIdx].style = state.defaultStyles[Math.floor(k / state.defaultColors.length) % state.defaultStyles.length];
@@ -96,7 +100,48 @@ export function recompactSeriesConfig(columns, activeYIndices) {
   }
 }
 
+/**
+ * Options of a series' sample select: automatic (by name), none, every
+ * sample of the project, and a new sample made from this series.
+ */
+function fillSampleSelect(sel, i) {
+  const conf = state.seriesConfig[i] || {};
+  const auto = conf.linkedSample && conf.sample !== conf.linkedSample ? ` (${conf.linkedSample})` : '';
+  sel.innerHTML = [
+    `<option value="">${escapeHtml(t('sample_auto') + auto)}</option>`,
+    `<option value="none">${escapeHtml(t('sample_none'))}</option>`,
+    ...(state.project?.samples || []).map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name ? `${s.id} · ${s.name}` : s.id)}</option>`),
+    `<option value="__new">${escapeHtml(t('sample_new_from_series'))}</option>`,
+  ].join('');
+  sel.value = conf.sample && (conf.sample === 'none' || state.project?.samples?.some((s) => s.id === conf.sample)) ? conf.sample : '';
+}
+
+/** The sample a series is drawn as: a tag on its row, its colour set by the sample. */
+function showSampleLink(i) {
+  const conf = state.seriesConfig[i] || {};
+  const row = document.querySelector(`#checkboxesY .y-row[data-col="${i}"]`);
+  if (!row) return;
+  let tag = row.querySelector('.y-sample-tag');
+  if (conf.linkedSample) {
+    if (!tag) {
+      tag = document.createElement('span');
+      tag.className = 'y-sample-tag';
+      row.querySelector('.y-name')?.after(tag);
+    }
+    tag.textContent = conf.linkedSample;
+    tag.style.borderColor = conf.color || '';
+    tag.title = t('sample_linked_help', { id: conf.linkedSample });
+  } else tag?.remove();
+  const color = row.parentElement?.querySelector(`.y-color-input[data-col="${i}"]`);
+  if (color) {
+    color.disabled = !!conf.linkedSample;
+    color.title = conf.linkedSample ? t('sample_color_help', { id: conf.linkedSample }) : '';
+  }
+}
+
 export function refreshRolePanelFromState() {
+  document.querySelectorAll('.y-sample-select').forEach((sel) => fillSampleSelect(sel, parseInt(sel.dataset.col)));
+  document.querySelectorAll('#checkboxesY .y-row').forEach((row) => showSampleLink(parseInt(row.dataset.col)));
   document.querySelectorAll('.y-color-input').forEach((input) => {
     const idx = parseInt(input.dataset.col);
     if (state.seriesConfig[idx]?.color) input.value = state.seriesConfig[idx].color;
@@ -304,7 +349,7 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
       if (!conf.label) conf.label = names?.[i] || `${t('col_prefix')} ${originalIndices ? originalIndices[i] : i}`;
 
       if (isActive) {
-        if (!conf.color) conf.color = state.defaultColors[k % state.defaultColors.length];
+        if (!conf.color) conf.color = palette()[k % palette().length];
         if (!conf.style) conf.style = state.defaultStyles[Math.floor(k / state.defaultColors.length) % state.defaultStyles.length];
         k++;
       }
@@ -431,6 +476,10 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
           <span style="min-width:45px;">${t('style_color')}</span>
           <input type="color" class="y-color-input" data-col="${i}" value="${state.seriesConfig[i].color || '#888888'}" style="width:28px; height:22px; padding:0; border:1px solid var(--c-border-strong); border-radius:3px; cursor:pointer;">
         </label>
+        <label style="display:flex; align-items:center; gap:6px;" title="${t('sample_select_help')}">
+          <span style="min-width:45px;">${t('series_sample')}</span>
+          <select class="y-sample-select" data-col="${i}" style="flex:1; min-width:0; padding:2px; font-size:0.8rem;"></select>
+        </label>
         <label style="display:flex; align-items:center; gap:6px;">
           <span style="min-width:45px;">${t('series_style')}</span>
           <select class="y-style-select" data-col="${i}" style="flex:1; padding:2px; font-size:0.8rem;">
@@ -475,6 +524,26 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
         else state.seriesConfig[i].marker = e.target.value;
         updateSwatch(i);
         onSelectionChange();
+      });
+
+      const sampleSelect = panel.querySelector('.y-sample-select');
+      fillSampleSelect(sampleSelect, i);
+      sampleSelect.addEventListener('change', (e) => {
+        const v = e.target.value;
+        const conf = state.seriesConfig[i];
+        if (v === '__new') {
+          const s = newSample(state.project, {
+            name: conf.label || `${t('col_prefix')} ${i}`, color: conf.color,
+            marker: conf.marker && conf.marker !== 'auto' && conf.marker !== 'none' ? conf.marker : null,
+            palette: state.defaultColors,
+          });
+          state.project.samples.push(s);
+          conf.sample = s.id;
+          window.dispatchEvent(new CustomEvent('vispectra:project'));
+        } else if (v === '') delete conf.sample;
+        else conf.sample = v;
+        onSelectionChange();
+        refreshRolePanelFromState();
       });
 
       const errorSelect = panel.querySelector('.y-error-select');
