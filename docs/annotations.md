@@ -38,9 +38,8 @@ an annotation keeps it where it is.
 starts without them. They are saved in the configuration YAML
 (`annotations:`), pictures included (as `data:` URLs, up to 3 MB each).
 
-Limit: the PDF uses the standard PDF fonts, which have no Greek letters
-or symbols such as ≈ or −; use SVG or PNG for those until fonts are
-embedded in the PDF.
+The PDF embeds Unicode fonts (Greek letters, ≈, −, sub- and
+superscripts): see *PDF fonts* in [architecture](architecture.md).
 
 Code: `src/plot/annotations.js` (types, geometry, drawing),
 `src/plot/annotationEditor.js` (pointer), `src/ui/annotationsPanel.js`

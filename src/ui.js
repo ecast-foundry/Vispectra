@@ -983,13 +983,13 @@ export function initUI(procesarFn, graficarFn) {
     botonExportar.disabled = true;
     setStatus('export_preparing');
     try {
-      await withExportFigure(async (svg) => {
+      const result = await withExportFigure(async (svg) => {
         setStatus('export_exporting');
         const transparent = !!(exportTransparent && exportTransparent.checked);
-        await exportarPlot(svg, selectFormat.value, { transparent, name: state.exportName });
+        return exportarPlot(svg, selectFormat.value, { transparent, name: state.exportName });
       });
-      status = prevStatus;
-      renderStatus();
+      if (result?.fonts === false) setStatus('pdf_fonts_fallback', {}, { kind: 'warn' });
+      else { status = prevStatus; renderStatus(); }
     } catch (err) {
       console.error('Export failed:', err);
       setStatus('status_error', { message: `${t('export_failed')}: ${err.message}` }, { kind: 'error' });

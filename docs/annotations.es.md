@@ -40,9 +40,8 @@ archivo nuevo empieza sin ellas. Se guardan en el YAML de configuración
 (`annotations:`), con las imágenes incluidas (como URL `data:`, hasta
 3 MB cada una).
 
-Límite: el PDF usa las fuentes estándar de PDF, que no tienen letras
-griegas ni símbolos como ≈ o −; para esos usa SVG o PNG hasta que el PDF
-incruste fuentes.
+El PDF incrusta fuentes Unicode (letras griegas, ≈, −, sub- y
+superíndices): ver *PDF fonts* en [architecture](architecture.md).
 
 Código: `src/plot/annotations.js` (tipos, geometría, dibujo),
 `src/plot/annotationEditor.js` (ratón), `src/ui/annotationsPanel.js`

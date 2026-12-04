@@ -442,4 +442,5 @@ export default {
   ann_image_too_big: "La imagen pesa más de {mb} MB; redúcela antes de insertarla.",
   ann_image_bad: "No se pudo leer la imagen.",
   ann_behind: "Detrás de los datos",
+  pdf_fonts_fallback: "PDF exportado con las fuentes estándar: no se pudieron descargar las fuentes Unicode (¿sin conexión?); λ, ≈, − y otros símbolos pueden faltar.",
 };

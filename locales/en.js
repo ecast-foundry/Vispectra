@@ -444,4 +444,5 @@ export default {
   ann_image_too_big: "The picture is over {mb} MB; shrink it before inserting it.",
   ann_image_bad: "The picture could not be read.",
   ann_behind: "Behind the data",
+  pdf_fonts_fallback: "PDF exported with the standard fonts: the Unicode fonts could not be downloaded (offline?); λ, ≈, − and other symbols may be missing.",
 };

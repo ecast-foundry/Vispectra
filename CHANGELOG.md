@@ -154,6 +154,18 @@ against SciPy and pybaselines.
 - The YAML reader accepts comments after values and one-line lists and
   maps (`[300, 600]`, `{match: '^t_', top: 3}`), as people write by hand.
 
+**PDF: Unicode text, raised and lowered text**
+- The PDF embeds TrueType fonts like the figure's: CMU Serif (Computer
+  Modern), Tinos (Times metrics), Arimo (Arial metrics), fetched once per
+  session from jsDelivr (pinned versions), only the styles in use. Before,
+  jsPDF's standard fonts turned "λ" into "»", "≈" into "\"H" and dropped
+  the "−" of cm⁻¹.
+- A character the font lacks (CMU has no ≈ ≤ ≥ ∞) is written in Tinos;
+  coverage is read from the font's cmap.
+- Superscripts and subscripts (legends, equations, annotations) are raised
+  and lowered in the PDF too (svg2pdf ignores baseline-shift).
+- Offline: the PDF is made with the standard fonts and a warning says so.
+
 **Annotations** ([docs/annotations.md](docs/annotations.md))
 - Panel *Annotations* (Figure mode): text (lines, ^sup, _sub, {x}/{y}),
   arrows and lines, braces and brackets with a label, rectangles and
