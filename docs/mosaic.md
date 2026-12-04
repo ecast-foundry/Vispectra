@@ -2,16 +2,9 @@
 
 > 🇬🇧 English · [🇪🇸 Español](mosaic.es.md)
 
-In *Figure* mode, the **🧩 Mosaic** panel builds one figure from several:
-(a) the Raman, (b) the UV-vis, (c) a kinetics…
-
-1. Open a file and give its figure the look you want.
-2. **＋ Add this figure**: the figure is kept as a panel, exactly as it is
-   exported at that moment (its export size, its fonts, its styles).
-3. Repeat with other files. A panel can be moved (↑ ↓), put on a row of
-   its own (⇔), replaced by the figure on screen (↻) or removed (✕).
-4. **👁 View mosaic** to preview, **⬇ Export mosaic** for one SVG, PNG
-   (300 dpi) or PDF.
+The layout of the [Infographic](infographic.md) tab: how the panels are
+placed, lettered and given one legend. Panels are added from *Figure*
+(**＋ Add to the infographic**) and arranged in the Infographic tab.
 
 Options:
 
@@ -32,14 +25,11 @@ names it everywhere.
 **Sizes.** Panels keep their own size: the text has the same size in all
 of them. Figures with the same frame size line up exactly. A panel on a
 row of its own is centred; to fill the width, give that figure a frame as
-wide as the mosaic before adding it (the ⇔ button says how wide).
+wide as the mosaic before adding it.
 
 A panel is a snapshot: changing a sample's colour later does not change
-it; ↻ redraws it from the figure on screen. Panels are kept in the
+it; ⟳ *Redraw panels* draws them again from their files. Panels are kept in the
 browser (IndexedDB) between sessions.
 
-A mosaic can also be built in one go from a folder and a YAML, with a
-poster around it: see [infographic](infographic.md).
-
 Code: `src/services/mosaic.js` (layout, letters, shared legend,
-composition; pure), `src/ui/mosaicPanel.js` (panel, preview, export).
+composition; pure), `src/ui/infographicPanel.js` (the tab, preview, export).

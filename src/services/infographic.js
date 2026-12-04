@@ -94,7 +94,8 @@ export function parseInfographic(config) {
 
 /**
  * The file of each panel among the files given (by name): the first
- * whose name matches, a file used once. missing: panels with no file.
+ * match not used by an earlier panel, else (two panels from one file)
+ * the first match. missing: panels with no file.
  */
 export function assignFiles(panels, names) {
   const used = new Set();
@@ -103,10 +104,128 @@ export function assignFiles(panels, names) {
   panels.forEach((p, k) => {
     let re;
     try { re = new RegExp(p.file, 'i'); } catch { re = null; }
-    const hit = names.findIndex((n, i) => !used.has(i) && (re ? re.test(n) : n.toLowerCase().includes(p.file.toLowerCase())));
+    const matches = (n) => (re ? re.test(n) : n.toLowerCase().includes(p.file.toLowerCase()));
+    let hit = names.findIndex((n, i) => !used.has(i) && matches(n));
+    if (hit < 0) hit = names.findIndex(matches);
     if (hit < 0) { missing.push(k); files.push(null); return; }
     used.add(hit);
     files.push(hit);
   });
   return { files, missing };
+}
+
+// ── From the infographic built in the app to its YAML ──
+
+const escapeRe = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const round = (v) => (Number.isFinite(v) ? Number(v.toPrecision(6)) : v);
+
+/**
+ * A panel's recipe from the figure's saved configuration
+ * (services/config.js stateToConfig): units, treatment, columns, axes,
+ * style, frame, series, annotations, and the zoom as `focus`.
+ */
+export function panelRecipe(config) {
+  const r = {};
+  if (config.data) r.data = { ...config.data };
+  if (Array.isArray(config.pipeline) && config.pipeline.length) r.pipeline = config.pipeline.map((st) => ({ ...st }));
+  if (config.columns) {
+    r.columns = { x: config.columns.x ?? null };
+    if (Array.isArray(config.columns.selected_y)) r.columns.selected_y = [...config.columns.selected_y];
+    if (config.columns.discard?.length) r.columns.discard = [...config.columns.discard];
+  }
+  if (config.axis) r.axis = { x: { ...config.axis.x }, y: { ...config.axis.y } };
+  if (config.graph) r.graph = { ...config.graph };
+  if (config.frame) r.frame = { ...config.frame };
+  if (config.series && Object.keys(config.series).length) r.series = JSON.parse(JSON.stringify(config.series));
+  const v = config.view || {};
+  const focus = {};
+  if (Number.isFinite(v.minX) && Number.isFinite(v.maxX)) focus.x = [round(v.minX), round(v.maxX)];
+  if (Number.isFinite(v.minY) && Number.isFinite(v.maxY)) focus.y = [round(v.minY), round(v.maxY)];
+  if (focus.x || focus.y) r.focus = focus;
+  if (config.annotations?.length) r.annotations = config.annotations.map((a) => ({ ...a }));
+  return r;
+}
+
+/**
+ * What every panel's recipe has in common (same value of a key of
+ * frame, graph, data, axis.x, axis.y) moves to `style`; each panel
+ * keeps what is its own. deepMerge(style, panel) gives each back whole.
+ */
+export function factorStyle(recipes) {
+  const rest = recipes.map((r) => JSON.parse(JSON.stringify(r)));
+  const style = {};
+  if (rest.length < 2) return { style, rest };
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const paths = [['frame'], ['graph'], ['data'], ['axis', 'x'], ['axis', 'y']];
+  const at = (obj, path) => path.reduce((o, k) => (isObj(o) ? o[k] : undefined), obj);
+  for (const path of paths) {
+    const first = at(rest[0], path);
+    if (!isObj(first)) continue;
+    for (const [k, v] of Object.entries(first)) {
+      if (!rest.every((r) => { const o = at(r, path); return isObj(o) && k in o && same(o[k], v); })) continue;
+      let target = style;
+      for (const p of path) target = (target[p] ||= {});
+      target[k] = v;
+      for (const r of rest) {
+        delete at(r, path)[k];
+        // Empty sections go away (axis.x, then axis).
+        for (let d = path.length; d > 0; d--) {
+          const parent = d > 1 ? at(r, path.slice(0, d - 1)) : r;
+          if (isObj(parent[path[d - 1]]) && !Object.keys(parent[path[d - 1]]).length) delete parent[path[d - 1]];
+        }
+      }
+    }
+  }
+  return { style, rest };
+}
+
+/**
+ * The YAML (as an object, for services/yaml.js stringifyYAML) of an
+ * infographic built in the app. mosaic: the mosaic state (panels with
+ * fileName and recipe, poster with logo.name); project: the samples
+ * (services/samples.js projectToConfig output), or null.
+ * Returns { config, skipped } — skipped: panels with no file to name.
+ */
+export function infographicToConfig(mosaic, { project = null } = {}) {
+  const name = mosaic.name || 'Infografía';
+  const skipped = [];
+  const kept = [];
+  (mosaic.panels || []).forEach((p, k) => {
+    if (!p.fileName || !p.recipe) skipped.push(k); else kept.push(p);
+  });
+  // What all panels share is written once, in `style`.
+  const { style, rest } = factorStyle(kept.map((p) => p.recipe));
+  const panels = kept.map((p, i) => ({ file: `^${escapeRe(p.fileName)}$`, ...((p.span || 1) > 1 ? { span: p.span } : {}), recipe: rest[i] }));
+  const base = name.replace(/\s+/g, '_');
+  const print = mosaic.print || {};
+  const out = {
+    vispectra: 'infographic',
+    infographic: { name },
+  };
+  if (project?.samples && Object.keys(project.samples).length) {
+    out.project = project.project || '';
+    out.legend = project.legend || 'sample';
+    out.samples = project.samples;
+  }
+  if (Object.keys(style).length) out.style = style;
+  out.mosaic = {
+    columns: mosaic.columns, gap: mosaic.gap, letters: mosaic.letters,
+    letter_position: mosaic.letterPosition, letter_size: mosaic.letterSize, legend: mosaic.legend,
+  };
+  out.panels = panels;
+  out.export = [{ name: base, format: 'pdf' }];
+  const ps = mosaic.poster;
+  if (ps) {
+    out.export.push(
+      { name: `${base}_cartel`, format: 'pdf', poster: true },
+      { name: `${base}_cartel`, format: 'png', poster: true, dpi: print.dpi || 300, ...(print.widthCm ? { width_cm: print.widthCm } : {}) },
+    );
+    out.poster = {
+      title: ps.title || '', subtitle: ps.subtitle || '', authors: ps.authors || '',
+      notes: (ps.notes || []).filter(Boolean), footer: ps.footer || '',
+      ...(ps.logo?.name ? { logo: `^${escapeRe(ps.logo.name)}$` } : {}),
+      accent: ps.accent || '#1f4e79',
+    };
+  }
+  return { config: out, skipped };
 }

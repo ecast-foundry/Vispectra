@@ -39,6 +39,11 @@ uses como datos de un artículo.
 
 ## Para hacer la tuya
 
+Lo más fácil es en la app: arma cada gráfica en *Gráfica*, agrégala a la
+infografía, acomoda y escribe el cartel en la pestaña *Infografía*, y
+guarda la **📦 Carpeta (.zip)**: es una carpeta como esta, que se rehace
+sola al abrirla. También puedes editar esta carpeta a mano:
+
 Copia la carpeta, cambia los CSV por los tuyos y ajusta el YAML. Cada
 panel es una [receta](../../docs/recipes.es.md), con las
 [anotaciones](../../docs/annotations.es.md) escritas en ella. El formato

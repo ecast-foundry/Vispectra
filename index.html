@@ -26,6 +26,7 @@
   <nav class="mode-tabs" role="tablist" data-i18n-title="mode_label" title="Mode">
     <button type="button" role="tab" class="mode-tab" data-mode-tab="analysis" data-i18n="mode_analysis">📈 Analysis</button>
     <button type="button" role="tab" class="mode-tab" data-mode-tab="figure" data-i18n="mode_figure">🎨 Figure</button>
+    <button type="button" role="tab" class="mode-tab" data-mode-tab="infographic" data-i18n="mode_infographic">🧩 Infographic</button>
   </nav>
   <div class="file-bar">
     <button id="btnOpen" type="button" data-i18n="btn_open">Open file</button>
@@ -244,15 +245,21 @@
       </div>
     </div>
 
-    <!-- Mosaic: several figures as one, panels (a), (b)… (Figure mode;
-         reachable before a file is open) — src/ui/mosaicPanel.js,
-         services/mosaic.js -->
+    <!-- Figure mode: add the figure on screen to the infographic, or
+         update the panel being edited — src/ui/infographicPanel.js -->
     <div class="role-selector panel-mosaic" id="mosaicSection" data-mode="figure">
       <label class="panel-toggle">
-        <span>🧩 <span data-i18n="panel_mosaic">Mosaic</span></span>
-        <input type="checkbox" id="toggleMosaicPanel">
+        <span>🧩 <span data-i18n="panel_infographic">Infographic</span></span>
+        <input type="checkbox" id="toggleMosaicPanel" checked>
       </label>
-      <div id="mosaicPanel" class="panel-body" style="display: none;"></div>
+      <div id="mosaicPanel" class="panel-body"></div>
+    </div>
+
+    <!-- Infographic mode: panels, layout, poster, export (left); the
+         infographic itself in the centre (#infoStage) —
+         src/ui/infographicPanel.js, services/mosaic.js, services/infographic.js -->
+    <div class="role-selector panel-infographic" id="infoSection" data-mode="infographic">
+      <div id="infoPanel"></div>
     </div>
 
     <!-- Samples of the work and their styles, across files and
@@ -272,6 +279,7 @@
   <!-- CENTER: plot (fills the pane, keeps the frame's proportions)  -->
   <!-- ============================================================ -->
   <div class="main-plot">
+    <div id="infoStage" class="info-stage" data-mode="infographic"></div>
     <div id="plotStage" class="plot-stage">
       <!-- Empty state before a file is loaded; full-page overlay while dragging a file -->
       <div id="zonaDrop" class="drop-zone" data-i18n="drop_zone">Drag your spectra here or click to browse</div>

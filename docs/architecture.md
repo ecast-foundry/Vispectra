@@ -302,7 +302,9 @@ high-performance scientific visualization.
 - **`services/mosaic.js`**: panels (figures as exported, with and
   without legend, plus `state.lastLegendEntries` from the renderer) laid
   out in rows, lettered, ids scoped per panel, one shared legend;
-  `ui/mosaicPanel.js` captures, previews and exports.
+  `ui/infographicPanel.js` is the Infographic tab (panels with their
+  file and recipe, poster, live preview, export, YAML and .zip folder via
+  `services/infographic.js` and `services/zip.js`).
 - **`services/samples.js`** (used here): the project of samples; links
   series to samples and writes their style into the series config at
   each draw (`linkedSample`, `sampleLabel`, `sampleMarker`, not saved).

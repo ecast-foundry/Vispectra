@@ -1,8 +1,8 @@
 // services/infographic.test.js — one YAML that builds a whole figure.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isInfographic, parseInfographic, assignFiles, deepMerge } from '../../src/services/infographic.js';
-import { parseYAML } from '../../src/services/yaml.js';
+import { isInfographic, parseInfographic, assignFiles, deepMerge, panelRecipe, infographicToConfig } from '../../src/services/infographic.js';
+import { parseYAML, stringifyYAML } from '../../src/services/yaml.js';
 
 const YAML = `vispectra: infographic
 infographic:
@@ -48,9 +48,11 @@ test('parseInfographic: panels over the shared style, mosaic, poster, outputs, p
   assert.ok(!isInfographic({ samples: {} }));
 });
 
-test('assignFiles: a regex per panel, each file used once, missing ones reported', () => {
+test('assignFiles: a regex per panel, an unused file first, missing ones reported', () => {
   const names = ['drs_muestras.csv', 'xrd_muestras.csv', 'xrd_extra.csv', 'logo.svg'];
   assert.deepEqual(assignFiles([{ file: '^xrd' }, { file: 'drs' }, { file: '^xrd' }, { file: 'raman' }], names), { files: [1, 0, 2, null], missing: [3] });
+  // Two panels from one file: the file serves both.
+  assert.deepEqual(assignFiles([{ file: '^drs' }, { file: '^drs' }], names), { files: [0, 0], missing: [] });
   assert.deepEqual(assignFiles([{ file: '([' }], ['a([b']), { files: [0], missing: [] }, 'a bad regex matches literally');
 });
 
@@ -89,4 +91,64 @@ test('the example folder: every panel finds its file and gives the known answers
   // Kinetics: generated with k = 0.020 / 0.034 / 0.027 min⁻¹.
   const kk = answers[3].map((res) => -res.result.values.parameters.find((p) => p.parameter === 'b').value);
   [0.020, 0.034, 0.027].forEach((v, i) => assert.ok(Math.abs(kk[i] - v) < 0.001, `k ${kk[i]} vs ${v}`));
+});
+
+test('built in the app → YAML → read back: the same panels, recipes, mosaic and poster', async () => {
+  const { recipeFromConfig } = await import('../../src/services/recipe.js');
+  const config = {
+    frame: { width: 560, height: 400, fit: false },
+    axis: { x: { label: '2θ (°)', format: 'auto' }, y: { label: 'I', format: 'none' } },
+    graph: { fontFamily: 'cm', legendFrame: 'none' },
+    columns: { x: 0, discard: [], selected_y: [1, 2] },
+    series: { 1: { color: '#123456', style: 'points', errorColumn: 3 } },
+    view: { minX: 20.000000001, maxX: 80, minY: null, maxY: null },
+    annotations: [{ id: 'a1', type: 'text', space: 'data', p1: [25.3, 3.2], text: "(101)\nanatasa", size: 10, color: '#222222' }],
+    data: { x_unit: 'deg2theta', y_quantity: 'intensity', time_unit: 'min', conc_unit: 'mg/L' },
+    pipeline: [{ type: 'baseline.asls' }, { type: 'series.stack', gap: 1.05 }],
+  };
+  const recipe = panelRecipe(config);
+  assert.deepEqual(recipe.focus, { x: [20, 80] });
+  const mosaic = {
+    name: 'Figura 2', columns: 2, gap: 18, letters: 'A)', letterPosition: 'inside', letterSize: 16, legend: 'top',
+    panels: [{ fileName: 'xrd (1).csv', recipe, span: 1 }, { fileName: 'xrd (1).csv', recipe, span: 99 }, { name: 'sin archivo' }],
+    poster: { title: 'T', notes: ['a: b', ''], footer: 'f_g', logo: { name: 'logo.png', href: 'data:', aspect: 2 }, accent: '#112233' },
+    print: { dpi: 600, widthCm: 50 },
+  };
+  const project = { project: 'P', legend: 'sample', samples: { S1: { name: 'Uno', color: '#ff0000', marker: 'circle', line: 'solid', match: [] } } };
+  const { config: out, skipped } = infographicToConfig(mosaic, { project });
+  assert.deepEqual(skipped, [2]);
+  // Two panels with the same recipe: all of it shared, written once.
+  assert.deepEqual(out.style.frame, config.frame);
+  assert.equal(out.panels[0].recipe.frame, undefined);
+  const back = parseYAML(stringifyYAML(out));
+  assert.ok(isInfographic(back));
+  const info = parseInfographic(back);
+  assert.deepEqual(info.problems, []);
+  assert.equal(info.meta.name, 'Figura 2');
+  assert.deepEqual(info.panels.map((p) => p.span), [1, 99]);
+  assert.deepEqual(assignFiles(info.panels, ['otro.csv', 'xrd (1).csv']).files, [1, 1], 'names with ( ) matched literally');
+  assert.deepEqual(info.panels[0].recipe, JSON.parse(JSON.stringify(recipe)));
+  assert.deepEqual({ ...info.mosaic }, { columns: 2, gap: 18, letters: 'A)', letterPosition: 'inside', letterSize: 16, legend: 'top' });
+  assert.deepEqual(info.outputs.map((o) => [o.name, o.format, o.poster, o.dpi, o.widthCm]),
+    [['Figura_2', 'pdf', false, 300, null], ['Figura_2_cartel', 'pdf', true, 300, null], ['Figura_2_cartel', 'png', true, 600, 50]]);
+  assert.deepEqual(info.poster.notes, ['a: b']);
+  assert.equal(assignFiles([{ file: info.poster.logo }], ['logo.png']).missing.length, 0);
+  assert.equal(info.project.samples.S1.name, 'Uno');
+  // And it is a recipe the app applies: columns, series, annotations, focus.
+  const r = recipeFromConfig(info.panels[0].recipe);
+  assert.deepEqual(r.patch.columnConfig?.selectedY ?? r.patch.columnConfig?.selected_y, [1, 2]);
+  assert.equal(r.patch.annotations[0].text, '(101)\nanatasa');
+  assert.equal(r.patch.seriesConfig[1].errorColumn, 3);
+  assert.deepEqual(r.focus, { x: [20, 80] });
+});
+
+test('factorStyle: shared keys move to style, each panel keeps its own', async () => {
+  const { factorStyle } = await import('../../src/services/infographic.js');
+  const a = { frame: { width: 560, height: 400 }, axis: { x: { label: '2θ', format: 'auto' }, y: { format: 'none' } }, pipeline: [1] };
+  const b = { frame: { width: 560, height: 300 }, axis: { x: { label: 'hν', format: 'auto' }, y: { format: 'none' } } };
+  const { style, rest } = factorStyle([a, b]);
+  assert.deepEqual(style, { frame: { width: 560 }, axis: { x: { format: 'auto' }, y: { format: 'none' } } });
+  assert.deepEqual(rest[0], { frame: { height: 400 }, axis: { x: { label: '2θ' } }, pipeline: [1] });
+  assert.deepEqual(deepMerge(style, rest[1]), b);
+  assert.deepEqual(factorStyle([a]).style, {}, 'one panel: nothing to share');
 });

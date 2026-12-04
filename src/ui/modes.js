@@ -1,18 +1,21 @@
 // ============================================================
-// src/ui/modes.js — the two work modes: Analysis and Figure
+// src/ui/modes.js — the work modes: Analysis, Figure, Infographic
 // ============================================================
 // Analysis: the data (X, Y, units) on the left, the treatment
 // (operations by stage, steps, results) on the right.
 // Figure: frame, axes, appearance and export on the left; no right
 // pane, so the plot gets the room.
+// Infographic: several figures as panels, a poster, one export
+// (ui/infographicPanel.js); the infographic in the centre.
 //
-// The mode is a class on <body> (mode-analysis | mode-figure); CSS
-// shows each section of the page in its mode (data-mode="analysis" |
-// "figure", none = both). The choice is remembered.
+// The mode is a class on <body> (mode-analysis | mode-figure |
+// mode-infographic); CSS shows each section of the page in its mode
+// (data-mode="analysis" | "figure" | "infographic"; none = analysis and
+// figure). The choice is remembered.
 // ============================================================
 
 export const MODE_KEY = 'vispectra.mode';
-export const MODES = ['analysis', 'figure'];
+export const MODES = ['analysis', 'figure', 'infographic'];
 
 export function normalizeMode(value) {
   return MODES.includes(value) ? value : 'analysis';

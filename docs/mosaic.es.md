@@ -2,17 +2,10 @@
 
 > [🇬🇧 English](mosaic.md) · 🇪🇸 Español
 
-En el modo *Gráfica*, el panel **🧩 Mosaico** arma una figura con varias:
-(a) el Raman, (b) el UV-vis, (c) una cinética…
-
-1. Abre un archivo y dale a su gráfica el aspecto que quieras.
-2. **＋ Agregar esta gráfica**: la gráfica queda como un panel, tal como
-   se exporta en ese momento (su tamaño de exportación, sus fuentes, sus
-   estilos).
-3. Repite con otros archivos. Un panel se puede mover (↑ ↓), dejar solo
-   en su fila (⇔), reemplazar por la gráfica en pantalla (↻) o quitar (✕).
-4. **👁 Ver mosaico** para la vista previa, **⬇ Exportar mosaico** para
-   un solo SVG, PNG (300 ppp) o PDF.
+La distribución de la pestaña [Infografía](infographic.es.md): cómo se
+acomodan los paneles, sus letras y la leyenda única. Los paneles se
+agregan desde *Gráfica* (**＋ Agregar a la infografía**) y se acomodan en
+la pestaña Infografía.
 
 Opciones:
 
@@ -37,12 +30,9 @@ gráfica un marco tan ancho como el mosaico antes de agregarla (el botón ⇔
 te dice cuánto).
 
 Un panel es una foto: si cambias después el color de una muestra, el
-panel no cambia; ↻ lo vuelve a tomar de la gráfica en pantalla. Los
+panel no cambia; ⟳ *Rehacer paneles* los vuelve a dibujar desde sus archivos. Los
 paneles se guardan en el navegador (IndexedDB) entre sesiones.
 
-Un mosaico también se puede armar de una vez desde una carpeta y un YAML,
-con un cartel alrededor: ver [infografía](infographic.es.md).
-
 Código: `src/services/mosaic.js` (distribución, letras, leyenda
-compartida, composición; puro), `src/ui/mosaicPanel.js` (panel, vista
-previa, exportación).
+compartida, composición; puro), `src/ui/infographicPanel.js` (la pestaña,
+vista previa, exportación).
