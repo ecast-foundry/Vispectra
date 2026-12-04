@@ -1,6 +1,7 @@
 import { parseYAML, stringifyYAML } from './yaml.js';
 import { X_UNITS, Y_QUANTITIES } from '../science/index.js';
 import { resolveSizes, TEMPLATE_IDS } from '../plot/sizes.js';
+import { sanitizeAnnotations } from '../plot/annotations.js';
 
 /**
  * Reads a state object and returns a YAML-serializable config.
@@ -54,6 +55,8 @@ export function stateToConfig(state) {
     ),
     series_locked: state.seriesConfigLocked === true,
     view: { ...state.viewLimits },
+    // Text, arrows, shapes… over the figure (plot/annotations.js).
+    ...(state.annotations?.length ? { annotations: state.annotations.map((a) => ({ ...a })) } : {}),
     // Scientific processing (ADR-0110): units of the input data and the
     // pipeline with resolved parameters. `enabled` is written only when false.
     data: {
@@ -138,6 +141,7 @@ export function configToStatePatch(config) {
     }
   }
 
+  if (Array.isArray(config.annotations)) patch.annotations = sanitizeAnnotations(config.annotations);
   if ('series_locked' in config) {
     patch.seriesConfigLocked = !!config.series_locked;
   }

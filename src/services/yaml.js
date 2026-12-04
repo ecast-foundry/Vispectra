@@ -174,9 +174,12 @@ function parseScalar(str) {
   if (/^-?\d+$/.test(str)) return parseInt(str, 10);
   // Decimals and scientific notation: 0.5, .5, 5., 1e-7, 1.5E+3, +2
   if (/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(str)) return parseFloat(str);
-  if ((str.startsWith('"') && str.endsWith('"')) || (str.startsWith("'") && str.endsWith("'"))) {
-    return str.slice(1, -1);
+  // Double quotes have escapes (\n, \", \\, \uXXXX: what stringify
+  // writes with JSON.stringify); in single quotes '' is a quote.
+  if (str.length >= 2 && str.startsWith('"') && str.endsWith('"')) {
+    try { return JSON.parse(str); } catch { return str.slice(1, -1); }
   }
+  if (str.length >= 2 && str.startsWith("'") && str.endsWith("'")) return str.slice(1, -1).replace(/''/g, "'");
   return str;
 }
 

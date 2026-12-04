@@ -195,6 +195,16 @@
         <div id="appearancePanel" class="panel-body" style="display: none;"></div>
       </div>
 
+      <!-- Annotations: text, arrows, braces, shapes, x = / y = lines,
+           pictures (Figure) — src/ui/annotationsPanel.js -->
+      <div class="role-selector panel-annotations" data-mode="figure">
+        <label class="panel-toggle">
+          <span>✏️ <span data-i18n="panel_annotations">Annotations</span></span>
+          <input type="checkbox" id="toggleAnnotationsPanel">
+        </label>
+        <div id="annotationsPanel" class="panel-body" style="display: none;"></div>
+      </div>
+
       <!-- Export the figure (Figure) -->
       <div class="role-selector export-section export-figure" data-mode="figure">
         <label>💾 <span data-i18n="export_figure_title">Export figure</span></label>

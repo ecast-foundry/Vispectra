@@ -154,6 +154,20 @@ against SciPy and pybaselines.
 - The YAML reader accepts comments after values and one-line lists and
   maps (`[300, 600]`, `{match: '^t_', top: 3}`), as people write by hand.
 
+**Annotations** ([docs/annotations.md](docs/annotations.md))
+- Panel *Annotations* (Figure mode): text (lines, ^sup, _sub, {x}/{y}),
+  arrows and lines, braces and brackets with a label, rectangles and
+  ellipses (fill, behind the data), x = / y = reference lines with their
+  value, pictures. Anchored to the data (follow zoom, cut at the frame)
+  or to the frame.
+- Editor on the figure: place by click or drag, select, move, drag the
+  ends, Shift for 45°, Delete, arrow keys, Ctrl+Z, Esc; exact
+  coordinates in the panel. Exported and captured by the mosaic without
+  the editing marks. Saved in the configuration YAML; a new file starts
+  without them.
+- Fixed: double-quoted YAML strings now read their escapes (`\n`, `\"`),
+  so texts with several lines or quotes survive a save and load.
+
 **Mosaic: several figures as one** ([docs/mosaic.md](docs/mosaic.md))
 - Panel *Mosaic* (Figure mode): add the figure on screen as a panel,
   reorder, put on a row of its own, replace or remove panels; columns,

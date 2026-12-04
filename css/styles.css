@@ -1625,3 +1625,22 @@ body { scrollbar-color: var(--c-border-strong) transparent; }
 .mosaic-overlay__bar button { font-size: 0.8rem; padding: 4px 10px; }
 .mosaic-sheet { background: #fff; padding: 12px; border-radius: 4px; box-shadow: 0 6px 30px rgba(0,0,0,0.4); max-width: 100%; }
 .mosaic-sheet > svg { display: block; }
+
+/* --- Annotations (src/ui/annotationsPanel.js, plot/annotations.js) --- */
+.ann-panel .ann-edit { font-size: 0.82rem; padding: 4px 10px; align-self: flex-start; }
+.ann-tools { display: flex; flex-wrap: wrap; gap: 4px; }
+.ann-tools .ann-tool { width: 30px; height: 28px; font-size: 0.85rem; font-family: var(--f-mono); }
+.ann-tools .ann-tool.is-on, .ann-panel .ann-edit.is-on { background: var(--c-primary-fill); color: var(--c-on-primary); border-color: var(--c-primary-fill); }
+.ann-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; max-height: 180px; overflow: auto; }
+.ann-item { display: flex; align-items: center; gap: 6px; padding: 3px 4px; border: 1px solid var(--c-border); border-radius: 5px; cursor: pointer; }
+.ann-item.is-selected { border-color: var(--c-primary-fill); background: var(--c-surface-alt); }
+.ann-item__icon { width: 1.8em; text-align: center; font-family: var(--f-mono); font-weight: 700; }
+.ann-item__name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.8rem; }
+.ann-form { display: flex; flex-direction: column; gap: 5px; padding-top: 6px; border-top: 1px dashed var(--c-border); }
+.ann-form textarea { width: 100%; box-sizing: border-box; font-size: 0.82rem; font-family: inherit; padding: 3px 5px; resize: vertical; }
+.ann-form input[type="number"] { width: 5.5em; flex: none; }
+.ann-form input[type="color"] { width: 32px; height: 22px; padding: 0; flex: none; }
+.ann-form__coords-title { font-size: 0.75rem; color: var(--c-text-2); }
+.ann-coords { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+.ann-coords label { display: flex; align-items: center; gap: 4px; font-size: 0.78rem; }
+.ann-coords input { width: 100%; min-width: 0; font-size: 0.78rem; }

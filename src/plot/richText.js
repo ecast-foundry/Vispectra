@@ -4,17 +4,21 @@
 //   "×10^−8"        → ×10 with −8 raised
 //   "e^(0.042·x)"   → e with 0.042·x raised (the parentheses go)
 //   "x^2", "x^b"    → a run of digits, signs, dots or letters
+//   "TiO_2", "E_(g)" → subscripts the same way, where asked
+//                      ({ subscripts: true }: annotations; not in series
+//                      names, where file names use '_')
 // Used for legend entries (trendline equations) in the SVG and for the
 // equation in the results panel (HTML <sup>). Plain text otherwise.
 // ============================================================
 
 /** Splits text into [{ text, sup: Part[] }]: plain runs and raised groups. */
-export function parseSuperscripts(s) {
+export function parseSuperscripts(s, { subscripts = false } = {}) {
   const out = [];
   let plain = '';
   let i = 0;
   while (i < s.length) {
-    if (s[i] !== '^') { plain += s[i++]; continue; }
+    const mark = s[i];
+    if (mark !== '^' && !(subscripts && mark === '_')) { plain += s[i++]; continue; }
     let body = null;
     if (s[i + 1] === '(') {
       let depth = 0, j = i + 1;
@@ -30,7 +34,7 @@ export function parseSuperscripts(s) {
     if (body === null) { plain += s[i++]; continue; }
     if (plain) out.push({ text: plain });
     plain = '';
-    out.push({ sup: parseSuperscripts(body) });
+    out.push(mark === '^' ? { sup: parseSuperscripts(body, { subscripts }) } : { sub: parseSuperscripts(body, { subscripts }) });
   }
   if (plain) out.push({ text: plain });
   return out;
@@ -39,23 +43,23 @@ export function parseSuperscripts(s) {
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /** Fills an SVG <text> (or <tspan>) with the label, superscripts raised. */
-export function setSvgRichText(el, s) {
+export function setSvgRichText(el, s, { subscripts = false } = {}) {
   while (el.firstChild) el.removeChild(el.firstChild);
-  if (!String(s).includes('^')) { el.textContent = s; return; }
+  if (!String(s).includes('^') && !(subscripts && String(s).includes('_'))) { el.textContent = s; return; }
   const add = (parent, parts) => {
     for (const p of parts) {
       if (p.text !== undefined) {
         parent.appendChild(document.createTextNode(p.text));
       } else {
         const ts = document.createElementNS(SVG_NS, 'tspan');
-        ts.setAttribute('baseline-shift', 'super');
+        ts.setAttribute('baseline-shift', p.sup ? 'super' : 'sub');
         ts.setAttribute('font-size', '0.7em');
-        add(ts, p.sup);
+        add(ts, p.sup || p.sub);
         parent.appendChild(ts);
       }
     }
   };
-  add(el, parseSuperscripts(String(s)));
+  add(el, parseSuperscripts(String(s), { subscripts }));
 }
 
 /** Fills an HTML element with the label, superscripts as <sup>. */
@@ -65,8 +69,8 @@ export function setHtmlRichText(el, s) {
     for (const p of parts) {
       if (p.text !== undefined) parent.append(p.text);
       else {
-        const sup = document.createElement('sup');
-        add(sup, p.sup);
+        const sup = document.createElement(p.sup ? 'sup' : 'sub');
+        add(sup, p.sup || p.sub);
         parent.append(sup);
       }
     }

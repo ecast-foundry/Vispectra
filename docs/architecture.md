@@ -289,6 +289,10 @@ high-performance scientific visualization.
   shape a series gets, where it goes (about `markerCount` evenly spaced
   points, shifted per series), and its SVG path (drawn with `Path2D` on
   the canvas).
+- **`annotations.js` / `annotationEditor.js`**: `state.annotations`
+  drawn last by the renderer (data-anchored ones clipped; `behind` ones
+  before the curves' group); while `state.annotationEditing`, a layer
+  over the SVG takes the pointer (hit boxes from the last drawing).
 - **`services/mosaic.js`**: panels (figures as exported, with and
   without legend, plus `state.lastLegendEntries` from the renderer) laid
   out in rows, lettered, ids scoped per panel, one shared legend;

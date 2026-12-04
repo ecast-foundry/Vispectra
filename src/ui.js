@@ -21,6 +21,7 @@ import { initRangePanel } from './ui/rangePanel.js';
 import { initAppearancePanel } from './ui/appearancePanel.js';
 import { initSamplesPanel } from './ui/samplesPanel.js';
 import { initMosaicPanel } from './ui/mosaicPanel.js';
+import { initAnnotationsPanel } from './ui/annotationsPanel.js';
 import { applySamples, isProjectConfig, projectFromConfig, completeProject, projectToConfig } from './services/samples.js';
 
 // The project (samples and their styles) lives across files and sessions.
@@ -138,6 +139,11 @@ export function initUI(procesarFn, graficarFn) {
     onChange: () => { saveProject(); if (columnasGlobales) actualizarGrafico(); },
     linkedCount: (id) => getActiveYIndices().filter((i) => state.seriesConfig[i]?.linkedSample === id).length,
   });
+  const annotationsPanel = initAnnotationsPanel({
+    redraw: () => { if (columnasGlobales) actualizarGrafico(); },
+    hasFigure: () => !!columnasGlobales,
+  });
+
   const mosaicPanel = initMosaicPanel({
     capture: () => captureFigure(),
     hasFigure: () => !!columnasGlobales,
@@ -218,6 +224,7 @@ export function initUI(procesarFn, graficarFn) {
       if (rolePanel) rolePanel.style.display = 'flex';
       document.body.classList.add('has-data');
       mosaicPanel?.render();
+      annotationsPanel?.render();
       fitPlot();
       actualizarGrafico();
     },
@@ -357,6 +364,7 @@ export function initUI(procesarFn, graficarFn) {
   bindCollapsiblePanel('toggleAppearancePanel', 'appearancePanel');
   bindCollapsiblePanel('toggleSamplesPanel', 'samplesPanel');
   bindCollapsiblePanel('toggleMosaicPanel', 'mosaicPanel');
+  bindCollapsiblePanel('toggleAnnotationsPanel', 'annotationsPanel');
   bindCollapsiblePanel('toggleXYPanel', 'xyPanel');
 
   // ── Export options: enable/disable "Transparent" per format ──
@@ -390,6 +398,7 @@ export function initUI(procesarFn, graficarFn) {
       initAppearancePanel(() => actualizarGrafico());
       samplesPanel.render();
       mosaicPanel.render();
+      annotationsPanel.render();
 
       science.render();
       if (columnasGlobales) {
@@ -418,7 +427,8 @@ export function initUI(procesarFn, graficarFn) {
   }
 
   // ── Work modes: Analysis | Figure ──
-  initModes({ onChange: () => actualizarGrafico() });
+  // Out of Figure mode the pointer zooms again (annotations: Figure only).
+  initModes({ onChange: () => { annotationsPanel.stopEditing(); actualizarGrafico(); } });
 
   // ── Pinned point: "÷ Normalize here / 0 Zero here" next to it ──
   initPinActions(science, () => actualizarGrafico());
@@ -913,6 +923,7 @@ export function initUI(procesarFn, graficarFn) {
         if (rolePanel) rolePanel.style.display = 'flex';
         document.body.classList.add('has-data');
         mosaicPanel?.render();
+        annotationsPanel?.render();
         fitPlot();
         if (activeRecipe && recipeColumns) await finishRecipe(activeRecipe, recipeColumns);
         else if (toggleAutoPlot && toggleAutoPlot.checked) actualizarGrafico();
