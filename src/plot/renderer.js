@@ -5,6 +5,7 @@ import { state } from './state.js';
 import { t } from '../i18n.js';
 import { downsampleMinMaxLTTB } from './downsampler.js';
 import { setSvgRichText } from './richText.js';
+import { drawAnnotations } from './annotations.js';
 import { markerFor, markerIndices, markerPath, LINE_SHAPES, MARKER_SHAPES } from './markers.js';
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -922,6 +923,17 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
       svg.appendChild(group);
     }
   }
+
+  // ── Annotations (plot/annotations.js): over everything, exported too ──
+  const annotationView = { mapX, mapY, unmapX, unmapY, plot: plotRect };
+  state.annotationView = annotationView;
+  state.annotationHits = drawAnnotations(svg, state.annotations, annotationView, {
+    fontStack,
+    selectedId: isExportMode ? null : state.annotationSelected,
+    editing: !isExportMode && state.annotationEditing,
+    clipId,
+    under: clippedGroup,
+  });
 
   return {
     mapX, mapY, unmapX, unmapY,

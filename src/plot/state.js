@@ -23,6 +23,18 @@ export const state = {
   // exported size); off when a preset or a custom size is chosen.
   frame: { width: 800, height: 500, mode: 'stretch', fit: true, exportWidth: 800, exportHeight: 500 },
   exportMode: false,
+  // Annotations of the figure (plot/annotations.js) and their editor:
+  // tool to place (null: select and move), the selected one, what the
+  // last drawing put where (hit boxes, the data↔pixel mapping).
+  annotations: [],
+  annotationEditing: false,
+  annotationTool: null,
+  annotationSelected: null,
+  annotationHits: [],
+  annotationView: null,
+  annotationUndo: [],
+  annotationSpace: 'data',      // where new annotations are anchored: 'data' | 'frame'
+  annotationPending: null,      // fields for the next one placed (the picture chosen for an image)
   // Legend entries of the last drawing (renderer.js), for the mosaic.
   lastLegendEntries: [],
   exportName: null,   // file name of exported figures, from a recipe (services/recipe.js)
@@ -88,6 +100,11 @@ export function resetForNewFile() {
   state.graphConfig.title = '';
   if (!state.seriesConfigLocked) state.seriesConfig = {};
   state.overlayConfig = {};
+  // Annotations belong to the data they point at.
+  state.annotations = [];
+  state.annotationSelected = null;
+  state.annotationTool = null;
+  state.annotationUndo = [];
   state.science = {
     ...state.science,
     xUnit: 'unknown', yQuantity: 'unknown', timeUnit: 'min', concUnit: 'mg/L',
@@ -209,6 +226,7 @@ export function applyConfigPatch(patch) {
     state.science = { ...state.science, ...patch.science, preview: null, selected: null };
   }
   if ('seriesConfigLocked' in patch)    state.seriesConfigLocked = patch.seriesConfigLocked;
+  if (patch.annotations)                { state.annotations = patch.annotations.map((a) => ({ ...a })); state.annotationSelected = null; }
   if ('seriesWidthLocked' in patch)     state.seriesWidthLocked  = patch.seriesWidthLocked;
   if (Number.isFinite(patch.masterWidth)) state.masterWidth      = patch.masterWidth;
 

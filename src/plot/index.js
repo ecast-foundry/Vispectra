@@ -2,6 +2,7 @@ import { state } from './state.js';
 import { render } from './renderer.js';
 import { marginsFor } from './sizes.js';
 import { attachInteraction } from './interaction.js';
+import { attachAnnotationEditor } from './annotationEditor.js';
 import { updateRangePanel } from '../ui/rangePanel.js';
 
 export function drawPlot(columns, xIndex = 0, yIndices = [1]) {
@@ -90,5 +91,11 @@ export function drawPlot(columns, xIndex = 0, yIndices = [1]) {
     width: renderCtx.totalWidth,
     height: renderCtx.totalHeight,
     redraw: () => drawPlot(columns, xIndex, yIndices)
+  });
+
+  // Editing annotations: a layer over everything takes the pointer.
+  attachAnnotationEditor({
+    svg, width: renderCtx.totalWidth, height: renderCtx.totalHeight,
+    redraw: () => drawPlot(columns, xIndex, yIndices),
   });
 }
