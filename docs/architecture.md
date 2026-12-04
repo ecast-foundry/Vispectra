@@ -16,7 +16,7 @@ diagnostic instead of silently producing corrupt data.
 All phases return a named object, except `08_codegen`, which directly
 mutates `columns` and returns nothing.
 
-For the grammar rules each phase implements (R1–R110), see
+For the grammar rules each phase implements (R1–R112), see
 [`rules.md`](rules.md). For what is planned but not yet built, see
 [`../ROADMAP.md`](../ROADMAP.md).
 

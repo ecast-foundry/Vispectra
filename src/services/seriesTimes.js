@@ -35,6 +35,29 @@ export function parseTimeLabel(label) {
 
 const SEPARATORS = [';', '\t', ','];
 
+const isText = (c) => /\p{L}/u.test(c) && !isNumeric(c);
+
+/**
+ * Where each column of the compiled data sits among the cells of a line
+ * split on `sep`. Text cells in the data ("peanut shells;300;1;D;1388.5")
+ * are not columns, so the header cell of column k is not always cell k.
+ * The first data row tells: its cells that are numbers or empty are the
+ * columns, from its first number on (text and commas before it are
+ * dropped by the compiler). null when the row does not split on `sep`.
+ */
+function cellPositions(firstRow, sep) {
+  if (!firstRow) return null;
+  const cells = String(firstRow).split(sep).map((c) => c.trim().replace(/^(["'])(.*)\1$/, '$2'));
+  if (cells.length < 2) return null;
+  const first = cells.findIndex((c) => isNumeric(c));
+  if (first < 0) return null;
+  const pos = [];
+  for (let k = first; k < cells.length; k++) if (!isText(cells[k])) pos.push(k);
+  return pos;
+}
+
+const cellOf = (positions, oi) => (positions && positions[oi] !== undefined ? positions[oi] : oi);
+
 /**
  * Times for the columns of a file, from its preamble.
  * @param {string[]} preamble       lines before the data
@@ -42,13 +65,14 @@ const SEPARATORS = [';', '\t', ','];
  * @returns {{ unit: string, times: Record<number, number>, line: number } | null}
  *   times keyed by table column; null when no header line has times.
  */
-export function guessColumnTimes(preamble, originalIndices) {
+export function guessColumnTimes(preamble, originalIndices, firstRow = null) {
   let best = null;
   preamble.forEach((line, ln) => {
     for (const sep of SEPARATORS) {
       const cells = String(line).split(sep);
       if (cells.length < 2) continue;
-      const parsed = originalIndices.map((oi) => parseTimeLabel(cells[oi]));
+      const pos = cellPositions(firstRow, sep);
+      const parsed = originalIndices.map((oi) => parseTimeLabel(cells[cellOf(pos, oi)]));
       const n = parsed.filter(Boolean).length;
       if (n >= 2 && (!best || n > best.n)) best = { n, parsed, ln };
     }
@@ -77,14 +101,15 @@ const isNumeric = (s) => /^[-+]?(\d+([.,]\d*)?|[.,]\d+)([eE][-+]?\d+)?$/.test(s)
  * the data wins.
  * @returns {Record<number, string> | null}  names keyed by table column
  */
-export function guessColumnNames(preamble, originalIndices) {
+export function guessColumnNames(preamble, originalIndices, firstRow = null) {
   let best = null;
   preamble.forEach((line) => {
     for (const sep of SEPARATORS) {
-      const cells = String(line).split(sep).map((c) => c.trim().replace(/^"(.*)"$/, '$1'));
+      const cells = String(line).split(sep).map((c) => c.trim().replace(/^(["'])(.*)\1$/, '$2'));
       if (cells.length < 2) continue;
+      const pos = cellPositions(firstRow, sep);
       // Placeholders written by pandas or spreadsheets ("Unnamed: 3") are not names.
-      const names = originalIndices.map((oi) => cells[oi] ?? '').map((c) => (isPlaceholder(c) ? '' : c));
+      const names = originalIndices.map((oi) => cells[cellOf(pos, oi)] ?? '').map((c) => (isPlaceholder(c) ? '' : c));
       const good = names.filter((c) => c && !isNumeric(c));
       const distinct = new Set(good).size;
       // Ties go to the later line: the one right above the data.

@@ -29,7 +29,11 @@ export function parseLine(line, plan) {
   const tokens = tokenize(content);
   const values = [];
 
+  // Text and commas before the first number ("p0A1,4.0,…", ",1,2") are
+  // dropped, as the lexer drops them from the structure (02_lexer).
   let tokenIdx = 0;
+  while (tokenIdx < tokens.length && tokens[tokenIdx].type === 'separator') tokenIdx++;
+  while (tokenIdx < tokens.length && tokens[tokenIdx].type === 'comma') tokenIdx++;
   let commaIdx = 0;
   let patternIdx = 0;
 

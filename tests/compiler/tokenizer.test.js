@@ -53,3 +53,36 @@ test('tokenize: separator between commas', () => {
   assert.equal(t.length, 5);
   assert.equal(t[2].type, 'separator');
 });
+
+// --- R12: blanks after a comma belong to the comma ---
+
+test('tokenize: blanks after a comma are absorbed and the comma is marked spaced', () => {
+  const t = tokenize('9.995e+3, 5.292e+1,\t-9.976e+0');
+  assert.deepEqual(t.map((k) => k.type), ['number', 'comma', 'number', 'comma', 'number']);
+  assert.equal(t[1].spaced, true);
+  assert.equal(t[3].spaced, true);
+  assert.equal(tokenize('1,5')[1].spaced, false);
+});
+
+test('tokenize: blanks between two commas stay an empty slot', () => {
+  const t = tokenize('1, ,3');
+  assert.equal(t[1].spaced, false);
+  assert.equal(t[2].type, 'separator');
+});
+
+// --- R112: digits inside a word are text ---
+
+test('tokenize: digits inside a word are not numbers', () => {
+  for (const word of ['Diesel_DE80_1', 'p0A1', 'H2O', 'Column_0', 'e549.0', 'Cs2NaCrF6']) {
+    const t = tokenize(word);
+    assert.deepEqual(t.map((k) => k.type), ['separator'], word);
+  }
+  const t = tokenize('Abs Diesel_DE80_1;400;0.5');
+  assert.deepEqual(t.filter((k) => k.type === 'number').map((k) => k.value), [400, 0.5]);
+});
+
+test('tokenize: numbers after symbols and blanks still start, exponents still bind', () => {
+  assert.deepEqual(tokenize('T=25C').filter((k) => k.type === 'number').map((k) => k.value), [25]);
+  assert.deepEqual(tokenize('(nm) 400').filter((k) => k.type === 'number').map((k) => k.value), [400]);
+  assert.deepEqual(tokenize('8.9E-4;1e5').filter((k) => k.type === 'number').map((k) => k.value), [8.9e-4, 1e5]);
+});

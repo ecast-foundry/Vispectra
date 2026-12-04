@@ -46,3 +46,12 @@ test('guessColumnNames: pandas placeholders lose to the real header above the da
   const names = guessColumnNames(preamble, [0, 1, 2, 3, 4, 5]);
   assert.deepEqual(names, { 0: 'No.', 1: 'Wavelength', 2: 'Abs1', 3: 'Abs2', 4: 'Visible', 5: 'Remark' });
 });
+
+test('guessColumnNames: text cells in the data do not shift the names (first data row)', () => {
+  const preamble = ['Feedstock biomass;Pyrolysis temperature [C];spectrum #;Band;Position;Height'];
+  const firstRow = 'peanut shells;300;1;D;1388.53;278.156';
+  assert.deepEqual(guessColumnNames(preamble, [0, 1, 2, 3], firstRow),
+    { 0: 'Pyrolysis temperature [C]', 1: 'spectrum #', 2: 'Position', 3: 'Height' });
+  // Without the row, cell k names column k (the old reading).
+  assert.equal(guessColumnNames(preamble, [0, 1, 2, 3])[0], 'Feedstock biomass');
+});

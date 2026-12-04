@@ -25,14 +25,27 @@ export function tokenize(line) {
     }
 
     if (line[i] === ',') {
-      tokens.push({ type: 'comma', start: i, end: i + 1 });
-      i++;
+      // A comma followed by blanks ("1.5, 2.0") is one separator, not a
+      // comma plus a hard separator (R12). The blanks are absorbed and the
+      // comma is marked: a decimal comma is followed by digits (R4), so a
+      // spaced comma can only separate columns (04b, R111).
+      // Blanks between two commas (", ,") stay: they are an empty slot.
+      const start = i;
+      let j = i + 1;
+      while (line[j] === ' ' || line[j] === '\t') j++;
+      const spaced = j > i + 1 && line[j] !== ',';
+      i = spaced ? j : i + 1;
+      tokens.push({ type: 'comma', start, end: i, spaced });
       continue;
     }
 
-    // Separador duro: espacios, punto y coma, tabs, etc.
+    // Separador duro: espacios, punto y coma, tabs, etc. Digits inside a
+    // word ("Diesel_DE80_1", "p0A1", "H2O") belong to the word (R112).
     const start = i;
-    while (i < line.length && !isNumberStart(line, i) && line[i] !== ',') {
+    let inWord = false;
+    while (i < line.length && line[i] !== ',' && !(isNumberStart(line, i) && !inWord)) {
+      const ch = line[i];
+      inWord = isWordChar(ch) || (inWord && ch === '.' && isDigit(line[i + 1]));
       i++;
     }
     if (i === start) { i++; continue; }
@@ -50,6 +63,7 @@ export function tokenize(line) {
 function isNumberStart(line, i) {
   const ch = line[i];
   if (ch === undefined) return false;
+  if (isLetter(line[i - 1])) return false;
   if (ch >= '0' && ch <= '9') return true;
   if (ch === '.' && isDigit(line[i + 1])) return true;
   if (ch === '+' || ch === '-') {
@@ -57,6 +71,14 @@ function isNumberStart(line, i) {
     if (line[i + 1] === '.' && isDigit(line[i + 2])) return true;
   }
   return false;
+}
+
+function isLetter(ch) {
+  return ch !== undefined && (ch === '_' || /\p{L}/u.test(ch));
+}
+
+function isWordChar(ch) {
+  return isLetter(ch) || isDigit(ch);
 }
 
 function isDigit(ch) {

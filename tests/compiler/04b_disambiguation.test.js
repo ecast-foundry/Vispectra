@@ -122,3 +122,51 @@ test('R110: headerColumns ignores numeric lines and lines without commas', async
   assert.equal(headerColumns({ instances: [1] }, lines), null);
   assert.equal(headerColumns({ instances: [4] }, [...lines, { content: '1,5' }].map((l, i) => (i === 3 ? { content: '9,9' } : l))), null);
 });
+
+// --- R111: a comma followed by blanks separates ---
+
+test('R111: "35, 39, 24, 30" is four columns, not a question', async () => {
+  const { compile } = await import('../../src/main.js');
+  const body = Array.from({ length: 30 }, (_, i) => `${30 + i}, ${40 + i}, ${20 + i}, ${10 + i}`).join('\n');
+  const r = await compile({ name: 'rigaku.asc', text: async () => `*COUNT = 120\n${body}\n` });
+  assert.equal(r.status, 'ok');
+  assert.equal(r.columns.length, 4);
+  assert.deepEqual(r.columns.map((c) => c[0]), [30, 40, 20, 10]);
+});
+
+test('R111: in "1,5, 2,3" only the spaced comma is fixed; the others are still asked', async () => {
+  const { compile } = await import('../../src/main.js');
+  const body = Array.from({ length: 20 }, (_, i) => `${i},5, ${i + 1},3`).join('\n');
+  const r = await compile({ name: 'eu.txt', text: async () => `${body}\n` });
+  assert.equal(r.status, 'needs_disambiguation');
+  const res = r.ambiguities.blocks[0].resolutions;
+  assert.ok(res.every((x) => x.commas[1] === 'sep'));
+  assert.deepEqual(res[0].commas, ['dec', 'sep', 'dec']);
+});
+
+test('R111: comma-and-blank separated data with dots (CHI potentiostat) has no empty columns', async () => {
+  const { compile } = await import('../../src/main.js');
+  const body = Array.from({ length: 30 }, (_, i) => `${(1e4 / (i + 1)).toExponential(3)}, ${(52 + i).toFixed(2)}, -${(10 + i).toFixed(3)}`).join('\n');
+  const r = await compile({ name: 'eis.txt', text: async () => `Freq/Hz, Z'/ohm, Z"/ohm\n\n${body}\n` });
+  assert.equal(r.status, 'ok');
+  assert.equal(r.columns.length, 3);
+  assert.ok(r.columns.every((c) => c.every((v) => v !== null)));
+});
+
+test('R112: a header with digits inside its names is not a data row', async () => {
+  const { compile } = await import('../../src/main.js');
+  const body = Array.from({ length: 30 }, (_, i) => `${400 + i};0.${100 + i}`).join('\n');
+  const r = await compile({ name: 'd.csv', text: async () => `Wavelength (nm);Abs Diesel_DE80_1\n${body}\n` });
+  assert.equal(r.status, 'ok');
+  assert.equal(r.columns[0][0], 400);
+  assert.equal(r.preamble.length, 1);
+});
+
+test('R13: rows that start with a label are read like the others', async () => {
+  const { compile } = await import('../../src/main.js');
+  const body = Array.from({ length: 30 }, (_, i) => `p0A${i},4.0,3.${i % 10}${i},2.5`).join('\n');
+  const r = await compile({ name: 'w.csv', text: async () => `,250,251,252\n${body}\n` });
+  assert.equal(r.status, 'ok');
+  assert.equal(r.failedRows, 0);
+  assert.equal(r.columns.length, 3);
+});
