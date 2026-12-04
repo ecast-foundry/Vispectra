@@ -21,6 +21,7 @@ export default {
   'sci.ui.y_quantity': 'Y quantity',
   'sci.ui.unit_hint': 'X runs from {min} to {max}: looks like {unit}.',
   'sci.ui.use': 'Use',
+  'sci.ui.declared_hint': 'The file declares X in {x} and Y in {y}: {unit}, {quantity}.',
   'sci.ui.add_step': '+ Add operation',
   'sci.ui.no_steps': 'No steps yet. Pick an operation above: it goes in the right place of the order.',
   'sci.ui.enabled': 'Enable or disable this step',

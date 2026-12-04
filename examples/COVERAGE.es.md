@@ -33,6 +33,7 @@ Cuando se cita un resultado, se obtuvo con ese archivo y esa operación.
 | X escrita en el encabezado (`*START`, `*STEP`, `*COUNT`), cuentas de cuatro en cuatro | `xrd/public/rigaku_miniflex_CdO_In2O3.asc` | pregunta si reconstruir X (nuevo): 4001 cuentas, 10–90°, el último renglón con una sola cuenta |
 | Una X por serie, en mallas distintas | `reflectance/public/drs_CuCHA_wavenumber_xy_pairs.txt` | pregunta si ponerlas sobre una X (nuevo): los dos últimos pares quedan un renglón desfasados de los seis primeros y se interpolan linealmente, nunca se extrapola |
 | Lo mismo, pero con mallas que coinciden renglón a renglón | `uv-vis/public/quenchers_uv_xy_pairs.csv` | pregunta lo mismo; los valores se copian, no se interpola nada |
+| JCAMP-DX, Y comprimida (SQZ, DIF, DUP), NTUPLES, archivos compuestos, tablas de picos | `ftir/synthetic/ftir_PE_aged_difdup.jdx`, `uv-vis/synthetic/uvvis_MB_three_times_link.jdx`, `nmr/public/bruker_1h_pig_blood_ntuples_dif.dx`, `mass-spec/public/ei_hrms_library_356_peak_tables.jdx` | se decodifica según el estándar (nuevo, ADR-0113); se ofrecen las unidades declaradas. Los NTUPLES 2D se rechazan |
 | Faltantes escritos como números (`-9999`, `-1.23e34`) | — | **hueco** (R85, fuera de alcance); aún sin ejemplo |
 | `1, ,2` (espacio entre comas) | solo pruebas | da dos columnas vacías donde hay una; inofensivo, no corregido |
 
@@ -128,9 +129,10 @@ En orden de lo que desbloquearía:
 5. **Un archivo con centinelas numéricos** (biblioteca espectral del USGS,
    `-1.23e34`). El sitio del USGS rechazó las descargas automáticas
    desde aquí.
-6. **Formatos que no son texto:** JCAMP-DX con Y comprimida
-   (`##XYDATA=(X++(Y..Y))`), SPC, `.xlsx`. Muchos conjuntos públicos
-   solo vienen así.
+6. **Formatos que no son texto:** SPC, `.xlsx`. JCAMP-DX ya se lee, pero
+   los únicos JCAMP con licencia abierta que encontré son de RMN y de
+   masas: falta un JCAMP-DX real de IR o UV-Vis bajo CC BY o CC0 (las
+   colecciones del NIST no tienen licencia abierta).
 
 No se pudo desde aquí: la Raman Open Database (CC0) no respondió, y la
 biblioteca del USGS está detrás de una verificación de navegador.

@@ -10,6 +10,8 @@ One folder per technique, each split by where the files come from:
     ├── ftir/              public/      synthetic/
     ├── xrd/               public/      synthetic/
     ├── electrochemistry/  public/      synthetic/
+    ├── nmr/               public/                   (JCAMP-DX only)
+    ├── mass-spec/         public/                   (JCAMP-DX only)
     ├── edge-cases/        public/      synthetic/   (not spectra, or built to break a reader)
     ├── recipes/           YAML files that say what to do with a file
     └── tools/             generators and the downloader
@@ -53,6 +55,22 @@ with `layout: apply`; **Batch…** applies the proposal and says so).
 | `reflectance/public/drs_CuCHA_wavenumber_xy_pairs.txt` | eight x/y pairs, the last two one row off the first six | put all on the X of the longest pair, by linear interpolation |
 | `uv-vis/public/quenchers_uv_xy_pairs.csv` | six x/y pairs on grids that match row by row | put all on one X; nothing is interpolated |
 
+## JCAMP-DX
+
+Files in JCAMP-DX (`##TITLE=` and `##JCAMP-DX=` at the start) are decoded
+by the standard, not inferred (ADR-0113). The units they declare are
+offered in the treatment panel with a **Use** button.
+
+| File | What it exercises |
+|---|---|
+| `ftir/synthetic/ftir_PE_aged_difdup.jdx` | One spectrum, `(X++(Y..Y))` in DIFDUP with the Y check, x from 4000 down, %T. The same data as the `PE aged 500 h` column of `ftir_polymer_films_eu.csv` |
+| `uv-vis/synthetic/uvvis_MB_three_times_link.jdx` | A compound file: a LINK block holding three blocks (t = 0, 600, 1800 s) on one grid → one X, three named series |
+| `nmr/public/bruker_1h_pig_blood_ntuples_dif.dx` | Real ¹H NMR from Bruker TopSpin: NTUPLES with real and imaginary pages of 65 536 points, DIF compression, 2000 lines of parameters before the data. The decoded values match the `##FIRST`, `##LAST`, `##MIN` and `##MAX` the file declares |
+| `mass-spec/public/ei_hrms_library_356_peak_tables.jdx` | 356 blocks of `##PEAK TABLE=(XY..XY)` in one file: the peaks of all spectra on the union of their m/z, nothing interpolated |
+
+Not read: two-dimensional NTUPLES (2D NMR); the file is refused with a
+reason.
+
 ## By technique
 
 | Folder | Files | What makes them hard |
@@ -66,6 +84,7 @@ with `layout: apply`; **Batch…** applies the proposal and says so).
 | `ftir/public/` | a %T spectrum with `e+002` notation, %T above 100 and a first point at 0; plastic film aging, two films × 10 days × 3 replicates, with a BOM | replicates to average, a band that grows with exposure |
 | `xrd/public/` | CdO and a weak composite (`.xy`); a Rigaku `.asc` with X in the header and counts four per row; a PANalytical CSV with a `[Scan points]` section | X that must be rebuilt from `*START`/`*STEP` |
 | `electrochemistry/public/` | CHI660E impedance with `, ` separators; a cyclic voltammogram | the comma-and-blank separator; X that turns back |
+| `nmr/public/`, `mass-spec/public/` | JCAMP-DX only (see above) | compressed ordinates; hundreds of blocks in one file |
 | `edge-cases/public/` | published band fits with text columns; a calibration curve with errors and CR line endings | not spectra, but the compiler must still read them |
 
 `_large/` (after `fetch_large.mjs`): `reflectance/public/_large/` holds 13

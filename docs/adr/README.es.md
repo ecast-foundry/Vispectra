@@ -37,6 +37,7 @@ bloque, los números se asignan en orden de escritura y nunca se reutilizan.
 | [0110](0110-provenance-and-yaml.es.md) | Procedencia y bloques YAML `pipeline:` / `analysis:` | Propuesto |
 | [0111](0111-batch-in-web-workers.es.md) | Procesamiento por lotes en Web Workers | Propuesto |
 | [0112](0112-uncertainty-is-part-of-the-result.es.md) | Todo valor estimado lleva su incertidumbre | Propuesto |
+| [0113](0113-standard-formats-are-decoded.es.md) | Los formatos estándar publicados se decodifican, no se infieren | Propuesto |
 
 ## Plantilla
 

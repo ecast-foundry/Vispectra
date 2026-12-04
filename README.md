@@ -66,6 +66,7 @@ Modular DOM components.
     Vispectra/
     ├── src/
     │   ├── compiler/       # Phases 00-09 (compiler pipeline)
+    │   ├── formats/        # Published standards decoded as such (JCAMP-DX)
     │   ├── plot/           # Visualization engine (hybrid SVG/Canvas)
     │   ├── services/       # Pure logic (config, export, pipeline)
     │   └── ui/             # Modular DOM components
@@ -75,7 +76,7 @@ Modular DOM components.
     │   └── main.test.js    # Integration tests for the orchestrator
     ├── examples/           # Map of what each example covers: examples/COVERAGE.md
     │   ├── uv-vis/         # One folder per technique (also reflectance, fluorescence,
-    │   │   ├── instrument/ #   raman, ftir, xrd, electrochemistry, edge-cases), each with:
+    │   │   ├── instrument/ #   raman, ftir, xrd, electrochemistry, nmr, mass-spec, edge-cases), each with:
     │   │   ├── public/     #   messy real files from public datasets (SOURCES.md)
     │   │   └── synthetic/  #   dense synthetic spectra (tools/generate_gallery.js)
     │   └── recipes/        # Example recipes (docs/recipes.md)
@@ -120,6 +121,8 @@ Modular DOM components.
 
 **Robust Parsing:**
 - American (`.` decimal, `,` separator) and European (`,` decimal, `;` separator) formats.
+- JCAMP-DX is decoded by the standard, compressed ordinates (SQZ, DIF, DUP) included, with the units it declares offered in the treatment panel (ADR-0113).
+- Tables that need one more step are recognized and a reading is proposed: spectra in rows, X declared in the header, x/y pairs on different grids.
 - Mixed notation within a single row: `800,010376` (european) alongside `8.915989893E-4` (scientific) parses correctly.
 - Automatic metadata/header filtering.
 - Missing columns padded with `null` (never `0`).

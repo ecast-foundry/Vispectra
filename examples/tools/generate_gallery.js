@@ -18,6 +18,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { encodeJcamp } from '../../src/formats/jcamp.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // Each file goes to the synthetic/ folder of its technique.
@@ -145,6 +146,11 @@ console.log(`Writing examples/<technique>/synthetic/`);
     '##YUNITS=%T',
   ].join('\n');
   write('ftir_polymer_films_eu.csv', pre + '\n' + table(['Wavenumber (cm-1)', ...Object.keys(bands)], x, cols, { sep: ';', comma: true, fx: (v) => v.toFixed(3), fy: (v) => v.toFixed(4) }));
+  // The aged film again, as JCAMP-DX compressed (DIFDUP, with the Y check).
+  write('ftir_PE_aged_difdup.jdx', encodeJcamp({
+    title: 'PE aged 500 h', x, y: cols[2], xUnits: '1/CM', yUnits: 'TRANSMITTANCE', yFactor: 1e-4,
+    records: { ORIGIN: 'Vispectra gallery (synthetic)', OWNER: 'public domain', RESOLUTION: '4', 'SAMPLING PROCEDURE': 'TRANSMISSION' },
+  }));
 }
 
 // ============================================================
@@ -170,6 +176,18 @@ console.log(`Writing examples/<technique>/synthetic/`);
     });
   });
   write('uvvis_kinetics_MB_photobleaching.csv', table(['Wavelength (nm)', ...times.map((t) => `t_${t}s`)], x, cols, { fx: (v) => v.toFixed(1), fy: (v) => v.toFixed(5) }));
+  // Three of the spectra as one compound JCAMP-DX file: a LINK block
+  // holding one block per time.
+  const picks = [0, 600, 1800];
+  const children = picks.map((t) => encodeJcamp({
+    title: `MB t_${t}s`, x, y: cols[times.indexOf(t)], xUnits: 'NANOMETERS', yUnits: 'ABSORBANCE',
+    dataType: 'UV/VIS SPECTRUM', yFactor: 1e-5, records: { ORIGIN: 'Vispectra gallery (synthetic)', OWNER: 'public domain' },
+  }));
+  write('uvvis_MB_three_times_link.jdx', [
+    '##TITLE=Methylene blue photobleaching, three times', '##JCAMP-DX=5.01', '##DATA TYPE=LINK',
+    '##ORIGIN=Vispectra gallery (synthetic)', '##OWNER=public domain', `##BLOCKS=${picks.length}`,
+    ...children.map((c) => c.trimEnd()), '##END=',
+  ].join('\n') + '\n');
 }
 
 // ============================================================

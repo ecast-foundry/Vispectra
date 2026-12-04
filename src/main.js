@@ -16,6 +16,7 @@ import { verify } from './compiler/07_semantics.js';
 import { createColumns, inject } from './compiler/08_codegen.js';
 import { createLog } from './compiler/09_diagnostics.js';
 import { tokenize } from './compiler/tokenizer.js';
+import { isJcamp, parseJcamp, toTable } from './formats/jcamp.js';
 
 const DEFAULT_MAX_FAILURE_RATIO = 0.20;
 
@@ -39,6 +40,9 @@ export async function compile(file, options = {}) {
   // --- Phase 00 ---
   const { text, diagnostics: d00 } = await readFile(file);
   collect(d00, { phase: '00_reading', fileName: file.name });
+
+  // JCAMP-DX is a published standard: decoded by it, not inferred.
+  if (isJcamp(text)) return compileJcamp(text, collect, file, log, diagnostics);
 
   // --- Phase 01 ---
   const { lines: rawLines, centralBlock, sample: sampleIndices, diagnostics: d01 } = sample(text);
@@ -243,6 +247,33 @@ export async function compile(file, options = {}) {
   });
 }
 
+/**
+ * A JCAMP-DX file as a compile result. The header line carries the names
+ * (a tab between cells), `units` the units the file declares (suggested,
+ * not applied: ADR-0107) and `format` says how it was read.
+ */
+function compileJcamp(text, collect, file, log, diagnostics) {
+  const { series, diagnostics: dj } = parseJcamp(text);
+  collect(dj, { phase: 'jcamp', fileName: file.name });
+  const table = toTable(series);
+  const rows = table.columns[0]?.length ?? 0;
+  const failed = !rows || dj.some((d) => d.severity === 'error');
+  collect([{ severity: 'info', code: 'JCAMP_READ', params: { series: series.length, points: rows, layout: table.layout } }], { phase: 'jcamp', fileName: file.name });
+  const first = series[0];
+  return finalize({
+    status: failed ? 'failed' : 'ok',
+    columns: failed ? null : table.columns,
+    body: { start: 1, end: 1 + rows },
+    canonLiteral: '',
+    numColumns: table.columns.length,
+    totalRows: rows,
+    log, diagnostics,
+    preamble: [table.header.join('\t')],
+    format: 'jcamp',
+    units: first ? { xUnit: first.xUnit, yQuantity: series.every((s) => s.yQuantity === first.yQuantity) ? first.yQuantity : null, x: first.meta.xUnits, y: first.meta.yUnits } : null,
+  });
+}
+
 function finalize(partial) {
   return {
     status: partial.status,
@@ -261,6 +292,10 @@ function finalize(partial) {
     firstRow: partial.firstRow ?? null,
     rowLabels: partial.rowLabels ?? [],
     looseRows: partial.looseRows ?? [],
+    // How the file was read ('text' by the compiler, 'jcamp' by the
+    // standard) and the units it declares, if any.
+    format: partial.format ?? 'text',
+    units: partial.units ?? null,
   };
 }
 

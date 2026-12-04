@@ -169,6 +169,7 @@ export function initUI(procesarFn, graficarFn) {
       currentNames = { ...series.labels };
       if (state.science.xUnit && state.science.xUnit !== 'unknown') currentNames[0] = t(`sci.unit.${state.science.xUnit}`);
       timesPanel.setSuggestion(null);
+      science.setDeclaredUnits(null);
       resetView();
       state.columnConfig = { ...(state.columnConfig || {}), x: 0, discard: [], selectedY: null };
       prepararRolePanel(cols.length, currentOriginalIndices, true, onSelectionChange, cols, onSeriesToggle, currentNames);
@@ -805,6 +806,7 @@ export function initUI(procesarFn, graficarFn) {
           currentNames = guessColumnNames(result.preamble || [], finalIndices, result.firstRow);
         }
         currentFileName = name;
+        science.setDeclaredUnits(result.units);
         resetView();
         // The active recipe picks the columns before the panel is built.
         const recipeColumns = activeRecipe ? await chooseColumns(activeRecipe.recipe) : null;

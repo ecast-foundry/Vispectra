@@ -67,6 +67,7 @@ Componentes DOM modulares.
     Vispectra/
     ├── src/
     │   ├── compiler/       # Fases 00-09 (pipeline del compilador)
+    │   ├── formats/        # Estándares publicados, decodificados como tales (JCAMP-DX)
     │   ├── plot/           # Motor de visualización (híbrido SVG/Canvas)
     │   ├── services/       # Lógica pura (config, export, pipeline)
     │   └── ui/             # Componentes DOM modulares
@@ -76,7 +77,7 @@ Componentes DOM modulares.
     │   └── main.test.js    # Tests de integración del orquestador
     ├── examples/           # Qué cubre cada ejemplo: examples/COVERAGE.es.md
     │   ├── uv-vis/         # Una carpeta por técnica (también reflectance, fluorescence,
-    │   │   ├── instrument/ #   raman, ftir, xrd, electrochemistry, edge-cases), cada una con:
+    │   │   ├── instrument/ #   raman, ftir, xrd, electrochemistry, nmr, mass-spec, edge-cases), cada una con:
     │   │   ├── public/     #   archivos reales y sucios de conjuntos públicos (SOURCES.md)
     │   │   └── synthetic/  #   espectros sintéticos densos (tools/generate_gallery.js)
     │   └── recipes/        # Recetas de ejemplo (docs/recipes.es.md)
@@ -121,6 +122,8 @@ Componentes DOM modulares.
 
 **Parseo robusto:**
 - Formatos americano (`.` decimal, `,` separador) y europeo (`,` decimal, `;` separador).
+- JCAMP-DX se decodifica según el estándar, con ordenadas comprimidas (SQZ, DIF, DUP), y las unidades que declara se ofrecen en el panel de tratamiento (ADR-0113).
+- Las tablas que necesitan un paso más se reconocen y se propone una lectura: espectros en renglones, X declarada en el encabezado, pares x/y en mallas distintas.
 - Notación mixta dentro de una misma fila: `800,010376` (europeo) junto a `8.915989893E-4` (científico) parsea correctamente.
 - Filtrado automático de metadatos/encabezados.
 - Columnas faltantes rellenadas con `null` (nunca `0`).

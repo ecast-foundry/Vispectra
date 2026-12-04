@@ -270,6 +270,7 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
   let diagnostics = [];
   let results = [];
   let xValues = null;
+  let declared = null; // units the file declares (JCAMP-DX ##XUNITS/##YUNITS)
   let timer = null;
 
   const changed = () => { clearTimeout(timer); onChange(); };
@@ -325,8 +326,35 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
   function renderHint() {
     const box = el('unitHint');
     if (!box) return;
-    const s = sc().xUnit === 'unknown' && xValues ? suggestXUnit(xValues) : null;
     box.innerHTML = '';
+    // Units written in the file come first: they are stated, not guessed.
+    const want = declared && {
+      xUnit: declared.xUnit && sc().xUnit !== declared.xUnit ? declared.xUnit : null,
+      yQuantity: declared.yQuantity && sc().yQuantity !== declared.yQuantity ? declared.yQuantity : null,
+    };
+    if (want && (want.xUnit || want.yQuantity)) {
+      const text = document.createElement('span');
+      text.textContent = t('sci.ui.declared_hint', {
+        x: declared.x || '—', y: declared.y || '—',
+        unit: want.xUnit ? t(`sci.unit.${want.xUnit}`) : t(`sci.unit.${sc().xUnit}`),
+        quantity: want.yQuantity ? t(`sci.qty.${want.yQuantity}`) : t(`sci.qty.${sc().yQuantity}`),
+      });
+      const use = document.createElement('button');
+      use.type = 'button';
+      use.className = 'sci-hint__use';
+      use.textContent = t('sci.ui.use');
+      use.addEventListener('click', () => {
+        if (want.xUnit) sc().xUnit = want.xUnit;
+        if (want.yQuantity) sc().yQuantity = want.yQuantity;
+        renderUnits();
+        renderHint();
+        changed();
+      });
+      box.hidden = false;
+      box.append(text, use);
+      return;
+    }
+    const s = sc().xUnit === 'unknown' && xValues ? suggestXUnit(xValues) : null;
     box.hidden = !s;
     if (!s) return;
     const text = document.createElement('span');
@@ -995,6 +1023,11 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
       diagnostics = list || [];
       paintStepDiagnostics();
       renderGlobalDiagnostics();
+    },
+    /** Units the file declares ({ xUnit, yQuantity, x, y }), or null: offered, not applied. */
+    setDeclaredUnits(units) {
+      declared = units && (units.xUnit || units.yQuantity) ? units : null;
+      renderHint();
     },
     /** The current x column, used for the unit suggestion. */
     setXValues(values) {

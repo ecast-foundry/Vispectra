@@ -11,7 +11,7 @@ import { deduplicateColumns, guessXColumn } from '../../src/services/columns.js'
 import { guessColumnNames } from '../../src/services/seriesTimes.js';
 
 const root = new URL('../../examples/', import.meta.url);
-const TECHNIQUES = ['uv-vis', 'fluorescence', 'reflectance', 'raman', 'ftir', 'xrd', 'electrochemistry', 'edge-cases'];
+const TECHNIQUES = ['uv-vis', 'fluorescence', 'reflectance', 'raman', 'ftir', 'xrd', 'electrochemistry', 'nmr', 'mass-spec', 'edge-cases'];
 
 function walk(dir) {
   return readdirSync(new URL(dir, root)).flatMap((name) => {
