@@ -154,6 +154,25 @@ against SciPy and pybaselines.
 - The YAML reader accepts comments after values and one-line lists and
   maps (`[300, 600]`, `{match: '^t_', top: 3}`), as people write by hand.
 
+**Regression on the curve, points, error bars**
+- `fit.trend` (`src/science/fit/trend.js`): a trendline fitted to the
+  plotted curve over a range: linear, through the origin, polynomial
+  (2–6), logarithmic, exponential, power. Each parameter ± SE with its
+  confidence interval and p; R², adjusted R², s_y/x, Durbin–Watson, the
+  runs test on the residuals (a warning when they run in blocks, whatever
+  R² says) and the residual plot. Fitted on y as `curve_fit` does (not on
+  ln y as spreadsheets); matches SciPy/NumPy in the tests. On the figure:
+  the curve on a fine grid of its own, named by its equation and R², with
+  a confidence or prediction band; *Draw over* extrapolates, with a note.
+- Series style *Points only* (a measured table: shapes, no line), with a
+  small margin on x out to round values so no point is cut by the frame.
+- Error bars: ± another column of the file, per series. Hidden, with a
+  warning, when a step changed the series (they no longer belong to it).
+- Legend and results write powers as superscripts (×10⁻⁸, e^(b·x));
+  small values with their SE as (8.6 ± 2.1)×10⁻⁸.
+- Without units, the axis titles come from the file's header names.
+- The step editor shows a parameter only when it applies (`when`).
+
 **Figure: analysis, markers, a clean start, full screen**
 - What the analysis finds is part of the figure: peak and shoulder marks
   (with their labels) and fitted curves are drawn in Figure mode and

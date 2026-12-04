@@ -792,6 +792,19 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
       const params = document.createElement('div');
       params.className = 'sci-step__params';
       for (const [name, spec] of Object.entries(op.params)) params.append(field(step, name, spec));
+      // A parameter with `when: { other: [values] }` shows only while the
+      // other one has one of those values (its default counts).
+      const showWhen = () => {
+        for (const [name, spec] of Object.entries(op.params)) {
+          if (!spec.when) continue;
+          const ok = Object.entries(spec.when).every(([other, vals]) => vals.includes(step[other] ?? op.params[other]?.default));
+          const f = params.querySelector(`[data-param="${name}"]`);
+          if (f) f.hidden = !ok;
+        }
+      };
+      showWhen();
+      params.addEventListener('change', showWhen);
+      params.addEventListener('input', showWhen);
       card.append(params);
       if (SUGGESTIONS[op.id] && getStepInput) card.append(suggestBox(step, i, op));
     }

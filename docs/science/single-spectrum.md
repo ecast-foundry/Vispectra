@@ -223,6 +223,33 @@ notes on the step: write them in the step to fix them.
   match of shape matters more than of absolute position.
 - **Phase:** S2.
 
+### `fit.trend` — Regression on the curve (trendline)
+
+- **What it is.** A least-squares model fitted to the plotted curve over a
+  range: linear, linear through the origin, polynomial (degree 2–6),
+  logarithmic (y = a + b·ln x), exponential (y = a·e^(b·x)) or power
+  (y = a·x^b).
+- **What it does to your data.** Nothing; it reports. The equation, each
+  parameter ± SE with its confidence interval and the p of H₀: θ = 0, R²,
+  adjusted R², s_y/x, the correlation of the parameters, Durbin–Watson and
+  the runs test on the residuals, and the residual plot. On the figure: the
+  curve, named by its equation and R², with a confidence or prediction band.
+  *Draw over* extends it beyond the data (extrapolation, flagged).
+- **How it fits.** Every model is fitted to y itself, as
+  `scipy.optimize.curve_fit` does; the nonlinear ones by Levenberg–Marquardt
+  from the log-linear fit. Spreadsheet trendlines fit ln y for exponential
+  and power models, which weighs the points differently: their numbers are
+  not the same. Matches `scipy.stats.linregress`, NumPy least squares and
+  `curve_fit` (tests).
+- **Watch out.** A high R² does not mean the model has the right shape. When
+  the residuals run in long blocks of one sign (runs test, p < 0.01),
+  Vispectra says so whatever R² is. For signal vs concentration across
+  spectra, use the calibration operations, which add LOD/LOQ and the inverse
+  prediction.
+- **Phase:** S4 · **Ref.** Draper & Smith, *Applied Regression Analysis*,
+  3rd ed. (1998); Montgomery, Peck & Vining, *Introduction to Linear
+  Regression Analysis*, 5th ed. (2012).
+
 ### `fit.fsd` — Fourier self-deconvolution
 
 - **What it is.** Narrows all bands mathematically by dividing out an assumed

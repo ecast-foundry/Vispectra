@@ -4,7 +4,8 @@ import { InkGrid, placeLegend, legendBox, placeLabels, labelDecimals } from './l
 import { state } from './state.js';
 import { t } from '../i18n.js';
 import { downsampleMinMaxLTTB } from './downsampler.js';
-import { markerFor, markerIndices, markerPath, LINE_SHAPES } from './markers.js';
+import { setSvgRichText } from './richText.js';
+import { markerFor, markerIndices, markerPath, LINE_SHAPES, MARKER_SHAPES } from './markers.js';
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -74,7 +75,11 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   ySeries.forEach((_, j) => { if (state.seriesConfig[yIndices[j]]) dataOrder.push(j); });
   const shapeOf = ySeries.map((_, j) => {
     const conf = state.seriesConfig[yIndices[j]];
-    return conf && conf.style !== 'markers' ? markerFor(conf, dataOrder.indexOf(j), graph) : null;
+    if (!conf || conf.style === 'markers') return null;
+    const k = dataOrder.indexOf(j);
+    // Points without a line always carry a shape: theirs, else one per series.
+    if (conf.style === 'points') return markerFor(conf, k, graph) || (conf.marker === 'none' ? 'circle' : MARKER_SHAPES[k % MARKER_SHAPES.length]);
+    return markerFor(conf, k, graph);
   });
   const shapeR = (w) => (3.4 + 0.7 * (w || 1)) * kT;
   const shapeStroke = (w) => Math.max(0.8, Math.min(2, w || 1));
@@ -140,6 +145,19 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   if (minX === null || maxX === null) {
     minX = dataPoints[0].x;
     maxX = dataPoints[dataPoints.length - 1].x;
+    // Measured points (no line) are not cut in half by the frame.
+    if (yIndices.some((i) => seriesConf(i)?.style === 'points')) {
+      if (isLogX && minX > 0) { const f = (maxX / minX) ** 0.04; minX /= f; maxX *= f; }
+      else if (!isLogX) {
+        // A small margin, out to the next round value so the ends of the
+        // axis fall on ticks.
+        const range = maxX - minX || 1;
+        const raw = range / 8, mag = 10 ** Math.floor(Math.log10(raw));
+        const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw);
+        minX = Math.floor((minX - range * 0.02) / step) * step;
+        maxX = Math.ceil((maxX + range * 0.02) / step) * step;
+      }
+    }
   }
 
   const strictStart = findFirstIndexGreaterThan(dataPoints, minX);
@@ -157,9 +175,10 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
       const p = limitsForY[i];
       for (let j = 0; j < ySeries.length; j++) {
         const y = p.ys[j];
-        if (y !== null && (!isLogY || y > 0)) {
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
+        if (y != null && (!isLogY || y > 0)) {
+          const e = p.es?.[j] ?? 0;
+          if (y - e < minY) minY = isLogY && y - e <= 0 ? y : y - e;
+          if (y + e > maxY) maxY = y + e;
         }
       }
     }
@@ -425,12 +444,33 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
     if (!shape) return '';
     const ys = drawableDataPoints.map((p) => {
       const v = p.ys[j];
-      return v === null || (isLogY && v <= 0) || (isLogX && p.x <= 0) ? null : v;
+      return v == null || (isLogY && v <= 0) || (isLogX && p.x <= 0) ? null : v;
     });
     const r = shapeR(sConf.width);
-    return markerIndices(ys, dataOrder.indexOf(j), dataOrder.length, graph.markerCount || 10)
-      .map((i) => markerPath(shape, mapX(drawableDataPoints[i].x), mapY(ys[i]), r)).join('');
+    const at = sConf.style === 'points'
+      ? ys.flatMap((v, i) => (v === null ? [] : [i]))
+      : markerIndices(ys, dataOrder.indexOf(j), dataOrder.length, graph.markerCount || 10);
+    return at.map((i) => markerPath(shape, mapX(drawableDataPoints[i].x), mapY(ys[i]), r)).join('');
   }
+
+  /** Error bars of series j (± a column of the file) as one SVG path. */
+  function errorBarsPath(j) {
+    let d = '';
+    const cap = 2.5 * kT;
+    for (const p of drawableDataPoints) {
+      const y = p.ys[j], e = p.es?.[j];
+      if (y == null || !(e > 0) || (isLogX && p.x <= 0) || (isLogY && y <= 0)) continue;
+      const px = mapX(p.x);
+      const open = isLogY && y - e <= 0;
+      const lo = open ? margin.top + plotHeight + 1 : mapY(y - e);
+      const hi = mapY(y + e);
+      d += `M${px.toFixed(2)} ${lo.toFixed(2)}V${hi.toFixed(2)}`;
+      d += `M${(px - cap).toFixed(2)} ${hi.toFixed(2)}H${(px + cap).toFixed(2)}`;
+      if (!open) d += `M${(px - cap).toFixed(2)} ${lo.toFixed(2)}H${(px + cap).toFixed(2)}`;
+    }
+    return d;
+  }
+  const errorStroke = (w) => Math.max(0.6, Math.min(1.2, w || 1));
 
   // ── Lines ──
   const MAX_POINTS_FOR_SVG_INTERACTIVE = 2000;
@@ -460,7 +500,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
         for (let i = 0; i < drawableDataPoints.length; i++) {
           const xVal = drawableDataPoints[i].x;
           const yVal = drawableDataPoints[i].ys[j];
-          if (yVal === null || (isLogY && yVal <= 0) || (isLogX && xVal <= 0)) continue;
+          if (yVal == null || (isLogY && yVal <= 0) || (isLogX && xVal <= 0)) continue;
           const c = document.createElementNS(SVG_NS, 'circle');
           c.setAttribute('cx', mapX(xVal).toFixed(2));
           c.setAttribute('cy', mapY(yVal).toFixed(2));
@@ -473,11 +513,24 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
         continue;
       }
 
+      const bars = errorBarsPath(j);
+      if (bars) {
+        const eb = document.createElementNS(SVG_NS, 'path');
+        eb.setAttribute('d', bars);
+        eb.setAttribute('fill', 'none');
+        eb.setAttribute('stroke', sConf.color);
+        eb.setAttribute('stroke-width', errorStroke(sConf.width));
+        eb.setAttribute('class', 'series-errorbars');
+        clippedGroup.appendChild(eb);
+      }
       let pathData = '';
       let penDown = false;
-      for (let i = 0; i < sourceData.length; i++) {
+      // Points without a line: no path. A row this series has no sample
+      // in (undefined: the fine grid of a trendline) does not break it.
+      for (let i = 0; sConf.style !== 'points' && i < sourceData.length; i++) {
         const xVal = sourceData[i].x;
         const yVal = sourceData[i].ys[j];
+        if (yVal === undefined) continue;
         if (yVal === null || (isLogY && yVal <= 0) || (isLogX && xVal <= 0)) { penDown = false; continue; }
         const px = mapX(xVal);
         const py = mapY(yVal);
@@ -536,7 +589,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
           for (let i = 0; i < drawableDataPoints.length; i++) {
             const xVal = drawableDataPoints[i].x;
             const yVal = drawableDataPoints[i].ys[j];
-            if (yVal === null || (isLogY && yVal <= 0) || (isLogX && xVal <= 0)) continue;
+            if (yVal == null || (isLogY && yVal <= 0) || (isLogX && xVal <= 0)) continue;
             ctx.beginPath();
             ctx.arc(mapX(xVal), mapY(yVal), r, 0, 2 * Math.PI);
             ctx.stroke();
@@ -551,10 +604,19 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
         else if (sConf.style === 'dotted') ctx.setLineDash([2, 4]);
         else if (sConf.style === 'dashdot') ctx.setLineDash([6, 4, 2, 4]);
         else ctx.setLineDash([]);
+        const bars = errorBarsPath(j);
+        if (bars && typeof Path2D !== 'undefined') {
+          ctx.save();
+          ctx.setLineDash([]);
+          ctx.lineWidth = errorStroke(sConf.width);
+          ctx.stroke(new Path2D(bars));
+          ctx.restore();
+        }
         let penDown = false;
-        for (let i = 0; i < displayDataPoints.length; i++) {
+        for (let i = 0; sConf.style !== 'points' && i < displayDataPoints.length; i++) {
           const xVal = displayDataPoints[i].x;
           const yVal = displayDataPoints[i].ys[j];
+          if (yVal === undefined) continue;
           if (yVal === null || (isLogY && yVal <= 0) || (isLogX && xVal <= 0)) { penDown = false; continue; }
           const px = mapX(xVal);
           const py = mapY(yVal);
@@ -585,12 +647,14 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
     for (let j = 0; j < ySeries.length; j++) {
       const conf = seriesConf(yIndices[j]) || {};
       let prev = null;
-      for (let i = 0; i < drawableDataPoints.length; i += conf.style === 'markers' ? 1 : stride) {
+      for (let i = 0; i < drawableDataPoints.length; i += conf.style === 'markers' || conf.style === 'points' ? 1 : stride) {
         const p = drawableDataPoints[i];
         const yv = p.ys[j];
+        if (yv === undefined) continue;
         if (yv === null || (isLogY && yv <= 0) || (isLogX && p.x <= 0)) { prev = null; continue; }
         const px = mapX(p.x), py = mapY(yv);
         if (conf.style === 'markers') grid.disc(px, py, markerR(conf.width));
+        else if (conf.style === 'points') grid.disc(px, py, shapeR(conf.width));
         else if (prev) grid.segment(prev[0], prev[1], px, py);
         else grid.mark(px, py);
         prev = [px, py];
@@ -623,6 +687,13 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
         c.setAttribute('r', markerR(conf.width));
         c.setAttribute('fill', 'none'); c.setAttribute('stroke', conf.color); c.setAttribute('stroke-width', MARKER_W);
         group.appendChild(c);
+      } else if (conf.style === 'points' && shapeOf[index]) {
+        const m = document.createElementNS(SVG_NS, 'path');
+        m.setAttribute('d', markerPath(shapeOf[index], x + 12.5 * kG, y, shapeR(conf.width)));
+        m.setAttribute('fill', shapeFill(shapeOf[index], conf.color));
+        m.setAttribute('stroke', conf.color);
+        m.setAttribute('stroke-width', shapeStroke(conf.width));
+        group.appendChild(m);
       } else {
         const line = document.createElementNS(SVG_NS, 'line');
         line.setAttribute('x1', x); line.setAttribute('y1', y);
@@ -651,7 +722,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
         text.setAttribute('data-legend-col', String(origIdx));
         text.setAttribute('data-legend-label', labels[k]);
       }
-      text.textContent = labels[k];
+      setSvgRichText(text, labels[k]);
       group.appendChild(text);
     };
 
@@ -765,7 +836,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
       const r = markerR(conf.width);
       for (const p of drawableDataPoints) {
         const yv = p.ys[j];
-        if (yv === null || p.x < Math.min(minX, maxX) || p.x > Math.max(minX, maxX)) continue;
+        if (yv == null || p.x < Math.min(minX, maxX) || p.x > Math.max(minX, maxX)) continue;
         const text = `${p.x.toFixed(dec)}${conf.labelUnit ? ` ${conf.labelUnit}` : ''}`;
         const px = mapX(p.x), py = mapY(yv);
         if (py < margin.top || py > margin.top + plotHeight) continue;
@@ -852,7 +923,7 @@ function downsampleForCanvas(dataPoints, ySeries, targetPoints) {
   for (let j = 0; j < ySeries.length; j++) {
     const seriesPoints = [];
     for (let i = 0; i < dataPoints.length; i++) {
-      if (dataPoints[i].ys[j] !== null) {
+      if (dataPoints[i].ys[j] != null) {
         seriesPoints.push({ x: dataPoints[i].x, y: dataPoints[i].ys[j] });
       }
     }
@@ -864,7 +935,7 @@ function downsampleForCanvas(dataPoints, ySeries, targetPoints) {
       });
     } else {
       for (let i = 0; i < dataPoints.length; i++) {
-        if (dataPoints[i].ys[j] !== null) selectedIndices.add(i);
+        if (dataPoints[i].ys[j] != null) selectedIndices.add(i);
       }
     }
   }

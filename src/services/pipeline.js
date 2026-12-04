@@ -161,6 +161,9 @@ export function applyPipelineDetailed(columns, xIndex, yIndices, pipeline, optio
             overlays.push({
               step: stepIndex, op: op.type, name: o.name, column: idx, index: o.index,
               values: alignCurve(table[xIndex], o.x, o.y),
+              // A curve with a fine grid of its own (a trendline over a few
+              // points) is plotted on that grid, not on the data rows.
+              ...(o.dense ? { curve: { x: o.x, y: o.y } } : {}),
             });
           }
           if (result.markers?.length) {
@@ -207,7 +210,10 @@ export function applyPipelineDetailed(columns, xIndex, yIndices, pipeline, optio
     figureOverlays.push({ ...o, values: o.values.map((v, i) => (v === null || v === undefined ? null : (col[i] ?? null))) });
   }
 
-  return { columns: table, overlays, diagnostics, units, results, figureOverlays };
+  // Columns whose values some step changed (error bars from another
+  // column no longer apply to them).
+  const changed = Object.keys(changedAt).map(Number);
+  return { columns: table, overlays, diagnostics, units, results, figureOverlays, changed };
 }
 
 /**

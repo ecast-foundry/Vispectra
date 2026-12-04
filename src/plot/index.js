@@ -28,6 +28,11 @@ export function drawPlot(columns, xIndex = 0, yIndices = [1]) {
   const ySeries = yIndices.map(i => columns[i]).filter(col => col !== undefined && col !== null);
   if (ySeries.length === 0) return;
 
+  // Error bars: ± a column of the file, per series (state.errorValues,
+  // set by the UI only where they still apply to the plotted values).
+  const errCols = yIndices.map((i) => state.errorValues?.[i] || null);
+  const hasErrors = errCols.some(Boolean);
+
   const dataPoints = [];
   for (let i = 0; i < xData.length; i++) {
     if (xData[i] === null || xData[i] === undefined) continue;
@@ -38,7 +43,12 @@ export function drawPlot(columns, xIndex = 0, yIndices = [1]) {
     let hasValidY = false;
     for (let j = 0; j < ySeries.length; j++) {
       const rawY = ySeries[j][i];
-      if (rawY === null || rawY === undefined) {
+      // undefined: this series has no sample in this row (a row added for
+      // the fine grid of a trendline); the line goes on through it.
+      // null: a real gap; the line breaks.
+      if (rawY === undefined) {
+        ys.push(undefined);
+      } else if (rawY === null) {
         ys.push(null);
       } else {
         const valY = Number(rawY);
@@ -46,11 +56,20 @@ export function drawPlot(columns, xIndex = 0, yIndices = [1]) {
         else { ys.push(null); }
       }
     }
-    if (hasValidY) dataPoints.push({ x: valX, ys });
+    if (!hasValidY) continue;
+    const point = { x: valX, ys };
+    if (hasErrors) {
+      point.es = errCols.map((c) => {
+        const e = c ? Number(c[i]) : NaN;
+        return c && c[i] !== null && c[i] !== undefined && Number.isFinite(e) ? Math.abs(e) : null;
+      });
+    }
+    dataPoints.push(point);
   }
 
   if (dataPoints.length === 0) return;
   dataPoints.sort((a, b) => a.x - b.x);
+  dataPoints.forEach((p, k) => { p.k = k; });
 
   const baseWidth = state.frame.width;
   const baseHeight = state.frame.height;

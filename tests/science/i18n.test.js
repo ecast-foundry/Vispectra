@@ -82,7 +82,8 @@ test('i18n: every analysis result field has a sci.result.* label', async () => {
     [bands, [{ type: 'peaks.find' }, { type: 'peaks.shoulders' }, { type: 'integrate.area' }, { type: 'noise.estimate' },
       { type: 'optical.absorption_onset', range: [600, 700] }, { type: 'fit.deconvolve', baseline: 'linear', profile: 'voigt' },
       { type: 'fit.deconvolve', profile: 'skew_gaussian', centers: [540], domain: 'native' },
-      { type: 'fit.sticks', energies: [2.3, 2.7], strengths: [0.1, 0.05] }]],
+      { type: 'fit.sticks', energies: [2.3, 2.7], strengths: [0.1, 0.05] },
+      { type: 'fit.trend', model: 'polynomial', degree: 3 }, { type: 'fit.trend', model: 'exponential', range: [400, 500] }]],
     [gap, [{ type: 'optical.tauc', transition: 'direct' }, { type: 'optical.tauc_baseline_corrected', transition: 'direct' }, { type: 'optical.urbach' }]],
   ];
   const fields = new Set(['residuals', 'correlation']);

@@ -708,13 +708,13 @@ body.mode-figure #rolePanel > .panel-config { order: 2; }
 .sci-result__sub { font-size: 0.75rem; font-weight: 600; margin: var(--s-2) 0 2px; color: var(--c-text-2); }
 .sci-kv {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
   gap: 1px var(--s-3);
   margin: var(--s-1) 0;
   font-size: 0.78rem;
 }
 .sci-kv dt { color: var(--c-text-2); }
-.sci-kv dd { margin: 0; font-family: var(--f-mono); }
+.sci-kv dd { margin: 0; font-family: var(--f-mono); min-width: 0; overflow-wrap: anywhere; }
 .sci-table-wrap { overflow-x: auto; }
 .sci-table { border-collapse: collapse; font-size: 0.74rem; }
 .sci-table th, .sci-table td { padding: 2px 8px; border-bottom: 1px solid var(--c-border); text-align: right; white-space: nowrap; }
