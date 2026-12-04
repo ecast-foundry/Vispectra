@@ -28,7 +28,7 @@ poster:
   notes: [uno, dos]
 export:
   - {name: Figura_3, format: pdf}
-  - {name: cartel, format: png, poster: true}
+  - {name: cartel, format: png, poster: true, dpi: 600, width_cm: 60}
 `;
 
 test('parseInfographic: panels over the shared style, mosaic, poster, outputs, problems', () => {
@@ -42,7 +42,7 @@ test('parseInfographic: panels over the shared style, mosaic, poster, outputs, p
   assert.equal(info.panels[1].span, 2);
   assert.deepEqual(info.problems.map((p) => p.key), ['infographic.problem_panel']);
   assert.deepEqual({ ...info.mosaic }, { columns: 2, gap: 16, letters: 'A)', letterPosition: 'inside', letterSize: 16, legend: 'right' });
-  assert.deepEqual(info.outputs.map((o) => [o.name, o.format, o.poster]), [['Figura_3', 'pdf', false], ['cartel', 'png', true]]);
+  assert.deepEqual(info.outputs.map((o) => [o.name, o.format, o.poster, o.dpi, o.widthCm]), [['Figura_3', 'pdf', false, 300, null], ['cartel', 'png', true, 600, 60]]);
   assert.deepEqual(info.poster.notes, ['uno', 'dos']);
   assert.ok(info.project.samples.SG);
   assert.ok(!isInfographic({ samples: {} }));

@@ -34,7 +34,8 @@
 //   expect:    what the recipe was written for; when a file does not
 //              look like that, the user is asked before applying:
 //                x_range: [190, 1100], min_series: 2
-//   export:    format, transparent, width, height, name ("{file}_{recipe}"),
+//   export:    format, transparent, width, height, dpi (PNG/JPEG, 72–2400),
+//              name ("{file}_{recipe}"),
 //              auto (export each file right after the recipe is applied)
 //
 // Nothing here guesses in silence: every choice made from a criterion
@@ -626,6 +627,7 @@ export function exportPlan(spec, { file = '', recipe = '', date = new Date() } =
   if (typeof spec.transparent === 'boolean') plan.transparent = spec.transparent;
   if (Number.isFinite(spec.width) && spec.width > 0) plan.width = spec.width;
   if (Number.isFinite(spec.height) && spec.height > 0) plan.height = spec.height;
+  if (Number.isFinite(spec.dpi) && spec.dpi >= 72 && spec.dpi <= 2400) plan.dpi = Math.round(spec.dpi);
   if (spec.name !== undefined) {
     plan.name = String(spec.name)
       .replace(/\{file\}/g, base || 'vispectra')

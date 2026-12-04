@@ -1112,8 +1112,9 @@ body.is-dragging .drop-zone {
 
 /* Export section (end of the left pane) */
 #exportGroup { display: flex; flex-direction: column; gap: var(--s-2); }
-.export-row { display: flex; gap: var(--s-2); align-items: center; }
-.export-row select { flex: 1; min-width: 0; }
+.export-row { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.export-row > select { flex: 1; min-width: 0; }
+.export-row .export-option select { flex: none; width: auto; padding: 2px 4px; }
 .export-row button { flex: 1; }
 
 @media (min-width: 1100px) {

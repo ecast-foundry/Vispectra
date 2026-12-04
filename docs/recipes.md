@@ -152,9 +152,16 @@ export:
   width: 1200
   height: 750
   transparent: false
+  dpi: 600                # PNG/JPEG: resolution (default 300)
   name: '{file}_{recipe}_{date}'
   auto: true              # export every file right after the recipe is applied
 ```
+
+**Resolution.** PNG and JPEG are drawn at `dpi` of the figure's size
+(1 px = 1/96 in: an 800 px figure is 21.2 cm wide), with the figure's
+fonts inside, and the dpi is written in the file so printing software
+knows the size. In the app: the *dpi* selector next to the format. For
+print, PDF and SVG are vector and need none of this.
 
 With `auto: true`, dropping the recipe together with several files gives
 one figure per file. Each file is opened, treated, focused and exported in

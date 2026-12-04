@@ -52,7 +52,8 @@ panels:
 
 export:
   - {name: Figura_3, format: pdf}
-  - {name: cartel, format: png, poster: true}
+  - {name: cartel, format: pdf, poster: true}          # vectorial: imprenta
+  - {name: cartel, format: png, poster: true, width_cm: 60, dpi: 300}
 
 poster:
   title: Un título que diga el resultado
@@ -70,6 +71,12 @@ poster:
   mayúsculas); cada archivo sirve a un solo panel. Si falta alguno, no se
   exporta nada y el mensaje dice cuál.
 - **`export`** de cada panel se ignora: se exporta la infografía.
+- **Para imprimir:** el PDF es vectorial, se imprime nítido a cualquier
+  tamaño. Un PNG o JPEG se hace para un tamaño: `width_cm` (ancho de
+  impresión) y `dpi` (300 si no se dice). Sin `width_cm`, es el tamaño de
+  la figura (1 px = 1/96 de pulgada). Los ppp quedan escritos en el
+  archivo. El navegador no dibuja más de ~120 millones de píxeles; si se
+  pide más, baja los ppp y lo avisa.
 - **Texto:** `^(…)` sube y `_(…)` baja, en anotaciones, notas, título y
   ejes (los ejes, solo `^`). El pie es texto simple.
 

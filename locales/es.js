@@ -453,4 +453,9 @@ export default {
   'infographic.problem_no_panels': "La infografía no tiene paneles (panels: con file: cada uno).",
   'infographic.problem_panel': "El panel {n} no dice qué archivo usa (file:).",
   'infographic.problem_no_poster': "Una exportación pide cartel, pero no hay sección poster:.",
+  export_dpi: "ppp",
+  export_dpi_help: "Resolución de PNG y JPEG, en puntos por pulgada al tamaño de la figura. Se guarda en el archivo para imprimir al tamaño correcto.",
+  export_raster_done: "Exportado: {w} × {h} px, {dpi} ppp para {cm} cm de ancho.",
+  export_raster_clamped: "Exportado a {w} × {h} px: el navegador no permite más, así que son {dpi} ppp para {cm} cm de ancho. Para imprimir más grande, exporta en PDF (vectorial).",
+  raster_fonts_fallback: "Exportado ({w} × {h} px, {dpi} ppp) con las fuentes del sistema: no se pudieron descargar las de la figura (¿sin conexión?).",
 };

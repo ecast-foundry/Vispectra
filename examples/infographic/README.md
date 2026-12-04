@@ -6,7 +6,10 @@
 Sin tocar nada más, `infografia_TiO2.yaml` hace la figura y descarga:
 
 - `Figura_3_caracterizacion_TiO2.pdf`: los cuatro paneles para el artículo;
-- `cartel_TiO2.png`: la misma figura con título, notas, logo y pie.
+- `cartel_TiO2.pdf`: la misma figura con título, notas, logo y pie;
+  vectorial, para imprenta a cualquier tamaño;
+- `cartel_TiO2.png`: el cartel en imagen, 60 cm de ancho a 300 ppp
+  (7087 px; los ppp van en el archivo).
 
 | Panel | Archivo | Qué se le hace |
 | --- | --- | --- |

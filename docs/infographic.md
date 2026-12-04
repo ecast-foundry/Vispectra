@@ -51,7 +51,8 @@ panels:
 
 export:
   - {name: Figure_3, format: pdf}
-  - {name: poster, format: png, poster: true}
+  - {name: poster, format: pdf, poster: true}          # vector: for print
+  - {name: poster, format: png, poster: true, width_cm: 60, dpi: 300}
 
 poster:
   title: A title that states the result
@@ -69,6 +70,11 @@ poster:
   serves one panel. If one is missing nothing is exported and the message
   says which.
 - A panel's own **`export`** is ignored: the infographic is exported.
+- **For print:** the PDF is vector, sharp at any size. A PNG or JPEG is
+  made for a size: `width_cm` (print width) and `dpi` (300 by default).
+  Without `width_cm`, the figure's own size (1 px = 1/96 in). The dpi is
+  written in the file. Browsers draw at most ~120 million pixels; past
+  that the dpi is lowered and a message says so.
 - **Text:** `^(…)` raises and `_(…)` lowers, in annotations, notes, title
   and axes (axes: `^` only). The footer is plain text.
 

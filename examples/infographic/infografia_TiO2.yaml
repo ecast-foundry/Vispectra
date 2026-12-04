@@ -5,8 +5,9 @@
 # selecciona todos sus archivos). Este YAML dice qué hacer con cada
 # archivo, cómo acomodar los cuatro paneles y qué exportar:
 #
-#   Figura_3_caracterizacion_TiO2.pdf   la figura para el artículo
-#   cartel_TiO2.png                     la misma figura con título y notas
+#   Figura_3_caracterizacion_TiO2.pdf   la figura para el artículo (vectorial)
+#   cartel_TiO2.pdf                     el cartel, vectorial: para imprenta, a cualquier tamaño
+#   cartel_TiO2.png                     el cartel en imagen: 60 cm de ancho a 300 ppp
 #
 # Los datos son sintéticos (examples/tools/generate_infographic.mjs), con
 # respuestas conocidas: Eg = 3.22 / 2.95 / 3.10 eV y k = 0.020 / 0.034 /
@@ -169,7 +170,9 @@ panels:
 # ── Qué exportar al abrir la carpeta ──
 export:
   - {name: Figura_3_caracterizacion_TiO2, format: pdf}
-  - {name: cartel_TiO2, format: png, poster: true}
+  - {name: cartel_TiO2, format: pdf, poster: true}
+  # PNG: los ppp y el ancho de impresión van en el archivo (7087 px de ancho).
+  - {name: cartel_TiO2, format: png, poster: true, width_cm: 60, dpi: 300}
 
 # ── El cartel: la misma figura con título, notas y pie ──
 poster:

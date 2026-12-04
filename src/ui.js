@@ -1,7 +1,7 @@
 import { t, setLanguage, getLanguage, translateDOM, availableLanguages } from './i18n.js';
 import { deduplicateColumns } from './services/columns.js';
 import { applyPipelineDetailed } from './services/pipeline.js';
-import { exportarCSV, exportarPlot } from './services/export.js';
+import { exportarCSV, exportarPlot, exportNotice, chosenDpi } from './services/export.js';
 import { openDisambiguationModal } from './ui/disambiguationModal.js';
 import { openColumnsModal } from './ui/columnsModal.js';
 import { prepararRolePanel, recompactSeriesConfig, refreshRolePanelFromState, defaultLabelNumber } from './ui/rolePanel.js';
@@ -95,6 +95,8 @@ export function initUI(procesarFn, graficarFn) {
   const selectFormat = document.getElementById('selectFormat');
   const exportTransparent = document.getElementById('exportTransparent');
   const exportTransparentLabel = document.getElementById('exportTransparentLabel');
+  const exportDpi = document.getElementById('exportDpi');
+  const exportDpiLabel = document.getElementById('exportDpiLabel');
   const salida = document.getElementById('salida');
   const rolePanel = document.getElementById('rolePanel');
   const toggleAutoPlot = document.getElementById('toggleAutoPlot');
@@ -378,6 +380,10 @@ export function initUI(procesarFn, graficarFn) {
     if (exportTransparentLabel) {
       exportTransparentLabel.classList.toggle('disabled', !supportsTransparency);
     }
+    // Resolution: only PNG and JPEG have one.
+    const raster = fmt === 'png' || fmt === 'jpeg';
+    if (exportDpi) exportDpi.disabled = !raster;
+    exportDpiLabel?.classList.toggle('disabled', !raster);
   };
   if (selectFormat && exportTransparent) {
     selectFormat.addEventListener('change', updateTransparentState);
@@ -586,6 +592,10 @@ export function initUI(procesarFn, graficarFn) {
     if (plan) {
       if (plan.format && selectFormat) { selectFormat.value = plan.format; selectFormat.dispatchEvent(new Event('change')); }
       if (typeof plan.transparent === 'boolean' && exportTransparent) exportTransparent.checked = plan.transparent;
+      if (plan.dpi && exportDpi) {
+        if (![...exportDpi.options].some((o) => Number(o.value) === plan.dpi)) exportDpi.add(new Option(String(plan.dpi), String(plan.dpi)));
+        exportDpi.value = String(plan.dpi);
+      }
       if (plan.width) state.frame.exportWidth = plan.width;
       if (plan.height) state.frame.exportHeight = plan.height;
       state.exportName = plan.name || null;
@@ -759,6 +769,19 @@ export function initUI(procesarFn, graficarFn) {
     img.src = href;
   });
 
+  const svgToPng = (href, w, aspect) => new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = Math.round(w / (aspect || 1));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL('image/png'));
+    };
+    img.onerror = () => reject(new Error('logo'));
+    img.src = href;
+  });
+
   async function runInfographic(text, source, files) {
     const info = parseInfographic(parseYAML(text) || {});
     const name = info.meta.name || source;
@@ -777,8 +800,11 @@ export function initUI(procesarFn, graficarFn) {
     if (info.poster?.logo) {
       const { files: [li] } = assignFiles([{ file: info.poster.logo }], files.map((f) => f.name));
       if (li !== null) {
-        const href = await readDataURL(files[li]);
-        logo = { href, aspect: await imageAspect(href) };
+        let href = await readDataURL(files[li]);
+        const aspect = await imageAspect(href);
+        // An SVG logo goes in as a PNG of 2400 px: the PDF takes no SVG pictures.
+        if (/^data:image\/svg/i.test(href)) href = await svgToPng(href, 2400, aspect).catch(() => href);
+        logo = { href, aspect };
       }
     }
     const saved = activeRecipe;
@@ -1097,9 +1123,10 @@ export function initUI(procesarFn, graficarFn) {
       const result = await withExportFigure(async (svg) => {
         setStatus('export_exporting');
         const transparent = !!(exportTransparent && exportTransparent.checked);
-        return exportarPlot(svg, selectFormat.value, { transparent, name: state.exportName });
+        return exportarPlot(svg, selectFormat.value, { transparent, name: state.exportName, dpi: chosenDpi() });
       });
-      if (result?.fonts === false) setStatus('pdf_fonts_fallback', {}, { kind: 'warn' });
+      const notice = exportNotice(result);
+      if (notice) setStatus(notice.key, notice.params, { kind: notice.kind });
       else { status = prevStatus; renderStatus(); }
     } catch (err) {
       console.error('Export failed:', err);

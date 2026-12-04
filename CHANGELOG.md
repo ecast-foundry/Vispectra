@@ -154,6 +154,20 @@ against SciPy and pybaselines.
 - The YAML reader accepts comments after values and one-line lists and
   maps (`[300, 600]`, `{match: '^t_', top: 3}`), as people write by hand.
 
+**Print quality of PNG and JPEG**
+- Resolution chosen (150–1200 dpi; selector next to the format, `dpi:` in
+  recipes and infographics) and, in infographics, a print width
+  (`width_cm: 60`: 7087 px at 300 dpi). Before, always 300 dpi of the
+  screen size: a poster came out at ~32 cm.
+- The dpi is written in the file (PNG pHYs, JPEG JFIF), so printing
+  software knows the size instead of assuming 72 or 96 dpi.
+- The figure's fonts go inside the image (an SVG drawn as an image cannot
+  see the page's fonts): the PNG looks like the PDF on any computer.
+- Past the browser's canvas limit the dpi is lowered and a message says
+  so; the message after an export gives pixels, dpi and print width.
+- PDF streams are compressed (a poster with a logo: 9.9 MB → 0.3 MB); an
+  SVG logo goes into the poster as a 2400 px PNG, so the PDF poster has it.
+
 **Infographic: one folder, one YAML, the whole figure** ([docs/infographic.md](docs/infographic.md))
 - A YAML with `vispectra: infographic`, opened with its data files (a
   dropped folder is read with its subfolders): each panel's file is opened
