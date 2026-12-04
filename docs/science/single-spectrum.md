@@ -129,6 +129,17 @@ notes on the step: write them in the step to fix them.
 - **Phase:** S2 · **Ref.** Tauc, Grigorovici & Vancu, *Phys. Status Solidi*
   15 (1966) 627.
 
+### `optical.tauc_plot` — The Tauc plot as the figure
+
+- **What it is.** The same curve as `optical.tauc`, (y·E)^(1/n) against E in
+  eV, but as a transform: the figure itself becomes the Tauc plot.
+- **Use it when.** The plot is for showing (a paper figure, a panel of an
+  infographic). Put `optical.tauc` *before* it to measure Eg, and mark it
+  with a vertical reference line.
+- **Watch out.** After it, y is no longer an absorbing quantity: analyses
+  that need F(R) or α must come first.
+- **Phase:** S2.
+
 ### `optical.tauc_baseline_corrected` — Tauc with sub-gap baseline
 
 - **What it is.** Fits a straight line to the sub-gap absorption in the Tauc

@@ -11,7 +11,7 @@ import { findPeaks, findShoulders } from '../features/peaks.js';
 import { integrateArea } from '../features/integrate.js';
 import { absorptionOnset } from '../features/edge.js';
 import { kubelkaMunk } from '../optical/kubelka-munk.js';
-import { tauc, taucBaselineCorrected, TAUC_EXPONENT } from '../optical/tauc.js';
+import { tauc, taucBaselineCorrected, taucPlot, TAUC_EXPONENT } from '../optical/tauc.js';
 import { urbach } from '../optical/urbach.js';
 import { deconvolve } from '../fit/deconvolve.js';
 import { trend, TREND_MODELS } from '../fit/trend.js';
@@ -94,6 +94,12 @@ register({
   requires: { xUnit: SPECTRAL_X, yQuantity: ABSORBING_Y },
   params: { transition, fit_range: { type: 'range' }, min_r2: r2(0.99), min_points: minPoints },
   run: tauc,
+});
+register({
+  id: 'optical.tauc_plot', kind: 'transform', version: 1, missing: 'propagate', changesX: 'map',
+  requires: { xUnit: SPECTRAL_X, yQuantity: ABSORBING_Y },
+  params: { transition },
+  run: taucPlot,
 });
 register({
   id: 'optical.tauc_baseline_corrected', kind: A, version: 1, missing: 'propagate',

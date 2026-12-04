@@ -135,6 +135,17 @@ aparecen como notas en el paso: escríbelas en el paso para fijarlas.
 - **Fase:** S2 · **Ref.** Tauc, Grigorovici & Vancu, *Phys. Status Solidi*
   15 (1966) 627.
 
+### `optical.tauc_plot` — La gráfica de Tauc como figura
+
+- **Qué es.** La misma curva que `optical.tauc`, (y·E)^(1/n) contra E en eV,
+  pero como transformación: la figura misma se vuelve la gráfica de Tauc.
+- **Úsalo cuando.** La gráfica es para mostrar (una figura de artículo, un
+  panel de infografía). Pon `optical.tauc` *antes* para medir Eg y márcala
+  con una línea vertical de referencia.
+- **Cuidado.** Después de este paso, y ya no es una cantidad que absorbe: los
+  análisis que necesitan F(R) o α van antes.
+- **Fase:** S2.
+
 ### `optical.tauc_baseline_corrected` — Tauc con línea base debajo del gap
 
 - **Qué es.** También ajusta una recta a la absorción por debajo del gap en

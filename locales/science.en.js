@@ -746,4 +746,12 @@ export default {
   'sci.diag.SCI_TREND_NONPOSITIVE_X': '{points} points with x ≤ 0 were left out (the model uses ln x).',
   'sci.diag.SCI_TREND_RESIDUAL_PATTERN': 'The residuals are not random (runs test, p = {p}): the model misses the shape of the data, even with R² = {r2}. Look at the residual plot or try another model.',
   'sci.diag.SCI_TREND_EXTRAPOLATED': 'The curve is drawn outside the fitted data ({from} – {to}): that is extrapolation.',
+  'sci.op.series.stack': 'Stack (offset in y)',
+  'sci.op.series.stack.help': 'Moves each spectrum up so they do not overlap, as diffractograms or Raman spectra of several samples are compared. The y values are no longer comparable: hide its numbers.',
+  'sci.param.gap': 'Gap (× the largest range)',
+  'sci.enum.first_top': 'First on top',
+  'sci.enum.first_bottom': 'First at the bottom',
+  'sci.qty.tauc': 'Tauc (F·hν)ⁿ',
+  'sci.op.optical.tauc_plot': 'Tauc plot (as the figure)',
+  'sci.op.optical.tauc_plot.help': 'Puts the Tauc plot on the figure: x in eV, y = (y·E)^(1/n). To measure Eg, put optical.tauc before this step.',
 };

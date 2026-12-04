@@ -11,7 +11,7 @@ import { register } from './registry.js';
 import { trackMaximum } from '../series/track.js';
 import { isosbestic } from '../series/isosbestic.js';
 import { seriesSvd } from '../series/svd.js';
-import { seriesSubtract, seriesMean } from '../series/arithmetic.js';
+import { seriesSubtract, seriesMean, seriesStack } from '../series/arithmetic.js';
 import { conversion, kineticsFit, langmuirHinshelwood } from '../series/kinetics.js';
 import { calibrationLine, calibrationQuadratic, figuresOfMerit, calibrationInverse, cls } from '../series/calibration.js';
 
@@ -28,6 +28,9 @@ const signalParams = {
 register({ id: 'series.subtract', kind: S, version: 1, missing: 'propagate',
   params: { reference: { type: 'enum', values: ['first', 'last', 'index'], default: 'first' }, index: { type: 'integer', default: 1, min: 1 } },
   run: seriesSubtract });
+register({ id: 'series.stack', kind: S, version: 1, missing: 'propagate',
+  params: { gap: { type: 'number', default: 1, min: 0, max: 10 }, order: { type: 'enum', values: ['first_top', 'first_bottom'], default: 'first_top' } },
+  run: seriesStack });
 register({ id: 'series.mean', kind: S, version: 1, missing: 'weight', params: {},
   overlays: ['series_mean', 'series_mean_plus_sd', 'series_mean_minus_sd'], run: seriesMean });
 register({ id: 'series.track_maximum', kind: S, version: 1, missing: 'propagate',

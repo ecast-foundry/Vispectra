@@ -23,6 +23,8 @@ import { initSamplesPanel } from './ui/samplesPanel.js';
 import { initMosaicPanel } from './ui/mosaicPanel.js';
 import { initAnnotationsPanel } from './ui/annotationsPanel.js';
 import { applySamples, isProjectConfig, projectFromConfig, completeProject, projectToConfig } from './services/samples.js';
+import { isInfographic, parseInfographic, assignFiles } from './services/infographic.js';
+import { panelLetter } from './services/mosaic.js';
 
 // The project (samples and their styles) lives across files and sessions.
 const PROJECT_KEY = 'vispectra.project';
@@ -740,6 +742,83 @@ export function initUI(procesarFn, graficarFn) {
     pick.click();
   });
   zona.addEventListener('click', openPicker);
+  // ── Infographic: one YAML that builds a whole figure from a folder ──
+  // Each panel's file is opened with its recipe and kept as it is
+  // exported; then the mosaic (and the poster) is laid out and exported.
+  const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const readDataURL = (file) => new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(file);
+  });
+  const imageAspect = (href) => new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 1);
+    img.onerror = () => resolve(1);
+    img.src = href;
+  });
+
+  async function runInfographic(text, source, files) {
+    const info = parseInfographic(parseYAML(text) || {});
+    const name = info.meta.name || source;
+    if (!info.panels.length) { setStatus('infographic.problem_no_panels', {}, { kind: 'error' }); return; }
+    const { files: idx, missing } = assignFiles(info.panels, files.map((f) => f.name));
+    if (missing.length) {
+      setStatus('infographic.missing', { name, files: missing.map((k) => info.panels[k].file).join(', ') }, { kind: 'error' });
+      return;
+    }
+    if (info.project) {
+      state.project = completeProject(projectFromConfig(info.project), state.defaultColors);
+      saveProject();
+      samplesPanel.render();
+    }
+    let logo = null;
+    if (info.poster?.logo) {
+      const { files: [li] } = assignFiles([{ file: info.poster.logo }], files.map((f) => f.name));
+      if (li !== null) {
+        const href = await readDataURL(files[li]);
+        logo = { href, aspect: await imageAspect(href) };
+      }
+    }
+    const saved = activeRecipe;
+    const panels = [];
+    try {
+      for (let k = 0; k < info.panels.length; k++) {
+        const file = files[idx[k]];
+        setStatus('infographic.panel', { name, n: k + 1, total: info.panels.length, file: file.name });
+        // A panel's figure is exported with the infographic, not on its own.
+        const { export: _ignored, ...panelRecipe } = info.panels[k].recipe;
+        activeRecipe = { recipe: recipeFromConfig(panelRecipe), source: `${name} · ${panelLetter(k, info.mosaic.letters === 'none' ? '(a)' : info.mosaic.letters)}`, notes: [] };
+        archivos = [file];
+        freshFile = true;
+        await procesar();
+        if (!columnasGlobales || currentFileName !== file.name) {
+          setStatus('infographic.failed', { name, file: file.name }, { kind: 'error' });
+          return;
+        }
+        await frames();
+        const panel = await captureFigure();
+        panels.push({ ...panel, span: info.panels[k].span });
+      }
+    } finally {
+      activeRecipe = saved;
+      renderRecipeChip();
+    }
+    mosaicPanel.setMosaic({ ...info.mosaic, panels, poster: info.poster ? { ...info.poster, logo } : null, posterOn: false });
+    for (const o of info.outputs) {
+      setStatus('export_exporting');
+      await mosaicPanel.exportAs(o);
+      await new Promise((r) => setTimeout(r, 300));
+    }
+    document.querySelector('[data-mode-tab="figure"]')?.click();
+    // The Mosaic section open, so the panels and the poster are at hand.
+    const toggle = document.getElementById('toggleMosaicPanel');
+    if (toggle && !toggle.checked) toggle.click();
+    mosaicPanel.openOverlay();
+    setStatus('infographic.done', { name, n: panels.length, outputs: info.outputs.map((o) => `${o.name}.${o.format}`).join(', ') || '—' }, { kind: 'ok' });
+  }
+
   // A YAML among the files is a recipe: it is read first, so the data
   // files that come with it are opened with it.
   const takeFiles = async (files) => {
@@ -747,6 +826,17 @@ export function initUI(procesarFn, graficarFn) {
     const yamls = all.filter((f) => /\.ya?ml$/i.test(f.name));
     archivos = all.filter((f) => !/\.ya?ml$/i.test(f.name));
     pendingConfigPatch = null;
+    // An infographic takes the whole folder.
+    for (const f of yamls) {
+      const text = await f.text();
+      let config = null;
+      try { config = parseYAML(text); } catch { config = null; }
+      if (isInfographic(config)) {
+        try { await runInfographic(text, f.name, archivos); }
+        catch (err) { console.error(err); setStatus('status_error', { message: err.message }, { kind: 'error' }); }
+        return;
+      }
+    }
     for (const f of yamls) {
       try {
         const text = await f.text();
@@ -806,8 +896,29 @@ export function initUI(procesarFn, graficarFn) {
     e.preventDefault();
     dragDepth = 0;
     document.body.classList.remove('is-dragging');
-    takeFiles(e.dataTransfer.files);
+    filesFromDrop(e.dataTransfer).then(takeFiles);
   });
+
+  // The files of a drop, those inside dropped folders included.
+  async function filesFromDrop(dt) {
+    const entries = Array.from(dt.items || []).map((it) => it.webkitGetAsEntry?.()).filter(Boolean);
+    if (!entries.length || !entries.some((e) => e.isDirectory)) return Array.from(dt.files || []);
+    const out = [];
+    const walk = async (entry) => {
+      if (entry.isFile) {
+        out.push(await new Promise((res, rej) => entry.file(res, rej)));
+      } else if (entry.isDirectory) {
+        const reader = entry.createReader();
+        let batch;
+        do {
+          batch = await new Promise((res, rej) => reader.readEntries(res, rej));
+          for (const e of batch) await walk(e);
+        } while (batch.length);
+      }
+    };
+    for (const e of entries) await walk(e);
+    return out.sort((a, b) => a.name.localeCompare(b.name));
+  }
 
   // ── Process (automatic when a file arrives; the button re-runs it) ──
   botonProcesar.addEventListener('click', () => procesar());
@@ -1139,6 +1250,7 @@ export function initUI(procesarFn, graficarFn) {
         style: o.marker ? 'markers' : (OVERLAY_STYLE[o.name] || 'dashed'),
         width: parent.width || 1,
         label: t(`sci.overlay.${o.name}`, { series: seriesLabel(o.column), index: o.index ?? '' }),
+        derivedFrom: o.column,
       };
       // A trendline is named by its equation; its band shares one entry.
       if (o.name === 'trend' || o.name === 'trend_band') {

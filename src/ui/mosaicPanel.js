@@ -97,7 +97,10 @@ export function initMosaicPanel({ capture, hasFigure = () => true, setStatus = (
     const fontStack = getFontStack(state.graphConfig.fontFamily);
     const measure = makeMeasure(fontStack);
     try {
-      return composeMosaic(mosaic, { measure, fontStack, legendSize: sizesPx(state.graphConfig.sizes).legend });
+      return composeMosaic(mosaic, {
+        measure, fontStack, legendSize: sizesPx(state.graphConfig.sizes).legend,
+        poster: mosaic.posterOn && mosaic.poster ? mosaic.poster : null,
+      });
     } finally { measure.done(); }
   }
 
@@ -114,17 +117,18 @@ export function initMosaicPanel({ capture, hasFigure = () => true, setStatus = (
     } finally { busy = false; }
   }
 
-  async function exportMosaic() {
+  async function exportMosaic(opts = {}) {
     if (!mosaic.panels.length) return;
+    const fmt = opts.format || format;
     const { svg } = compose();
     const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
     const el = document.importNode(doc.documentElement, true);
     el.setAttribute('style', 'position:absolute; left:-99999px; top:0');
     document.body.appendChild(el);
     try {
-      const transparent = !!document.getElementById('exportTransparent')?.checked;
-      const name = safeFileName(`${(state.project?.name || 'vispectra').trim()} ${t('mosaic_file_suffix')}`.replace(/\s+/g, '_'));
-      const result = await exportarPlot(el, format, { transparent, name });
+      const transparent = opts.transparent ?? !!document.getElementById('exportTransparent')?.checked;
+      const name = safeFileName(opts.name || `${(state.project?.name || 'vispectra').trim()} ${t('mosaic_file_suffix')}`.replace(/\s+/g, '_'));
+      const result = await exportarPlot(el, fmt, { transparent, name });
       if (result?.fonts === false) setStatus('pdf_fonts_fallback', {}, { kind: 'warn' });
     } catch (err) {
       console.error('Mosaic export failed:', err);
@@ -175,13 +179,20 @@ export function initMosaicPanel({ capture, hasFigure = () => true, setStatus = (
       row('mosaic_letters', select(LETTER_STYLES, mosaic.letters, set('letters'), (v) => (v === 'none' ? t('mosaic_letters_none') : `${panelLetter(0, v)} ${panelLetter(1, v)}…`))),
       row('mosaic_letter_position', select(['outside', 'inside'], mosaic.letterPosition, set('letterPosition'), (v) => t(`mosaic_letter_${v}`))),
       row('mosaic_legend', select(MOSAIC_LEGENDS, mosaic.legend, set('legend'), (v) => t(`mosaic_legend_${v}`))),
-      row('mosaic_gap', select([0, 8, 16, 24, 32, 48], mosaic.gap, set('gap', Number), (v) => `${v} px`)),
+      row('mosaic_gap', select([...new Set([0, 8, 16, 24, 32, 48, mosaic.gap])].sort((x, y) => x - y), mosaic.gap, set('gap', Number), (v) => `${v} px`)),
     );
+    // A poster comes from an infographic YAML (services/infographic.js).
+    if (mosaic.poster) {
+      const on = h('input', { type: 'checkbox' });
+      on.checked = !!mosaic.posterOn;
+      on.addEventListener('change', () => { mosaic.posterOn = on.checked; changed(); });
+      box.append(h('label', { class: 'samples-panel__row', title: mosaic.poster.title || '' }, h('span', {}, t('mosaic_poster')), on));
+    }
     const fmt = select(['svg', 'png', 'pdf'], format, (v) => { format = v; }, (v) => v.toUpperCase());
     box.append(h('div', { class: 'samples-panel__actions' },
       h('button', { type: 'button', class: 'btn-secondary', disabled: !mosaic.panels.length, onclick: openOverlay }, t('mosaic_preview')),
       fmt,
-      h('button', { type: 'button', class: 'btn-secondary', disabled: !mosaic.panels.length, onclick: exportMosaic }, t('mosaic_export')),
+      h('button', { type: 'button', class: 'btn-secondary', disabled: !mosaic.panels.length, onclick: () => exportMosaic() }, t('mosaic_export')),
       h('button', { type: 'button', class: 'btn-secondary', disabled: !mosaic.panels.length, onclick: () => {
         if (!confirm(t('mosaic_clear_confirm'))) return;
         mosaic.panels = []; changed();
@@ -214,11 +225,22 @@ export function initMosaicPanel({ capture, hasFigure = () => true, setStatus = (
     overlay.append(
       h('div', { class: 'mosaic-overlay__bar' },
         h('span', {}, t('mosaic_size', { w: width, h: height, n: mosaic.panels.length })),
-        h('button', { type: 'button', class: 'btn-secondary', onclick: exportMosaic }, `${t('mosaic_export')} (${format.toUpperCase()})`),
+        h('button', { type: 'button', class: 'btn-secondary', onclick: () => exportMosaic() }, `${t('mosaic_export')} (${format.toUpperCase()})`),
         h('button', { type: 'button', class: 'btn-secondary', onclick: closeOverlay }, t('mosaic_close'))),
       sheet);
   }
 
   render();
-  return { render, openOverlay };
+  return {
+    render,
+    openOverlay,
+    /** A whole mosaic at once (an infographic): its options, panels and poster. */
+    setMosaic(next) { mosaic = { ...defaultMosaic(), ...next }; changed(); },
+    /** Exports with these settings; poster: with the poster around it or not. */
+    async exportAs({ format: f, name, transparent, poster = false }) {
+      const was = mosaic.posterOn;
+      mosaic.posterOn = poster && !!mosaic.poster;
+      try { await exportMosaic({ format: f, name, transparent }); } finally { mosaic.posterOn = was; }
+    },
+  };
 }

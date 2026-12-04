@@ -169,3 +169,24 @@ test('runSeriesPipeline: transforms per spectrum, then series steps; difference 
   const single = runPipeline(createSpectrum({ x: X, y: s.Y[0], xUnit: 'nm' }), [{ type: 'series.svd' }]);
   assert.equal(single.diagnostics.at(-1).code, 'SCI_SERIES_STEP_NEEDS_SERIES');
 });
+
+test('series.stack: each spectrum raised by k · gap · the largest range; first on top by default', async () => {
+  const { seriesStack } = await import('../../src/science/series/arithmetic.js');
+  const s = { x: Float64Array.from([0, 1, 2]), Y: [Float64Array.from([0, 2, 0]), Float64Array.from([0, 4, 1]), Float64Array.from([1, 1, 1])] };
+  const top = seriesStack(s).series.Y.map((y) => Array.from(y));
+  assert.deepEqual(top, [[8, 10, 8], [4, 8, 5], [1, 1, 1]]);
+  const bottom = seriesStack(s, { gap: 0.5, order: 'first_bottom' }).series.Y.map((y) => Array.from(y));
+  assert.deepEqual(bottom, [[0, 2, 0], [2, 6, 3], [5, 5, 5]]);
+});
+
+test('optical.tauc_plot: x in eV, y = (F·E)^(1/n); optical.tauc before it still measures Eg', async () => {
+  const { applyPipelineDetailed } = await import('../../src/services/pipeline.js');
+  const nm = Array.from({ length: 300 }, (_, i) => 300 + i);
+  const F = nm.map((l) => { const E = 1239.84 / l; return E > 3 ? (E - 3) ** 2 / E : 0; });
+  const full = applyPipelineDetailed([nm, F], 0, [1], [{ type: 'optical.tauc', transition: 'indirect' }, { type: 'optical.tauc_plot', transition: 'indirect' }], { xUnit: 'nm', yQuantity: 'kubelka_munk' });
+  assert.equal(full.units.xUnit, 'eV');
+  assert.equal(full.units.yQuantity, 'tauc');
+  assert.ok(Math.abs(full.columns[0][0] - 1239.84 / 300) < 1e-3);
+  assert.ok(Math.abs(full.columns[1][0] - (1239.84 / 300 - 3)) < 1e-6, 'sqrt(F·E) = E − Eg');
+  assert.ok(Math.abs(full.results[0].result.values.band_gap.value - 3) < 0.01);
+});

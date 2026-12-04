@@ -20,7 +20,7 @@ export const X_UNITS = ['nm', 'eV', 'cm-1', 'deg2theta', 'unknown'];
 export const Y_QUANTITIES = [
   'absorbance', 'transmittance_pct', 'transmittance', 'reflectance_pct',
   'reflectance', 'kubelka_munk', 'alpha', 'epsilon', 'intensity',
-  'derivative', 'unknown',
+  'derivative', 'tauc', 'unknown',
 ];
 
 const toNum = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));

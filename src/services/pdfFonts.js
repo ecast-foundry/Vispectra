@@ -276,10 +276,14 @@ function dyOf(el) {
 export function flattenBaselineShift(svg, doc = svg.ownerDocument) {
   const fmt = (v) => String(Math.round(v * 1000) / 1000);
   for (const ts of [...svg.querySelectorAll('tspan[baseline-shift]')]) {
-    const k = SHIFT[ts.getAttribute('baseline-shift')];
+    const v = ts.getAttribute('baseline-shift');
     ts.removeAttribute('baseline-shift');
-    if (k === undefined) continue;
-    const shift = k * fontSizeOf(ts.parentNode);
+    // A keyword (of the text's size), or a length ('-0.3em': of its own size; up is +).
+    const len = /^\s*(-?[\d.]+)(em|px)?\s*$/.exec(v);
+    let shift;
+    if (SHIFT[v] !== undefined) shift = SHIFT[v] * fontSizeOf(ts.parentNode);
+    else if (len) shift = -Number(len[1]) * (len[2] === 'em' ? fontSizeOf(ts) : 1);
+    else continue;
     ts.setAttribute('dy', fmt(dyOf(ts) + shift));
     // What follows it on the same line goes back by the same amount.
     let node = ts;

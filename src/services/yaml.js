@@ -44,7 +44,8 @@ export function parseYAML(text) {
         } else {
           arr.push(null);
         }
-      } else if (/^[[{]/.test(rest)) {
+      } else if (/^[[{]/.test(rest) || /^'(?:[^']|'')*'$/.test(rest) || /^"(?:[^"\\]|\\.)*"$/.test(rest)) {
+        // A collection, or a quoted string (a ': ' inside does not make it a key)
         arr.push(parseScalar(rest));
       } else if (/^[^:]+:\s/.test(rest) || /^[^:]+:$/.test(rest)) {
         // Inline object start

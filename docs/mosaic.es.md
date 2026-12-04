@@ -40,6 +40,9 @@ Un panel es una foto: si cambias después el color de una muestra, el
 panel no cambia; ↻ lo vuelve a tomar de la gráfica en pantalla. Los
 paneles se guardan en el navegador (IndexedDB) entre sesiones.
 
+Un mosaico también se puede armar de una vez desde una carpeta y un YAML,
+con un cartel alrededor: ver [infografía](infographic.es.md).
+
 Código: `src/services/mosaic.js` (distribución, letras, leyenda
 compartida, composición; puro), `src/ui/mosaicPanel.js` (panel, vista
 previa, exportación).

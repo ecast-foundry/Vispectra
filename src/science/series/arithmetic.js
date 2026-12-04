@@ -25,6 +25,34 @@ export function seriesSubtract(series, { reference = 'first', index = 1 } = {}) 
   return { series: withRows(series, series.Y.map((y) => Float64Array.from(y, (v, i) => v - ref[i]))) };
 }
 
+/**
+ * Stacked plot: each spectrum moved up so they do not overlap — the
+ * usual way to compare diffractograms or Raman spectra of several
+ * samples. Spectrum k (from the top, or from the bottom) is raised by
+ * k · gap · R, R the largest range (max − min) among the spectra. The
+ * values are no longer comparable in y: hide its numbers (axis format
+ * "no numbers") and say "a.u., offset" in its label.
+ */
+export function seriesStack(series, { gap = 1, order = 'first_top' } = {}) {
+  const op = 'series.stack';
+  if (!(gap >= 0)) throw new ScienceError('SCI_BAD_PARAM', { op, param: 'gap', value: gap, expected: '≥ 0' });
+  if (!['first_top', 'first_bottom'].includes(order)) throw new ScienceError('SCI_BAD_PARAM', { op, param: 'order', value: order, expected: ['first_top', 'first_bottom'] });
+  const m = series.Y.length;
+  let range = 0;
+  for (const y of series.Y) {
+    let lo = Infinity, hi = -Infinity;
+    for (const v of y) if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    if (hi > lo) range = Math.max(range, hi - lo);
+  }
+  const step = gap * range;
+  return {
+    series: withRows(series, series.Y.map((y, k) => {
+      const shift = (order === 'first_top' ? m - 1 - k : k) * step;
+      return Float64Array.from(y, (v) => v + shift);
+    })),
+  };
+}
+
 export function seriesMean(series) {
   const n = series.x.length;
   const mean = new Float64Array(n), sd = new Float64Array(n), count = new Int32Array(n);

@@ -60,8 +60,12 @@ export function generateTicks(min, max, config, isLog = false) {
   }
 
   if (ticks.length > 0) {
-    if (ticks[0] > min + range * 0.01) ticks.unshift(min);
-    if (ticks[ticks.length - 1] < max - range * 0.01) ticks.push(max);
+    // The ends of the axis get a label too, unless it would crowd the
+    // nearest regular tick (2.50 next to 2.60, 125 next to 120).
+    const step = ticks.length > 1 ? ticks[1] - ticks[0] : range;
+    const room = Math.max(range * 0.01, step * 0.6);
+    if (ticks[0] > min + room) ticks.unshift(min);
+    if (ticks[ticks.length - 1] < max - room) ticks.push(max);
   } else {
     ticks = [min, max];
   }
@@ -114,6 +118,8 @@ export function formatLabelParts(val, decimals, format, isLog, useSuperExponent 
     return { pre: '10', sup: String(exp) };
   }
 
+  // A stacked plot: ticks without numbers.
+  if (format === 'none') return { pre: '', sup: null };
   // Linear: produce a base string first
   let str;
   if (format === 'fixed') str = val.toFixed(decimals);

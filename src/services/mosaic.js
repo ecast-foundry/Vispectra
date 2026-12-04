@@ -17,7 +17,7 @@
 // (the page measures them; an estimate otherwise).
 // ============================================================
 
-import { parseSuperscripts } from '../plot/richText.js';
+import { parseSuperscripts, SUB_SHIFT } from '../plot/richText.js';
 import { markerPath, LINE_SHAPES } from '../plot/markers.js';
 
 export const LETTER_STYLES = ['(a)', 'a)', 'a', '(A)', 'A)', 'A', 'none'];
@@ -83,6 +83,8 @@ export function sharedLegendEntries(panels) {
   const seen = new Set();
   for (const p of panels) {
     for (const e of p.entries || []) {
+      // A fit or marked peaks belong to their panel, not to the shared legend.
+      if (e.derived) continue;
       const key = e.sample ? `s:${e.sample}` : `c:${e.label}|${e.color}|${e.style}|${e.marker || ''}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -126,12 +128,29 @@ export function layoutMosaic(sizes, { columns = 2, gap = 16, band = 0 } = {}) {
   return { cells, width, height: Math.max(0, y - gap) };
 }
 
-/** Text with ^superscripts as SVG markup (tspans), like plot/richText.js. */
-export function richTextMarkup(s) {
+/** Text with ^superscripts (and _subscripts, if asked) as SVG markup, like plot/richText.js. */
+export function richTextMarkup(s, { subscripts = false } = {}) {
   const out = (parts) => parts.map((p) => (p.text !== undefined
     ? esc(p.text)
-    : `<tspan baseline-shift="super" font-size="0.7em">${out(p.sup)}</tspan>`)).join('');
-  return out(parseSuperscripts(String(s)));
+    : `<tspan baseline-shift="${p.sup ? 'super' : SUB_SHIFT}" font-size="0.7em">${out(p.sup || p.sub)}</tspan>`)).join('');
+  return out(parseSuperscripts(String(s), { subscripts }));
+}
+
+/** The text as it reads, without the ^ _ ( ) of its marks (to measure it). */
+export const plainText = (s) => String(s).replace(/[\^_]\(([^)]*)\)/g, '$1').replace(/[\^_]/g, '');
+
+/** Lines no wider than maxWidth (words kept whole; '\n' breaks). */
+export function wrapText(text, maxWidth, size, measure = estimate) {
+  const out = [];
+  for (const para of String(text).split('\n')) {
+    let line = '';
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && measure(plainText(next), size) > maxWidth) { out.push(line); line = word; } else line = next;
+    }
+    out.push(line);
+  }
+  return out;
 }
 
 const DASH = { dashed: '6 4', dotted: '2 4', dashdot: '6 4 2 4' };
@@ -196,7 +215,7 @@ export function legendMarkup(entries, { orientation = 'rows', maxWidth = 600, si
  * The whole mosaic as one SVG document.
  * @returns {{ svg: string, width: number, height: number }}
  */
-export function composeMosaic(mosaic, { measure = estimate, fontStack = 'serif', legendSize = 12 } = {}) {
+export function composeMosaic(mosaic, { measure = estimate, fontStack = 'serif', legendSize = 12, poster = null } = {}) {
   const panels = mosaic.panels || [];
   const shared = MOSAIC_LEGENDS.includes(mosaic.legend) && mosaic.legend !== 'panels';
   const parts = panels.map((p) => svgParts(shared && p.svgBare ? p.svgBare : p.svg)).map((s) => s || { inner: '', width: 0, height: 0, x0: 0, y0: 0 });
@@ -232,8 +251,108 @@ export function composeMosaic(mosaic, { measure = estimate, fontStack = 'serif',
   }).join('');
   const legendG = legend.markup ? `<g class="mosaic-legend" transform="translate(${num(lx)} ${num(ly)})">${legend.markup}</g>` : '';
   const W = Math.ceil(width), H = Math.ceil(height);
+  if (poster) return posterAround(`${body}${legendG}`, W, H, poster, { measure, fontStack });
   return {
     svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}${legendG}</svg>`,
     width: W, height: H,
+  };
+}
+
+/**
+ * A poster around the mosaic: title, subtitle and authors (a logo on the
+ * right), an accent bar, the mosaic, the notes in a box, a footer.
+ * poster: { title, subtitle, authors, notes: [], footer, accent,
+ * background, padding, logo: { href, aspect } }.
+ */
+function posterAround(inner, W, H, poster, { measure, fontStack }) {
+  const P = Number(poster.padding ?? 40);
+  const accent = esc(poster.accent || '#1f4e79');
+  const font = esc(fontStack);
+  const titleSize = Math.round(Math.max(22, Math.min(44, W / 42)));
+  const subSize = Math.round(titleSize * 0.56), authSize = Math.round(titleSize * 0.44);
+  const noteSize = Math.round(titleSize * 0.48), footSize = Math.round(titleSize * 0.36);
+  const parts = [];
+  const text = (x, y, s, size, { weight = null, style = null, fill = '#222', anchor = null, subscripts = true } = {}) => parts.push(
+    `<text x="${num(x)}" y="${num(y)}" font-size="${size}px" font-family="${font}" fill="${fill}"${weight ? ` font-weight="${weight}"` : ''}${style ? ` font-style="${style}"` : ''}${anchor ? ` text-anchor="${anchor}"` : ''}>${richTextMarkup(s, { subscripts })}</text>`);
+
+  // Header, with the logo as tall as the header's text.
+  const logo = poster.logo?.href ? poster.logo : null;
+  let headH = 0;
+  const lines = [];
+  const textW = () => W - (logo ? logoW + 24 : 0);
+  let logoW = 0;
+  const layout = () => {
+    lines.length = 0;
+    headH = 0;
+    const add = (s, size, opts) => {
+      if (!s) return;
+      for (const l of wrapText(s, textW(), size, measure)) { headH += size * 1.22; lines.push({ l, size, y: headH - size * 0.22, opts }); }
+      headH += size * 0.25;
+    };
+    add(poster.title, titleSize, { weight: 'bold', fill: '#111' });
+    add(poster.subtitle, subSize, { style: 'italic', fill: '#333' });
+    add(poster.authors, authSize, { fill: '#444' });
+  };
+  layout();
+  if (logo) { logoW = Math.min(W * 0.25, Math.max(40, headH) * (logo.aspect > 0 ? logo.aspect : 1)); layout(); logoW = Math.min(W * 0.25, Math.max(40, headH) * (logo.aspect > 0 ? logo.aspect : 1)); }
+  let y = P;
+  for (const { l, size, y: ly, opts } of lines) text(P, y + ly, l, size, opts);
+  if (logo) {
+    const lh = logoW / (logo.aspect > 0 ? logo.aspect : 1);
+    parts.push(`<image x="${num(P + W - logoW)}" y="${num(y + Math.max(0, (headH - lh) / 2))}" width="${num(logoW)}" height="${num(lh)}" href="${esc(logo.href)}" preserveAspectRatio="xMidYMid meet"/>`);
+    headH = Math.max(headH, lh);
+  }
+  if (headH) {
+    y += headH + 8;
+    parts.push(`<rect x="${P}" y="${num(y)}" width="${W}" height="4" fill="${accent}"/>`);
+    y += 4 + 20;
+  }
+  parts.push(`<g class="poster-mosaic" transform="translate(${P} ${num(y)})">${inner}</g>`);
+  y += H;
+
+  // Notes: a tinted box, a bullet each, in two columns when there is room.
+  const notes = (poster.notes || []).filter(Boolean);
+  if (notes.length) {
+    y += 24;
+    const cols = W >= 1000 && notes.length > 1 ? 2 : 1;
+    const pad = 16, gapC = 28;
+    const colW = (W - 2 * pad - (cols - 1) * gapC) / cols;
+    const bulletW = noteSize * 1.1;
+    // A little room to spare: the font measured may not be the one drawn.
+    const wrapped = notes.map((n) => wrapText(n, colW - bulletW - noteSize, noteSize, measure));
+    const per = Math.ceil(notes.length / cols);
+    const colH = [];
+    const body = [];
+    for (let c = 0; c < cols; c++) {
+      let cy = 0;
+      for (let k = c * per; k < Math.min(notes.length, (c + 1) * per); k++) {
+        const x = P + pad + c * (colW + gapC);
+        body.push({ x, y: cy, bullet: true, size: noteSize });
+        wrapped[k].forEach((l, i) => { body.push({ x: x + bulletW, y: cy + i * noteSize * 1.3, l }); });
+        cy += wrapped[k].length * noteSize * 1.3 + noteSize * 0.55;
+      }
+      colH.push(cy);
+    }
+    const boxH = Math.max(...colH) + 2 * pad - noteSize * 0.55;
+    parts.push(`<rect x="${P}" y="${num(y)}" width="${W}" height="${num(boxH)}" fill="${accent}" fill-opacity="0.07"/>`, `<rect x="${P}" y="${num(y)}" width="4" height="${num(boxH)}" fill="${accent}"/>`);
+    for (const b of body) {
+      const by = y + pad + noteSize * 0.95 + b.y;
+      if (b.bullet) parts.push(`<path d="M${num(b.x)} ${num(by - noteSize * 0.62)}l${num(noteSize * 0.45)} ${num(noteSize * 0.28)}l${num(-noteSize * 0.45)} ${num(noteSize * 0.28)}z" fill="${accent}"/>`);
+      else text(b.x, by, b.l, noteSize, { fill: '#222' });
+    }
+    y += boxH;
+  }
+
+  if (poster.footer) {
+    y += 22;
+    parts.push(`<rect x="${P}" y="${num(y)}" width="${W}" height="1" fill="#c8c8c8"/>`);
+    y += 8;
+    for (const l of wrapText(poster.footer, W, footSize, measure)) { y += footSize * 1.3; text(P, y, l, footSize, { fill: '#555', subscripts: false }); }
+  }
+  const TW = Math.ceil(W + 2 * P), TH = Math.ceil(y + P);
+  const bg = `<rect width="${TW}" height="${TH}" fill="${esc(poster.background || '#ffffff')}"/>`;
+  return {
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${TW} ${TH}" width="${TW}" height="${TH}">${bg}${parts.join('')}</svg>`,
+    width: TW, height: TH,
   };
 }

@@ -14,6 +14,7 @@ One folder per technique, each split by where the files come from:
     ├── mass-spec/         public/                   (JCAMP-DX only)
     ├── edge-cases/        public/      synthetic/   (not spectra, or built to break a reader)
     ├── recipes/           YAML files that say what to do with a file
+    ├── infographic/       a folder that builds a four-panel figure and a poster
     └── tools/             generators and the downloader
 
 | Subfolder | What | In git |

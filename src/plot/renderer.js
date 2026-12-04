@@ -411,7 +411,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   xLabel.setAttribute('font-family', fontStack);
   xLabel.setAttribute('font-weight', 'bold');
   xLabel.setAttribute('fill', '#222');
-  xLabel.textContent = configX.label || state.axisDefaults?.x || t('axis_x');
+  setSvgRichText(xLabel, configX.label || state.axisDefaults?.x || t('axis_x'));
   svg.appendChild(xLabel);
 
   const yLabel = document.createElementNS(SVG_NS, 'text');
@@ -423,7 +423,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   yLabel.setAttribute('font-family', fontStack);
   yLabel.setAttribute('font-weight', 'bold');
   yLabel.setAttribute('fill', '#222');
-  yLabel.textContent = configY.label || state.axisDefaults?.y || t('axis_y');
+  setSvgRichText(yLabel, configY.label || state.axisDefaults?.y || t('axis_y'));
   svg.appendChild(yLabel);
 
   if (state.graphConfig.title) {
@@ -673,6 +673,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
     return {
       label: e.label, color: conf.color, style: conf.style || 'solid', width: conf.width || 1.5,
       marker, fill: marker ? shapeFill(marker, conf.color) : null, sample: conf.linkedSample || null,
+      // A fit, peaks…: drawn from a series; a shared legend leaves it out.
+      derived: conf.derivedFrom !== undefined,
     };
   });
 

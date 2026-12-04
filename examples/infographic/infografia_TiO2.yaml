@@ -1,0 +1,186 @@
+# ─────────────────────────────────────────────────────────────────────
+# Infografía: tres fotocatalizadores de TiO2 vistos con cuatro técnicas
+# ─────────────────────────────────────────────────────────────────────
+# Abre la carpeta completa en Vispectra (arrástrala a la ventana, o
+# selecciona todos sus archivos). Este YAML dice qué hacer con cada
+# archivo, cómo acomodar los cuatro paneles y qué exportar:
+#
+#   Figura_3_caracterizacion_TiO2.pdf   la figura para el artículo
+#   cartel_TiO2.png                     la misma figura con título y notas
+#
+# Los datos son sintéticos (examples/tools/generate_infographic.mjs), con
+# respuestas conocidas: Eg = 3.22 / 2.95 / 3.10 eV y k = 0.020 / 0.034 /
+# 0.027 min⁻¹. Ver README.md.
+
+vispectra: infographic
+infographic:
+  name: Figura 3 — caracterización de TiO2
+  description: DRX, Tauc (DRS), Raman y fotodegradación de azul de metileno de tres TiO2.
+  author: Grupo de Materiales Fotoactivos (ejemplo)
+
+# ── Las muestras: mismo color y marcador en todos los paneles ──
+# Las columnas de los archivos se llaman como las muestras, así que se
+# vinculan solas.
+project: Fotocatalizadores de TiO2
+legend: sample
+samples:
+  TiO2-SG:
+    name: TiO₂ sol-gel
+    color: '#2b6cb0'
+    marker: circle
+  N-TiO2:
+    name: N-TiO₂
+    color: '#d97706'
+    marker: diamond
+  P25:
+    name: P25 (comercial)
+    color: '#2f855a'
+    marker: square
+
+# ── Lo que comparten los cuatro paneles ──
+style:
+  frame: {width: 560, height: 400}
+  graph:
+    fontFamily: cm
+    tickDirection: in
+    mirrorTicks: true
+    grid: none
+    legendFrame: none
+    sizes: {tick: 11, label: 13, legend: 11}
+
+# ── El mosaico ──
+mosaic:
+  columns: 2
+  gap: 18
+  letters: '(a)'
+  letter_position: inside
+  letter_size: 17
+  legend: top              # una sola leyenda arriba, una entrada por muestra
+
+panels:
+  # (a) Difracción de rayos X, apilada: anatasa en las tres, rutilo en P25.
+  - file: '^xrd'
+    recipe:
+      data: {x_unit: deg2theta, y_quantity: intensity}
+      columns: {x: 0, y: [1, 2, 3]}
+      pipeline:
+        - {type: baseline.asls}
+        - {type: normalize.max}
+        - {type: series.stack, gap: 1.05}
+      axis:
+        x: {label: '2θ (°)'}
+        y: {label: 'Intensidad (u. a., desplazada)', format: none}
+      focus:
+        x: [20, 80]
+        y: [-0.15, 3.75]
+      annotations:
+        # Índices de Miller de la anatasa, sobre la curva de arriba
+        - {type: text, space: data, p1: [25.3, 3.28], text: '(101)', size: 10, align: middle}
+        - {type: text, space: data, p1: [37.8, 2.52], text: '(004)', size: 10, align: middle}
+        - {type: text, space: data, p1: [48.05, 2.62], text: '(200)', size: 10, align: middle}
+        - {type: text, space: data, p1: [54.5, 2.52], text: '(105)(211)', size: 10, align: middle}
+        - {type: text, space: data, p1: [62.7, 2.45], text: '(204)', size: 10, align: middle}
+        # El rutilo de P25
+        - {type: text, space: data, p1: [27.45, 0.52], text: 'R(110)', size: 10, align: middle, color: '#2f855a', bold: true}
+        - {type: text, space: data, p1: [54.32, 0.36], text: 'R', size: 10, align: middle, color: '#2f855a', bold: true}
+        - {type: text, space: data, p1: [36.09, 0.36], text: 'R', size: 10, align: middle, color: '#2f855a', bold: true}
+        # Cada curva con su nombre, y el tamaño de cristalito (Scherrer)
+        - {type: text, space: data, p1: [79, 2.42], text: "TiO₂ sol-gel\nL ≈ 12 nm", size: 10, align: end, color: '#2b6cb0'}
+        - {type: text, space: data, p1: [79, 1.36], text: "N-TiO₂\nL ≈ 8 nm", size: 10, align: end, color: '#d97706'}
+        - {type: text, space: data, p1: [79, 0.30], text: "P25\nA 80 % + R 20 %", size: 10, align: end, color: '#2f855a'}
+
+  # (b) Reflectancia difusa → Kubelka–Munk → Tauc (transición indirecta).
+  - file: '^drs'
+    recipe:
+      data: {x_unit: nm, y_quantity: reflectance_pct}
+      columns: {x: 0, y: [1, 2, 3]}
+      pipeline:
+        - {type: optical.kubelka_munk}
+        - {type: optical.tauc, transition: indirect}       # mide Eg (panel de resultados)
+        - {type: optical.tauc_plot, transition: indirect}  # y dibuja la gráfica de Tauc
+      axis:
+        x: {label: 'hν (eV)'}
+        y: {label: '(F(R)·hν)^(1/2) (u. a.)'}
+      focus:
+        x: [2.5, 4.5]
+        y: [0, 3.5]
+      annotations:
+        # Las rectas de Tauc, extrapoladas a cero (de optical.tauc)
+        - {type: arrow, space: data, p1: [3.202, 0], p2: [4.5, 3.860], head: none, dash: dashed, color: '#2b6cb0', width: 1}
+        - {type: arrow, space: data, p1: [2.933, 0], p2: [4.5, 4.400], head: none, dash: dashed, color: '#d97706', width: 1}
+        - {type: arrow, space: data, p1: [3.140, 0], p2: [4.5, 4.332], head: none, dash: dashed, color: '#2f855a', width: 1}
+        - {type: text, space: frame, p1: [0.04, 0.09], text: "E_g (indirecta)\nTiO₂ sol-gel  3.20 eV\nN-TiO₂  2.93 eV\nP25  3.14 eV", size: 11}
+        # La cola en el visible del N-TiO2
+        - {type: arrow, space: data, p1: [2.64, 1.10], p2: [2.73, 0.78], color: '#d97706'}
+        - {type: text, space: data, p1: [2.55, 1.20], text: 'estados N 2p', size: 10, italic: true, color: '#d97706'}
+
+  # (c) Raman, apilado: modos de la anatasa; el Eg(1) del N-TiO2 se corre.
+  - file: '^raman'
+    recipe:
+      data: {x_unit: cm-1, y_quantity: intensity}
+      columns: {x: 0, y: [1, 2, 3]}
+      pipeline:
+        - {type: baseline.asls}
+        - {type: normalize.max}
+        - {type: series.stack, gap: 1.05}
+      axis:
+        x: {label: 'Desplazamiento Raman (cm^(−1))'}
+        y: {label: 'Intensidad (u. a., desplazada)', format: none}
+      focus:
+        x: [100, 750]
+        y: [-0.15, 3.75]
+      annotations:
+        - {type: text, space: data, p1: [144, 3.28], text: 'E_(g)(1)', size: 10, align: middle}
+        - {type: text, space: data, p1: [399, 2.50], text: 'B_(1g)', size: 10, align: middle}
+        - {type: text, space: data, p1: [516, 2.47], text: 'A_(1g) + B_(1g)', size: 10, align: middle}
+        - {type: text, space: data, p1: [639, 2.55], text: 'E_(g)(3)', size: 10, align: middle}
+        - {type: text, space: data, p1: [447, 0.25], text: 'R', size: 10, align: middle, color: '#2f855a', bold: true}
+        - {type: text, space: data, p1: [612, 0.25], text: 'R', size: 10, align: middle, color: '#2f855a', bold: true}
+        - {type: arrow, space: data, p1: [215, 2.0], p2: [156, 2.0], color: '#d97706'}
+        - {type: text, space: data, p1: [220, 1.96], text: '147 cm^(−1): cristal más pequeño', size: 10, italic: true, color: '#d97706'}
+        - {type: text, space: data, p1: [740, 2.30], text: 'TiO₂ sol-gel', size: 10, align: end, color: '#2b6cb0'}
+        - {type: text, space: data, p1: [740, 1.24], text: 'N-TiO₂', size: 10, align: end, color: '#d97706'}
+        - {type: text, space: data, p1: [740, 0.16], text: 'P25', size: 10, align: end, color: '#2f855a'}
+
+  # (d) Fotodegradación de azul de metileno: medias de triplicados con su
+  # desviación estándar, y pseudo-primer orden ajustado bajo la luz.
+  - file: 'fotocatalisis'
+    recipe:
+      data: {x_unit: unknown, y_quantity: unknown}
+      columns: {x: 0, y: [1, 2, 3]}
+      series:
+        1: {style: points, errorColumn: 4}
+        2: {style: points, errorColumn: 5}
+        3: {style: points, errorColumn: 6}
+      pipeline:
+        - {type: fit.trend, model: exponential, range: [0, 120], band: none}
+      axis:
+        x: {label: 't (min)'}
+        y: {label: 'C/C₀'}
+      focus:
+        x: [-40, 130]
+        y: [0, 1.1]
+      annotations:
+        - {type: rect, space: data, p1: [-40, 0], p2: [0, 1.1], fill: '#4a5568', fillOpacity: 0.12, color: '#4a5568', width: 0}
+        - {type: text, space: data, p1: [-20, 0.05], text: 'oscuridad', size: 10, italic: true, align: middle, color: '#4a5568'}
+        - {type: text, space: data, p1: [4, 0.05], text: 'luz visible (λ > 420 nm) →', size: 10, italic: true, color: '#4a5568'}
+        - {type: text, space: frame, p1: [0.60, 0.10], text: "C/C₀ = q·e^(−kt)\nk (10^(−2) min^(−1))\nTiO₂ sol-gel  2.00\nN-TiO₂  3.38\nP25  2.73", size: 11}
+
+# ── Qué exportar al abrir la carpeta ──
+export:
+  - {name: Figura_3_caracterizacion_TiO2, format: pdf}
+  - {name: cartel_TiO2, format: png, poster: true}
+
+# ── El cartel: la misma figura con título, notas y pie ──
+poster:
+  title: Dopar con nitrógeno lleva al TiO₂ a trabajar con luz visible
+  subtitle: Tres fotocatalizadores, cuatro técnicas, una figura
+  authors: Grupo de Materiales Fotoactivos (ejemplo) · Vispectra
+  logo: 'logo'
+  accent: '#1f4e79'
+  notes:
+    - 'DRX: las tres son anatasa; P25 tiene además 20 % de rutilo. El N-TiO₂ tiene los picos más anchos: cristalitos de ~8 nm (Scherrer).'
+    - 'Tauc: el nitrógeno baja el band gap de 3.20 a 2.93 eV y agrega absorción en el visible (estados N 2p).'
+    - 'Raman: el modo E_(g)(1) del N-TiO₂ se corre a 147 cm^(−1) y se ensancha, como en cristales más pequeños y tensos.'
+    - 'Fotocatálisis: con luz visible el N-TiO₂ degrada el azul de metileno 1.7 veces más rápido que el TiO₂ sol-gel (k = 0.034 contra 0.020 min^(−1)).'
+  footer: 'Datos sintéticos, generados con examples/tools/generate_infographic.mjs para mostrar la herramienta. Figura hecha con Vispectra a partir de infografia_TiO2.yaml.'
