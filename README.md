@@ -2,6 +2,8 @@
 
 > English · [Español](README.es.md)
 
+**Use it now:** <https://ecast-foundry.github.io/Vispectra/> (runs in your browser; your files never leave it). Guide: <https://ecast-foundry.github.io/Vispectra/docs.html>
+
 ## Abstract
 Vispectra is a compiler for spectroscopic file formats (UV-Vis, XRD, XPS, Raman, IR). It is designed to ingest heterogeneous, unformatted instrument outputs and transform them into strict numerical matrices.
 

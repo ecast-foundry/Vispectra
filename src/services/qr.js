@@ -3,15 +3,15 @@
 // ============================================================
 // The QR is drawn here (assets/vendor/qrcode.js, MIT), no service is
 // asked. What it points to:
-//   1. the public address, when there is one (PUBLIC_URL);
-//   2. else this page's own address, when a phone can reach it
-//      (http://192.168.1.20:8800, a host name…);
-//   3. else (localhost, 127.0.0.1) the address of this computer on the
-//      network, typed once by the user and remembered.
+//   1. this page's own address, when a phone can reach it (the public
+//      site, or http://192.168.1.20:8800 to try changes on a phone);
+//   2. else (localhost, 127.0.0.1) the public address (PUBLIC_URL);
+//   3. else the address of this computer on the network, typed once by
+//      the user and remembered.
 // ============================================================
 
 /** The published HTTPS address (GitHub Pages), once there is one. */
-export const PUBLIC_URL = '';
+export const PUBLIC_URL = 'https://ecast-foundry.github.io/Vispectra/';
 export const LAN_KEY = 'vispectra.lanUrl';
 
 /** True for addresses only this computer can open. */
@@ -37,10 +37,11 @@ export function normalizeAddress(text) {
  * location: { protocol, hostname, origin, pathname }; saved: the address typed before.
  */
 export function shareTarget(location, { publicUrl = PUBLIC_URL, saved = '' } = {}) {
-  if (publicUrl) return { url: publicUrl, kind: 'public' };
   if (location && /^https?:$/.test(location.protocol) && !isLocalHost(location.hostname)) {
-    return { url: `${location.origin}${String(location.pathname || '/').replace(/index\.html$/, '')}`, kind: 'page' };
+    const here = `${location.origin}${String(location.pathname || '/').replace(/index\.html$/, '')}`;
+    return { url: here, kind: publicUrl && here.startsWith(publicUrl) ? 'public' : 'page' };
   }
+  if (publicUrl) return { url: publicUrl, kind: 'public' };
   const lan = normalizeAddress(saved);
   return lan ? { url: lan, kind: 'lan' } : { url: '', kind: 'missing' };
 }

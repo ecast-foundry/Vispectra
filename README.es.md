@@ -2,6 +2,8 @@
 
 > [English](README.md) · Español · 📅 Last synced: 2026-11-11
 
+**Úsalo ya:** <https://ecast-foundry.github.io/Vispectra/> (corre en tu navegador; tus archivos no salen de él). Guía: <https://ecast-foundry.github.io/Vispectra/docs.html>
+
 ## Resumen
 
 Vispectra es un compilador de formatos de archivo espectroscópicos (UV-Vis, XRD, XPS, Raman, IR). Está diseñado para ingerir salidas de instrumento heterogéneas y sin formato, y transformarlas en matrices numéricas estrictas.

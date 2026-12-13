@@ -26,6 +26,8 @@ const titleOf = (id) => DOC_PAGES[id]?.title?.[lang] || DOC_PAGES[id]?.title?.en
 
 // ── Reading pages (cached per language) ──
 const cache = new Map();
+/** Where the repository's folders are browsed (links to a folder go there). */
+const REPO_TREE = 'https://github.com/ecast-foundry/Vispectra/tree/main/';
 /** The page's Markdown: [ref](../x.md) → #/x, files relative to the page → from the site root. */
 function linker(file) {
   const dir = file.split('/').slice(0, -1).join('/');
@@ -40,6 +42,8 @@ function linker(file) {
     const parts = `${dir}/${path}`.split('/');
     const out = [];
     for (const p of parts) { if (p === '..') out.pop(); else if (p && p !== '.') out.push(p); }
+    // A folder: a static host (GitHub Pages) lists none; it opens on GitHub.
+    if (path.endsWith('/')) return `${REPO_TREE}${out.join('/')}/`;
     return out.join('/') + (anchor ? `#${anchor}` : '');
   };
 }

@@ -21,10 +21,17 @@ test('what the user types becomes an address', () => {
   assert.equal(normalizeAddress(''), '');
 });
 
-test('the QR points to the public address, else this page, else the saved one', () => {
+test('the QR points to this page when a phone can reach it, else the public address, else the saved one', () => {
   const lan = { protocol: 'http:', hostname: '192.168.1.20', origin: 'http://192.168.1.20:8801', pathname: '/index.html' };
   const local = { protocol: 'http:', hostname: '127.0.0.1', origin: 'http://127.0.0.1:8800', pathname: '/' };
-  assert.deepEqual(shareTarget(lan, { publicUrl: 'https://x.github.io/V/' }), { url: 'https://x.github.io/V/', kind: 'public' });
+  const site = { protocol: 'https:', hostname: 'x.github.io', origin: 'https://x.github.io', pathname: '/V/index.html' };
+  const pub = { publicUrl: 'https://x.github.io/V/' };
+  // On the network: that page (changes tried on a phone), not the public site.
+  assert.deepEqual(shareTarget(lan, pub), { url: 'http://192.168.1.20:8801/', kind: 'page' });
+  // On the public site: itself, as the public address.
+  assert.deepEqual(shareTarget(site, pub), { url: 'https://x.github.io/V/', kind: 'public' });
+  // Only this computer can open localhost: the public address.
+  assert.deepEqual(shareTarget(local, { ...pub, saved: '192.168.1.20:8801' }), { url: 'https://x.github.io/V/', kind: 'public' });
   assert.deepEqual(shareTarget(lan, { publicUrl: '' }), { url: 'http://192.168.1.20:8801/', kind: 'page' });
   assert.deepEqual(shareTarget(local, { publicUrl: '' }), { url: '', kind: 'missing' });
   assert.deepEqual(shareTarget(local, { publicUrl: '', saved: '192.168.1.20:8801' }), { url: 'http://192.168.1.20:8801/', kind: 'lan' });
