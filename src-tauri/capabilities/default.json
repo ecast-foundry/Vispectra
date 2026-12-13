@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The main window: the app's own two commands. No file-system or shell access for the page: saving goes through save_file, which asks with the system dialog.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

@@ -183,8 +183,8 @@ async function exportarPDF(svg, width, height, name, sink = null) {
   const fonts = await embedPdfFonts(doc, svg);
   flattenBaselineShift(svg);
   await doc.svg(svg, { x: 0, y: 0, width, height });
-  if (sink) sink(new Uint8Array(doc.output('arraybuffer')), `${name}.pdf`, 'application/pdf');
-  else doc.save(`${name}.pdf`);
+  // Through downloadBlob, as every other file (the desktop app saves it with its own dialog).
+  (sink || downloadBlob)(new Uint8Array(doc.output('arraybuffer')), `${name}.pdf`, 'application/pdf');
   return { fonts };
 }
 

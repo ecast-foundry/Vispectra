@@ -2,8 +2,11 @@
 // UTIL — DOM: build elements and download files, one way everywhere
 // ============================================================
 // Every panel builds its DOM with h() / el() and every file leaves the
-// app through downloadBlob(): a fix here reaches all of them.
+// app through downloadBlob(): a fix here reaches all of them (in the
+// desktop app it goes through the system's "Save as", src/desktop.js).
 // ============================================================
+
+import { isDesktop, saveDesktop } from '../desktop.js';
 
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -46,8 +49,10 @@ export function svgEl(name, attrs = {}) {
  * Hands `data` (text, bytes or a Blob) to the browser as a file.
  * The object URL is revoked a moment later, not at once: revoking it in
  * the same tick cancels the download in some browsers.
+ * In the desktop app: the system's "Save as"; resolves to the path or null.
  */
 export function downloadBlob(data, fileName, type = 'application/octet-stream') {
+  if (isDesktop()) return saveDesktop(data, fileName, type);
   const blob = data instanceof Blob ? data : new Blob([data], { type });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

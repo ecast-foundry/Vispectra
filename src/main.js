@@ -17,6 +17,7 @@ import { createColumns, inject } from './compiler/08_codegen.js';
 import { createLog } from './compiler/09_diagnostics.js';
 import { tokenize } from './compiler/tokenizer.js';
 import { isJcamp, parseJcamp, toTable } from './formats/jcamp.js';
+import { initDesktop } from './desktop.js';
 
 const DEFAULT_MAX_FAILURE_RATIO = 0.20;
 
@@ -412,6 +413,9 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
   }
   // Built: the loading screen (index.html) goes.
   document.documentElement.classList.remove('booting');
+
+// In the desktop app: links to other sites open in the system's browser.
+initDesktop();
 
 // Installable as an app and usable offline (sw.js). Only on the published
 // site: local servers and the desktop app load their files directly.

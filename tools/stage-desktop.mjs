@@ -1,0 +1,47 @@
+// ============================================================
+// TOOLS — STAGE THE DESKTOP APP: the files the window loads, in dist/
+// ============================================================
+// The desktop app (src-tauri/) embeds the same files as the website, but
+// only those the app uses: not the tests, the tools, the example data or
+// the service worker (the desktop app has its files on disk already).
+//
+//   node tools/stage-desktop.mjs     (Tauri runs it before each build)
+//
+// dist/ is rebuilt from scratch every time and is not kept in git.
+// tests/tools/stageDesktop.test.js checks that what the pages load is here.
+// ============================================================
+import { cpSync, rmSync, mkdirSync, existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/** What the desktop app carries, as paths from the repository's root. */
+export const DESKTOP_FILES = [
+  'index.html', 'docs.html', 'favicon.svg', 'favicon.png',
+  'css', 'src', 'locales', 'assets', 'docs',
+  // The poster and figure templates the app opens.
+  'examples/infographic',
+  // The guide links to these.
+  'README.md', 'README.es.md', 'ROADMAP.md', 'CHANGELOG.md', 'LICENSE', 'CITATION.cff',
+];
+
+/** Copies DESKTOP_FILES into `out` (emptied first); hidden files stay out. */
+export function stage(out = path.join(ROOT, 'dist'), root = ROOT) {
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+  for (const item of DESKTOP_FILES) {
+    const from = path.join(root, item);
+    if (!existsSync(from)) throw new Error(`missing: ${item}`);
+    cpSync(from, path.join(out, item), {
+      recursive: true,
+      filter: (src) => !path.basename(src).startsWith('.'),
+    });
+  }
+  return out;
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  const out = stage();
+  console.log(`staged the desktop app in ${path.relative(ROOT, out) || out}`);
+}

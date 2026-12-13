@@ -97,8 +97,26 @@ buttons are above the plot too.
 Vispectra works the same on a tablet, in landscape too. Two fingers zoom
 (spread or pinch) and move the view (moved the same way); a double tap goes
 back to the home view. A tap on the plot shows the X reading. The **phone**
-button next to the plot shows a QR code to open Vispectra on another device
-on the same network.
+button next to the plot shows a QR code to open Vispectra on another device.
+
+## Install it as an app
+
+Vispectra can be installed from the browser: it gets its own icon and
+window, and keeps working **without internet** (after the first visit,
+it is kept on the device; nothing is sent anywhere).
+
+- **Chrome, Edge, Brave, Opera** (Android and computer): menu ⋮ →
+  **Install app**. On a computer, also the install icon in the address bar.
+- **Firefox** (Android): menu ⋮ → **Install** (or *Add to home screen*).
+- **Samsung Internet**: ≡ → *Add page to* → **Home screen**.
+- **Safari** (iPhone, iPad): Share → **Add to Home Screen**. On a Mac:
+  File → *Add to Dock*.
+
+On phones without Google services (some Meizu, Huawei, Honor…), Chrome
+may stay on "Installing…" without finishing. Cancel it and use **Brave**
+or **Firefox**, or Chrome's *Add to home screen* → *Create shortcut*. If
+no icon appears, allow the browser to create home-screen shortcuts
+(Settings → Apps → the browser → Permissions).
 
 ## Share how you did it
 

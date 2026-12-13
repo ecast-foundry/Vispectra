@@ -1,0 +1,3 @@
+# Build output and files Tauri generates
+/target/
+/gen/schemas

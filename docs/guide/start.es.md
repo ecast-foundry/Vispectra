@@ -99,8 +99,29 @@ Vispectra funciona igual en una tableta, también en horizontal. Con dos dedos
 haces zoom (separándolos o juntándolos) y desplazas la vista (moviéndolos en
 la misma dirección); un doble toque vuelve a la vista de inicio. Un toque
 sobre la gráfica muestra la lectura de X. El botón del **teléfono**, junto a
-la gráfica, muestra un código QR para abrir Vispectra en otro dispositivo de
-la misma red.
+la gráfica, muestra un código QR para abrir Vispectra en otro dispositivo.
+
+## Instálala como app
+
+Vispectra se puede instalar desde el navegador: tiene su propio ícono y su
+propia ventana, y sigue funcionando **sin internet** (desde la primera
+visita se guarda en el dispositivo; no se envía nada a ningún lado).
+
+- **Chrome, Edge, Brave, Opera** (Android y computadora): menú ⋮ →
+  **Instalar app**. En la computadora, también el ícono de instalar en la
+  barra de direcciones.
+- **Firefox** (Android): menú ⋮ → **Instalar** (o *Agregar a pantalla de
+  inicio*).
+- **Samsung Internet**: ≡ → *Añadir página a* → **Pantalla de inicio**.
+- **Safari** (iPhone, iPad): Compartir → **Agregar a inicio**. En Mac:
+  Archivo → *Agregar al Dock*.
+
+En teléfonos sin servicios de Google (algunos Meizu, Huawei, Honor…),
+Chrome puede quedarse en "Instalando…" sin terminar. Cancélalo y usa
+**Brave** o **Firefox**, o en Chrome *Agregar a pantalla principal* →
+*Crear acceso directo*. Si no aparece el ícono, permite que el navegador
+cree accesos directos en el escritorio (Ajustes → Apps → el navegador →
+Permisos).
 
 ## Comparte cómo lo hiciste
 

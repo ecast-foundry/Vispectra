@@ -46,6 +46,7 @@ import { initAboutPanel, reportUrl } from './ui/aboutPanel.js';
 import { initThemeSelector } from './ui/theme.js';
 import { initModes, currentMode } from './ui/modes.js';
 import { initTopbarFit } from './ui/topbarFit.js';
+import { onDesktopDrop } from './desktop.js';
 import { initFigureTabs, renderFigureTabs, showFigureTab } from './ui/figureTabs.js';
 import { setDirectEditHooks } from './plot/directEdit.js';
 import { initPhonePanel } from './ui/phonePanel.js';
@@ -1136,17 +1137,24 @@ export function initUI(procesarFn, graficarFn) {
     dragDepth = 0;
     document.body.classList.remove('is-dragging');
     const at = { clientX: e.clientX, clientY: e.clientY };
-    filesFromDrop(e.dataTransfer).then((files) => {
-      // Only pictures, over a figure in Figure mode: notes (a scheme from
-      // ChemDraw, a logo). With data or a YAML they go on as files (a
-      // folder for an infographic carries its logo).
-      if (files.length && files.every(isPictureFile) && columnasGlobales && currentMode() === 'figure') {
-        annotationsPanel.addPictures(files, at);
-        return;
-      }
-      takeFiles(files);
-    });
+    filesFromDrop(e.dataTransfer).then((files) => receiveDropped(files, at));
   });
+  // The desktop app takes drops itself and hands the files over (src/desktop.js).
+  onDesktopDrop({
+    over: (on) => { dragDepth = 0; document.body.classList.toggle('is-dragging', on); },
+    drop: (files, at) => { if (files.length) receiveDropped(files, at); },
+  });
+
+  function receiveDropped(files, at) {
+    // Only pictures, over a figure in Figure mode: notes (a scheme from
+    // ChemDraw, a logo). With data or a YAML they go on as files (a
+    // folder for an infographic carries its logo).
+    if (files.length && files.every(isPictureFile) && columnasGlobales && currentMode() === 'figure') {
+      annotationsPanel.addPictures(files, at);
+      return;
+    }
+    takeFiles(files);
+  }
 
   // The files of a drop, those inside dropped folders included.
   async function filesFromDrop(dt) {

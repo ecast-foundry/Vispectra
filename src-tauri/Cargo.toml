@@ -1,0 +1,30 @@
+[package]
+name = "vispectra"
+version = "0.1.1"
+description = "Vispectra: spectroscopy files to publication figures, offline"
+authors = ["Edgar Castillo"]
+license = "AGPL-3.0-only"
+repository = "https://github.com/ecast-foundry/Vispectra"
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "vispectra_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+urlencoding = "2"
+serde = { version = "1", features = ["derive"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

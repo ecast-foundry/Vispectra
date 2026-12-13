@@ -1,0 +1,65 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Vispectra",
+  "version": "../package.json",
+  "identifier": "io.github.ecastfoundry.vispectra",
+  "build": {
+    "frontendDist": "../dist",
+    "beforeDevCommand": "node tools/stage-desktop.mjs",
+    "beforeBuildCommand": "node tools/stage-desktop.mjs"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Vispectra",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 760,
+        "minHeight": 520,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self' 'wasm-unsafe-eval'",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' data: blob:",
+        "font-src": "'self' data:",
+        "connect-src": "'self' ipc: http://ipc.localhost",
+        "frame-src": "'self'",
+        "worker-src": "'self' blob:",
+        "object-src": "'none'",
+        "base-uri": "'self'",
+        "form-action": "'none'"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "deb", "rpm", "appimage"],
+    "category": "Education",
+    "shortDescription": "Spectroscopy files to publication figures, offline",
+    "longDescription": "Vispectra reads spectroscopy files (UV-Vis, XRD, XPS, Raman, IR) from any instrument, processes them and makes publication figures and posters. Everything runs on your computer; nothing is sent anywhere.",
+    "copyright": "© Edgar Castillo. AGPL-3.0",
+    "license": "AGPL-3.0-only",
+    "licenseFile": "../LICENSE",
+    "homepage": "https://ecast-foundry.github.io/Vispectra/",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["English", "Spanish", "PortugueseBR"],
+        "displayLanguageSelector": false
+      }
+    }
+  }
+}

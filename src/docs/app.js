@@ -12,6 +12,7 @@ import { DOC_SECTIONS, DOC_PAGES, PAGE_IDS, pageFile, pageOfHref } from './manif
 import { renderMarkdown, slugify, escapeHtml, stripSwitch } from './markdown.js';
 import { sectionsOf, buildIndex, search } from './search.js';
 import { operationsPage } from './operations.js';
+import { initDesktop } from '../desktop.js';
 
 const LANG_KEY = 'vispectra.lang';
 const $ = (id) => document.getElementById(id);
@@ -227,6 +228,7 @@ function applyLanguage() {
 }
 
 installIconSprite();
+initDesktop();
 // Small screens: the page list opens from a button.
 const toggle = document.createElement('button');
 toggle.type = 'button';
