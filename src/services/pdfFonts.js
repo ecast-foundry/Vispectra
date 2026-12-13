@@ -1,3 +1,4 @@
+import { SVG_NS } from '../util/dom.js';
 // ============================================================
 // SERVICES — PDF FONTS: Unicode text in the PDF (λ, μ, ≈, −, ⁻, Å…)
 // ============================================================
@@ -172,7 +173,6 @@ async function addPageFont(family, style, f) {
   pageFonts.add(id);
 }
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
 const inherited = (el, attr) => el.closest?.(`[${attr}]`)?.getAttribute(attr) || '';
 
 /**

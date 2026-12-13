@@ -34,6 +34,7 @@ import {
   recipeForSample, recipeForComparison, batchToConfig,
 } from '../services/sheets.js';
 import { sampleForText } from '../services/samples.js';
+import { h, downloadBlob, SVG_NS } from '../util/dom.js';
 
 // ── Storage: one record in IndexedDB (the key of the former mosaic) ──
 const DB = 'vispectra', STORE = 'kv', KEY = 'mosaic';
@@ -64,24 +65,11 @@ async function save(mosaic) {
   } catch { /* private mode: the infographic lives until the page closes */ }
 }
 
-function h(tag, attrs = {}, ...children) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') el.className = v;
-    else if (k === 'value') el.value = v;
-    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else if (v !== false && v !== null && v !== undefined) el.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of children.flat()) if (c !== null && c !== undefined) el.append(c);
-  return el;
-}
-
 /** Text widths as the page draws them. */
 function makeMeasure(fontStack) {
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
+  const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('style', 'position:absolute; left:-9999px; top:0; visibility:hidden');
-  const text = document.createElementNS(NS, 'text');
+  const text = document.createElementNS(SVG_NS, 'text');
   text.setAttribute('font-family', fontStack);
   svg.appendChild(text);
   document.body.appendChild(svg);
@@ -140,17 +128,6 @@ const dataUrlBytes = (url) => {
   return new TextEncoder().encode(decodeURIComponent(body));
 };
 const asciiName = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '') || 'infografia';
-
-function download(bytes, type, fileName) {
-  const url = URL.createObjectURL(new Blob([bytes], { type }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-}
 
 const emptyPoster = () => ({ title: '', subtitle: '', authors: '', notes: [], footer: '', logo: null, accent: '#1f4e79', background: '#ffffff', padding: 40 });
 
@@ -281,7 +258,7 @@ export function initInfographicPanel(hooks = {}) {
     return `# ${t('info_yaml_header')}\n${stringifyYAML(config)}\n`;
   }
   function saveYaml() {
-    download(yamlText(), 'application/x-yaml;charset=utf-8', `${asciiName(mosaic.name || 'infografia')}.yaml`);
+    downloadBlob(yamlText(), `${asciiName(mosaic.name || 'infografia')}.yaml`, 'application/x-yaml;charset=utf-8');
   }
   async function saveFolder() {
     const folder = asciiName(mosaic.name || 'infografia');
@@ -294,7 +271,7 @@ export function initInfographicPanel(hooks = {}) {
     }
     const logo = mosaic.poster?.logo;
     if (logo?.name && logo.src && !seen.has(logo.name)) files.push({ name: `${folder}/${logo.name}`, bytes: dataUrlBytes(logo.src) });
-    download(makeZip(files), 'application/zip', `${folder}.zip`);
+    downloadBlob(makeZip(files), `${folder}.zip`, 'application/zip');
     setStatus('info_folder_saved', { name: `${folder}.zip`, n: files.length - 1 }, { kind: 'ok' });
   }
 
@@ -400,7 +377,7 @@ export function initInfographicPanel(hooks = {}) {
       }
     }
     if (!entries.length) { setStatus('info_batch_err_nothing', {}, { kind: 'error' }); return null; }
-    download(makeZip(entries), 'application/zip', `${folder}.zip`);
+    downloadBlob(makeZip(entries), `${folder}.zip`, 'application/zip');
     const note = missing.length ? ` ${t('info_batch_missing', { list: missing.join('; ') })}` : '';
     setStatus('info_batch_done', { sheets: made, comparison: compared ? t('info_batch_with_comparison') : '', name: `${folder}.zip`, note }, { kind: missing.length ? 'warn' : 'ok' });
     return { sheets: made, comparison: compared, missing, firstSheet };
@@ -435,7 +412,7 @@ export function initInfographicPanel(hooks = {}) {
     const { techniques } = currentTechniques();
     const { config, missing } = batchToConfig(mosaic, { project: projectConfig(), pattern: mosaic.batch.pattern, techniques, sheets: mosaic.batch.sheets, comparison: mosaic.batch.comparison });
     if (missing.length) { setStatus('info_batch_err_technique', {}, { kind: 'error' }); return; }
-    download(`# ${t('info_batch_yaml_header')}\n${stringifyYAML(config)}\n`, 'application/x-yaml;charset=utf-8', `${asciiName(mosaic.name || 'infografia')}_${t('info_batch_suffix')}.yaml`);
+    downloadBlob(`# ${t('info_batch_yaml_header')}\n${stringifyYAML(config)}\n`, `${asciiName(mosaic.name || 'infografia')}_${t('info_batch_suffix')}.yaml`, 'application/x-yaml;charset=utf-8');
   }
 
   // ── Controls ──

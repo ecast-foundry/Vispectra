@@ -16,6 +16,7 @@
 
 import { compilePattern, parseFileName } from './filenameMeta.js';
 import { infographicToConfig } from './infographic.js';
+import { toNumber as num } from '../util/text.js';
 
 export const DEFAULT_PATTERN = '{sample}_{technique}';
 
@@ -98,8 +99,6 @@ export function posterFor(poster, name) {
     notes: (poster.notes || []).map((n) => fillSample(n, name)),
   };
 }
-
-const num = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
 
 /** y at x by linear interpolation on (xs ascending, ys); NaN outside. */
 function interp(xs, ys, x) {

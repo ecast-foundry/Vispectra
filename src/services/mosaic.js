@@ -19,6 +19,7 @@
 
 import { parseSuperscripts, SUB_SHIFT } from '../plot/richText.js';
 import { markerPath, LINE_SHAPES } from '../plot/markers.js';
+import { escapeHtml as esc } from '../util/text.js';
 
 export const LETTER_STYLES = ['(a)', 'a)', 'a', '(A)', 'A)', 'A', 'none'];
 export const MOSAIC_LEGENDS = ['panels', 'top', 'bottom', 'right'];
@@ -46,7 +47,6 @@ export function panelLetter(k, style = '(a)') {
   return upper;
 }
 
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const num = (v) => String(Math.round(v * 100) / 100);
 
 /** Width, height and content of a serialized <svg> (its viewBox, else width/height). */

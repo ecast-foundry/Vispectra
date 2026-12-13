@@ -22,8 +22,8 @@
 // ============================================================
 
 import { setSvgRichText } from './richText.js';
+import { SVG_NS, svgEl as el } from '../util/dom.js';
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
 export const ANNOTATION_TYPES = ['text', 'arrow', 'bracket', 'rect', 'ellipse', 'vline', 'hline', 'image'];
 export const TWO_POINT = new Set(['arrow', 'bracket', 'rect', 'ellipse', 'image']);
 const DASHES = ['solid', 'dashed', 'dotted'];
@@ -186,11 +186,6 @@ export function hitTest(hits, x, y, { selectedId = null, tol = 5 } = {}) {
 
 // ── Drawing ─────────────────────────────────────────────────
 
-const el = (name, attrs = {}) => {
-  const e = document.createElementNS(SVG_NS, name);
-  for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined) e.setAttribute(k, String(v));
-  return e;
-};
 const dashOf = (a) => (a.dash === 'dashed' ? `${f(4 * a.width + 2)} ${f(3 * a.width + 2)}` : a.dash === 'dotted' ? `${f(Math.max(1, a.width))} ${f(2 * a.width + 2)}` : null);
 
 /** Multi-line rich text at (x, y) (first baseline); returns the element. */
