@@ -412,4 +412,10 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
   }
   // Built: the loading screen (index.html) goes.
   document.documentElement.classList.remove('booting');
+
+// Installable as an app and usable offline (sw.js). Only on the published
+// site: local servers and the desktop app load their files directly.
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* the app works without it */ });
+}
 }
