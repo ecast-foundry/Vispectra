@@ -1,11 +1,12 @@
 import { t, setLanguage, getLanguage, translateDOM, availableLanguages } from './i18n.js';
+import { icon, installIconSprite } from './ui/icons.js';
 import { deduplicateColumns } from './services/columns.js';
 import { applyPipelineDetailed } from './services/pipeline.js';
-import { exportarCSV, exportarPlot, exportNotice, chosenDpi } from './services/export.js';
+import { exportarCSV, exportarPlot, exportableCopy, exportNotice, chosenDpi } from './services/export.js';
 import { openDisambiguationModal } from './ui/disambiguationModal.js';
 import { openColumnsModal } from './ui/columnsModal.js';
 import { prepararRolePanel, recompactSeriesConfig, refreshRolePanelFromState, defaultLabelNumber } from './ui/rolePanel.js';
-import { getOperation, createSpectrum } from './science/index.js';
+import { getOperation, createSpectrum, looksLikeQuantityName } from './science/index.js';
 
 const isNum = (v) => v !== null && v !== '' && Number.isFinite(v);
 import { initSciencePanel, changesYScale } from './ui/sciencePanel.js';
@@ -21,7 +22,8 @@ import { initRangePanel } from './ui/rangePanel.js';
 import { initAppearancePanel } from './ui/appearancePanel.js';
 import { initSamplesPanel } from './ui/samplesPanel.js';
 import { initInfographicPanel, logoFromFile } from './ui/infographicPanel.js';
-import { initAnnotationsPanel } from './ui/annotationsPanel.js';
+import { TEMPLATE_EXAMPLE, templateConfig } from './services/infographicTemplates.js';
+import { initAnnotationsPanel, isPictureFile } from './ui/annotationsPanel.js';
 import { applySamples, isProjectConfig, projectFromConfig, completeProject, projectToConfig, emptyProject, newSample } from './services/samples.js';
 import { isInfographic, parseInfographic, assignFiles, panelRecipe } from './services/infographic.js';
 import { panelLetter } from './services/mosaic.js';
@@ -43,6 +45,13 @@ import { state, resetView, resetAxis, clearPin, resetForNewFile } from './plot/s
 import { initAboutPanel } from './ui/aboutPanel.js';
 import { initThemeSelector } from './ui/theme.js';
 import { initModes, currentMode } from './ui/modes.js';
+import { initFigureTabs, renderFigureTabs, showFigureTab } from './ui/figureTabs.js';
+import { setDirectEditHooks } from './plot/directEdit.js';
+import { initPhonePanel } from './ui/phonePanel.js';
+import { initHelpCard } from './ui/helpCard.js';
+import { observeTexFields } from './ui/texToolbar.js';
+import { loadChem } from './chem/structures.js';
+import { createHistory, historySnapshot } from './ui/history.js';
 import { applyConfigPatch } from './plot/state.js';
 import { stateToConfig, configToStatePatch } from './services/config.js';
 import { parseYAML, stringifyYAML } from './services/yaml.js';
@@ -58,6 +67,20 @@ let archivos = [];
 // the same file keeps what was done. A saved configuration dropped with
 // the files is applied after the reset.
 let freshFile = false;
+// Undo / redo (ui/history.js): snapshots of the config, one per burst of changes.
+const history = createHistory();
+let restoringHistory = false;
+let snapshotTimer = null;
+let onSnapshot = () => {};
+let restoreSnapshot = () => {};
+function scheduleSnapshot() {
+  clearTimeout(snapshotTimer);
+  snapshotTimer = setTimeout(() => {
+    onSnapshot();
+    // The live YAML (ui/configPanel.js) follows.
+    window.dispatchEvent(new Event('vispectra:changed'));
+  }, 450);
+}
 let pendingConfigPatch = null;
 let onProcesar = null;
 let onGraficar = null;
@@ -69,19 +92,35 @@ let currentFileName = '';
 // { recipe, source, notes: [{ key, params, severity }] }.
 let activeRecipe = null;
 
-function bindCollapsiblePanel(checkboxId, panelId) {
-  const checkbox = document.getElementById(checkboxId);
+/**
+ * A section header that opens and closes its body: a button with
+ * aria-expanded (the body is `hidden` when closed). Opening scrolls the
+ * body into view.
+ */
+function bindCollapsiblePanel(buttonId, panelId) {
+  const button = document.getElementById(buttonId);
   const panel = document.getElementById(panelId);
-  if (!checkbox || !panel) return;
-  checkbox.addEventListener('change', (e) => {
-    panel.style.display = e.target.checked ? 'block' : 'none';
-    if (e.target.checked) {
-      requestAnimationFrame(() => panel.scrollIntoView({ behavior: 'smooth', block: 'end' }));
-    }
+  if (!button || !panel) return;
+  const show = (open) => {
+    button.setAttribute('aria-expanded', String(open));
+    panel.hidden = !open;
+    panel.style.removeProperty('display');
+  };
+  show(button.getAttribute('aria-expanded') === 'true');
+  button.addEventListener('click', () => {
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    show(open);
+    if (open) requestAnimationFrame(() => panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
   });
 }
 
 export function initUI(procesarFn, graficarFn) {
+  installIconSprite();
+  initHelpCard();
+  // Structures (chem/structures.js) load on first use: draw again when in.
+  window.addEventListener('vispectra:chem-ready', () => { if (columnasGlobales) actualizarGrafico(); });
+  // B, I, x², x₂, $ and the symbols over the fields that take rich text.
+  observeTexFields(document.body);
   onProcesar = procesarFn;
   onGraficar = graficarFn;
 
@@ -151,6 +190,26 @@ export function initUI(procesarFn, graficarFn) {
   const goToMode = (mode) => document.querySelector(`[data-mode-tab="${mode}"]`)?.click();
   const mosaicPanel = initInfographicPanel({
     capture: () => captureFigure(),
+    // A template opened with the example of the repository, as a dropped folder.
+    tryTemplate: async (tpl, texts) => {
+      setStatus('tpl_loading', { name: texts.name });
+      const dir = new URL(TEMPLATE_EXAMPLE.dir, document.baseURI);
+      const get = async (f) => {
+        const r = await fetch(new URL(f, dir));
+        if (!r.ok) throw new Error(f);
+        return r;
+      };
+      let config, files;
+      try {
+        config = parseYAML(await (await get(TEMPLATE_EXAMPLE.yaml)).text());
+        files = await Promise.all(TEMPLATE_EXAMPLE.files.map(async (f) => new File([await (await get(f)).blob()], f,
+          { type: f.endsWith('.svg') ? 'image/svg+xml' : 'text/csv' })));
+      } catch (err) {
+        setStatus('tpl_failed', { file: err.message }, { kind: 'error' });
+        return;
+      }
+      await runInfographic(templateConfig(config, tpl, texts), texts.name, files);
+    },
     hasFigure: () => !!columnasGlobales,
     setStatus: (key, params, opts) => setStatus(key, params, opts),
     // ✎ a panel: its file opened with its recipe, in Figure mode.
@@ -281,7 +340,27 @@ export function initUI(procesarFn, graficarFn) {
   // ── Plot fills the center pane, keeping the frame's proportions ──
   const stage = document.getElementById('plotStage');
   const plotWrapper = document.getElementById('plotWrapper');
-  const fitsWindow = window.matchMedia('(min-width: 1100px)');
+  // Wide screens: the page fits the window and the plot fills its pane.
+  // A tablet lying down (css: same query) scrolls instead, like a phone.
+  const TABLET_LANDSCAPE = '(orientation: landscape) and (min-width: 900px) and (max-width: 1099px), '
+    + '(orientation: landscape) and (pointer: coarse) and (min-width: 1100px) and (max-width: 1400px)';
+  const wideQuery = window.matchMedia('(min-width: 1100px)');
+  const tabletQuery = window.matchMedia(TABLET_LANDSCAPE);
+  const fitsWindow = { get matches() { return wideQuery.matches && !tabletQuery.matches; } };
+  // Phone or tablet: the plot is never taller than the screen (lying down,
+  // all of it stays in view); the work bar above it counts.
+  // The height is the screen's with the browser's bars shown (svh): it
+  // does not change when the address bar hides on scroll, so the plot
+  // keeps its size while the page moves.
+  const steadyProbe = document.createElement('div');
+  steadyProbe.setAttribute('aria-hidden', 'true');
+  steadyProbe.style.cssText = 'position:fixed;left:-10px;top:0;width:1px;height:100vh;height:100svh;visibility:hidden;pointer-events:none';
+  document.body.append(steadyProbe);
+  const screenCapH = () => {
+    const bar = document.querySelector('.work-bar');
+    const h = steadyProbe.offsetHeight || window.innerHeight;
+    return Math.max(160, h - (bar?.offsetHeight || 0) - 28);
+  };
   // Returns true when the plot must be redrawn (new size).
   function fitPlot() {
     if (!stage || !plotWrapper) return false;
@@ -306,7 +385,7 @@ export function initUI(procesarFn, graficarFn) {
       const extraH = Math.max(0, total.h - state.frame.height);
       const clamp = (v) => Math.max(200, Math.min(3000, Math.round(v)));
       const width = clamp(freeW - extraW);
-      const height = fitsWindow.matches ? clamp(freeH - extraH) : clamp(width / 1.6);
+      const height = fitsWindow.matches ? clamp(freeH - extraH) : clamp(Math.min(width / 1.6, screenCapH() - extraH));
       plotWrapper.style.width = `${Math.min(freeW, width + extraW)}px`;
       if (width === state.frame.width && height === state.frame.height) return false;
       state.frame.width = width;
@@ -315,7 +394,7 @@ export function initUI(procesarFn, graficarFn) {
       return true;
     }
     const ratio = total.w / total.h;
-    const width = Math.floor(fitsWindow.matches ? Math.min(freeW, freeH * ratio) : freeW);
+    const width = Math.floor(fitsWindow.matches ? Math.min(freeW, freeH * ratio) : Math.min(freeW, screenCapH() * ratio));
     const before = plotWrapper.getBoundingClientRect().width;
     plotWrapper.style.width = `${Math.max(200, width)}px`;
     return Math.abs(before - Math.max(200, width)) > 1;
@@ -332,7 +411,9 @@ export function initUI(procesarFn, graficarFn) {
       document.body.classList.toggle('plot-fullscreen', on);
       btnFullscreen.setAttribute('data-i18n-title', on ? 'fullscreen_exit' : 'fullscreen_enter');
       btnFullscreen.title = t(on ? 'fullscreen_exit' : 'fullscreen_enter');
-      btnFullscreen.textContent = on ? '✕' : '⛶';
+      btnFullscreen.setAttribute('data-i18n-aria-label', on ? 'fullscreen_exit' : 'fullscreen_enter');
+      btnFullscreen.setAttribute('aria-label', t(on ? 'fullscreen_exit' : 'fullscreen_enter'));
+      btnFullscreen.replaceChildren(icon(on ? 'exitFullscreen' : 'fullscreen'));
       requestAnimationFrame(() => { fitPlot(); if (columnasGlobales) actualizarGrafico(); });
     });
   } else if (btnFullscreen) {
@@ -369,35 +450,30 @@ export function initUI(procesarFn, graficarFn) {
   };
 
   // ── Init panels ──
-  if (document.getElementById('toggleAxesPanel')) initAxesPanel(() => actualizarGrafico());
+  if (document.getElementById('axesPanel')) initAxesPanel(() => actualizarGrafico());
   // A publication template changes the frame, the sizes (appearance
   // panel) and the curve widths (series panel): refresh them all.
   const frameOptions = {
     onTemplate: () => {
       initFramePanel(() => actualizarGrafico(), frameOptions);
-      if (document.getElementById('toggleAppearancePanel')) initAppearancePanel(() => actualizarGrafico());
+      initAppearancePanel(() => actualizarGrafico());
       refreshRolePanelFromState();
       fitPlot();
       actualizarGrafico();
     },
   };
-  if (document.getElementById('toggleFramePanel')) initFramePanel(() => actualizarGrafico(), frameOptions);
+  if (document.getElementById('framePanel')) initFramePanel(() => actualizarGrafico(), frameOptions);
   // Filled further down, where recipes are applied.
   const configHooks = {};
   if (document.getElementById('toggleConfigPanel')) initConfigPanel(configHooks);
   if (document.getElementById('rangePanel')) initRangePanel(() => actualizarGrafico());
-  if (document.getElementById('toggleAppearancePanel')) {
-    initAppearancePanel(() => actualizarGrafico());
-  }
+  initAppearancePanel(() => actualizarGrafico());
+  initFigureTabs();
   // Init about panel (citation badges + modal)
   initAboutPanel();
-  bindCollapsiblePanel('toggleAxesPanel', 'axesPanel');
-  bindCollapsiblePanel('toggleFramePanel', 'framePanel');
   bindCollapsiblePanel('toggleConfigPanel', 'configPanel');
-  bindCollapsiblePanel('toggleAppearancePanel', 'appearancePanel');
   bindCollapsiblePanel('toggleSamplesPanel', 'samplesPanel');
   bindCollapsiblePanel('toggleMosaicPanel', 'mosaicPanel');
-  bindCollapsiblePanel('toggleAnnotationsPanel', 'annotationsPanel');
   bindCollapsiblePanel('toggleXYPanel', 'xyPanel');
 
   // ── Export options: enable/disable "Transparent" per format ──
@@ -433,6 +509,7 @@ export function initUI(procesarFn, graficarFn) {
       initConfigPanel(configHooks);
       initRangePanel(() => actualizarGrafico());
       initAppearancePanel(() => actualizarGrafico());
+      renderFigureTabs();
       samplesPanel.render();
       mosaicPanel.render();
       annotationsPanel.render();
@@ -472,6 +549,91 @@ export function initUI(procesarFn, graficarFn) {
       else actualizarGrafico();
     },
   });
+
+  // ── Undo / redo of the whole work (ui/history.js). Each drawing
+  // schedules a snapshot; a burst of changes (a slider) is one step.
+  const btnUndo = document.getElementById('btnUndo');
+  const btnRedo = document.getElementById('btnRedo');
+  const showUndo = () => {
+    if (btnUndo) btnUndo.disabled = !history.canUndo();
+    if (btnRedo) btnRedo.disabled = !history.canRedo();
+  };
+  restoreSnapshot = (snap) => {
+    if (!snap) return;
+    restoringHistory = true;
+    const patch = configToStatePatch(JSON.parse(snap));
+    delete patch.viewLimits;
+    delete patch.homeView;
+    applyConfigPatch(patch);
+    refreshPanels();
+    actualizarGrafico();
+    showUndo();
+  };
+  onSnapshot = () => {
+    const config = stateToConfig(state);
+    if (restoringHistory) restoringHistory = false;
+    else history.record(historySnapshot(config));
+    showUndo();
+  };
+  btnUndo?.addEventListener('click', () => restoreSnapshot(history.undo()));
+  btnRedo?.addEventListener('click', () => restoreSnapshot(history.redo()));
+  showUndo();
+
+  // ── Editing on the figure itself (plot/directEdit.js) ──
+  setDirectEditHooks({
+    onChange: () => { refreshPanels(); actualizarGrafico(); },
+    openTab: (id) => showFigureTab(id, { focus: true }),
+  });
+
+  // ── Keyboard: the frequent actions without the mouse (? lists them) ──
+  const typing = (el) => el && (el.isContentEditable || /^(TEXTAREA|SELECT)$/.test(el.tagName)
+    || (el.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'range'].includes(el.type)));
+  document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || document.querySelector('dialog[open]:not(#shortcutsDialog)')) return;
+    const mod = e.ctrlKey || e.metaKey;
+    const k = e.key.toLowerCase();
+    if (mod && !e.altKey && k === 'z' && !typing(e.target)) {
+      e.preventDefault();
+      restoreSnapshot(e.shiftKey ? history.redo() : history.undo());
+    } else if (mod && !e.altKey && k === 'y' && !typing(e.target)) {
+      e.preventDefault();
+      restoreSnapshot(history.redo());
+    } else if (mod && !e.shiftKey && !e.altKey && k === 'o') {
+      e.preventDefault();
+      input.click();
+    } else if (mod && !e.shiftKey && !e.altKey && k === 'e') {
+      e.preventDefault();
+      if (columnasGlobales && botonExportar) botonExportar.click();
+    } else if (e.altKey && !mod && ['1', '2', '3'].includes(e.key)) {
+      e.preventDefault();
+      goToMode(['analysis', 'figure', 'infographic'][Number(e.key) - 1]);
+    } else if (e.key === '?' && !mod && !typing(e.target)) {
+      e.preventDefault();
+      const dlg = document.getElementById('shortcutsDialog');
+      if (dlg && !dlg.open) dlg.showModal();
+    }
+  });
+  // ── The guide (docs.html) in a dialog over the app ──
+  const docsDialog = document.getElementById('docsDialog');
+  const docsFrame = document.getElementById('docsFrame');
+  const openGuide = (page = 'start') => {
+    if (!docsDialog || !docsFrame) return;
+    document.getElementById('shortcutsDialog')?.close();
+    const want = `docs.html#/${page}`;
+    if (!docsFrame.src.endsWith(want)) docsFrame.src = want;
+    if (!docsDialog.open) docsDialog.showModal();
+    docsFrame.focus();
+  };
+  document.getElementById('btnGuide')?.addEventListener('click', () => openGuide());
+  window.addEventListener('message', (e) => {
+    if (e.source === docsFrame?.contentWindow && e.data?.type === 'vispectra:close-docs') docsDialog.close();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'F1') { e.preventDefault(); openGuide(e.shiftKey ? 'shortcuts' : 'start'); }
+  });
+  initPhonePanel();
+  document.getElementById('btnShortcuts')?.addEventListener('click', () => document.getElementById('shortcutsDialog')?.showModal());
+  document.getElementById('shortcutsClose')?.addEventListener('click', () => document.getElementById('shortcutsDialog')?.close());
 
   // ── Pinned point: "÷ Normalize here / 0 Zero here" next to it ──
   initPinActions(science, () => actualizarGrafico());
@@ -560,7 +722,7 @@ export function initUI(procesarFn, graficarFn) {
     const { recipe } = entry;
     const notes = [...(cols?.notes || [])];
     const patch = { ...recipe.patch };
-    if (cols?.styleOnly) { delete patch.science; delete patch.viewLimits; }
+    if (cols?.styleOnly) { delete patch.science; delete patch.viewLimits; delete patch.homeView; }
     delete patch.columnConfig;
     // Series styles of the recipe are added to the file's, not swapped.
     if (patch.seriesConfig) {
@@ -701,7 +863,7 @@ export function initUI(procesarFn, graficarFn) {
     // A span inside the button: buttons do not ellipsize their own text.
     const label = document.createElement('span');
     label.className = 'recipe-chip__label';
-    label.textContent = `📜 ${recipeName(activeRecipe)}`;
+    label.replaceChildren(icon('recipe'), document.createTextNode(recipeName(activeRecipe)));
     chipName.replaceChildren(label);
     chipName.title = `${recipeName(activeRecipe)} — ${t('recipe.chip_help')}`;
     const warn = (notes || []).some((n) => n.severity === 'warn');
@@ -819,10 +981,13 @@ export function initUI(procesarFn, graficarFn) {
     return panel ? { ...panel, recipe: recipeConfig } : null;
   }
 
+  // text: the YAML, or the infographic already read (a template).
   async function runInfographic(text, source, files) {
-    const info = parseInfographic(parseYAML(text) || {});
+    const info = parseInfographic((typeof text === 'string' ? parseYAML(text) : text) || {});
     const name = info.meta.name || source;
     if (!info.panels.length) { setStatus('infographic.problem_no_panels', {}, { kind: 'error' }); return; }
+    // Panels with structures: the drawer in first (the panels are drawn once).
+    if (JSON.stringify(info.panels).includes('"molecules"')) await loadChem().catch(() => {});
     const bad = info.problems.find((pr) => pr.key === 'infographic.problem_batch_technique');
     if (bad) { setStatus(bad.key, bad.params, { kind: 'error' }); return; }
     const { files: idx, missing } = info.batch ? { files: [], missing: [] } : assignFiles(info.panels, files.map((f) => f.name));
@@ -872,13 +1037,17 @@ export function initUI(procesarFn, graficarFn) {
       await new Promise((r) => setTimeout(r, 300));
     }
     goToMode('infographic');
-    setStatus('infographic.done', { name, n: panels.length, outputs: info.outputs.map((o) => `${o.name}.${o.format}`).join(', ') || '—' }, { kind: 'ok' });
+    if (info.outputs.length) setStatus('infographic.done', { name, n: panels.length, outputs: info.outputs.map((o) => `${o.name}.${o.format}`).join(', ') }, { kind: 'ok' });
+    else setStatus('infographic.ready', { name, n: panels.length }, { kind: 'ok' });
   }
 
   // A YAML among the files is a recipe: it is read first, so the data
   // files that come with it are opened with it.
   const takeFiles = async (files) => {
     const all = Array.from(files || []);
+    // Nothing chosen (a picker closed without a file: Safari still says
+    // "change"): what is open stays open.
+    if (!all.length) return;
     const yamls = all.filter((f) => /\.ya?ml$/i.test(f.name));
     archivos = all.filter((f) => !/\.ya?ml$/i.test(f.name));
     pendingConfigPatch = null;
@@ -952,7 +1121,17 @@ export function initUI(procesarFn, graficarFn) {
     e.preventDefault();
     dragDepth = 0;
     document.body.classList.remove('is-dragging');
-    filesFromDrop(e.dataTransfer).then(takeFiles);
+    const at = { clientX: e.clientX, clientY: e.clientY };
+    filesFromDrop(e.dataTransfer).then((files) => {
+      // Only pictures, over a figure in Figure mode: notes (a scheme from
+      // ChemDraw, a logo). With data or a YAML they go on as files (a
+      // folder for an infographic carries its logo).
+      if (files.length && files.every(isPictureFile) && columnasGlobales && currentMode() === 'figure') {
+        annotationsPanel.addPictures(files, at);
+        return;
+      }
+      takeFiles(files);
+    });
   });
 
   // The files of a drop, those inside dropped folders included.
@@ -1030,6 +1209,8 @@ export function initUI(procesarFn, graficarFn) {
           if (pendingConfigPatch) applyConfigPatch(pendingConfigPatch);
           pendingConfigPatch = null;
           refreshPanels();
+          // A new file: the undo history starts over.
+          history.reset();
         }
         freshFile = false;
         // Spectra in rows, X declared in the header, x/y pairs on different
@@ -1172,7 +1353,8 @@ export function initUI(procesarFn, graficarFn) {
    */
   async function captureFigure() {
     if (!columnasGlobales) return null;
-    const serialize = (svg) => new XMLSerializer().serializeToString(svg);
+    // As exported: without the screen's own layers (a pinned point, handles).
+    const serialize = (svg) => new XMLSerializer().serializeToString(exportableCopy(svg));
     return withExportFigure(async (svg) => {
       const panel = {
         name: currentFileName || '',
@@ -1227,6 +1409,7 @@ export function initUI(procesarFn, graficarFn) {
 
   function actualizarGrafico() {
     if (!columnasGlobales) return;
+    scheduleSnapshot();
     const selectX = document.getElementById('selectX');
     if (!selectX) return;
     const xIndex = parseInt(selectX.value);
@@ -1247,6 +1430,7 @@ export function initUI(procesarFn, graficarFn) {
     }
 
     science.setXValues(columnasGlobales[xIndex]);
+    science.setYValues(yIndices.map((i) => columnasGlobales[i]));
 
     // The whole pipeline always runs (diagnostics, analysis results).
     // Preview (👁) of step k plots that step's *input* with the curves
@@ -1263,11 +1447,13 @@ export function initUI(procesarFn, graficarFn) {
     // Axis titles the user has not written come from the data units,
     // in the current language ("Wavelength (nm)", "Absorbance").
     const u = shown.units || {};
-    // Without units, the names in the file's header ("Temperature (K)");
-    // y only when one series is plotted.
+    // Without units, the names in the file's header ("Temperature (K)").
+    // For y, a column name only when it names a quantity ("Absorbance",
+    // "%T"): "t_0s" or "Sample A" name a series, and go in the legend.
+    const yName = yIndices.length === 1 ? currentNames?.[yIndices[0]] : null;
     state.axisDefaults = {
       x: u.xUnit && u.xUnit !== 'unknown' ? t(`sci.unit.${u.xUnit}`) : (currentNames?.[xIndex] || null),
-      y: u.yQuantity && u.yQuantity !== 'unknown' ? t(`sci.qty.${u.yQuantity}`) : (yIndices.length === 1 ? currentNames?.[yIndices[0]] || null : null),
+      y: u.yQuantity && u.yQuantity !== 'unknown' ? t(`sci.qty.${u.yQuantity}`) : (looksLikeQuantityName(yName) ? yName : null),
     };
     // What analysis steps drew (peak marks, fitted bands…) stays on the
     // figure, and so in the export, unless the step's 📌 is off. The
@@ -1434,21 +1620,21 @@ function initPinActions(science, redraw) {
     if (!d) { bar.hidden = true; pinnedX = null; return; }
     pinnedX = d.x;
     science.setQuickX(d.x);
-    const label = document.createElement('span');
-    label.className = 'pin-actions__x';
-    label.textContent = `x = ${fmt(d.x)}`;
+    // The x is read on the tag of the line; here only what to do there.
+    const close = button('', t('sci.quick.unpin'), unpin, 'pin-actions__close');
+    close.setAttribute('aria-label', t('sci.quick.unpin'));
+    close.append(icon('close'));
     bar.replaceChildren(
-      label,
       button(t('sci.quick.here_norm'), `${t('sci.op.normalize.at')}. ${t('sci.op.normalize.at.help')}`, () => science.addStep('normalize.at', pinnedX)),
       button(t('sci.quick.here_zero'), `${t('sci.op.baseline.offset')}. ${t('sci.op.baseline.offset.help')}`, () => science.addStep('baseline.offset', pinnedX)),
-      button('×', t('sci.quick.unpin'), unpin, 'pin-actions__close'),
+      close,
     );
     bar.hidden = false;
-    // Centered on the crosshair, kept inside the figure.
+    // Under the x tag (20 px high), centered on the line, inside the figure.
     const w = wrapper.clientWidth, h = wrapper.clientHeight;
     const bw = bar.offsetWidth;
     const left = Math.max(4, Math.min(w - bw - 4, d.left * w - bw / 2));
     bar.style.left = `${left}px`;
-    bar.style.top = `${Math.min(h - bar.offsetHeight - 4, d.top * h)}px`;
+    bar.style.top = `${Math.min(h - bar.offsetHeight - 4, d.top * h + 30)}px`;
   });
 }

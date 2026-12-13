@@ -1,6 +1,6 @@
 # ADR-0105: Núcleo numérico en JS puro, sin dependencias
 
-> [🇬🇧 English](0105-zero-dependency-numerical-core.md) · Español
+> [English](0105-zero-dependency-numerical-core.md) · Español
 
 - **Estado:** Propuesto
 - **Fecha:** 2026-12-02

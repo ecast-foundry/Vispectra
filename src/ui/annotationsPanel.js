@@ -14,16 +14,40 @@
 
 import { state } from '../plot/state.js';
 import { t } from '../i18n.js';
-import { newAnnotation, reanchor, toPx, fromPx, formatValue } from '../plot/annotations.js';
-import { snapshotAnnotations, undoAnnotations } from '../plot/annotationEditor.js';
+import { icon } from './icons.js';
+import { newAnnotation, reanchor, toPx, fromPx, formatValue, PLACES } from '../plot/annotations.js';
+import { snapshotAnnotations, undoAnnotations, clientToSvg } from '../plot/annotationEditor.js';
+import { currentMode } from './modes.js';
+import { svgToDataUrl, svgInText, svgAspect } from '../services/svgInline.js';
 import { h } from '../util/dom.js';
+import { CATALOG, CATALOG_GROUPS, searchCatalog, catalogName } from '../chem/catalog.js';
+import { checkSmiles, cleanSmiles, loadChem } from '../chem/structures.js';
+import { getLanguage } from '../i18n.js';
 
-const TOOLS = [
-  ['text', 'T'], ['arrow', '↗'], ['line', '╱'], ['brace', '⏞'], ['bracket', '⎴'],
-  ['rect', '▭'], ['ellipse', '◯'], ['vline', 'x='], ['hline', 'y='], ['image', '🖼'],
-];
-const ICON = { text: 'T', arrow: '↗', bracket: '⏞', rect: '▭', ellipse: '◯', vline: 'x=', hline: 'y=', image: '🖼' };
+// Tools and their icons (src/ui/icons.js: ann-*), drawn the same everywhere.
+const TOOLS = ['text', 'arrow', 'curve', 'line', 'brace', 'bracket', 'rect', 'ellipse', 'vline', 'hline', 'image', 'molecules'];
+const ICON = { text: 'ann-text', arrow: 'ann-arrow', curve: 'ann-curve', bracket: 'ann-bracket', rect: 'ann-rect', ellipse: 'ann-ellipse', vline: 'ann-vline', hline: 'ann-hline', image: 'ann-image', molecules: 'ann-molecules' };
 const MAX_IMAGE = 3 * 1024 * 1024;
+
+// ── Pictures from other programs: a file, the clipboard, a drop ──
+const PICTURE_TYPE = /^image\/(png|jpeg|gif|webp|svg\+xml)$/i;
+const PICTURE_EXT = /\.(png|jpe?g|gif|webp|svg)$/i;
+/** A picture a note can hold (by its type, or its name when the type is missing). */
+export const isPictureFile = (f) => !!f && (PICTURE_TYPE.test(f.type || '') || PICTURE_EXT.test(f.name || ''));
+const isSvgFile = (f) => /svg/i.test(f.type || '') || /\.svg$/i.test(f.name || '');
+
+const readAs = (file, how) => new Promise((res, rej) => {
+  const r = new FileReader();
+  r.onload = () => res(String(r.result));
+  r.onerror = () => rej(r.error);
+  r[how](file);
+});
+const naturalAspect = (href) => new Promise((res) => {
+  const img = new Image();
+  img.onload = () => res(img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 0);
+  img.onerror = () => res(-1);
+  img.src = href;
+});
 
 /** A short name for an annotation in the list. */
 function summary(a) {
@@ -33,6 +57,10 @@ function summary(a) {
   if (a.type === 'hline') return `y = ${formatValue(a.space === 'data' ? a.p1[1] : NaN) || '…'}`;
   if (a.type === 'arrow' && a.head === 'none') return t('ann_type_line');
   if (a.type === 'bracket') return t(a.shape === 'bracket' ? 'ann_type_bracket' : 'ann_type_brace');
+  if (a.type === 'molecules') {
+    const names = (a.items || []).map((it) => it.name || it.smiles).filter(Boolean);
+    return names.length ? names.join(', ').slice(0, 40) : t('ann_type_molecules');
+  }
   return t(`ann_type_${a.type}`);
 }
 
@@ -56,6 +84,7 @@ export function initAnnotationsPanel({ redraw, hasFigure = () => true } = {}) {
   let activeTool = null;
   function chooseTool(tool) {
     if (tool === 'image') { pickImage(); return; }
+    if (tool === 'molecules') { addMolecules(); return; }
     const again = activeTool === tool && !!state.annotationTool;
     state.annotationEditing = true;
     activeTool = again ? null : tool;
@@ -88,6 +117,106 @@ export function initAnnotationsPanel({ redraw, hasFigure = () => true } = {}) {
     });
     input.click();
   }
+
+  // Structures: a box at once, placed where the curves leave room; the
+  // molecules are chosen in the form (no aiming at the plot needed).
+  function addMolecules() {
+    snapshotAnnotations();
+    loadChem().catch(() => {});
+    const a = newAnnotation('molecules', [0.56, 0.06], [0.96, 0.42], 'frame', { place: 'auto' });
+    state.annotations.push(a);
+    state.annotationEditing = true;
+    state.annotationTool = null;
+    activeTool = null;
+    state.annotationSelected = a.id;
+    openCatalog = true;
+    update();
+  }
+  let openCatalog = false;
+  // A structure drawn once the library is in: the marks of the SMILES too.
+  window.addEventListener('vispectra:chem-ready', () => { if (box.isConnected && selected()?.type === 'molecules') render(); });
+
+  /**
+   * A picture as a note, at once: anchored to the frame, a third of the plot
+   * wide (its own proportions), centred where it was dropped or in the plot.
+   */
+  function placePicture(href, aspect, at = null, shift = 0) {
+    const view = state.annotationView;
+    if (!view) return null;
+    const { left, top, width, height } = view.plot;
+    let w = width * 0.32, h = aspect > 0 ? w / aspect : w * 0.6;
+    if (h > height * 0.6) { h = height * 0.6; if (aspect > 0) w = h * aspect; }
+    let cx = left + width / 2, cy = top + height / 2;
+    const svgEl = document.getElementById('spectrumSvg');
+    if (at && svgEl) [cx, cy] = clientToSvg(svgEl, at.clientX, at.clientY, () => [cx, cy]);
+    cx = Math.min(left + width - w / 2, Math.max(left + w / 2, cx + shift));
+    cy = Math.min(top + height - h / 2, Math.max(top + h / 2, cy + shift));
+    const a = newAnnotation('image', fromPx([cx - w / 2, cy - h / 2], 'frame', view), fromPx([cx + w / 2, cy + h / 2], 'frame', view), 'frame', { href, aspect: aspect > 0 ? aspect : 0 });
+    state.annotations.push(a);
+    return a;
+  }
+
+  /** Pictures already in the figure (to step a new pasted one aside). */
+  const pastedCount = () => state.annotations.filter((x) => x.type === 'image').length % 6;
+
+  /** SVG markup (pasted from a drawing program) as a picture note. */
+  async function addSvgText(text, at = null, shift = 0) {
+    const svg = svgInText(text);
+    if (!svg) return null;
+    if (svg.length > MAX_IMAGE) { alert(t('ann_image_too_big', { mb: 3 })); return null; }
+    const href = svgToDataUrl(svg);
+    if ((await naturalAspect(href)) < 0) { alert(t('ann_image_bad')); return null; }
+    return placePicture(href, svgAspect(svg), at, shift);
+  }
+
+  /** Picture files (dropped, pasted) as notes; the last one chosen. */
+  async function addPictures(files, at = null) {
+    const list = [...files].filter(isPictureFile).slice(0, 8);
+    if (!list.length || !state.annotationView) return 0;
+    snapshotAnnotations();
+    // Pasted one after another (no point given): each a step down and right.
+    let last = null, k = at ? 0 : pastedCount();
+    for (const file of list) {
+      if (file.size > MAX_IMAGE) { alert(t('ann_image_too_big', { mb: 3 })); continue; }
+      try {
+        if (isSvgFile(file)) {
+          last = (await addSvgText(await readAs(file, 'readAsText'), at, 16 * k)) || last;
+        } else {
+          const href = await readAs(file, 'readAsDataURL');
+          const aspect = await naturalAspect(href);
+          if (aspect < 0) { alert(t('ann_image_bad')); continue; }
+          last = placePicture(href, aspect, at, 16 * k) || last;
+        }
+        k++;
+      } catch { alert(t('ann_image_bad')); }
+    }
+    if (!last) { state.annotationUndo.pop(); return 0; }
+    state.annotationEditing = true;
+    state.annotationTool = null;
+    activeTool = null;
+    state.annotationSelected = last.id;
+    update();
+    return k;
+  }
+
+  // Ctrl+V in Figure mode (not while typing): a picture, or SVG markup.
+  document.addEventListener('paste', async (e) => {
+    if (currentMode() !== 'figure' || !hasFigure() || !state.annotationView) return;
+    if (e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+    const cd = e.clipboardData;
+    if (!cd) return;
+    const files = [...(cd.files || [])].filter(isPictureFile);
+    const markup = files.length ? null : svgInText(cd.getData('image/svg+xml')) || svgInText(cd.getData('text/plain')) || svgInText(cd.getData('text/html'));
+    if (!files.length && !markup) return;
+    e.preventDefault();
+    if (files.length) { await addPictures(files); return; }
+    snapshotAnnotations();
+    const a = await addSvgText(markup, null, 16 * pastedCount());
+    if (!a) { state.annotationUndo.pop(); return; }
+    state.annotationEditing = true;
+    state.annotationSelected = a.id;
+    update();
+  });
 
   function remove(id) {
     snapshotAnnotations();
@@ -135,7 +264,7 @@ export function initAnnotationsPanel({ redraw, hasFigure = () => true } = {}) {
     };
 
     if ('text' in a) {
-      const el = h('textarea', { rows: a.type === 'text' ? 3 : 1, placeholder: t(a.type === 'vline' ? 'ann_text_vline' : a.type === 'hline' ? 'ann_text_hline' : 'ann_text_placeholder') });
+      const el = h('textarea', { 'data-tex': '', rows: a.type === 'text' ? 3 : 1, placeholder: t(a.type === 'vline' ? 'ann_text_vline' : a.type === 'hline' ? 'ann_text_hline' : 'ann_text_placeholder') });
       el.value = a.text;
       el.addEventListener('input', () => { a.text = el.value; changed(); });
       wrap.append(h('div', { class: 'ann-form__text' }, el, h('div', { class: 'sci-note' }, t('ann_text_help'))));
@@ -146,15 +275,40 @@ export function initAnnotationsPanel({ redraw, hasFigure = () => true } = {}) {
       check('bold', 'ann_bold');
       check('italic', 'ann_italic');
     }
-    if (a.type !== 'image') color('color', 'style_color');
-    if (!['text', 'image'].includes(a.type)) {
+    if (a.type === 'molecules') wrap.append(moleculesEditor(a, changed));
+    if (a.type !== 'image') color('color', a.type === 'molecules' ? 'mol_ink' : 'style_color');
+    if (a.type === 'molecules') {
+      num('width', 'mol_bond_width', { min: 0.3, max: 4, step: 0.1 });
+    } else if (!['text', 'image'].includes(a.type)) {
       num('width', 'ann_width', { min: 0.3, max: 8, step: 0.1 });
       sel('dash', 'ann_dash', ['solid', 'dashed', 'dotted']);
     }
-    if (a.type === 'arrow') { sel('head', 'ann_head', ['none', 'end', 'start', 'both']); num('headSize', 'ann_head_size', { min: 3, max: 30, step: 1 }); }
+    if (a.type === 'arrow' || a.type === 'curve') { sel('head', 'ann_head', ['none', 'end', 'start', 'both']); num('headSize', 'ann_head_size', { min: 3, max: 30, step: 1 }); }
+    if (a.type === 'curve') {
+      sel('barb', 'ann_barb', ['full', 'half']);
+      const bend = h('input', { type: 'range', min: '-1', max: '1', step: '0.01', value: String(a.bend) });
+      bend.addEventListener('input', () => { a.bend = Number(bend.value); changed(); });
+      field('bend', 'ann_bend', bend);
+    }
     if (a.type === 'bracket') { sel('shape', 'ann_shape', ['brace', 'bracket']); num('depth', 'ann_depth', { min: 2, max: 60, step: 1 }); check('flip', 'ann_flip'); }
     if (a.type === 'rect' || a.type === 'ellipse') { color('fill', 'ann_fill'); num('fillOpacity', 'ann_fill_opacity', { min: 0, max: 1, step: 0.05 }); }
     if (a.type === 'image') num('opacity', 'ann_opacity', { min: 0.05, max: 1, step: 0.05 });
+    if (a.type === 'vline' || a.type === 'hline') {
+      // The label: along the line, side, distance, turned.
+      const v = a.type === 'vline';
+      const along = h('input', { type: 'range', min: '0', max: '1', step: '0.01', value: String(a.labelAt ?? (v ? 0 : 1)) });
+      along.addEventListener('input', () => { a.labelAt = Number(along.value); changed(); });
+      wrap.append(field('labelAt', v ? 'ann_label_at_v' : 'ann_label_at_h', along));
+      const side = h('select', {}, h('option', { value: 'after' }, t(v ? 'ann_side_right' : 'ann_side_above')), h('option', { value: 'before' }, t(v ? 'ann_side_left' : 'ann_side_below')));
+      side.value = a.labelSide || 'after';
+      side.addEventListener('change', () => { a.labelSide = side.value; changed(); });
+      wrap.append(field('labelSide', 'ann_label_side', side));
+      num('labelOffset', 'ann_label_offset', { min: 0, max: 60, step: 1 });
+      const rot = h('select', {}, ...[[0, 'ann_rotate_0'], [-90, 'ann_rotate_up'], [90, 'ann_rotate_down']].map(([val, key]) => h('option', { value: String(val) }, t(key))));
+      rot.value = String(a.labelRotate || 0);
+      rot.addEventListener('change', () => { a.labelRotate = Number(rot.value); changed(); });
+      wrap.append(field('labelRotate', 'ann_label_rotate', rot));
+    }
     if ('behind' in a) check('behind', 'ann_behind');
 
     // Anchoring: the same place, in the other space.
@@ -204,6 +358,123 @@ export function initAnnotationsPanel({ redraw, hasFigure = () => true } = {}) {
     return wrap;
   }
 
+  // ── Structures: the molecules, where the box goes, how they look ──
+  function moleculesEditor(a, changed) {
+    const lang = getLanguage();
+    const sec = h('div', { class: 'mol-editor' });
+
+    // The molecules, in order.
+    const list = h('ol', { class: 'mol-list', 'aria-label': t('mol_list') });
+    const rows = () => {
+      list.innerHTML = '';
+      a.items.forEach((it, k) => {
+        const name = h('input', { type: 'text', value: it.name || '', placeholder: t('mol_name'), 'aria-label': t('mol_name') });
+        name.addEventListener('input', () => { it.name = name.value; changed(); });
+        const smiles = h('input', { type: 'text', class: 'mol-smiles', value: it.smiles, spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', placeholder: 'SMILES', 'aria-label': `SMILES ${k + 1}` });
+        const status = h('div', { class: 'mol-status', 'aria-live': 'polite' });
+        const mark = () => {
+          const st = cleanSmiles(smiles.value) ? checkSmiles(smiles.value) : 'empty';
+          smiles.setAttribute('aria-invalid', String(st !== 'ok' && st !== 'loading' && st !== 'empty'));
+          status.textContent = st === 'ok' || st === 'empty' ? '' : st === 'loading' ? t('mol_loading') : st === 'library' ? t('mol_no_library') : t('mol_bad_smiles');
+        };
+        smiles.addEventListener('input', () => { it.smiles = cleanSmiles(smiles.value); mark(); changed(); });
+        mark();
+        const move = (d) => () => {
+          const j = k + d;
+          if (j < 0 || j >= a.items.length) return;
+          snapshotAnnotations();
+          [a.items[k], a.items[j]] = [a.items[j], a.items[k]];
+          rows(); changed();
+        };
+        list.append(h('li', { class: 'mol-row' },
+          h('span', { class: 'mol-row__n', 'aria-hidden': 'true' }, String(k + 1)),
+          h('div', { class: 'mol-row__fields' }, name, smiles, status),
+          h('div', { class: 'mol-row__actions' },
+            h('button', { type: 'button', class: 'sci-btn-icon', title: t('mol_up'), 'aria-label': t('mol_up'), disabled: k === 0, onclick: move(-1) }, icon('up')),
+            h('button', { type: 'button', class: 'sci-btn-icon', title: t('mol_down'), 'aria-label': t('mol_down'), disabled: k === a.items.length - 1, onclick: move(1) }, icon('down')),
+            h('button', { type: 'button', class: 'sci-btn-icon', title: t('mol_remove'), 'aria-label': t('mol_remove'), onclick: () => { snapshotAnnotations(); a.items.splice(k, 1); rows(); changed(); } }, icon('close')))));
+      });
+      if (!a.items.length) list.append(h('li', { class: 'mol-empty' }, t('mol_empty')));
+    };
+    rows();
+    sec.append(h('div', { class: 'ann-form__coords-title' }, t('mol_list')), list);
+
+    // Adding: from the catalogue (search by name), or a SMILES of one's own.
+    const add = (smiles, name) => {
+      if (a.items.length >= 24) return;
+      snapshotAnnotations();
+      a.items.push({ smiles, name });
+      rows(); changed();
+      return list.querySelectorAll('.mol-smiles')[a.items.length - 1];
+    };
+    const search = h('input', { type: 'search', placeholder: t('mol_search'), 'aria-label': t('mol_search'), autocomplete: 'off' });
+    const results = h('div', { class: 'mol-catalog' });
+    const show = () => {
+      results.innerHTML = '';
+      const found = searchCatalog(search.value);
+      const groups = search.value.trim() ? [[null, found]] : CATALOG_GROUPS.map((g) => [g, found.filter((m) => m.group === g)]);
+      for (const [g, items] of groups) {
+        if (!items.length) continue;
+        if (g) results.append(h('div', { class: 'mol-catalog__group' }, t(`mol_group_${g}`)));
+        const grid = h('div', { class: 'mol-catalog__grid' });
+        for (const m of items) {
+          grid.append(h('button', { type: 'button', class: 'mol-catalog__item', title: m.smiles, onclick: () => add(m.smiles, catalogName(m, lang)) }, catalogName(m, lang)));
+        }
+        results.append(grid);
+      }
+      if (!found.length) results.append(h('div', { class: 'sci-note' }, t('mol_none_found')));
+    };
+    search.addEventListener('input', show);
+    show();
+    const own = h('button', { type: 'button', class: 'btn-secondary', onclick: () => add('', '')?.focus() }, t('mol_add_own'));
+    const catalog = h('details', { class: 'mol-add', ...(openCatalog || !a.items.length ? { open: '' } : {}) },
+      h('summary', {}, t('mol_add')), search, results, h('div', { class: 'mol-add__own' }, own, h('span', { class: 'sci-note' }, t('mol_smiles_help'))));
+    openCatalog = false;
+    sec.append(catalog);
+
+    // Where: a spot of the plot (3 × 3), automatic, or free (dragged).
+    const placeField = h('fieldset', { class: 'mol-place' }, h('legend', {}, t('mol_place')));
+    const map = h('div', { class: 'mol-place__map', role: 'radiogroup', 'aria-label': t('mol_place') });
+    const choose = (v) => { snapshotAnnotations(); a.place = v; changed(); syncPlace(); };
+    const spots = PLACES.map((p) => {
+      const b = h('button', { type: 'button', role: 'radio', class: `mol-place__spot mol-place__spot--${p}`, title: t(`mol_place_${p.replace('-', '_')}`), 'aria-label': t(`mol_place_${p.replace('-', '_')}`), onclick: () => choose(p) });
+      map.append(b);
+      return [p, b];
+    });
+    const auto = h('button', { type: 'button', role: 'radio', class: 'mol-place__opt', onclick: () => choose('auto') }, t('mol_place_auto'));
+    const free = h('button', { type: 'button', role: 'radio', class: 'mol-place__opt', onclick: () => choose('free') }, t('mol_place_free'));
+    const syncPlace = () => {
+      for (const [p, b] of spots) b.setAttribute('aria-checked', String(a.place === p));
+      auto.setAttribute('aria-checked', String(a.place === 'auto'));
+      free.setAttribute('aria-checked', String(a.place === 'free'));
+    };
+    syncPlace();
+    placeField.append(h('div', { class: 'mol-place__row' }, map, h('div', { class: 'mol-place__opts' }, auto, free, h('span', { class: 'sci-note' }, t('mol_place_help')))));
+    sec.append(placeField);
+
+    // How: columns, names, colours, space between.
+    const opt = (label, control) => sec.append(h('label', { class: 'samples-panel__row' }, h('span', {}, t(label)), control));
+    const cols = h('select', {}, h('option', { value: '0' }, t('mol_columns_auto')), ...[1, 2, 3, 4, 5, 6].map((n) => h('option', { value: String(n) }, String(n))));
+    cols.value = String(a.columns || 0);
+    cols.addEventListener('change', () => { a.columns = Number(cols.value); changed(); });
+    opt('mol_columns', cols);
+    const names = h('input', { type: 'checkbox' });
+    names.checked = !!a.names;
+    names.addEventListener('change', () => { a.names = names.checked; changed(); });
+    opt('mol_names', names);
+    const nameSize = h('input', { type: 'number', min: '5', max: '48', step: '1', value: String(a.nameSize) });
+    nameSize.addEventListener('input', () => { const v = Number(nameSize.value); if (Number.isFinite(v)) { a.nameSize = Math.min(48, Math.max(5, v)); changed(); } });
+    opt('mol_name_size', nameSize);
+    const colors = h('select', {}, h('option', { value: 'mono' }, t('mol_colors_mono')), h('option', { value: 'element' }, t('mol_colors_element')));
+    colors.value = a.colors;
+    colors.addEventListener('change', () => { a.colors = colors.value; changed(); });
+    opt('mol_colors', colors);
+    const gap = h('input', { type: 'number', min: '0', max: '200', step: '1', value: String(a.gap) });
+    gap.addEventListener('input', () => { const v = Number(gap.value); if (Number.isFinite(v)) { a.gap = Math.min(200, Math.max(0, v)); changed(); } });
+    opt('mol_gap', gap);
+    return sec;
+  }
+
   function render() {
     box.innerHTML = '';
     box.className = 'panel-body samples-panel ann-panel';
@@ -214,12 +485,12 @@ export function initAnnotationsPanel({ redraw, hasFigure = () => true } = {}) {
     }, editing ? t('ann_edit_done') : t('ann_edit')));
 
     const tools = h('div', { class: 'ann-tools', role: 'toolbar', 'aria-label': t('panel_annotations') });
-    for (const [tool, icon] of TOOLS) {
+    for (const tool of TOOLS) {
       const on = activeTool === tool && !!state.annotationTool;
       tools.append(h('button', {
         type: 'button', class: `sci-btn-icon ann-tool${on ? ' is-on' : ''}`, title: t(`ann_tool_${tool}`), 'aria-label': t(`ann_tool_${tool}`),
         'aria-pressed': String(on), disabled: !hasFigure(), onclick: () => chooseTool(tool),
-      }, icon));
+      }, icon(`ann-${tool}`)));
     }
     box.append(tools);
 
@@ -227,6 +498,7 @@ export function initAnnotationsPanel({ redraw, hasFigure = () => true } = {}) {
     space.value = state.annotationSpace;
     space.addEventListener('change', () => { state.annotationSpace = space.value; });
     box.append(h('label', { class: 'samples-panel__row' }, h('span', {}, t('ann_space_new')), space));
+    box.append(h('div', { class: 'sci-note' }, t('ann_paste_hint')));
     box.append(h('div', { class: 'sci-note' }, t(state.annotationTool ? (['text', 'vline', 'hline'].includes(state.annotationTool) ? 'ann_hint_click' : 'ann_hint_drag') : editing ? 'ann_hint_select' : 'ann_hint_off')));
 
     if (state.annotations.length) {
@@ -241,9 +513,9 @@ export function initAnnotationsPanel({ redraw, hasFigure = () => true } = {}) {
             update();
           },
         },
-        h('span', { class: 'ann-item__icon', style: `color:${a.color}` }, ICON[a.type] || '•'),
+        h('span', { class: 'ann-item__icon', style: `color:${a.color}` }, icon(a.type === 'arrow' && a.head === 'none' ? 'ann-line' : ICON[a.type] || 'ann-rect')),
         h('span', { class: 'ann-item__name' }, summary(a)),
-        h('button', { type: 'button', class: 'sci-btn-icon', title: t('ann_delete'), 'aria-label': t('ann_delete'), onclick: () => remove(a.id) }, '✕')));
+        h('button', { type: 'button', class: 'sci-btn-icon', title: t('ann_delete'), 'aria-label': t('ann_delete'), onclick: () => remove(a.id) }, icon('close'))));
       }
       box.append(list);
     } else {
@@ -293,6 +565,7 @@ export function initAnnotationsPanel({ redraw, hasFigure = () => true } = {}) {
   render();
   return {
     render,
+    addPictures,
     /** Out of Figure mode, or a new file: the pointer zooms again. */
     stopEditing() { if (state.annotationEditing || state.annotationTool) { state.annotationEditing = false; state.annotationTool = null; activeTool = null; } render(); },
   };

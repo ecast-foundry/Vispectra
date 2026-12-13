@@ -1,203 +1,153 @@
+// ============================================================
+// UI — APPEARANCE of the figure, split by tab (ui/figureTabs.js)
+// ============================================================
+//   #figText        font, title, text size (one base size, or each)
+//   #figAxesStyle   frame, ticks, grid, exponents, line width (both axes)
+//   #figSeriesStyle markers, labels of peaks
+//   #figLegend      show, where (a sketch of the figure), entries, frame
+// Every change writes state.graphConfig and calls onUpdate().
+// ============================================================
 import { state } from '../plot/state.js';
 import { t } from '../i18n.js';
-import { resolveSizes } from '../plot/sizes.js';
+import { resolveSizes, scaleTextSizes } from '../plot/sizes.js';
 import { clamp } from '../util/text.js';
+import { segmented, setSeg, onSeg, switchRow, field, group } from './controls.js';
 
-const SIZE_FIELDS = [
-  ['tick', 'size_tick', 0.5], ['label', 'size_label', 0.5], ['title', 'size_title', 0.5],
-  ['legend', 'size_legend', 0.5], ['axis', 'size_axis', 0.25], ['tickLength', 'size_tick_length', 0.5],
-];
+const TEXT_SIZES = [['tick', 'size_tick'], ['label', 'size_label'], ['title', 'size_title'], ['legend', 'size_legend']];
+const LINE_SIZES = [['axis', 'size_axis', 0.25], ['tickLength', 'size_tick_length', 0.5]];
+const CORNERS = ['auto', 'top-right', 'top-left', 'bottom-right', 'bottom-left'];
+const fmt = (v) => String(Number(Number(v).toFixed(2)));
+
+const sizeInput = (k, step) =>
+  `<input type="number" class="ap-size" id="ap-size-${k}" data-size="${k}" min="0" step="${step}" inputmode="decimal">`;
 
 export function initAppearancePanel(onUpdate) {
-  const container = document.getElementById('appearancePanel');
-  if (!container) return;
+  const boxText = document.getElementById('figText');
+  const boxAxes = document.getElementById('figAxesStyle');
+  const boxSeries = document.getElementById('figSeriesStyle');
+  const boxLegend = document.getElementById('figLegend');
+  if (!boxText || !boxAxes || !boxSeries || !boxLegend) return;
 
-  const group = (titleKey, inner) => `
-    <div style="border-top: 1px dashed var(--c-border); padding-top: 8px; margin-top: 8px;">
-      <div style="font-size: 0.75rem; font-weight: bold; color: var(--c-text-3); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">
-        ${t(titleKey)}
-      </div>
-      ${inner}
+  // ── Text ──
+  boxText.innerHTML = `
+    ${group(t('text_font_title'), `
+      ${segmented({
+        name: 'ap-font', label: t('text_font'), stack: true,
+        options: [['cm', `<span class="font-cm">${t('style_font_cm')}</span>`], ['serif', `<span class="font-serif">${t('style_font_serif')}</span>`], ['sans', `<span class="font-sans">${t('style_font_sans')}</span>`]],
+      })}
+      ${field({ label: t('appearance_title'), forId: 'ap-title', control: `<input type="text" data-tex id="ap-title" placeholder="${t('appearance_title_placeholder')}">` })}`)}
+    ${group(t('text_size'), `
+      ${field({ label: t('text_size_base'), forId: 'ap-size-base', control: '<div class="num-unit"><input type="number" id="ap-size-base" min="4" max="48" step="0.5" inputmode="decimal"><span>pt</span></div>', hintId: 'ap-size-hint' })}
+      <details class="fig-more"><summary>${t('text_size_each')}</summary>
+        <div class="fig-more__body">${TEXT_SIZES.map(([k, key]) => field({ label: `${t(key)} (pt)`, forId: `ap-size-${k}`, control: sizeInput(k, 0.5) })).join('')}</div>
+      </details>
+    `)}
+  `;
+
+  // ── Axes: frame, ticks, grid (both axes) ──
+  boxAxes.innerHTML = group(t('axes_style'), `
+    ${switchRow({ id: 'ap-frame', label: t('style_frame') })}
+    ${segmented({ name: 'ap-tick-dir', label: t('style_tick_direction'), options: [['in', t('style_tick_in')], ['out', t('style_tick_out')], ['inout', t('style_tick_inout')]] })}
+    <div data-help="help_mirror">${switchRow({ id: 'ap-mirror-ticks', label: t('style_mirror_ticks') })}</div>
+    ${segmented({ name: 'ap-grid', label: t('style_grid'), options: [['none', t('style_grid_none')], ['major', t('style_grid_major')], ['both', t('style_grid_both')]] })}
+    <div data-help="help_super_exp">${switchRow({ id: 'ap-super-exp', label: t('style_super_exponent') })}</div>
+    <div class="field-pair">${LINE_SIZES.map(([k, key, step]) => field({ label: t(key), forId: `ap-size-${k}`, control: sizeInput(k, step) })).join('')}</div>
+  `);
+
+  // ── Series: markers, labels ──
+  boxSeries.innerHTML = group(t('series_style_title'), `
+    ${segmented({ name: 'ap-markers', label: t('markers_mode'), options: [['none', t('markers_none')], ['auto', t('markers_auto')]] })}
+    <div id="ap-marker-opts" class="fig-sub">
+      ${segmented({ name: 'ap-marker-fill', label: t('markers_fill'), options: [['filled', t('markers_filled')], ['open', t('markers_open')]] })}
+      ${field({ label: t('markers_count'), forId: 'ap-marker-count', control: '<input type="number" id="ap-marker-count" min="1" max="200" step="1">' })}
     </div>
-  `;
+    ${switchRow({ id: 'ap-point-labels', label: t('style_point_labels') })}
+  `);
 
-  const row = (labelKey, inner) => `
-    <label style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 0.85rem; color: var(--c-text); gap: 8px;">
-      <span>${t(labelKey)}</span>
-      ${inner}
-    </label>
-  `;
+  // ── Legend: a sketch of the figure, a place to click ──
+  const posName = (pos) => t(`appearance_pos_${pos.replace('-', '_')}`);
+  const spot = (pos) => `<label class="lp lp--${pos}" title="${posName(pos)}">
+    <input type="radio" name="ap-legend-pos" value="${pos}"><span class="lp__box"></span>
+    <span class="sr-only">${posName(pos)}</span></label>`;
+  boxLegend.innerHTML = group(t('legend_title'), `
+    ${switchRow({ id: 'ap-legend-show', label: t('appearance_show_legend') })}
+    <fieldset class="seg lp-field"><legend class="seg__label">${t('appearance_position')}</legend>
+      <div class="lp-map"><div class="lp-map__plot" aria-hidden="true"><svg viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M2 55 C20 52 28 20 40 18 S58 50 70 46 88 30 98 28" fill="none" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg></div>
+        ${['top-left', 'top-right', 'bottom-left', 'bottom-right', 'right', 'bottom'].map(spot).join('')}</div>
+      <label class="lp-auto"><input type="radio" name="ap-legend-pos" value="auto"><span>${posName('auto')}</span></label>
+    </fieldset>
+    ${segmented({ name: 'ap-legend-layout', label: t('appearance_layout'), options: [['vertical', t('appearance_layout_vertical')], ['horizontal', t('appearance_layout_horizontal')]] })}
+    ${segmented({ name: 'ap-legend-frame', label: t('style_legend_frame'), options: [['none', t('style_legend_frame_none')], ['thin', t('style_legend_frame_thin')], ['default', t('style_legend_frame_default')]] })}
+  `);
 
-  container.innerHTML = `
-    <div style="padding: 5px;">
-      <!-- Title -->
-      <label style="display: block; margin-bottom: 8px;">
-        <span style="font-size: 0.85rem; color: var(--c-text);">${t('appearance_title')}:</span>
-        <input type="text" id="ap-title" placeholder="${t('appearance_title_placeholder')}" style="width: 100%; padding: 4px; margin-top: 4px; box-sizing: border-box;">
-      </label>
-
-      ${group('appearance_show_legend', `
-        ${row('appearance_show_legend', `<input type="checkbox" id="ap-legend-show">`)}
-        ${row('appearance_position', `
-          <select id="ap-legend-pos" style="width: 150px; padding: 2px;">
-            <option value="auto">${t('appearance_pos_auto')}</option>
-            <option value="top-right">${t('appearance_pos_top_right')}</option>
-            <option value="top-left">${t('appearance_pos_top_left')}</option>
-            <option value="bottom-right">${t('appearance_pos_bottom_right')}</option>
-            <option value="bottom-left">${t('appearance_pos_bottom_left')}</option>
-            <option value="right">${t('appearance_pos_right')}</option>
-            <option value="bottom">${t('appearance_pos_bottom')}</option>
-          </select>
-        `)}
-        ${row('appearance_layout', `
-          <select id="ap-legend-layout" style="width: 150px; padding: 2px;">
-            <option value="vertical">${t('appearance_layout_vertical')}</option>
-            <option value="horizontal">${t('appearance_layout_horizontal')}</option>
-          </select>
-        `)}
-        ${row('style_legend_frame', `
-          <select id="ap-legend-frame" style="width: 150px; padding: 2px;">
-            <option value="none">${t('style_legend_frame_none')}</option>
-            <option value="thin">${t('style_legend_frame_thin')}</option>
-            <option value="default">${t('style_legend_frame_default')}</option>
-          </select>
-        `)}
-      `)}
-
-      ${group('style_title', `
-        ${row('style_font', `
-          <select id="ap-font" style="width: 150px; padding: 2px;">
-            <option value="cm">${t('style_font_cm')}</option>
-            <option value="serif">${t('style_font_serif')}</option>
-            <option value="sans">${t('style_font_sans')}</option>
-          </select>
-        `)}
-        ${row('style_frame', `<input type="checkbox" id="ap-frame">`)}
-        ${row('style_tick_direction', `
-          <select id="ap-tick-dir" style="width: 150px; padding: 2px;">
-            <option value="in">${t('style_tick_in')}</option>
-            <option value="out">${t('style_tick_out')}</option>
-            <option value="inout">${t('style_tick_inout')}</option>
-          </select>
-        `)}
-        ${row('style_mirror_ticks', `<input type="checkbox" id="ap-mirror-ticks">`)}
-        ${row('style_grid', `
-          <select id="ap-grid" style="width: 150px; padding: 2px;">
-            <option value="none">${t('style_grid_none')}</option>
-            <option value="major">${t('style_grid_major')}</option>
-            <option value="both">${t('style_grid_both')}</option>
-          </select>
-        `)}
-        ${row('style_super_exponent', `<input type="checkbox" id="ap-super-exp">`)}
-        ${row('style_point_labels', `<input type="checkbox" id="ap-point-labels">`)}
-      `)}
-
-      ${group('markers_title', `
-        ${row('markers_mode', `
-          <select id="ap-markers" style="width: 150px; padding: 2px;">
-            <option value="none">${t('markers_none')}</option>
-            <option value="auto">${t('markers_auto')}</option>
-          </select>
-        `)}
-        ${row('markers_fill', `
-          <select id="ap-marker-fill" style="width: 150px; padding: 2px;">
-            <option value="filled">${t('markers_filled')}</option>
-            <option value="open">${t('markers_open')}</option>
-          </select>
-        `)}
-        ${row('markers_count', `<input type="number" id="ap-marker-count" min="1" max="200" step="1" style="width: 70px; padding: 2px;">`)}
-      `)}
-
-      ${group('sizes_title', SIZE_FIELDS.map(([k, key, step]) => row(key, `<input type="number" class="ap-size" data-size="${k}" min="0" step="${step}" style="width: 70px; padding: 2px;">`)).join(''))}
-    </div>
-  `;
-
-  // ── Grab elements ──
-  const elTitle = document.getElementById('ap-title');
-  const elLegendShow = document.getElementById('ap-legend-show');
-  const elLegendPos = document.getElementById('ap-legend-pos');
-  const elLegendLayout = document.getElementById('ap-legend-layout');
-  const elLegendFrame = document.getElementById('ap-legend-frame');
-  const elFont = document.getElementById('ap-font');
-  const elFrame = document.getElementById('ap-frame');
-  const elTickDir = document.getElementById('ap-tick-dir');
-  const elMirrorTicks = document.getElementById('ap-mirror-ticks');
-  const elGrid = document.getElementById('ap-grid');
-  const elSuperExp = document.getElementById('ap-super-exp');
-  const elPointLabels = document.getElementById('ap-point-labels');
-  const elMarkers = document.getElementById('ap-markers');
-  const elMarkerFill = document.getElementById('ap-marker-fill');
-  const elMarkerCount = document.getElementById('ap-marker-count');
+  const $ = (id) => document.getElementById(id);
+  const roots = [boxText, boxAxes, boxSeries, boxLegend];
+  const sizeInputs = () => roots.flatMap((r) => [...r.querySelectorAll('.ap-size')]);
+  const g = () => state.graphConfig;
 
   // ── Sync from state ──
   const syncUI = () => {
-    const g = state.graphConfig;
-    elTitle.value = g.title || '';
-    elLegendShow.checked = g.legend.show === true;
-    elLegendPos.value = g.legend.position;
-    elLegendLayout.value = g.legend.layout || 'vertical';
-    elLegendFrame.value = g.legendFrame || 'thin';
-    elFont.value = g.fontFamily || 'cm';
-    elFrame.checked = g.frame !== false;
-    elTickDir.value = g.tickDirection || 'in';
-    elMirrorTicks.checked = g.mirrorTicks !== false;
-    elGrid.value = g.grid || 'none';
-    elSuperExp.checked = g.useSuperExponent !== false;
-    elPointLabels.checked = g.pointLabels !== false;
-    elMarkers.value = g.markers || 'none';
-    elMarkerFill.value = g.markerFill || 'filled';
-    elMarkerCount.value = String(g.markerCount || 10);
-    const sz = resolveSizes(g.sizes);
-    container.querySelectorAll('.ap-size').forEach((el) => { el.value = String(Number(sz[el.dataset.size].toFixed(2))); });
+    const c = g();
+    $('ap-title').value = c.title || '';
+    setSeg(boxText, 'ap-font', c.fontFamily || 'cm');
+    const sz = resolveSizes(c.sizes);
+    for (const el of sizeInputs()) if (document.activeElement !== el) el.value = fmt(sz[el.dataset.size]);
+    if (document.activeElement !== $('ap-size-base')) $('ap-size-base').value = fmt(sz.tick);
+    $('ap-size-hint').textContent = t('text_size_hint', { label: fmt(sz.label), title: fmt(sz.title), legend: fmt(sz.legend) });
 
-    // Layout selector only applies to corner positions
-    const isCorner = ['auto', 'top-right', 'top-left', 'bottom-right', 'bottom-left'].includes(g.legend.position);
-    elLegendLayout.disabled = !isCorner;
-    elLegendLayout.style.opacity = isCorner ? '1' : '0.5';
+    $('ap-frame').checked = c.frame !== false;
+    setSeg(boxAxes, 'ap-tick-dir', c.tickDirection || 'in');
+    $('ap-mirror-ticks').checked = c.mirrorTicks !== false;
+    setSeg(boxAxes, 'ap-grid', c.grid || 'none');
+    $('ap-super-exp').checked = c.useSuperExponent !== false;
+
+    setSeg(boxSeries, 'ap-markers', c.markers || 'none');
+    setSeg(boxSeries, 'ap-marker-fill', c.markerFill || 'filled');
+    $('ap-marker-count').value = String(c.markerCount || 10);
+    $('ap-marker-opts').hidden = (c.markers || 'none') === 'none';
+    $('ap-point-labels').checked = c.pointLabels !== false;
+
+    $('ap-legend-show').checked = c.legend.show === true;
+    setSeg(boxLegend, 'ap-legend-pos', c.legend.position);
+    setSeg(boxLegend, 'ap-legend-layout', c.legend.layout || 'vertical');
+    setSeg(boxLegend, 'ap-legend-frame', c.legendFrame || 'thin');
+    // The layout only applies in the corners.
+    const isCorner = CORNERS.includes(c.legend.position);
+    boxLegend.querySelectorAll('input[name="ap-legend-layout"]').forEach((r) => { r.disabled = !isCorner; });
+    boxLegend.classList.toggle('is-legend-off', c.legend.show !== true);
   };
 
-  // ── Handlers ──
-  const handle = (fn) => (e) => {
-    fn(e);
-    onUpdate();
-  };
+  const update = (fn) => (arg) => { fn(arg); syncUI(); onUpdate(); };
 
-  elTitle.addEventListener('input', handle((e) => { state.graphConfig.title = e.target.value; }));
-  elLegendShow.addEventListener('change', handle((e) => { state.graphConfig.legend.show = e.target.checked; }));
-  elLegendPos.addEventListener('change', handle((e) => {
-    state.graphConfig.legend.position = e.target.value;
-    syncUI();
+  $('ap-title').addEventListener('input', (e) => { g().title = e.target.value; onUpdate(); });
+  onSeg(boxText, 'ap-font', update((v) => { g().fontFamily = v; }));
+  $('ap-frame').addEventListener('change', update((e) => { g().frame = e.target.checked; }));
+  onSeg(boxAxes, 'ap-tick-dir', update((v) => { g().tickDirection = v; }));
+  $('ap-mirror-ticks').addEventListener('change', update((e) => { g().mirrorTicks = e.target.checked; }));
+  onSeg(boxAxes, 'ap-grid', update((v) => { g().grid = v; }));
+  $('ap-super-exp').addEventListener('change', update((e) => { g().useSuperExponent = e.target.checked; }));
+  onSeg(boxSeries, 'ap-markers', update((v) => { g().markers = v; }));
+  onSeg(boxSeries, 'ap-marker-fill', update((v) => { g().markerFill = v; }));
+  $('ap-marker-count').addEventListener('change', update((e) => {
+    g().markerCount = clamp(Math.round(Number(e.target.value)) || 10, 1, 200);
   }));
-  elLegendLayout.addEventListener('change', handle((e) => { state.graphConfig.legend.layout = e.target.value; }));
-  elLegendFrame.addEventListener('change', handle((e) => { state.graphConfig.legendFrame = e.target.value; }));
-  elFont.addEventListener('change', handle((e) => { state.graphConfig.fontFamily = e.target.value; }));
-  elFrame.addEventListener('change', handle((e) => { state.graphConfig.frame = e.target.checked; }));
-  elTickDir.addEventListener('change', handle((e) => { state.graphConfig.tickDirection = e.target.value; }));
-  elMirrorTicks.addEventListener('change', handle((e) => { state.graphConfig.mirrorTicks = e.target.checked; }));
-  elGrid.addEventListener('change', handle((e) => { state.graphConfig.grid = e.target.value; }));
-  elSuperExp.addEventListener('change', handle((e) => { state.graphConfig.useSuperExponent = e.target.checked; }));
-  elPointLabels.addEventListener('change', handle((e) => { state.graphConfig.pointLabels = e.target.checked; }));
-  elMarkers.addEventListener('change', handle((e) => { state.graphConfig.markers = e.target.value; syncUI(); }));
-  elMarkerFill.addEventListener('change', handle((e) => { state.graphConfig.markerFill = e.target.value; }));
-  elMarkerCount.addEventListener('change', handle((e) => {
-    const n = clamp(Math.round(Number(e.target.value)) || 10, 1, 200);
-    state.graphConfig.markerCount = n;
-    e.target.value = String(n);
-  }));
+  $('ap-point-labels').addEventListener('change', update((e) => { g().pointLabels = e.target.checked; }));
+  $('ap-legend-show').addEventListener('change', update((e) => { g().legend.show = e.target.checked; }));
+  // Choosing a place also shows the legend.
+  onSeg(boxLegend, 'ap-legend-pos', update((v) => { g().legend.position = v; g().legend.show = true; }));
+  onSeg(boxLegend, 'ap-legend-layout', update((v) => { g().legend.layout = v; }));
+  onSeg(boxLegend, 'ap-legend-frame', update((v) => { g().legendFrame = v; }));
+
   // Sizes in pt; a manual change leaves the publication template.
-  container.querySelectorAll('.ap-size').forEach((el) => el.addEventListener('change', handle(() => {
-    const sizes = resolveSizes({ ...state.graphConfig.sizes, [el.dataset.size]: Number(el.value) });
-    state.graphConfig.sizes = sizes;
-    el.value = String(Number(sizes[el.dataset.size].toFixed(2)));
-    state.graphConfig.template = 'custom';
-    const sel = document.getElementById('frameTemplate');
-    if (sel) {
-      sel.querySelector('option[value="custom"]').disabled = false;
-      sel.value = 'custom';
-      const note = document.getElementById('frameTemplateNote');
-      if (note) note.textContent = t('template_note_custom');
-    }
-  })));
+  const setSizes = (sizes) => {
+    g().sizes = resolveSizes(sizes);
+    g().template = 'custom';
+    document.getElementById('framePanel')?.dispatchEvent(new Event('vispectra:frame'));
+  };
+  $('ap-size-base').addEventListener('change', update((e) => setSizes(scaleTextSizes(g().sizes, e.target.value))));
+  for (const el of sizeInputs()) {
+    el.addEventListener('change', update(() => setSizes({ ...g().sizes, [el.dataset.size]: Number(el.value) })));
+  }
 
   syncUI();
 }

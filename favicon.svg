@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Vispectra — la rendija en tamaño pequeño (favicon, 16 a 32 px).
+  Menos puntos y trazo más grueso para que no se empaste. Cuadrícula de 32.
+  Editable en Inkscape; tools/brand/build.sh exporta los PNG desde aquí.
+-->
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="32" height="32" viewBox="0 0 32 32" version="1.1">
+  <title>Vispectra</title>
+  <!-- As a browser tab icon it follows the light or dark browser theme -->
+  <style>@media (prefers-color-scheme: dark) { .ink-fill { fill: #F4F5F2; } .ink-stroke { stroke: #F4F5F2; } }</style>
+  <g id="mark" inkscape:groupmode="layer" inkscape:label="Marca">
+    <g id="dots" class="ink-fill" inkscape:label="Puntos" fill="#14202B">
+      <circle cx="4"  cy="11" r="2.4" />
+      <circle cx="9"  cy="18" r="2.4" />
+      <circle cx="4"  cy="25" r="2.4" />
+      <circle cx="9.5" cy="7" r="2.4" />
+    </g>
+    <rect id="slit" inkscape:label="Rendija" x="14" y="2" width="3.5" height="28" fill="#E3B93A" />
+    <path id="peak" class="ink-stroke" inkscape:label="Pico" d="M20.5 28.5 C23.6 28.5 24 5 25.75 5 C27.5 5 27.9 28.5 31 28.5"
+          fill="none" stroke="#14202B" stroke-width="3.2" stroke-linecap="round" />
+  </g>
+</svg>

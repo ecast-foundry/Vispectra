@@ -1,6 +1,6 @@
 # ADR-0112: Todo valor estimado lleva su incertidumbre
 
-> [🇬🇧 English](0112-uncertainty-is-part-of-the-result.md) · Español
+> [English](0112-uncertainty-is-part-of-the-result.md) · Español
 
 - **Estado:** Propuesto
 - **Fecha:** 2026-12-02

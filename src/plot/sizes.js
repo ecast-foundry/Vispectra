@@ -71,9 +71,12 @@ export function marginsFor(sizes, { hasTitle = false } = {}) {
 // line: width of the curves in pt.
 export const TEMPLATES = Object.freeze({
   screen: {
-    width: null, height: null,
+    // 800 × 500 px (16:10): a fixed frame, so the plot keeps its
+    // proportions whatever the window (a frame that follows the window
+    // stretches tall on a narrow pane and squeezes the curves).
+    width: 21.17, height: 13.23,
     sizes: DEFAULT_SIZES,
-    line: 0.6,
+    line: 0.75, // 1 px
   },
   single_column: {
     // 8.5 cm: one column of most journals (ACS 8.25, RSC 8.3, Elsevier 9.0).
@@ -112,4 +115,36 @@ export function templatePatch(id) {
     })()
     : { fit: true, exportWidth: 800, exportHeight: 500 };
   return { frame, sizes: { ...resolveSizes(tpl.sizes) }, masterWidth: Number((tpl.line * PT_TO_PX).toFixed(2)) };
+}
+
+// ── Units of the frame size, as the figure panel shows it ──
+// The frame is measured in CSS px (96 per inch), so a size in cm or
+// inches converts exactly.
+export const SIZE_UNITS = ['cm', 'in', 'px'];
+const PX_PER = { cm: CM_TO_PX, in: 96, px: 1 };
+
+/** A frame length in px, shown in `unit` (rounded for display). */
+export function pxToUnit(px, unit) {
+  const v = px / (PX_PER[unit] || 1);
+  // 1 px is 0.026 cm: tenths of a cm and hundredths of an inch are what can be told apart.
+  return unit === 'px' ? Math.round(v) : Number(v.toFixed(unit === 'cm' ? 1 : 2));
+}
+
+/** A length typed in `unit`, in px (rounded to whole px). NaN if not a number. */
+export function unitToPx(value, unit) {
+  const v = Number(value);
+  return Number.isFinite(v) ? Math.round(v * (PX_PER[unit] || 1)) : NaN;
+}
+
+/**
+ * Text sizes scaled so that tick labels measure `base` pt, keeping the
+ * proportions between them (titles, legend, minor labels); line widths
+ * and tick length stay. Limits apply.
+ */
+export function scaleTextSizes(sizes, base) {
+  const s = resolveSizes(sizes);
+  const b = Number(base);
+  if (!Number.isFinite(b) || b <= 0) return s;
+  const k = b / s.tick;
+  return resolveSizes({ ...s, tick: b, label: s.label * k, title: s.title * k, legend: s.legend * k, minor: s.minor * k });
 }

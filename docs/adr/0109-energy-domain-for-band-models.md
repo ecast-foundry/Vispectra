@@ -1,6 +1,6 @@
 # ADR-0109: Electronic band models are fitted in energy, not wavelength
 
-> 🇬🇧 English · [🇲🇽🇦🇷🇨🇴🇪🇸🇨🇱🇵🇦🇵🇪🇨🇺… Español](0109-energy-domain-for-band-models.es.md)
+> English · [Español](0109-energy-domain-for-band-models.es.md)
 
 - **Status:** Proposed
 - **Date:** 2026-12-02

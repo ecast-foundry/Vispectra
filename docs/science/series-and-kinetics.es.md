@@ -1,6 +1,6 @@
 # Series y cinética
 
-> [🇬🇧 English](series-and-kinetics.md) · Español
+> [English](series-and-kinetics.md) · Español
 
 Operaciones sobre **muchos espectros a la vez**: series de tiempo de una
 degradación, series de concentración, réplicas, muestras contra controles
@@ -126,6 +126,10 @@ unidad como `data.time_unit`.
 ---
 
 ## Cinética fotocatalítica
+
+![Una cinética de fotodegradación](../img/es/kinetics-figure.webp "La receta de ejemplo `uvvis_cinetica_fotodegradacion.yaml` con la cinética de azul de metileno: 61 espectros, el primero y el último resaltados, los intermedios atenuados.")
+
+![El resultado del ajuste](../img/es/results.webp "Resultados del ajuste de pseudo-primer orden: k con su incertidumbre, la comparación con otros modelos y los residuos.")
 
 ### `kinetics.conversion` — C/C₀ y % de degradación
 

@@ -1,11 +1,15 @@
 # Mosaico: varias figuras en una
 
-> [🇬🇧 English](mosaic.md) · 🇪🇸 Español
+> [English](mosaic.md) · Español
 
 La distribución de la pestaña [Infografía](infographic.es.md): cómo se
 acomodan los paneles, sus letras y la leyenda única. Los paneles se
-agregan desde *Gráfica* (**＋ Agregar a la infografía**) y se acomodan en
-la pestaña Infografía.
+agregan desde *Gráfica* (**Agregar a la infografía**, en la pestaña
+**Más**) y se acomodan en la pestaña Infografía.
+
+![Agregar a la infografía](img/es/mosaic-panel.webp "En Gráfica, pestaña Más: la figura tal como se exporta pasa a ser un panel, con su archivo y su receta.")
+
+![Un mosaico de tres paneles](img/es/tpl-feature.webp "Tres paneles: uno a todo lo ancho (span 2) y dos debajo, con letras (a), (b), (c) y una sola leyenda arriba.")
 
 Opciones:
 
@@ -30,7 +34,7 @@ gráfica un marco tan ancho como el mosaico antes de agregarla (el botón ⇔
 te dice cuánto).
 
 Un panel es una foto: si cambias después el color de una muestra, el
-panel no cambia; ⟳ *Rehacer paneles* los vuelve a dibujar desde sus archivos. Los
+panel no cambia; **Rehacer paneles** los vuelve a dibujar desde sus archivos. Los
 paneles se guardan en el navegador (IndexedDB) entre sesiones.
 
 Código: `src/services/mosaic.js` (distribución, letras, leyenda

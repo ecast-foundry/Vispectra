@@ -1,10 +1,15 @@
 # Mosaic: several figures as one
 
-> 🇬🇧 English · [🇪🇸 Español](mosaic.es.md)
+> English · [Español](mosaic.es.md)
 
 The layout of the [Infographic](infographic.md) tab: how the panels are
 placed, lettered and given one legend. Panels are added from *Figure*
-(**＋ Add to the infographic**) and arranged in the Infographic tab.
+(**Add to the infographic**, in the **More** tab) and arranged in the
+Infographic tab.
+
+![Add to the infographic](img/en/mosaic-panel.webp "In Figure, the More tab: the figure as it is exported becomes a panel, with its file and its recipe.")
+
+![A mosaic of three panels](img/en/tpl-feature.webp "Three panels: one across the width (span 2) and two below, lettered (a), (b), (c), with one legend on top.")
 
 Options:
 
@@ -28,7 +33,7 @@ row of its own is centred; to fill the width, give that figure a frame as
 wide as the mosaic before adding it.
 
 A panel is a snapshot: changing a sample's colour later does not change
-it; ⟳ *Redraw panels* draws them again from their files. Panels are kept in the
+it; **Redraw panels** draws them again from their files. Panels are kept in the
 browser (IndexedDB) between sessions.
 
 Code: `src/services/mosaic.js` (layout, letters, shared legend,

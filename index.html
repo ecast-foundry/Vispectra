@@ -12,43 +12,49 @@
       } catch (e) { /* storage unavailable: follow the system */ }
     </script>
     <title>Vispectra</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.0/dist/svg2pdf.umd.min.js"></script>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="favicon.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="assets/brand/vispectra-mark-180.png">
+    <meta name="theme-color" content="#14202B">
+    <script src="assets/vendor/jspdf.umd.min.js"></script>
+    <script src="assets/vendor/svg2pdf.umd.min.js"></script>
 
 </head>
 <body>
 
 <!-- Top bar: file, the two work modes, theme and language. -->
+<a class="skip-link" href="#plotStage" data-i18n="skip_to_plot">Skip to the plot</a>
+<a class="skip-link" href="#inspector" data-i18n="skip_to_treatment">Skip to the treatment</a>
 <header class="header topbar">
-  <h1 data-i18n="app_title">Vispectra</h1>
+  <h1 class="wordmark"><img class="wordmark__mark" src="assets/brand/vispectra-mark-dark.svg" alt="" width="40" height="40"><span data-i18n="app_title">Vispectra</span></h1>
   <!-- Work modes (src/ui/modes.js): Analysis = data and treatment,
        Figure = how the plot looks and is exported. body.mode-analysis|mode-figure -->
   <nav class="mode-tabs" role="tablist" data-i18n-title="mode_label" title="Mode">
-    <button type="button" role="tab" class="mode-tab" data-mode-tab="analysis" data-i18n="mode_analysis">📈 Analysis</button>
-    <button type="button" role="tab" class="mode-tab" data-mode-tab="figure" data-i18n="mode_figure">🎨 Figure</button>
-    <button type="button" role="tab" class="mode-tab" data-mode-tab="infographic" data-i18n="mode_infographic">🧩 Infographic</button>
+    <button type="button" role="tab" class="mode-tab" data-mode-tab="analysis"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-analysis"/></svg><span data-i18n="mode_analysis">Analysis</span></button>
+    <button type="button" role="tab" class="mode-tab" data-mode-tab="figure"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-figure"/></svg><span data-i18n="mode_figure">Figure</span></button>
+    <button type="button" role="tab" class="mode-tab" data-mode-tab="infographic"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-infographic"/></svg><span data-i18n="mode_infographic">Infographic</span></button>
   </nav>
   <div class="file-bar">
-    <button id="btnOpen" type="button" data-i18n="btn_open">Open file</button>
-    <button id="btnBatch" type="button" class="btn-secondary" data-i18n="sci.batch.open">Batch…</button>
-    <button id="btnRecipe" type="button" class="btn-secondary" data-i18n="btn_recipe" data-i18n-title="btn_recipe_help" title="Open a recipe (YAML)">Recipe…</button>
+    <button id="btnOpen" type="button" class="btn-cta"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-open"/></svg><span data-i18n="btn_open">Open file</span></button>
+    <button id="btnBatch" type="button" class="btn-shell" title="Batch…" data-i18n-title="sci.batch.open"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-batch"/></svg><span data-i18n="sci.batch.open">Batch…</span></button>
+    <button id="btnRecipe" type="button" class="btn-shell" data-i18n-title="btn_recipe_help" title="Open a recipe (YAML)"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-recipe"/></svg><span data-i18n="btn_recipe">Recipe…</span></button>
+    <button id="btnGuide" type="button" class="btn-shell" data-i18n-title="btn_guide_help" title="Open the guide"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-book"/></svg><span data-i18n="btn_guide">Guide</span></button>
     <span id="recipeChip" class="recipe-chip" hidden>
       <button id="recipeChipName" type="button" class="recipe-chip__name" data-i18n-title="recipe.chip_help" title="Active recipe"></button>
-      <button id="recipeChipOff" type="button" class="recipe-chip__off" data-i18n-title="recipe.chip_off" title="Deactivate" aria-label="×">×</button>
+      <button id="recipeChipOff" type="button" class="recipe-chip__off" data-i18n-title="recipe.chip_off" data-i18n-aria-label="recipe.chip_off" title="Deactivate" aria-label="Deactivate"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
       <div id="recipeReport" class="recipe-report" hidden></div>
     </span>
     <button id="botonProcesar" type="button" class="btn-secondary" data-i18n="btn_process" hidden>Process File</button>
-    <div id="salida" class="file-status" aria-live="polite"></div>
   </div>
   <div class="topbar__right">
-    <select id="themeSelector" class="theme-selector" autocomplete="off" data-i18n-title="theme_label" title="Theme">
-      <option value="system" data-i18n="theme_system">◐ System</option>
-      <option value="light" data-i18n="theme_light">☀ Light</option>
-      <option value="dark" data-i18n="theme_dark">☾ Dark</option>
+    <select id="themeSelector" class="theme-selector" autocomplete="off" data-i18n-title="theme_label" data-i18n-aria-label="theme_label" title="Theme" aria-label="Theme">
+      <option value="system" data-i18n="theme_system">System</option>
+      <option value="light" data-i18n="theme_light">Light</option>
+      <option value="dark" data-i18n="theme_dark">Dark</option>
     </select>
-    <select id="langSelector" autocomplete="off">
-      <option value="en">🇬🇧 EN</option>
-      <option value="es">🇲🇽 ES</option>
+    <select id="langSelector" autocomplete="off" data-i18n-aria-label="lang_label" aria-label="Language">
+      <option value="en" lang="en">English</option>
+      <option value="es" lang="es">Español</option>
     </select>
   </div>
 </header>
@@ -59,7 +65,7 @@
   <div class="citation-modal-inner">
     <div class="citation-modal-header">
       <h2 data-i18n="sci.batch.title">Batch processing</h2>
-      <button id="batchClose" type="button" class="citation-modal-close" aria-label="Close">×</button>
+      <button id="batchClose" type="button" class="citation-modal-close" data-i18n-aria-label="close" aria-label="Close"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
     </div>
     <div class="citation-modal-body batch-body">
       <p id="batchContext" class="sci-note"></p>
@@ -101,21 +107,20 @@
 
     <div id="rolePanel" style="display: none;">
 
-      <div class="auto-plot-toggle">
+      <div class="auto-plot-toggle" data-fig-tab="series" data-help="help_auto_plot">
         <label>
           <input type="checkbox" id="toggleAutoPlot" checked>
           <span data-i18n="auto_plot">Auto-plot</span>
         </label>
       </div>
 
-      <button id="botonGraficar" class="btn-save" style="display: none; width: 100%;" data-i18n="btn_update_plot">Update Plot</button>
+      <button id="botonGraficar" data-fig-tab="series" class="btn-save" style="display: none; width: 100%;" data-i18n="btn_update_plot">Update Plot</button>
 
       <!-- Data: X, Y series and their units (both modes) -->
-      <div class="role-selector panel-xy">
-        <label class="panel-toggle">
-          <span>🎯 <span data-i18n="panel_xy">X-Axis & Y-Series</span></span>
-          <input type="checkbox" id="toggleXYPanel" checked>
-        </label>
+      <div class="role-selector panel-xy" data-fig-tab="series">
+        <button type="button" class="panel-toggle" id="toggleXYPanel" aria-expanded="true" aria-controls="xyPanel">
+          <span class="panel-title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-data"/></svg><span data-i18n="panel_xy">X-Axis & Y-Series</span></span><svg class="icon panel-toggle__chev" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg>
+        </button>
         <div id="xyPanel" style="margin-top: 10px;">
           <div class="role-selector" style="margin-bottom: 8px;">
             <label for="selectX" data-i18n="select_x">X-Axis:</label>
@@ -146,7 +151,7 @@
            (SERIES_TIMES_IDS). Shown when the pipeline needs them or the
            file header carries times. Texts: sci.times.* -->
       <div class="role-selector series-times" id="seriesTimesPanel" data-mode="analysis" hidden>
-        <label>⏱ <span data-i18n="sci.times.title">Data of each spectrum</span></label>
+        <label class="panel-title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg><span data-i18n="sci.times.title">Data of each spectrum</span></label>
         <label class="sci-units__row" id="seriesTimeUnitRow">
           <span data-i18n="sci.times.unit">Time unit</span>
           <select id="seriesTimeUnit"></select>
@@ -162,60 +167,60 @@
 
       <!-- Export the processed data (Analysis) -->
       <div class="role-selector export-section" data-mode="analysis">
-        <label>💾 <span data-i18n="export_data_title">Export data</span></label>
+        <label class="panel-title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-i18n="export_data_title">Export data</span></label>
         <div class="export-row">
           <button id="botonExportCsvProcessed" type="button" class="btn-secondary" data-i18n="btn_export_csv_proc">CSV</button>
           <button id="botonExportCsvRaw" type="button" class="btn-secondary" data-i18n="btn_export_csv_raw">Raw CSV</button>
         </div>
       </div>
 
-      <!-- Canvas & Frame (Figure) -->
-      <div class="role-selector panel-frame" data-mode="figure">
-        <label class="panel-toggle">
-          <span>🖼️ <span data-i18n="panel_frame">Canvas & Frame</span></span>
-          <input type="checkbox" id="toggleFramePanel">
-        </label>
-        <div id="framePanel" class="panel-body" style="display: none;"></div>
-      </div>
+      <!-- Figure mode: one section at a time, chosen in these tabs
+           (src/ui/figureTabs.js); Export stays at the bottom. Each
+           section says its tab in data-fig-tab. -->
+      <div class="fig-tabs" id="figTabs" data-mode="figure" role="tablist" aria-label="Figure settings" data-i18n-aria-label="fig_tabs_label"></div>
 
-      <!-- Axis Settings (Figure) -->
-      <div class="role-selector panel-axes" data-mode="figure">
-        <label class="panel-toggle">
-          <span>⚙️ <span data-i18n="panel_axes">Axis Settings</span></span>
-          <input type="checkbox" id="toggleAxesPanel">
-        </label>
-        <div id="axesPanel" class="panel-body" style="display: none;"></div>
-      </div>
+      <!-- Size: what the figure is for, width × height (src/ui/framePanel.js) -->
+      <section class="role-selector fig-section" data-mode="figure" data-fig-tab="size">
+        <div id="framePanel"></div>
+      </section>
 
-      <!-- Graph Appearance (Figure) -->
-      <div class="role-selector panel-appearance" data-mode="figure">
-        <label class="panel-toggle">
-          <span>📊 <span data-i18n="panel_appearance">Graph Appearance</span></span>
-          <input type="checkbox" id="toggleAppearancePanel">
-        </label>
-        <div id="appearancePanel" class="panel-body" style="display: none;"></div>
-      </div>
+      <!-- Text: font, title, sizes (src/ui/appearancePanel.js) -->
+      <section class="role-selector fig-section" data-mode="figure" data-fig-tab="text">
+        <div id="figText"></div>
+      </section>
+
+      <!-- Axes: each axis (src/ui/axesPanel.js), then frame, ticks and grid -->
+      <section class="role-selector fig-section" data-mode="figure" data-fig-tab="axes">
+        <div id="axesPanel"></div>
+        <div id="figAxesStyle"></div>
+      </section>
+
+      <!-- Series: the curves' markers (the list of series is the X/Y panel above) -->
+      <section class="role-selector fig-section" data-mode="figure" data-fig-tab="series">
+        <div id="figSeriesStyle"></div>
+      </section>
+
+      <!-- Legend -->
+      <section class="role-selector fig-section" data-mode="figure" data-fig-tab="legend">
+        <div id="figLegend"></div>
+      </section>
 
       <!-- Annotations: text, arrows, braces, shapes, x = / y = lines,
-           pictures (Figure) — src/ui/annotationsPanel.js -->
-      <div class="role-selector panel-annotations" data-mode="figure">
-        <label class="panel-toggle">
-          <span>✏️ <span data-i18n="panel_annotations">Annotations</span></span>
-          <input type="checkbox" id="toggleAnnotationsPanel">
-        </label>
-        <div id="annotationsPanel" class="panel-body" style="display: none;"></div>
-      </div>
+           pictures — src/ui/annotationsPanel.js -->
+      <section class="role-selector fig-section" data-mode="figure" data-fig-tab="notes">
+        <div id="annotationsPanel"></div>
+      </section>
 
       <!-- Export the figure (Figure) -->
       <div class="role-selector export-section export-figure" data-mode="figure">
-        <label>💾 <span data-i18n="export_figure_title">Export figure</span></label>
+        <label class="panel-title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-i18n="export_figure_title">Export figure</span></label>
         <div id="exportGroup">
           <div class="export-row">
-            <select id="selectFormat">
-              <option value="svg">SVG (Vector)</option>
-              <option value="png">PNG (High Res)</option>
-              <option value="jpeg">JPEG</option>
-              <option value="pdf">PDF (Vector)</option>
+            <select id="selectFormat" aria-label="Format" data-i18n-aria-label="export_format">
+              <option value="svg" data-i18n="export_fmt_svg">SVG (vector)</option>
+              <option value="png" data-i18n="export_fmt_png">PNG (image)</option>
+              <option value="jpeg" data-i18n="export_fmt_jpeg">JPEG (photo)</option>
+              <option value="pdf" data-i18n="export_fmt_pdf">PDF (vector)</option>
             </select>
             <label id="exportTransparentLabel" class="export-option">
               <input type="checkbox" id="exportTransparent">
@@ -236,22 +241,20 @@
       </div>
 
       <!-- Config (YAML): treatment and figure together (both modes) -->
-      <div class="role-selector panel-config">
-        <label class="panel-toggle">
-          <span>📄 <span data-i18n="panel_config">Config (YAML)</span></span>
-          <input type="checkbox" id="toggleConfigPanel">
-        </label>
-        <div id="configPanel" class="panel-body" style="display: none;"></div>
+      <div class="role-selector panel-config" data-fig-tab="more">
+        <button type="button" class="panel-toggle" id="toggleConfigPanel" aria-expanded="false" aria-controls="configPanel">
+          <span class="panel-title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-config"/></svg><span data-i18n="panel_config">Config (YAML)</span></span><svg class="icon panel-toggle__chev" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg>
+        </button>
+        <div id="configPanel" class="panel-body" hidden></div>
       </div>
     </div>
 
     <!-- Figure mode: add the figure on screen to the infographic, or
          update the panel being edited — src/ui/infographicPanel.js -->
-    <div class="role-selector panel-mosaic" id="mosaicSection" data-mode="figure">
-      <label class="panel-toggle">
-        <span>🧩 <span data-i18n="panel_infographic">Infographic</span></span>
-        <input type="checkbox" id="toggleMosaicPanel" checked>
-      </label>
+    <div class="role-selector panel-mosaic" id="mosaicSection" data-mode="figure" data-fig-tab="more">
+      <button type="button" class="panel-toggle" id="toggleMosaicPanel" aria-expanded="true" aria-controls="mosaicPanel">
+          <span class="panel-title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-infographic"/></svg><span data-i18n="panel_infographic">Infographic</span></span><svg class="icon panel-toggle__chev" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg>
+        </button>
       <div id="mosaicPanel" class="panel-body"></div>
     </div>
 
@@ -265,12 +268,11 @@
     <!-- Samples of the work and their styles, across files and
          figures; reachable before a file is open — src/ui/samplesPanel.js,
          services/samples.js -->
-    <div class="role-selector panel-samples" id="samplesSection">
-      <label class="panel-toggle">
-        <span>🧪 <span data-i18n="panel_samples">Samples</span></span>
-        <input type="checkbox" id="toggleSamplesPanel">
-      </label>
-      <div id="samplesPanel" class="panel-body" style="display: none;"></div>
+    <div class="role-selector panel-samples" id="samplesSection" data-fig-tab="more">
+      <button type="button" class="panel-toggle" id="toggleSamplesPanel" aria-expanded="false" aria-controls="samplesPanel">
+          <span class="panel-title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-samples"/></svg><span data-i18n="panel_samples">Samples</span></span><svg class="icon panel-toggle__chev" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg>
+        </button>
+      <div id="samplesPanel" class="panel-body" hidden></div>
     </div>
 
   </div>
@@ -279,6 +281,18 @@
   <!-- CENTER: plot (fills the pane, keeps the frame's proportions)  -->
   <!-- ============================================================ -->
   <div class="main-plot">
+    <!-- What is open and how it was read (counts first); errors too -->
+    <!-- Status of the file, and the tools of the work: undo, redo, shortcuts -->
+    <div class="work-bar">
+      <div id="salida" class="file-status" aria-live="polite"></div>
+      <span class="undo-pair" data-needs-data>
+      <button id="btnUndo" type="button" class="btn-tool" disabled title="Undo (Ctrl+Z)" aria-label="Undo" data-i18n-title="undo_help" data-i18n-aria-label="undo"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-undo"/></svg></button>
+      <button id="btnRedo" type="button" class="btn-tool" disabled title="Redo (Ctrl+Shift+Z)" aria-label="Redo" data-i18n-title="redo_help" data-i18n-aria-label="redo"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-redo"/></svg></button>
+      </span>
+      <button id="btnPhone" type="button" class="btn-tool" title="Take it to your phone" aria-label="Take it to your phone" data-i18n-title="phone_help" data-i18n-aria-label="phone_title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg></button>
+      <button id="btnShortcuts" type="button" class="btn-tool" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" data-i18n-title="shortcuts_help" data-i18n-aria-label="shortcuts_title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-keyboard"/></svg></button>
+    </div>
+    <p class="direct-hint" data-mode="figure" data-needs-data data-i18n="direct_hint">Click a title, a curve or the legend to change it here; drag the legend to move it.</p>
     <div id="infoStage" class="info-stage" data-mode="infographic"></div>
     <div id="plotStage" class="plot-stage">
       <!-- Empty state before a file is loaded; full-page overlay while dragging a file -->
@@ -286,7 +300,7 @@
       <div id="plotWrapper" style="position: relative; width: 100%; overflow: hidden;">
         <svg id="spectrumSvg" xmlns="http://www.w3.org/2000/svg" style="display: block; width: 100%; height: 100%;"></svg>
         <!-- Full screen: only the plot; drag pans, the wheel zooms (src/plot/interaction.js) -->
-        <button type="button" id="btnFullscreen" class="plot-fs-btn" data-i18n-title="fullscreen_enter" aria-label="Full screen">⛶</button>
+        <button type="button" id="btnFullscreen" class="plot-fs-btn" data-i18n-title="fullscreen_enter" data-i18n-aria-label="fullscreen_enter" aria-label="Full screen"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-fullscreen"/></svg></button>
       </div>
       <div id="fsHint" class="plot-fs-hint" data-i18n="fullscreen_hint">Drag to pan · wheel to zoom · double click: everything · Esc: exit</div>
       <div id="rangePanel"></div>
@@ -324,5 +338,53 @@
 
 <script type="module" src="src/main.js"></script>
 
+<!-- The guide (docs.html) over the app: the work stays as it is -->
+<dialog id="docsDialog" class="docs-dialog" aria-label="Guide" data-i18n-aria-label="docs_title">
+  <iframe id="docsFrame" title="Guide" data-i18n-title="docs_title"></iframe>
+</dialog>
+<!-- Take it to a phone: a QR of this address (src/ui/phonePanel.js) -->
+<dialog id="phoneDialog" class="phone-dialog" aria-labelledby="phoneTitle">
+  <h2 id="phoneTitle" data-i18n="phone_title">Take it to your phone</h2>
+  <div id="phoneReady">
+    <p data-i18n="phone_scan">Scan it with the phone's camera, or show it to another phone.</p>
+    <div id="phoneQr" class="phone-qr"></div>
+    <label class="phone-url"><span class="sr-only" data-i18n="phone_link">Link</span>
+      <input id="phoneUrl" type="text" readonly></label>
+    <div class="phone-actions">
+      <button id="phoneCopy" type="button" data-i18n="phone_copy">Copy link</button>
+      <button id="phoneShare" type="button" data-i18n="phone_share" hidden>Share…</button>
+    </div>
+    <p id="phoneStatus" class="phone-status" role="status"></p>
+    <p id="phoneSameNet" class="phone-note" data-i18n="phone_same_net">The phone has to be on the same network (the same Wi-Fi) as this computer.</p>
+    <p id="phoneInstallLater" class="phone-note phone-note--quiet" data-i18n="phone_install_later">On the network it opens, but it does not install: installing it to use offline needs the public address (HTTPS).</p>
+  </div>
+  <form id="phoneAddrForm" class="phone-missing" novalidate>
+    <div id="phoneMissing">
+      <p data-i18n="phone_missing">This page is open as localhost, an address only this computer can open. Type the address of this computer on the network, as shown by tools/serve-lan.py:</p>
+      <div class="phone-addr">
+        <label class="sr-only" for="phoneAddr" data-i18n="phone_addr">Address on the network</label>
+        <input id="phoneAddr" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="192.168.1.20:8801">
+        <button type="submit" data-i18n="phone_addr_use">Make the QR</button>
+      </div>
+      <p id="phoneAddrError" class="phone-error" role="alert"></p>
+    </div>
+  </form>
+  <form method="dialog"><button id="phoneClose" type="submit" data-i18n="close">Close</button></form>
+</dialog>
+<!-- Keyboard shortcuts ("?" opens it) -->
+<dialog id="shortcutsDialog" class="shortcuts" aria-labelledby="shortcutsTitle">
+  <h2 id="shortcutsTitle" data-i18n="shortcuts_title">Keyboard shortcuts</h2>
+  <dl class="shortcuts__list">
+    <dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd data-i18n="undo">Undo</dd>
+    <dt><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd></dt><dd data-i18n="redo">Redo</dd>
+    <dt><kbd>Ctrl</kbd> <kbd>O</kbd></dt><dd data-i18n="btn_open">Open file</dd>
+    <dt><kbd>Ctrl</kbd> <kbd>E</kbd></dt><dd data-i18n="shortcut_export">Export the figure</dd>
+    <dt><kbd>Alt</kbd> <kbd>1</kbd> · <kbd>2</kbd> · <kbd>3</kbd></dt><dd data-i18n="shortcut_modes">Analysis · Figure · Infographic</dd>
+    <dt><kbd>Double click</kbd></dt><dd data-i18n="shortcut_home">Back to the home view of the plot</dd>
+    <dt><kbd>?</kbd></dt><dd data-i18n="shortcut_help">This list</dd>
+    <dt><kbd>F1</kbd></dt><dd data-i18n="shortcut_guide">Open the guide</dd>
+  </dl>
+  <form method="dialog"><button id="shortcutsClose" type="submit" data-i18n="close">Close</button></form>
+</dialog>
 </body>
 </html>

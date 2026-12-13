@@ -1,6 +1,6 @@
 # ADR-0111: Procesamiento por lotes en Web Workers
 
-> [🇬🇧 English](0111-batch-in-web-workers.md) · Español
+> [English](0111-batch-in-web-workers.md) · Español
 
 - **Estado:** Propuesto
 - **Fecha:** 2026-12-02

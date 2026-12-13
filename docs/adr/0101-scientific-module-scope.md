@@ -1,6 +1,6 @@
 # ADR-0101: Scope and boundaries of the scientific module
 
-> 🇬🇧 English · [🇲🇽🇦🇷🇨🇴🇪🇸🇨🇱🇵🇦🇵🇪🇨🇺… Español](0101-scientific-module-scope.es.md)
+> English · [Español](0101-scientific-module-scope.es.md)
 
 - **Status:** Proposed
 - **Date:** 2026-12-02

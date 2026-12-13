@@ -11,6 +11,7 @@
 
 import { state } from '../plot/state.js';
 import { t } from '../i18n.js';
+import { icon } from './icons.js';
 import { MARKER_SHAPES, MARKER_GLYPHS } from '../plot/markers.js';
 import { newSample, projectToConfig, projectFromConfig, completeProject, LINE_STYLES } from '../services/samples.js';
 import { stringifyYAML, parseYAML } from '../services/yaml.js';
@@ -85,7 +86,7 @@ export function initSamplesPanel({ onChange, linkedCount = () => 0 } = {}) {
       for (const conf of Object.values(state.seriesConfig || {})) if (conf?.sample === s.id) delete conf.sample;
       p.samples.splice(k, 1);
       changed(); render();
-    } }, '✕');
+    } }, icon('close'));
     const nameIn = h('input', { type: 'text', value: s.name || '', placeholder: t('samples_name') });
     nameIn.addEventListener('change', () => { s.name = nameIn.value.trim(); changed(); });
 

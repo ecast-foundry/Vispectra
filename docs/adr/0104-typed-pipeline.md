@@ -1,6 +1,6 @@
 # ADR-0104: Typed pipeline — transform, analyze, series
 
-> 🇬🇧 English · [🇲🇽🇦🇷🇨🇴🇪🇸🇨🇱🇵🇦🇵🇪🇨🇺… Español](0104-typed-pipeline.es.md)
+> English · [Español](0104-typed-pipeline.es.md)
 
 - **Status:** Proposed
 - **Date:** 2026-12-02

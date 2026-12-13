@@ -1,6 +1,6 @@
 # Series and kinetics
 
-> 🇬🇧 English · [🇲🇽🇦🇷🇨🇴🇪🇸🇨🇱🇵🇦🇵🇪🇨🇺… Español](series-and-kinetics.es.md)
+> English · [Español](series-and-kinetics.es.md)
 
 Operations on **many spectra at once**: time series of a degradation, a
 concentration series, replicates, samples against controls (`series` kind,
@@ -120,6 +120,10 @@ Times are saved with the series in the YAML, and the unit as `data.time_unit`.
 ---
 
 ## Photocatalytic kinetics
+
+![A photodegradation kinetics](../img/en/kinetics-figure.webp "The example recipe `uvvis_cinetica_fotodegradacion.yaml` on the methylene blue kinetics: 61 spectra, the first and last highlighted, those in between faded.")
+
+![The result of the fit](../img/en/results.webp "Results of the pseudo-first-order fit: k with its uncertainty, the comparison with other models and the residuals.")
 
 ### `kinetics.conversion` — C/C₀ and degradation %
 

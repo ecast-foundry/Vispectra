@@ -11,10 +11,23 @@ The chip in the top bar shows the active recipe. Click it to see what the
 recipe did on this file and why, for example *"Y: 61 columns match ^t_"*
 or *"Focus: around the maximum at x = 664 (440–770)"*.
 
+![The active recipe](img/en/recipe-chip.webp "The chip of the active recipe, next to the file buttons. A click explains what it did; its ✕ turns it off.")
+
 Implementation: `src/services/recipe.js` (pure, tested in
 `tests/services/recipe.test.js`); applied by `src/ui.js`; questions shown
 by `src/ui/askModal.js`. Examples: `examples/recipes/`, run against the
 gallery in `tests/examples/recipes.test.js`.
+
+## The configuration, live
+
+In **Figure**, the **More** tab, **Recipes and config (YAML)** shows the
+YAML of what is on screen, and keeps it up to date with every change (the
+**Live** mark). On top you choose to see the **full config** or only what
+would go in a **recipe**. If you type in it, it stops following the screen
+until you **Apply** your changes or **Discard** them: that is how to set by
+hand what has no control of its own.
+
+![The configuration, live](img/en/config-live.webp "Recipes and config: open, save as a recipe or as the full config, and the YAML of what is on screen, up to date.")
 
 ## Recipe or config?
 

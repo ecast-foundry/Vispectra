@@ -1,6 +1,6 @@
 # ADR-0110: Procedencia y bloques YAML `pipeline:` / `analysis:`
 
-> [🇬🇧 English](0110-provenance-and-yaml.md) · Español
+> [English](0110-provenance-and-yaml.md) · Español
 
 - **Estado:** Propuesto
 - **Fecha:** 2026-12-02

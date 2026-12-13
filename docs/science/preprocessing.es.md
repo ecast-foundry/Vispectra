@@ -1,6 +1,6 @@
 # Preprocesamiento
 
-> [🇬🇧 English](preprocessing.md) · Español
+> [English](preprocessing.md) · Español
 
 Operaciones que reciben un espectro y devuelven un espectro más limpio o
 expresado de otra forma (tipo `transform`, ADR-0104). Se aplican antes de
@@ -12,6 +12,8 @@ cualquier análisis.
 > residuales del suavizado como superposiciones.
 
 ---
+
+![Pasos de preprocesamiento](../img/es/steps.webp "Un tratamiento típico: el salto de lámpara corregido, Savitzky–Golay y la línea base, antes de medir. Cada paso se apaga con su casilla.")
 
 ## Suavizado
 

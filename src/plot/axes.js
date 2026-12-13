@@ -13,23 +13,45 @@ function getNiceNumber(x) {
   return nf * Math.pow(10, exp);
 }
 
+/** At most this many ticks on an axis: a step too small for the range falls back to auto. */
+const MAX_TICKS = 500;
+const clean = (v) => Number(v.toFixed(10));
+
+/** Regular ticks: every `step` from the first multiple at or after `min`. */
+function stepTicks(min, max, step) {
+  const out = [];
+  const first = Math.ceil(min / step - 1e-9);
+  const last = Math.floor(max / step + 1e-9);
+  for (let k = first; k <= last; k++) out.push(clean(k * step));
+  return out;
+}
+
+/**
+ * Ticks of an axis from min to max (in the axis' own units: exponents on a
+ * log axis). config: { mode: auto | count | step | nice, count, step, minor }.
+ * Returns { ticks, minorTicks, decimals }: ticks include a labelled end
+ * when the nearest regular tick is far from it; minor ticks divide every
+ * regular interval in equal parts and continue to both ends.
+ */
 export function generateTicks(min, max, config, isLog = false) {
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return { ticks: [], minorTicks: [], decimals: 2 };
+  if (min > max) [min, max] = [max, min];
   if (min === max) return { ticks: [min], minorTicks: [], decimals: 2 };
 
   let ticks = [];
-  let minorTicks = [];
+  const minorTicks = [];
   const range = max - min;
+  const minor = Math.max(0, Math.min(20, Math.floor(Number(config.minor) || 0)));
 
   if (isLog) {
     const startExp = Math.floor(min);
     const endExp = Math.ceil(max);
-
     for (let i = startExp; i <= endExp; i++) {
       if (i >= min - 0.1 && i <= max + 0.1) ticks.push(i);
     }
     if (ticks.length === 0) ticks = [startExp, endExp];
-
-    if (config.minor > 0) {
+    // A decade is divided at 2, 3, ... 9 (not in equal parts).
+    if (minor > 0) {
       for (let i = startExp; i < endExp; i++) {
         for (let j = 2; j <= 9; j++) {
           const val = i + Math.log10(j);
@@ -40,29 +62,25 @@ export function generateTicks(min, max, config, isLog = false) {
     return { ticks, minorTicks, decimals: 2 };
   }
 
-  if (config.mode === 'count') {
-    const step = range / (config.count - 1);
-    for (let i = 0; i < config.count; i++) ticks.push(min + step * i);
-  } else if (config.mode === 'step' || config.mode === 'nice') {
-    let step = config.step;
-    if (config.mode === 'nice') step = getNiceNumber(step);
-    const start = Math.ceil(min / step) * step;
-    for (let val = start; val <= max + step * 0.1; val += step) {
-      ticks.push(Number(val.toFixed(10)));
-    }
+  // The regular step of the axis (the ends added below do not follow it).
+  let step = null;
+  if (config.mode === 'count' && Number(config.count) >= 2) {
+    const count = Math.min(MAX_TICKS, Math.floor(Number(config.count)));
+    step = range / (count - 1);
+    for (let i = 0; i < count; i++) ticks.push(min + step * i);
+  } else if ((config.mode === 'step' || config.mode === 'nice') && Number(config.step) > 0
+             && range / (config.mode === 'nice' ? getNiceNumber(Number(config.step)) : Number(config.step)) <= MAX_TICKS) {
+    step = config.mode === 'nice' ? getNiceNumber(Number(config.step)) : Number(config.step);
+    ticks = stepTicks(min, max, step);
   } else {
-    const roughStep = range / 6;
-    const step = getNiceNumber(roughStep);
-    const start = Math.floor(min / step) * step;
-    for (let val = start; val <= max + step * 0.1; val += step) {
-      if (val >= min - step * 0.1) ticks.push(Number(val.toFixed(10)));
-    }
+    step = getNiceNumber(range / 6);
+    ticks = stepTicks(min, max, step);
   }
 
+  const regular = ticks.slice();
   if (ticks.length > 0) {
     // The ends of the axis get a label too, unless it would crowd the
     // nearest regular tick (2.50 next to 2.60, 125 next to 120).
-    const step = ticks.length > 1 ? ticks[1] - ticks[0] : range;
     const room = Math.max(range * 0.01, step * 0.6);
     if (ticks[0] > min + room) ticks.unshift(min);
     if (ticks[ticks.length - 1] < max - room) ticks.push(max);
@@ -70,12 +88,18 @@ export function generateTicks(min, max, config, isLog = false) {
     ticks = [min, max];
   }
 
-  if (config.minor > 0 && ticks.length > 1) {
-    const step = ticks[1] - ticks[0];
-    const minorStep = step / (config.minor + 1);
-    for (let i = 0; i < ticks.length - 1; i++) {
-      for (let j = 1; j <= config.minor; j++) {
-        minorTicks.push(ticks[i] + minorStep * j);
+  // Minor ticks: the regular step in (minor + 1) equal parts, anchored on
+  // the regular ticks and running to both ends of the axis.
+  if (minor > 0 && step > 0) {
+    const sub = step / (minor + 1);
+    const anchor = regular.length ? regular[0] : min;
+    const first = Math.ceil((min - anchor) / sub - 1e-9);
+    const last = Math.floor((max - anchor) / sub + 1e-9);
+    if (last - first <= MAX_TICKS * (minor + 1)) {
+      for (let k = first; k <= last; k++) {
+        if (((k % (minor + 1)) + (minor + 1)) % (minor + 1) === 0) continue; // a regular tick
+        const val = clean(anchor + k * sub);
+        if (val > min - 1e-12 * range && val < max + 1e-12 * range) minorTicks.push(val);
       }
     }
   }
@@ -85,8 +109,7 @@ export function generateTicks(min, max, config, isLog = false) {
   if (absMax > 0 && (absMax < 0.01 || absMax >= 10000)) {
     decimals = 2;
   } else {
-    const step = ticks.length > 1 ? ticks[1] - ticks[0] : range;
-    decimals = Math.max(0, -Math.floor(Math.log10(Math.abs(step))) + 1);
+    decimals = Math.max(0, -Math.floor(Math.log10(Math.abs(step || range))) + 1);
   }
   if (decimals > 6) decimals = 6;
 

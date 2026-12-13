@@ -1,6 +1,6 @@
 # Módulo científico de Vispectra — Catálogo de objetivos
 
-> [🇬🇧 English](README.md) · Español
+> [English](README.md) · Español
 
 > **Estado:** objetivos. Nada de esta carpeta está implementado todavía. Este
 > es el conjunto de herramientas que se busca para el módulo científico

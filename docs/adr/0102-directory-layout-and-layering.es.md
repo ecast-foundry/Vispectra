@@ -1,6 +1,6 @@
 # ADR-0102: Estructura de directorios y capas de dependencia
 
-> [🇬🇧 English](0102-directory-layout-and-layering.md) · Español
+> [English](0102-directory-layout-and-layering.md) · Español
 
 - **Estado:** Propuesto
 - **Fecha:** 2026-12-02

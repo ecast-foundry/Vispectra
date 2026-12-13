@@ -9,7 +9,7 @@ import { SVG_NS } from '../util/dom.js';
 /** The palette without the colours the samples of the project have taken. */
 const palette = () => freePalette(state.project, state.defaultColors);
 
-const DEFAULT_WIDTH = 0.8;
+const DEFAULT_WIDTH = 1;
 const MIN_WIDTH = 0.1;
 const MAX_WIDTH = 10;
 const STEP_WIDTH = 0.05;
@@ -17,6 +17,7 @@ const STEP_WIDTH = 0.05;
 let normalChecked = [];
 let onlyChecked = [];
 let onlyModeActive = false;
+
 
 function isColumnEmpty(col) {
   if (!col || !Array.isArray(col)) return false;
@@ -293,13 +294,13 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
   row1.style.cssText = 'display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.8rem;';
 
   row1.innerHTML = `
-    <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
+    <label data-help="help_only_mode" style="display:flex; align-items:center; gap:4px; cursor:pointer;">
       <input type="checkbox" id="onlyModeToggle" name="only-mode"> <span style="font-weight:bold; color:var(--c-text-2);">${t('only_mode')}</span>
     </label>
-    <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
+    <label data-help="help_lock_styles" style="display:flex; align-items:center; gap:4px; cursor:pointer;">
       <input type="checkbox" id="lockStylesToggle" name="lock-styles"> <span style="font-weight:bold; color:var(--c-text-2);">${t('lock_styles')}</span>
     </label>
-    <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
+    <label data-help="help_show_empty" style="display:flex; align-items:center; gap:4px; cursor:pointer;">
       <input type="checkbox" id="chkShowEmpty" name="show-empty"> <span style="color:var(--c-text-2);">${t('show_empty')}</span>
     </label>
     <button id="btnSelectAll" name="select-all" style="background:none; border:none; color:var(--c-link); cursor:pointer; font-size:0.75rem; text-decoration:underline; padding:0;">${t('select_all')}</button>
@@ -309,12 +310,12 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
 
   // Row 2: Master width + lock
   const row2 = document.createElement('div');
-  row2.style.cssText = 'display: flex; align-items: center; gap: 6px; font-size: 0.8rem;';
+  row2.style.cssText = 'display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 0.8rem;';
   row2.innerHTML = `
     <span style="color:var(--c-text-2); font-weight:bold;">${t('master_width')}:</span>
     <input type="range" id="masterWidthSlider" min="${MIN_WIDTH}" max="5" step="${STEP_WIDTH}" value="${state.masterWidth}" style="flex: 1; min-width: 60px;">
     <input type="number" id="masterWidthValue" class="width-input" min="${MIN_WIDTH}" max="${MAX_WIDTH}" step="${STEP_WIDTH}" value="${state.masterWidth.toFixed(2)}">
-    <label style="display:flex; align-items:center; gap:4px; cursor:pointer; color:var(--c-text-2);">
+    <label data-help="help_lock_widths" style="display:flex; align-items:center; gap:4px; cursor:pointer; color:var(--c-text-2);">
       <input type="checkbox" id="lockWidthsToggle" ${state.seriesWidthLocked ? 'checked' : ''}> ${t('lock_widths')}
     </label>
   `;

@@ -30,3 +30,35 @@ export function suggestXUnit(x) {
   if (min >= 200 && max > 3300 && max <= 50000) return { xUnit: 'cm-1', min, max, rule: 'wavenumber' };
   return null;
 }
+
+// ── Y quantity (same rule: a suggestion, shown, never applied) ──
+// Only where the x unit makes the range unambiguous:
+//   absorbance   x in nm or cm-1, -0.5 ≤ min, max ≤ 6, max > 0.05
+// A 0–100 range could be %T or %R (or counts): no suggestion.
+
+/**
+ * @param {Array<ArrayLike<number|null>>|ArrayLike<number|null>} ys  the plotted series
+ * @param {string} xUnit  the x unit set or suggested
+ * @returns {{ yQuantity: string, min: number, max: number, rule: string } | null}
+ */
+export function suggestYQuantity(ys, xUnit) {
+  const lists = ys && typeof ys[0] === 'object' && ys[0] !== null ? ys : [ys || []];
+  let min = Infinity, max = -Infinity;
+  for (const list of lists) {
+    const vals = Array.from(list || [], (v) => (v === null || v === undefined || v === '' ? NaN : Number(v)));
+    const [a, b] = minMax(vals);
+    if (Number.isFinite(a)) min = Math.min(min, a);
+    if (Number.isFinite(b)) max = Math.max(max, b);
+  }
+  if (!Number.isFinite(min) || !(max > min)) return null;
+  if ((xUnit === 'nm' || xUnit === 'cm-1') && min >= -0.5 && max <= 6 && max > 0.05) {
+    return { yQuantity: 'absorbance', min, max, rule: xUnit === 'nm' ? 'uv-vis-absorbance' : 'ir-absorbance' };
+  }
+  return null;
+}
+
+/** True when a column name reads as a quantity ("Absorbance", "%T", "Intensity (a.u.)"), not a sample. */
+export function looksLikeQuantityName(name) {
+  return typeof name === 'string'
+    && /absorb|transmit|reflect|intens|counts?\b|signal|emiss|fluor|kubelka|\babs\b|%\s*[TR]\b|a\.\s*u\./i.test(name);
+}

@@ -1,6 +1,6 @@
 # ADR-0113: Los formatos estándar publicados se decodifican, no se infieren
 
-> [🇬🇧 English](0113-standard-formats-are-decoded.md) · Español
+> [English](0113-standard-formats-are-decoded.md) · Español
 
 - **Estado:** Propuesto
 - **Fecha:** 2026-12-03

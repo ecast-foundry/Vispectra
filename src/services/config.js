@@ -30,6 +30,13 @@ export function stateToConfig(state) {
       grid:              state.graphConfig.grid,
       legendFrame:       state.graphConfig.legendFrame,
       useSuperExponent:  state.graphConfig.useSuperExponent,
+      // The title and the legend: part of the figure, so of its YAML.
+      title:             state.graphConfig.title || '',
+      legend: {
+        show:     state.graphConfig.legend?.show === true,
+        position: state.graphConfig.legend?.position ?? 'auto',
+        layout:   state.graphConfig.legend?.layout ?? 'vertical',
+      },
       // S4: publication template and sizes in pt (explicit, so the YAML
       // reproduces the figure even if a template changes later).
       template:          state.graphConfig.template ?? 'screen',
@@ -54,7 +61,8 @@ export function stateToConfig(state) {
       })
     ),
     series_locked: state.seriesConfigLocked === true,
-    view: { ...state.viewLimits },
+    // home: the view a reset returns to, when the user fixed one.
+    view: { ...state.viewLimits, ...(state.homeView ? { home: { ...state.homeView } } : {}) },
     // Text, arrows, shapes… over the figure (plot/annotations.js).
     ...(state.annotations?.length ? { annotations: state.annotations.map((a) => ({ ...a })) } : {}),
     // Scientific processing (ADR-0110): units of the input data and the
@@ -122,6 +130,15 @@ export function configToStatePatch(config) {
     if (['none', 'major', 'both'].includes(g.grid))              gc.grid             = g.grid;
     if (['none', 'thin', 'default'].includes(g.legendFrame))     gc.legendFrame      = g.legendFrame;
     if (typeof g.useSuperExponent === 'boolean')                 gc.useSuperExponent = g.useSuperExponent;
+    if (typeof g.title === 'string')                             gc.title            = g.title.slice(0, 500);
+    if (g.legend && typeof g.legend === 'object') {
+      const POS = ['auto', 'top-right', 'top-left', 'bottom-right', 'bottom-left', 'right', 'bottom'];
+      gc.legend = {
+        show:     g.legend.show === true,
+        position: POS.includes(g.legend.position) ? g.legend.position : 'auto',
+        layout:   ['vertical', 'horizontal'].includes(g.legend.layout) ? g.legend.layout : 'vertical',
+      };
+    }
     if (TEMPLATE_IDS.includes(g.template) || g.template === 'custom') gc.template      = g.template;
     if (g.sizes && typeof g.sizes === 'object')                  gc.sizes            = resolveSizes(g.sizes);
     if (typeof g.pointLabels === 'boolean')                      gc.pointLabels      = g.pointLabels;
@@ -175,6 +192,11 @@ export function configToStatePatch(config) {
   }
 
   if (config.view) {
+    const h = config.view.home;
+    const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+    patch.homeView = h && typeof h === 'object'
+      ? { minX: num(h.minX), maxX: num(h.maxX), minY: num(h.minY), maxY: num(h.maxY) }
+      : null;
     patch.viewLimits = {
       minX: config.view.minX ?? null,
       maxX: config.view.maxX ?? null,

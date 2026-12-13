@@ -1,6 +1,6 @@
 # Batch processing and automation
 
-> 🇬🇧 English · [🇲🇽🇦🇷🇨🇴🇪🇸🇨🇱🇵🇦🇵🇪🇨🇺… Español](batch-and-automation.es.md)
+> English · [Español](batch-and-automation.es.md)
 
 Applying one reproducible treatment to many files, letting Vispectra
 *suggest* parameters, and (later) producing publication figures
@@ -9,6 +9,8 @@ automatically.
 ---
 
 ## Batch
+
+![Batch processing](../img/en/batch-dialog.webp "Batch…, in the top bar: the files, the pattern of their names and whether each file is a sample or a series.")
 
 ### Available now
 
@@ -72,7 +74,7 @@ X/Y columns) on many files:
 
 ### Available now
 
-A **💡 Suggest** button in the editor of these steps computes a value on the
+A **Suggest** button in the editor of these steps computes a value on the
 step's own input (the steps before it, on the first selected series). It shows
 the criterion, the curve it was read from and the close alternatives.
 **Use** writes the concrete value into the step, and so into the YAML. Nothing
@@ -118,7 +120,7 @@ alternatives). Accepting it writes the **concrete value** into the YAML.
   a corner counts even between two points) and markers count as discs. It
   tries the four corners first, then the centres of the edges.
 - **Labels of marked points.** The peaks, shoulders and onsets that a step
-  marks (in its 👁 preview) are labelled with their position, e.g. `255 nm`.
+  marks (in its preview, with the step's eye) are labelled with their position, e.g. `255 nm`.
   Each label goes to the free spot nearest its marker. If the near spots are
   taken, it goes further away with a thin leader line. It is left out rather
   than drawn over another label or the legend. The same position on several

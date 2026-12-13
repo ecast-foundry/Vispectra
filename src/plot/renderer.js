@@ -316,9 +316,9 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
       line.setAttribute('y1', pos); line.setAttribute('y2', pos);
       line.setAttribute('x1', margin.left); line.setAttribute('x2', baseWidth - margin.right);
     }
-    line.setAttribute('stroke', isMinor ? '#f0f0f0' : '#e0e0e0');
-    line.setAttribute('stroke-width', '1');
-    if (!isMinor) line.setAttribute('stroke-dasharray', '3 3');
+    // Quiet, solid hairlines: the grid helps reading, never competes with the data.
+    line.setAttribute('stroke', isMinor ? '#EEEEEE' : '#DDDDDD');
+    line.setAttribute('stroke-width', String(Math.max(0.4, SZ.axis * (isMinor ? 0.5 : 0.75))));
     clippedGroup.appendChild(line);
   };
 
@@ -412,6 +412,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   xLabel.setAttribute('font-weight', 'bold');
   xLabel.setAttribute('fill', '#222');
   setSvgRichText(xLabel, configX.label || state.axisDefaults?.x || t('axis_x'));
+  // What can be edited on the figure itself (plot/directEdit.js).
+  xLabel.dataset.edit = 'x-label';
   svg.appendChild(xLabel);
 
   const yLabel = document.createElementNS(SVG_NS, 'text');
@@ -424,6 +426,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   yLabel.setAttribute('font-weight', 'bold');
   yLabel.setAttribute('fill', '#222');
   setSvgRichText(yLabel, configY.label || state.axisDefaults?.y || t('axis_y'));
+  yLabel.dataset.edit = 'y-label';
   svg.appendChild(yLabel);
 
   if (state.graphConfig.title) {
@@ -436,6 +439,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
     titleEl.setAttribute('font-weight', 'bold');
     titleEl.setAttribute('fill', '#222');
     titleEl.textContent = state.graphConfig.title;
+    titleEl.dataset.edit = 'title';
     svg.appendChild(titleEl);
   }
 
@@ -546,6 +550,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
         path.setAttribute('stroke-width', sConf.width);
         path.setAttribute('stroke-dasharray', dashArray);
         path.setAttribute('stroke-linejoin', 'round');
+        path.dataset.series = String(originalIndex);
         clippedGroup.appendChild(path);
       }
       const d = shapesPath(j, sConf);
@@ -744,18 +749,18 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
       const rect = document.createElementNS(SVG_NS, 'rect');
       rect.setAttribute('x', boxX); rect.setAttribute('y', boxY);
       rect.setAttribute('width', boxWidth); rect.setAttribute('height', boxHeight);
-      rect.setAttribute('rx', '3');
+      // Square, as the axes frame; the line is the axes' own (thin: 60 %).
       if (legendFrame === 'none') {
-        rect.setAttribute('fill', 'rgba(255, 255, 255, 0.75)');
+        rect.setAttribute('fill', 'rgba(255, 255, 255, 0.8)');
         rect.setAttribute('stroke', 'none');
       } else if (legendFrame === 'thin') {
-        rect.setAttribute('fill', 'rgba(255, 255, 255, 0.9)');
-        rect.setAttribute('stroke', '#ccc');
-        rect.setAttribute('stroke-width', '0.5');
+        rect.setAttribute('fill', 'rgba(255, 255, 255, 0.92)');
+        rect.setAttribute('stroke', '#000');
+        rect.setAttribute('stroke-width', String(Math.max(0.4, SZ.axis * 0.6)));
       } else {
-        rect.setAttribute('fill', 'rgba(255, 255, 255, 0.85)');
-        rect.setAttribute('stroke', '#999');
-        rect.setAttribute('stroke-width', '1');
+        rect.setAttribute('fill', 'rgba(255, 255, 255, 0.92)');
+        rect.setAttribute('stroke', '#000');
+        rect.setAttribute('stroke-width', AXIS_W);
       }
       group.appendChild(rect);
     };
@@ -834,6 +839,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
       }
     }
 
+    legendGroup.dataset.edit = 'legend';
     svg.appendChild(legendGroup);
   }
 
@@ -927,7 +933,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   }
 
   // ── Annotations (plot/annotations.js): over everything, exported too ──
-  const annotationView = { mapX, mapY, unmapX, unmapY, plot: plotRect };
+  // ink and legend: where a box of molecules placed 'auto' can go.
+  const annotationView = { mapX, mapY, unmapX, unmapY, plot: plotRect, ink: inkGrid, legend: legendRect };
   state.annotationView = annotationView;
   state.annotationHits = drawAnnotations(svg, state.annotations, annotationView, {
     fontStack,

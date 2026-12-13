@@ -1,6 +1,6 @@
 # ADR-0110: Provenance and YAML `pipeline:` / `analysis:` blocks
 
-> 🇬🇧 English · [🇲🇽🇦🇷🇨🇴🇪🇸🇨🇱🇵🇦🇵🇪🇨🇺… Español](0110-provenance-and-yaml.es.md)
+> English · [Español](0110-provenance-and-yaml.es.md)
 
 - **Status:** Proposed
 - **Date:** 2026-12-02

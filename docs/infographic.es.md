@@ -1,37 +1,93 @@
 # Infografía: varias gráficas, un cartel, una exportación
 
-> [🇬🇧 English](infographic.md) · 🇪🇸 Español
+> [English](infographic.md) · Español
 
-La pestaña **🧩 Infografía** junta varias gráficas en una figura, (a),
+La pestaña **Infografía** junta varias gráficas en una figura, (a),
 (b), (c)…, para un artículo, y si quieres le pone un cartel alrededor:
 título, notas, logo y pie.
 
-## En la app
+## Plantillas: empieza con un acomodo listo
+
+Con la pestaña vacía, el centro muestra la galería de plantillas. Cada una
+se abre **con el ejemplo del repositorio** (tres TiO₂ vistos con DRX, DRS,
+Raman y fotocatálisis), para ver cómo queda antes de poner tus datos.
+**Abrir con el ejemplo** la carga entera; **Usar con mis paneles** aplica
+solo el acomodo (columnas, letras, leyenda, tamaño) a los paneles que ya
+tienes.
+
+![La galería de plantillas](img/es/tpl-gallery.webp "La galería: un boceto de cada acomodo, su nombre y para qué sirve.")
+
+La galería tiene dos estantes: **Figuras para un artículo** y **Carteles**
+(de 4 a 30 paneles). Cada tarjeta dice cuántos paneles lleva.
+
+| Plantilla | Para qué |
+| --- | --- |
+| **Figura de artículo, 2 × 2** | Cuatro paneles con letras dentro y una sola leyenda arriba. |
+| **Una columna** | Paneles anchos y bajos, apilados: la columna de una revista o un informe. |
+| **Lado a lado** | Dos resultados para comparar, letras encima y la leyenda abajo. |
+| **Uno destacado** | El resultado principal a todo lo ancho y dos de apoyo debajo. |
+| **Tira para diapositiva** | Tres paneles en fila y la leyenda a la derecha: cabe en 16:9. |
+| **Cartel** | La figura con título, autores, notas, logo y pie. |
+| **Cartel vertical** (9) | Para un A0 de pie: el resultado principal arriba, a todo lo ancho, y ocho paneles en dos columnas. |
+| **Cartel 3 × 3** (9) | Las cuatro técnicas y sus detalles en una cuadrícula pareja. |
+| **Cartel 4 × 3** (12) | Una columna por técnica: el resultado, un acercamiento y la señal de partida. |
+| **Cartel por muestra, 4 × 4** (16) | Una fila por técnica: las muestras juntas y luego cada una sola. |
+| **Cartel grande, 6 × 4** (24) | Cada técnica con su comparación, sus detalles y cada muestra. |
+| **Cartel completo, 6 × 5** (30) | Para el póster que lo enseña todo: picos de cerca, señales crudas y cada muestra. |
+
+**Muchos paneles no piden muchos archivos.** Los carteles grandes se arman
+con los mismos cuatro archivos del ejemplo vistos de varias maneras: un
+pico de cerca, una muestra sola, todas superpuestas, la señal cruda antes
+del tratamiento. En tus carteles pasa igual: un panel puede usar el mismo
+archivo que otro con otro acercamiento, otras columnas o otro tratamiento
+(en el YAML, dos paneles con el mismo `file`).
+
+![Figura de artículo, 2 × 2](img/es/tpl-article.webp "Figura de artículo, 2 × 2: DRX, DRS, Raman y fotocatálisis, con una sola leyenda arriba.")
+
+![Uno destacado](img/es/tpl-feature.webp "Uno destacado: la fotocatálisis a todo lo ancho; DRX y Raman debajo.")
+
+![Lado a lado](img/es/tpl-pair.webp "Lado a lado: dos paneles y la leyenda abajo.")
+
+![Tira para diapositiva](img/es/tpl-strip.webp "Tira para diapositiva: tres paneles en fila, la leyenda a la derecha.")
+
+![Una columna](img/es/tpl-column.webp "Una columna: paneles apilados para la columna de una revista.")
+
+![Cartel](img/es/tpl-poster.webp "Cartel: título, subtítulo, autores, notas, logo y pie alrededor de la figura. Los textos se cambian en Cartel, a la izquierda.")
+
+![Cartel 4 × 3](img/es/tpl-poster12.webp "Cartel 4 × 3: arriba los cuatro resultados; debajo, un acercamiento y la señal de partida de cada técnica.")
+
+![Cartel por muestra, 4 × 4](img/es/tpl-poster16.webp "Cartel por muestra, 4 × 4: cada fila es una técnica, con las tres muestras juntas y luego cada una sola.")
+
+![Cartel completo, 6 × 5](img/es/tpl-poster30.webp "Cartel completo, 6 × 5: treinta paneles de cuatro archivos, rotulados de (a) a (ad).")
+
+## Con tus propias gráficas
 
 1. En **Gráfica**, abre un archivo y deja su gráfica como la quieres:
    tratamiento, ejes, muestras, [anotaciones](annotations.es.md).
-2. **＋ Agregar a la infografía** (al final de la barra izquierda). La
+2. **Agregar a la infografía** (en la pestaña **Más**). La
    gráfica queda como un panel tal como se exporta, junto con su archivo y
    su receta.
 3. Repite con otros archivos y pasa a la pestaña **Infografía**. Al
    centro está la infografía tal como se va a exportar, y cambia con cada
    ajuste.
 
+![La pestaña Infografía con una plantilla abierta](img/es/info-editor.webp "A la izquierda, Paneles, Diseño, Cartel y Exportar; al centro, la infografía tal como se exporta.")
+
 A la izquierda:
 
 | Sección | Qué hace |
 | --- | --- |
-| **Paneles** | mover (↑ ↓), solo en su fila (⇔), **✎ editar** (abre su archivo en Gráfica como estaba; ahí **↻ Actualizar el panel**), quitar (✕); **⟳ Rehacer paneles** vuelve a dibujar todos desde sus archivos, por ejemplo después de cambiar el color de una muestra |
+| **Paneles** | subir, bajar, **Sola en su fila**, **Editar** (abre su archivo en Gráfica como estaba; ahí **Actualizar el panel**) y quitar; **Rehacer paneles** vuelve a dibujar todos desde sus archivos, por ejemplo después de cambiar el color de una muestra |
 | **Diseño** | columnas, letras, posición de las letras, leyenda (la de cada panel o una sola), separación ([mosaico](mosaic.es.md)) |
 | **Cartel** | título, subtítulo, autores, notas (una por renglón), pie, color, logo |
-| **Exportar** | nombre, formato, ppp y ancho de impresión (PNG/JPEG); **💾 YAML** y **📦 Carpeta (.zip)** |
+| **Exportar** | nombre, formato, ppp y ancho de impresión (PNG/JPEG); **YAML** y **Carpeta (.zip)** |
 
 **La carpeta (.zip)** trae el YAML, los archivos de datos y el logo.
 Descomprímela y arrástrala a Vispectra: la infografía se arma y se
 exporta sola. Así se comparte o se automatiza. Los paneles y sus archivos
 se guardan en el navegador entre sesiones.
 
-En los textos, `^(…)` sube y `_(…)` baja: `E_(g)`, `cm^(−1)`.
+En los textos vale el formato como en LaTeX: `E_{g}`, `cm^{-1}`, `\textbf{…}`, `\alpha` (ver [Hacer la figura](guide/figure.es.md)).
 
 ## Lotes: la misma infografía para cada muestra
 
@@ -45,7 +101,7 @@ su receta.
 2. En **Lote**, elige los archivos de todas las muestras. Cada panel
    toma su técnica del nombre de su archivo, o la eliges tú. Una tabla
    muestra qué archivo hay de cada muestra y técnica.
-3. **▶ Hacer el lote** descarga un solo `.zip` con:
+3. **Hacer el lote** descarga un solo `.zip` con:
    - **una lámina por muestra**: cada panel vuelto a dibujar desde el
      archivo de esa muestra, con la misma receta (tratamiento, ejes,
      enfoque, anotaciones);
@@ -60,7 +116,7 @@ un color y un marcador propios, así que cada muestra se ve igual en su
 lámina y en la comparación. En el cartel, `{sample}` se vuelve el nombre
 de la muestra: `title: '{sample}: ficha de caracterización'`. Si a una
 muestra le falta una técnica, su lámina sale sin ese panel y el mensaje lo
-dice. **💾 YAML del lote** guarda todo esto para repetirlo (abajo).
+dice. **YAML del lote** guarda todo esto para repetirlo (abajo).
 
 Ejemplo: [`examples/batch/`](../examples/batch/).
 
@@ -71,7 +127,7 @@ cada uno. Al abrirla (arrastra la carpeta a la ventana, o selecciona todos
 sus archivos), Vispectra carga las muestras, abre cada archivo con su
 receta, acomoda los paneles, exporta lo que pida el YAML y deja todo
 abierto en la pestaña Infografía para seguir editándolo. El YAML lo
-escribe la app (💾), o se escribe a mano.
+escribe la app (botón **YAML**), o se escribe a mano.
 
 Ejemplo completo: [`examples/infographic/`](../examples/infographic/)
 (tres TiO₂ vistos con DRX, Tauc, Raman y fotocatálisis).
@@ -117,7 +173,7 @@ poster:
   authors: …
   logo: 'logo'              # un archivo de la carpeta (PNG, JPG o SVG)
   accent: '#1f4e79'
-  notes: ['Una idea por nota.', 'E_(g) y cm^(−1) se escriben así.']
+  notes: ['Una idea por nota.', 'E_{g} y cm^{-1} se escriben así.']
   footer: 'Texto simple: aquí los _ se quedan como están.'
 ```
 
@@ -133,8 +189,10 @@ poster:
   la figura (1 px = 1/96 de pulgada). Los ppp quedan escritos en el
   archivo. El navegador no dibuja más de ~120 millones de píxeles; si se
   pide más, baja los ppp y lo avisa.
-- **Texto:** `^(…)` sube y `_(…)` baja, en anotaciones, notas, título y
-  ejes (los ejes, solo `^`). El pie es texto simple.
+- **Texto:** el formato como en LaTeX (`E_{g}`, `cm^{-1}`, `\textbf{…}`,
+  `\alpha`) vale en anotaciones, notas, título y ejes; en los ejes y los
+  nombres de series, `_` solo baja dentro de `$…$` (los nombres de archivo
+  usan `_`). El pie es texto simple.
 
 ### Un lote en el YAML
 

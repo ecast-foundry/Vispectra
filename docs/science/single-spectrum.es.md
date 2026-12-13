@@ -1,22 +1,30 @@
 # Análisis de un espectro
 
-> [🇬🇧 English](single-spectrum.md) · Español
+> [English](single-spectrum.md) · Español
 
 Operaciones que extraen información de un solo espectro (tipo `analyze`,
 ADR-0104). Devuelven un **resultado** (tabla, parámetros con
 incertidumbres, superposiciones para dibujar) y nunca modifican el espectro.
 
-**En la app.** *+ Agregar operación* abre el menú de operaciones en la lista
-(el menú de cada fila la cambia después). Selecciona la fila: sus parámetros se abren a la derecha y lo que encontró se dibuja en la
-gráfica (marcas de picos, tangente, bandas ajustadas; 👁 lo apaga). La
-pestaña *Resultados* muestra una tarjeta por serie, cada valor con su error
-estándar; *Copiar* los pone en el portapapeles como tabla para una hoja de
-cálculo. Las regiones y semillas sugeridas
-aparecen como notas en el paso: escríbelas en el paso para fijarlas.
+**En la app.** Estas operaciones están en la etapa **4 Medir** de la tabla
+de operaciones (en **Análisis**, a la derecha). Al pulsar una ficha se
+agrega como paso; ábrelo para ver sus parámetros. Lo que encontró se dibuja
+en la gráfica (marcas de picos, tangente, bandas ajustadas); el botón del
+ojo del paso lo apaga. La pestaña **Resultados** muestra una tarjeta por
+serie, cada valor con su error estándar; **Copiar** los pone en el
+portapapeles como tabla para una hoja de cálculo. Las regiones y semillas
+sugeridas aparecen como notas en el paso: escríbelas en el paso para
+fijarlas.
+
+![Picos de Raman marcados](../img/es/raman-analysis.webp "La receta de ejemplo `raman_minerales.yaml` aplicada: mediana contra rayos cósmicos, línea base arPLS, normalización y picos marcados en cada espectro, con la lista de pasos a la derecha.")
+
+![La figura resultante](../img/es/raman-figure.webp "La misma figura en Gráfica: los picos marcados quedan en la figura exportada.")
 
 ---
 
 ## Picos y rasgos
+
+![Picos de DRX con su posición](../img/es/xrd-figure.webp "La receta de ejemplo `xrd_patron.yaml` con un patrón de NaCl y KCl: cada pico marcado y rotulado con su 2θ.")
 
 ### `peaks.find` — Detección de picos por prominencia
 

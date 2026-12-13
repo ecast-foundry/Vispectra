@@ -1,6 +1,6 @@
 # ADR-0106: Validation against golden references
 
-> 🇬🇧 English · [🇲🇽🇦🇷🇨🇴🇪🇸🇨🇱🇵🇦🇵🇪🇨🇺… Español](0106-golden-reference-validation.es.md)
+> English · [Español](0106-golden-reference-validation.es.md)
 
 - **Status:** Proposed
 - **Date:** 2026-12-02

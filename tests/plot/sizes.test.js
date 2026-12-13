@@ -33,7 +33,10 @@ test('templates: physical frame sizes and smaller margins for small text', () =>
   assert.ok(m.left < 70 && m.bottom < 60);
   // The plotting area keeps most of a single-column figure.
   assert.ok((one.frame.width - m.left - m.right) / one.frame.width > 0.7);
-  assert.equal(templatePatch('screen').frame.fit, true);
+  // Screen: a fixed 800 × 500 frame (16:10), curves 1 px.
+  const screen = templatePatch('screen');
+  assert.deepEqual([screen.frame.fit, screen.frame.width, screen.frame.height], [false, 800, 500]);
+  assert.equal(screen.masterWidth, 1);
   assert.equal(templatePatch('nope'), null);
   assert.deepEqual(TEMPLATE_IDS, ['screen', 'single_column', 'double_column', 'presentation']);
 });

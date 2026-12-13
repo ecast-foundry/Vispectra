@@ -1,6 +1,6 @@
 # Preprocessing
 
-> 🇬🇧 English · [🇲🇽🇦🇷🇨🇴🇪🇸🇨🇱🇵🇦🇵🇪🇨🇺… Español](preprocessing.es.md)
+> English · [Español](preprocessing.es.md)
 
 Operations that take a spectrum and return a cleaner or re-expressed spectrum
 (`transform` kind, ADR-0104). They are applied before any analysis.
@@ -10,6 +10,8 @@ Operations that take a spectrum and return a cleaner or re-expressed spectrum
 > removed: Vispectra plots the baseline and smoothing residuals as overlays.
 
 ---
+
+![Preprocessing steps](../img/en/steps.webp "A typical treatment: the lamp change corrected, Savitzky–Golay and the baseline, before measuring. Each step is switched off with its box.")
 
 ## Smoothing
 

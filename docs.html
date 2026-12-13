@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/docs.css">
+  <!-- The app's theme (src/ui/theme.js), before the first paint -->
+  <script>
+    try {
+      var th = localStorage.getItem('vispectra.theme');
+      if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th;
+    } catch (e) { /* follow the system */ }
+  </script>
+  <title>Vispectra · Guide</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.png" sizes="32x32" type="image/png">
+  <meta name="theme-color" content="#14202B">
+</head>
+<!-- ============================================================ -->
+<!-- The guide: docs/*.md rendered in the page, a search over all -->
+<!-- of it, English and Spanish (src/docs/app.js). Opened from the -->
+<!-- app (Guide button) or on its own.                            -->
+<!-- ============================================================ -->
+<body class="docs-page">
+  <a class="skip-link" href="#docArticle" data-i18n="docs_skip">Skip to the page</a>
+  <header class="docs-top">
+    <a class="docs-brand" href="#/start">
+      <img src="assets/brand/vispectra-mark-dark.svg" alt="" width="34" height="34">
+      <span class="docs-brand__name">Vispectra</span>
+      <span class="docs-brand__sub" data-i18n="docs_title">Guide</span>
+    </a>
+    <div class="docs-search" role="search">
+      <svg class="icon docs-search__icon" aria-hidden="true" focusable="false"><use href="#i-zoom"/></svg>
+      <input id="docsQuery" type="search" autocomplete="off" spellcheck="false"
+        role="combobox" aria-expanded="false" aria-controls="docsResults" aria-autocomplete="list"
+        placeholder="Search the guide" data-i18n-placeholder="docs_search_ph" aria-label="Search the guide" data-i18n-aria-label="docs_search_ph">
+      <kbd class="docs-search__key" aria-hidden="true">/</kbd>
+      <div id="docsResults" class="docs-results" role="listbox" hidden></div>
+    </div>
+    <select id="docsLang" class="docs-lang" aria-label="Language" data-i18n-aria-label="lang_label">
+      <option value="en">English</option>
+      <option value="es">Español</option>
+    </select>
+    <a id="docsBack" class="docs-back" href="index.html" data-i18n="docs_back">Back to Vispectra</a>
+  </header>
+
+  <div class="docs-layout">
+    <nav class="docs-nav" id="docsNav" aria-label="Guide" data-i18n-aria-label="docs_title"></nav>
+    <main class="docs-main">
+      <article class="doc" id="docArticle" tabindex="-1" aria-live="polite"></article>
+      <nav class="doc-pager" id="docPager" aria-label="Pages"></nav>
+    </main>
+    <aside class="docs-toc" id="docsToc" aria-labelledby="docsTocTitle">
+      <h2 id="docsTocTitle" data-i18n="docs_on_page">On this page</h2>
+      <ol></ol>
+    </aside>
+  </div>
+  <script type="module" src="src/docs/app.js"></script>
+</body>
+</html>

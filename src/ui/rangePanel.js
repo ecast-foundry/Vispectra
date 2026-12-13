@@ -1,87 +1,40 @@
-import { state, pushHistory, clearPin, undoAxis, resetAxis } from '../plot/state.js';
+import { state, pushHistory, clearPin, undoAxis, resetAxis, setHomeView } from '../plot/state.js';
 import { t } from '../i18n.js';
 
 let lastRenderCtx = null;
-
-const ROW_STYLE = 'display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; white-space: nowrap; min-width: 0; height: 24px;';
-const LABEL_STYLE = 'color: var(--c-text-3); font-weight: bold; font-size: 0.8rem; line-height: 22px;';
-
-const INPUT_STYLE = `
-  flex: 0 0 auto;
-  width: 72px;
-  height: 22px;
-  padding: 0 4px;
-  font-family: monospace;
-  font-size: 0.75rem;
-  border: 1px solid var(--c-border-strong);
-  border-radius: 3px;
-  background: var(--c-surface);
-  color: var(--c-text);
-  line-height: 20px;
-  box-sizing: border-box;
-  vertical-align: middle;
-`.replace(/\s+/g, ' ');
-
-const SHIFT_STYLE = `
-  flex: 0 0 auto;
-  width: 55px;
-  height: 22px;
-  padding: 0 4px;
-  font-family: monospace;
-  font-size: 0.75rem;
-  border: 1px solid var(--c-border-strong);
-  border-radius: 3px;
-  background: var(--c-surface);
-  color: var(--c-text);
-  line-height: 20px;
-  box-sizing: border-box;
-  vertical-align: middle;
-`.replace(/\s+/g, ' ');
-
-const BTN_STYLE = `
-  width: auto !important;
-  flex: 0 0 auto !important;
-  display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
-  height: 22px !important;
-  padding: 0 8px !important;
-  margin: 0 !important;
-  cursor: pointer;
-  border: 1px solid var(--c-border-strong) !important;
-  background: var(--c-surface-alt) !important;
-  color: var(--c-text) !important;
-  border-radius: 3px;
-  font-family: monospace;
-  font-size: 0.75rem !important;
-  line-height: 1 !important;
-  min-width: 32px;
-  box-sizing: border-box !important;
-  vertical-align: middle;
-`.replace(/\s+/g, ' ');
 
 export function initRangePanel(redraw) {
   const container = document.getElementById('rangePanel');
   if (!container) return;
 
+  // One row per axis: limits, a shift, undo and reset; then the home view.
   const renderRow = (axis) => {
-    const isX = axis === 'x';
-    const label = isX ? 'X' : 'Y';
+    const L = axis.toUpperCase();
     return `
-      <div style="${ROW_STYLE}">
-        <span style="${LABEL_STYLE}">${label}:</span>
-        <input type="number" id="range${label}Min" step="any" style="${INPUT_STYLE}">
-        <span style="${LABEL_STYLE}">→</span>
-        <input type="number" id="range${label}Max" step="any" style="${INPUT_STYLE}">
-        <span style="color:var(--c-link); font-weight:bold; font-size: 0.8rem; line-height: 22px;">Δ</span>
-        <input type="number" id="range${label}Shift" step="any" placeholder="0" style="${SHIFT_STYLE}" title="${t(isX ? 'range_shift_x' : 'range_shift_y')}">
-        <button id="rangeUndo${label}" style="${BTN_STYLE}" title="${t(isX ? 'undo_x' : 'undo_y')}">↶${label}</button>
-        <button id="rangeReset${label}" style="${BTN_STYLE}" title="${t(isX ? 'reset_x' : 'reset_y')}">↺${label}</button>
+      <div class="range-row" role="group" aria-label="${t(`range_axis_${axis}`)}">
+        <span class="range-axis" aria-hidden="true">${L}</span>
+        <input type="number" id="range${L}Min" step="any" aria-label="${t(`range_${axis}_min`)}">
+        <span class="range-dash" aria-hidden="true">–</span>
+        <input type="number" id="range${L}Max" step="any" aria-label="${t(`range_${axis}_max`)}">
+        <label class="range-shift" title="${t(`range_shift_${axis}`)}"><span aria-hidden="true">Δ</span>
+          <input type="number" id="range${L}Shift" step="any" placeholder="0" aria-label="${t(`range_shift_${axis}`)}"></label>
+        <button type="button" id="rangeUndo${L}" class="range-btn" title="${t(`undo_${axis}`)}" aria-label="${t(`undo_${axis}`)}"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
+        <button type="button" id="rangeReset${L}" class="range-btn" title="${t(`reset_${axis}`)}" aria-label="${t(`reset_${axis}`)}"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg></button>
       </div>
     `;
   };
 
-  container.innerHTML = renderRow('x') + renderRow('y');
+  container.innerHTML = `
+    <div class="range-panel">
+      <div class="range-rows">${renderRow('x')}${renderRow('y')}</div>
+      <div class="range-home">
+        <button type="button" id="rangeHomeSet" class="range-home__set" title="${t('home_set_help')}">
+          <svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span>${t('home_set')}</span></button>
+        <div class="range-home__state" id="rangeHomeState" aria-live="polite"></div>
+        <button type="button" id="rangeHomeClear" class="range-home__clear" hidden>${t('home_clear')}</button>
+      </div>
+    </div>
+  `;
 
   const inputs = {
     xMin: document.getElementById('rangeXMin'),
@@ -96,7 +49,7 @@ export function initRangePanel(redraw) {
   };
 
   const clearValidation = () => {
-    Object.values(inputs).forEach(i => { i.style.borderColor = 'var(--c-border-strong)'; i.style.background = 'var(--c-surface)'; });
+    Object.values(inputs).forEach((i) => i.removeAttribute('aria-invalid'));
   };
 
   const getCurrentLimits = () => {
@@ -119,11 +72,11 @@ export function initRangePanel(redraw) {
     clearValidation();
 
     if (xmin >= xmax) {
-      inputs.xMin.style.borderColor = 'var(--c-danger)'; inputs.xMax.style.borderColor = 'var(--c-danger)';
+      inputs.xMin.setAttribute('aria-invalid', 'true'); inputs.xMax.setAttribute('aria-invalid', 'true');
       return;
     }
     if (ymin >= ymax) {
-      inputs.yMin.style.borderColor = 'var(--c-danger)'; inputs.yMax.style.borderColor = 'var(--c-danger)';
+      inputs.yMin.setAttribute('aria-invalid', 'true'); inputs.yMax.setAttribute('aria-invalid', 'true');
       return;
     }
 
@@ -201,6 +154,31 @@ export function initRangePanel(redraw) {
     clearPin();
     redraw();
   };
+
+  // Home view: the one a reset (double click, ↺) returns to.
+  document.getElementById('rangeHomeSet').onclick = () => {
+    const lim = getCurrentLimits();
+    if (lim && setHomeView(lim)) { showHome(); redraw(); }
+  };
+  document.getElementById('rangeHomeClear').onclick = () => {
+    setHomeView(null);
+    showHome();
+    redraw();
+  };
+  showHome();
+}
+
+/** "Home: all the data" or the fixed limits, and whether it can be cleared. */
+function showHome() {
+  const box = document.getElementById('rangeHomeState');
+  const clear = document.getElementById('rangeHomeClear');
+  if (!box || !clear) return;
+  const h = state.homeView;
+  const f = (v) => String(Number(Number(v).toPrecision(4)));
+  box.textContent = h
+    ? t('home_state_fixed', { x: `${f(h.minX)} – ${f(h.maxX)}`, y: `${f(h.minY)} – ${f(h.maxY)}` })
+    : t('home_state_all');
+  clear.hidden = !h;
 }
 
 export function updateRangePanel(renderCtx) {
@@ -221,8 +199,7 @@ export function updateRangePanel(renderCtx) {
     if (!el) continue;
     if (document.activeElement === el) continue;
     el.value = fmt(val);
-    el.style.borderColor = 'var(--c-border-strong)';
-    el.style.background = 'var(--c-surface)';
+    el.removeAttribute('aria-invalid');
   }
 
   const undoXBtn = document.getElementById('rangeUndoX');
@@ -231,13 +208,10 @@ export function updateRangePanel(renderCtx) {
   if (undoXBtn) {
     const hasX = state.viewHistory.slice(0, state.historyIndex).some(s => s.axis === 'x' || s.axis === 'xy');
     undoXBtn.disabled = !hasX;
-    undoXBtn.style.opacity = hasX ? '1' : '0.4';
-    undoXBtn.style.cursor = hasX ? 'pointer' : 'not-allowed';
   }
   if (undoYBtn) {
     const hasY = state.viewHistory.slice(0, state.historyIndex).some(s => s.axis === 'y' || s.axis === 'xy');
     undoYBtn.disabled = !hasY;
-    undoYBtn.style.opacity = hasY ? '1' : '0.4';
-    undoYBtn.style.cursor = hasY ? 'pointer' : 'not-allowed';
   }
+  showHome();
 }

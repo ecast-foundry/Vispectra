@@ -8,6 +8,8 @@ export const state = {
   // across files and sessions, saved as a project YAML.
   project: { name: '', legend: 'sample', samples: [] },
   viewLimits: { minX: null, maxX: null, minY: null, maxY: null },
+  // The view a reset returns to (double click, ↺ X/Y): null = all the data.
+  homeView: null,
   viewHistory: [{ limits: { minX: null, maxX: null, minY: null, maxY: null }, axis: 'xy' }],
   historyIndex: 0,
 
@@ -19,9 +21,10 @@ export const state = {
   dragStart: { x: 0, y: 0 },
   panStartLimits: null,
 
-  // fit: the frame follows the plot pane (its current size is also the
-  // exported size); off when a preset or a custom size is chosen.
-  frame: { width: 800, height: 500, mode: 'stretch', fit: true, exportWidth: 800, exportHeight: 500 },
+  // fit: the frame follows the plot pane (exported at exportWidth ×
+  // exportHeight). Off by default: a fixed 800 × 500 frame (16:10) keeps
+  // the plot's proportions in any window.
+  frame: { width: 800, height: 500, mode: 'stretch', fit: false, exportWidth: 800, exportHeight: 500 },
   exportMode: false,
   // Annotations of the figure (plot/annotations.js) and their editor:
   // tool to place (null: select and move), the selected one, what the
@@ -74,7 +77,7 @@ export const state = {
   seriesConfig: {},
     seriesConfigLocked: false,
   seriesWidthLocked: true,
-    masterWidth: 0.8,
+    masterWidth: 1,
 
   // ── Scientific processing (src/science/, ADR-0110) ──
   // pipeline: steps as in YAML { type, ...params, enabled? }
@@ -111,6 +114,8 @@ export function resetForNewFile() {
     pipeline: [], preview: null, selected: null,
   };
   clearPinState();
+  // A new file starts from all its data.
+  state.homeView = null;
   resetView();
 }
 
@@ -120,9 +125,23 @@ function clearPinState() {
   state.pinnedBounds = null;
 }
 
+/** Limits of the home view: the one the user fixed, else all the data (nulls). */
+export function homeLimits() {
+  return state.homeView ? { ...state.homeView } : { minX: null, maxX: null, minY: null, maxY: null };
+}
+
+/** Fixes `limits` (complete) as the home view; null forgets it. */
+export function setHomeView(limits) {
+  const ok = limits && ['minX', 'maxX', 'minY', 'maxY'].every((k) => Number.isFinite(limits[k]))
+    && limits.minX < limits.maxX && limits.minY < limits.maxY;
+  state.homeView = ok ? { minX: limits.minX, maxX: limits.maxX, minY: limits.minY, maxY: limits.maxY } : null;
+  return state.homeView !== null;
+}
+
+/** Back to the home view, with a fresh history. */
 export function resetView() {
-  state.viewLimits = { minX: null, maxX: null, minY: null, maxY: null };
-  state.viewHistory = [{ limits: { minX: null, maxX: null, minY: null, maxY: null }, axis: 'xy' }];
+  state.viewLimits = homeLimits();
+  state.viewHistory = [{ limits: homeLimits(), axis: 'xy' }];
   state.historyIndex = 0;
   state.zoomControlsHidden = false;
 }
@@ -178,8 +197,9 @@ export function undoAxis(axis) {
 
 export function resetAxis(axis) {
   const newLimits = { ...state.viewLimits };
-  if (axis === 'x') { newLimits.minX = null; newLimits.maxX = null; }
-  else if (axis === 'y') { newLimits.minY = null; newLimits.maxY = null; }
+  const home = homeLimits();
+  if (axis === 'x') { newLimits.minX = home.minX; newLimits.maxX = home.maxX; }
+  else if (axis === 'y') { newLimits.minY = home.minY; newLimits.maxY = home.maxY; }
   state.viewLimits = newLimits;
   pushHistory(newLimits, axis);
   return true;
@@ -230,6 +250,7 @@ export function applyConfigPatch(patch) {
   if ('seriesWidthLocked' in patch)     state.seriesWidthLocked  = patch.seriesWidthLocked;
   if (Number.isFinite(patch.masterWidth)) state.masterWidth      = patch.masterWidth;
 
+  if ('homeView' in patch) setHomeView(patch.homeView);
   if (patch.viewLimits) {
     state.viewLimits   = { ...patch.viewLimits };
     state.viewHistory  = [{ limits: { ...state.viewLimits }, axis: 'xy' }];

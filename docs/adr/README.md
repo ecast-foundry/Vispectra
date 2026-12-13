@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-> 🇬🇧 English · [🇲🇽🇦🇷🇨🇴🇪🇸🇨🇱🇵🇦🇵🇪🇨🇺… Español](README.es.md)
+> English · [Español](README.es.md)
 
 An ADR records one architectural decision: the context that forced it, the
 decision itself, and the consequences we accept by taking it. ADRs are

@@ -1,0 +1,109 @@
+# Primeros pasos
+
+Vispectra lee archivos de espectroscopía tal como salen del equipo (UV-Vis,
+IR, Raman, XRD, XPS, fluorescencia…), los trata y te deja una figura lista
+para publicar. Todo ocurre en tu computadora: tus datos no salen de ella, y
+funciona sin internet.
+
+![Vispectra al abrirse, sin archivo](../img/es/app-empty.webp "Al abrir Vispectra. Arriba, los tres modos y los botones de archivo; en medio, la zona donde soltar los archivos.")
+
+## 1. Abre un archivo
+
+Pulsa **Abrir archivo** (o `Ctrl` + `O`), o arrastra el archivo a la página.
+Sirven `.csv`, `.txt`, `.tsv`, `.dat`, `.asc`, `.xy`, JCAMP-DX (`.jdx`,
+`.dx`) y Excel (`.xlsx`). No hace falta decirle el formato: Vispectra deduce
+separadores, decimales y encabezados. Arriba de la gráfica verás qué leyó,
+por ejemplo «62 columnas · 1201 filas · archivo.csv».
+
+Si algo es de verdad ambiguo, **te pregunta** en lugar de adivinar. El caso
+típico es una coma que puede ser decimal o separador:
+
+![Pregunta por las comas ambiguas](../img/es/question-commas.webp "La pregunta muestra una línea real del archivo y cómo quedaría leída de cada forma. La opción recomendada va primero.")
+
+> Prueba con los ejemplos: `examples/uv-vis/synthetic/uvvis_kinetics_MB_photobleaching.csv`
+> es una cinética de azul de metileno (61 espectros); la usan casi todas las
+> imágenes de esta guía.
+
+## 2. Los tres modos
+
+Las pestañas de la barra superior cambian de modo (también `Alt` + `1`, `2`, `3`):
+
+| Modo | Para qué |
+|---|---|
+| **Análisis** | Elegir X y las series, decir sus unidades y tratar los datos: suavizar, línea base, normalizar, picos, áreas, cinética. |
+| **Gráfica** | Dejar la figura como la quieres: tamaño, texto, ejes, leyenda, notas, estructuras químicas; y exportarla. |
+| **Infografía** | Juntar varias gráficas en paneles (a), (b), (c)… y armar un póster, desde una plantilla si quieres. |
+
+![El modo Análisis con un archivo abierto](../img/es/app-analysis.webp "Análisis: a la izquierda, las series; al centro, la gráfica; a la derecha, la tabla de operaciones y los pasos del tratamiento.")
+
+## 3. Dile qué son tus datos
+
+En **Eje X y Series Y** eliges la columna X y, en **Unidades de los datos**,
+qué es X (longitud de onda en nm, número de onda en cm⁻¹, energía en eV,
+2θ…) y qué es Y (absorbancia, transmitancia…). Si los rangos lo dejan claro,
+Vispectra lo **sugiere**; pulsa **Usar** y los ejes se titulan solos. Nunca
+se aplica nada sin tu clic.
+
+![Sugerencia de unidades](../img/es/units.webp "«X va de 200 a 800: parece longitud de onda (nm)». Usar acepta la sugerencia.")
+
+Las unidades importan: algunas operaciones (band gap, Kubelka–Munk,
+conversiones) solo tienen sentido con las unidades correctas.
+
+## 4. Trata los datos
+
+A la derecha, en **Tratamiento**, las operaciones están ordenadas como una
+tabla periódica en cinco etapas: **1 Preparar**, **2 Limpiar**,
+**3 Escalar**, **4 Medir** y **5 Serie**. Cada ficha tiene su número y su
+símbolo (`Sg` Savitzky–Golay, `Ar` arPLS…).
+
+![La tabla de operaciones](../img/es/palette.webp "Las etapas arriba; debajo, las fichas de la etapa elegida, agrupadas (suavizado, línea base…).")
+
+Al pulsar una ficha se agrega como **paso**. Los pasos se acomodan solos en
+el orden correcto; cada uno se puede desactivar con su casilla sin borrarlo,
+y al abrirlo muestra sus parámetros:
+
+![Pasos del tratamiento](../img/es/steps.webp "Cuatro pasos: corregir el salto de lámpara, suavizar, quitar la línea base y ajustar una cinética. El último muestra ya su resultado, k ± incertidumbre.")
+
+![Parámetros de un paso](../img/es/step-editor.webp "Un paso abierto: cada parámetro con su valor. Los cambios se ven en la gráfica al momento.")
+
+Lo que se mide (picos, áreas, band gap, constantes de velocidad) aparece en
+**Resultados**, con su incertidumbre y gráficas de diagnóstico, y se puede
+copiar como tabla:
+
+![Resultados](../img/es/results.webp "Resultados de un ajuste cinético: parámetros con incertidumbre, comparación de modelos y residuos.")
+
+Consulta la [referencia de operaciones](operations) para el detalle de cada
+una.
+
+## 5. Haz la figura y expórtala
+
+En **Gráfica**, la pestaña **Tamaño** pregunta para qué es la figura:
+pantalla, revista a una o dos columnas, o presentación. Puedes cambiar
+títulos y leyenda haciendo clic **sobre la propia figura**. Lo explica
+[Hacer la figura](figure).
+
+![Exportar figura](../img/es/export-panel.webp "Exportar figura: el formato (SVG, PDF, PNG, JPEG), el fondo transparente y la resolución.")
+
+SVG y PDF son vectoriales (ideales para artículos); PNG y JPEG son imagen,
+con la resolución en ppp (dpi) que elijas. `Ctrl` + `E` exporta directo.
+
+## Si te equivocas
+
+`Ctrl` + `Z` deshace y `Ctrl` + `Mayús` + `Z` rehace: pasos del tratamiento,
+series, ejes, texto, leyenda, notas y tamaño. También están los botones
+**Deshacer** y **Rehacer** arriba de la gráfica.
+
+## En tableta y teléfono
+
+Vispectra funciona igual en una tableta, también en horizontal. Con dos dedos
+haces zoom (separándolos o juntándolos) y desplazas la vista (moviéndolos en
+la misma dirección); un doble toque vuelve a la vista de inicio. Un toque
+sobre la gráfica muestra la lectura de X. El botón del **teléfono**, junto a
+la gráfica, muestra un código QR para abrir Vispectra en otro dispositivo de
+la misma red.
+
+## Comparte cómo lo hiciste
+
+Un archivo YAML guarda todo lo que hiciste: tratamiento, estilo y tamaño. Una
+**receta** es un YAML pensado para compartir y aplicar a otros archivos. Ver
+[Recetas](recipes).

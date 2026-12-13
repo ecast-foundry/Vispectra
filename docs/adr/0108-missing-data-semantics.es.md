@@ -1,6 +1,6 @@
 # ADR-0108: Semántica de datos faltantes en operaciones numéricas
 
-> [🇬🇧 English](0108-missing-data-semantics.md) · Español
+> [English](0108-missing-data-semantics.md) · Español
 
 - **Estado:** Propuesto
 - **Fecha:** 2026-12-02

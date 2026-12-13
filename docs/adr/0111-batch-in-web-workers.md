@@ -1,6 +1,6 @@
 # ADR-0111: Batch execution in Web Workers
 
-> 🇬🇧 English · [🇲🇽🇦🇷🇨🇴🇪🇸🇨🇱🇵🇦🇵🇪🇨🇺… Español](0111-batch-in-web-workers.es.md)
+> English · [Español](0111-batch-in-web-workers.es.md)
 
 - **Status:** Proposed
 - **Date:** 2026-12-02
