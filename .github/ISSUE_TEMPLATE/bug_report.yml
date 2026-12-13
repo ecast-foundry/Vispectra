@@ -1,0 +1,45 @@
+name: Bug report · Reporte de error · Relatar um erro
+description: Something in Vispectra does not work as it should. · Algo no funciona como debería. · Algo não funciona como deveria.
+title: "[bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting. · Gracias por avisar. · Obrigado por avisar.
+
+        **Your data:** do not attach files you may not share. A few lines cut from the file (or the same file with the numbers changed) are often enough.
+        **Tus datos:** no adjuntes archivos que no puedas compartir. Suelen bastar unas líneas del archivo, o el mismo archivo con los números cambiados.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? · ¿Qué pasó? · O que aconteceu?
+      description: The message the app showed, what you saw. · El mensaje que mostró la app, lo que viste.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it again · Pasos para verlo de nuevo · Passos para reproduzir
+      placeholder: |
+        1. Open the file…
+        2. Figure tab → …
+        3. …
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect? · ¿Qué esperabas? · O que você esperava?
+  - type: textarea
+    id: file
+    attributes:
+      label: File or recipe (optional) · Archivo o receta (opcional) · Arquivo ou receita (opcional)
+      description: Drag it here, or paste a few lines. Remember the note on data above. · Arrástralo aquí o pega unas líneas.
+  - type: input
+    id: version
+    attributes:
+      label: Vispectra version · Versión · Versão
+  - type: textarea
+    id: environment
+    attributes:
+      label: Browser and system · Navegador y sistema · Navegador e sistema
+      description: Filled in by the app's link; else, e.g. "Firefox 140, Windows 11".

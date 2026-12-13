@@ -18,7 +18,7 @@
 export const CITATION = {
   author: 'Castillo, Edgar',
   orcid: '0009-0006-4268-3323',
-  github: 'edgar-castillo-sci/Vispectra',
+  github: 'ecast-foundry/Vispectra',
   version: 'v0.1.1-alpha',
   year: 2026,
   dateReleased: '2026-11-12',

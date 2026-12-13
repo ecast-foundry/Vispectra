@@ -79,6 +79,7 @@ export const ICONS = {
   undo: 'M9 14 4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
   reset: 'M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5',
   cite: 'M6 17h3l2-4V7H5v6h3z M14 17h3l2-4V7h-6v6h3z',
+  bug: 'M9 7.5V6a3 3 0 0 1 6 0v1.5 M7 9.5h10v5a5 5 0 0 1-10 0z M12 10v9 M3.5 12.5H7 M17 12.5h3.5 M4.5 19l2.7-1.8 M19.5 19l-2.7-1.8 M4.5 6.5l2.7 1.8 M19.5 6.5l-2.7 1.8',
 };
 
 /** An icon element; with `label`, it is announced (role img), else hidden. */

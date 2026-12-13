@@ -42,9 +42,10 @@ function saveProject() {
   } catch { /* private mode */ }
 }
 import { state, resetView, resetAxis, clearPin, resetForNewFile } from './plot/state.js';
-import { initAboutPanel } from './ui/aboutPanel.js';
+import { initAboutPanel, reportUrl } from './ui/aboutPanel.js';
 import { initThemeSelector } from './ui/theme.js';
 import { initModes, currentMode } from './ui/modes.js';
+import { initTopbarFit } from './ui/topbarFit.js';
 import { initFigureTabs, renderFigureTabs, showFigureTab } from './ui/figureTabs.js';
 import { setDirectEditHooks } from './plot/directEdit.js';
 import { initPhonePanel } from './ui/phonePanel.js';
@@ -150,6 +151,16 @@ export function initUI(procesarFn, graficarFn) {
     salida.textContent = t(status.key, status.params);
     salida.title = status.detail ? t(status.detail.key, status.detail.params) + (status.detail.extra || '') : '';
     salida.dataset.kind = status.kind;
+    // An error: a way to tell us, the message already in the form.
+    if (status.kind === 'error') {
+      const link = document.createElement('a');
+      link.className = 'status-report';
+      link.href = reportUrl(salida.textContent);
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = t('bug_report_this');
+      salida.append(' ', link);
+    }
   };
   let statusBeforeErrors = null;
   const setStatus = (key, params = {}, { detail = null, kind = '' } = {}) => {
@@ -471,6 +482,8 @@ export function initUI(procesarFn, graficarFn) {
   initFigureTabs();
   // Init about panel (citation badges + modal)
   initAboutPanel();
+  // The top bar measures itself (after the badges are in): never overlaps.
+  const fitTopbarNow = initTopbarFit();
   bindCollapsiblePanel('toggleConfigPanel', 'configPanel');
   bindCollapsiblePanel('toggleSamplesPanel', 'samplesPanel');
   bindCollapsiblePanel('toggleMosaicPanel', 'mosaicPanel');
@@ -503,6 +516,7 @@ export function initUI(procesarFn, graficarFn) {
       translateDOM();
       renderStatus();
       renderRecipeChip();
+      fitTopbarNow();
       batch.render();
       initAxesPanel(() => actualizarGrafico());
       initFramePanel(() => actualizarGrafico(), frameOptions);

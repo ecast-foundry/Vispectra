@@ -9,10 +9,10 @@
   "homepage": "https://doi.org/10.5281/zenodo.23177822",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/edgar-castillo-sci/Vispectra.git"
+    "url": "git+https://github.com/ecast-foundry/Vispectra.git"
   },
   "bugs": {
-    "url": "https://github.com/edgar-castillo-sci/Vispectra/issues"
+    "url": "https://github.com/ecast-foundry/Vispectra/issues"
   },
   "keywords": [
     "spectroscopy",

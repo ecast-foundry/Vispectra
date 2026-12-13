@@ -1,0 +1,76 @@
+// ============================================================
+// TOOLS — PRELOAD: every module of a page, asked for at once
+// ============================================================
+// Without a build step the browser finds the modules level by level
+// (main.js → ui.js → its imports → theirs…): one network round trip per
+// level, about 3 s of a half-built page on an ordinary connection. A
+// <link rel="modulepreload"> per module lets it ask for all of them as
+// soon as the HTML arrives.
+//
+//   node tools/preload.mjs           writes the lists into index.html and docs.html
+//   node tools/preload.mjs --check   exits 1 if one is out of date
+//
+// The list goes between <!-- modulepreload:start --> and
+// <!-- modulepreload:end -->. Static imports and import('…') of a fixed
+// module count; libraries loaded on demand (assets/vendor) do not.
+// tests/tools/preload.test.js keeps the lists in step with the code.
+// ============================================================
+import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const PAGES = { 'index.html': 'src/main.js', 'docs.html': 'src/docs/app.js' };
+const START = '<!-- modulepreload:start -->';
+const END = '<!-- modulepreload:end -->';
+
+const SPEC = /(?:^|[\s;])(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|(?:^|[\s;])import\s*['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]\s*\)/gm;
+
+/** The modules a page loads, from its entry (paths from the root, in order found). */
+export function moduleList(entry, root = ROOT) {
+  const seen = new Set([entry]);
+  const queue = [entry];
+  while (queue.length) {
+    const file = queue.shift();
+    // Line comments first: one may hold "docs/*.md", not the start of a block.
+    const code = readFileSync(path.join(root, file), 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const m of code.matchAll(SPEC)) {
+      const spec = m[1] || m[2] || m[3];
+      if (!spec.startsWith('.')) continue;
+      const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), spec));
+      if (!/\.m?js$/.test(target) || target.startsWith('assets/') || seen.has(target)) continue;
+      seen.add(target);
+      queue.push(target);
+    }
+  }
+  return [...seen];
+}
+
+/** The block for a page's HTML. */
+export function preloadBlock(entry, root = ROOT, indent = '    ') {
+  const lines = moduleList(entry, root).map((f) => `${indent}<link rel="modulepreload" href="${f}">`);
+  return `${START}\n${lines.join('\n')}\n${indent}${END}`;
+}
+
+/** The page's HTML with its block brought up to date. */
+export function withPreload(html, entry, root = ROOT) {
+  const i = html.indexOf(START), j = html.indexOf(END);
+  if (i < 0 || j < i) throw new Error('no modulepreload markers');
+  const indent = /([ \t]*)$/.exec(html.slice(0, i))[1];
+  return html.slice(0, i) + preloadBlock(entry, root, indent) + html.slice(j + END.length);
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  const check = process.argv.includes('--check');
+  let stale = 0;
+  for (const [page, entry] of Object.entries(PAGES)) {
+    const file = path.join(ROOT, page);
+    const html = readFileSync(file, 'utf8');
+    const next = withPreload(html, entry);
+    if (next === html) { console.log(`${page}: up to date (${moduleList(entry).length} modules)`); continue; }
+    if (check) { console.log(`${page}: out of date`); stale++; continue; }
+    writeFileSync(file, next);
+    console.log(`${page}: ${moduleList(entry).length} modules`);
+  }
+  process.exit(stale ? 1 : 0);
+}

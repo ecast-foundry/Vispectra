@@ -8,6 +8,8 @@ export default {
   status_loaded: "{cols} columns · {rows} rows · {name}",
   status_loaded_detail: "Status: {status}\nColumns: {cols} (from {from})\nRows: {rows} (failed: {failed})",
   status_failed: "{name}: could not be read",
+  bug_report: "Report a problem (GitHub)",
+  bug_report_this: "Report this problem",
   status_error: "Unexpected error: {message}",
 
   btn_process: "Process File",

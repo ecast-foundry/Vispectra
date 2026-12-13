@@ -20,7 +20,10 @@ const embedded = window.parent !== window;
 // ── Language: the app's, else the browser's ──
 let lang = (() => {
   try { const l = localStorage.getItem(LANG_KEY); if (l) return l; } catch { /* private */ }
-  return (navigator.language || '').slice(0, 2).toLowerCase() === 'es' ? 'es' : 'en';
+  const nav = (navigator.language || '').slice(0, 2).toLowerCase();
+  // The guide's pages are in English and Spanish; in Portuguese the menus
+  // are translated and the pages are read in English.
+  return ['es', 'pt'].includes(nav) ? nav : 'en';
 })();
 const titleOf = (id) => DOC_PAGES[id]?.title?.[lang] || DOC_PAGES[id]?.title?.en || id;
 

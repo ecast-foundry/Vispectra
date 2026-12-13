@@ -6,6 +6,7 @@
 //
 //   locales/en.js + locales/science.en.js
 //   locales/es.js + locales/science.es.js
+//   locales/pt.js + locales/science.pt.js   (Português do Brasil)
 //
 // Adding a language = adding both files and one line in LOCALES.
 //
@@ -28,10 +29,13 @@ import en from '../locales/en.js';
 import es from '../locales/es.js';
 import scienceEn from '../locales/science.en.js';
 import scienceEs from '../locales/science.es.js';
+import pt from '../locales/pt.js';
+import sciencePt from '../locales/science.pt.js';
 
 const LOCALES = {
   en: { ...en, ...scienceEn },
   es: { ...es, ...scienceEs },
+  pt: { ...pt, ...sciencePt },
 };
 const FALLBACK = 'en';
 

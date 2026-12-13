@@ -107,3 +107,21 @@ la misma red.
 Un archivo YAML guarda todo lo que hiciste: tratamiento, estilo y tamaño. Una
 **receta** es un YAML pensado para compartir y aplicar a otros archivos. Ver
 [Recetas](recipes).
+
+## Si algo falla
+
+Si Vispectra hace algo que no debería (un error, un archivo que no abre,
+una figura que sale mal), avísanos en GitHub:
+
+- Cuando aparece un error, la línea de estado trae **Reportar este
+  problema**.
+- En cualquier momento, el ícono del bicho arriba a la derecha.
+
+Los dos abren el formulario de GitHub ya rellenado con la versión, tu
+navegador, el idioma, el modo y, si lo hubo, el mensaje de error. Nada se
+envía solo: lees el formulario, cuentas qué pasó y lo envías tú (necesitas
+una cuenta de GitHub). También puedes ir directo a
+<https://github.com/ecast-foundry/Vispectra/issues>.
+
+**Tus datos:** no adjuntes archivos que no puedas compartir. Suelen bastar
+unas líneas del archivo, o el mismo archivo con los números cambiados.

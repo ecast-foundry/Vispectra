@@ -11,6 +11,10 @@ Rather than relying on hardcoded parsers for specific proprietary formats, Vispe
 
 **Current version:** `v0.1.1-alpha` (2026-11-11). See the [CHANGELOG](CHANGELOG.md) for details.
 
+## Reporting a problem
+
+Something not working? Open an issue: <https://github.com/ecast-foundry/Vispectra/issues/new?template=bug_report.yml> (in the app: the bug icon, or **Report this problem** next to an error). Do not attach data you may not share.
+
 ## Theoretical Background
 
 Reading an unknown file format without prior specification is equivalent to the **identification of grammars from positive presentations**. In 1967, E. M. Gold demonstrated that this problem is formally impossible to solve in the general case using only positive examples.

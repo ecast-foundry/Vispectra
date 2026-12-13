@@ -7,6 +7,8 @@ export default {
   status_loaded: "{cols} columnas · {rows} filas · {name}",
   status_loaded_detail: "Estado: {status}\nColumnas: {cols} (de {from})\nFilas: {rows} (fallidas: {failed})",
   status_failed: "{name}: no se pudo leer",
+  bug_report: "Reportar un problema (GitHub)",
+  bug_report_this: "Reportar este problema",
   status_error: "Error inesperado: {message}",
   status_processing: "Procesando...",
 

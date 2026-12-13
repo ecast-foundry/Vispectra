@@ -13,6 +13,83 @@
     } catch (e) { /* follow the system */ }
   </script>
   <title>Vispectra · Guide</title>
+  <!-- Every module of the guide, asked for at once (tools/preload.mjs writes this list) -->
+  <!-- modulepreload:start -->
+  <link rel="modulepreload" href="src/docs/app.js">
+  <link rel="modulepreload" href="src/i18n.js">
+  <link rel="modulepreload" href="src/ui/icons.js">
+  <link rel="modulepreload" href="src/docs/manifest.js">
+  <link rel="modulepreload" href="src/docs/markdown.js">
+  <link rel="modulepreload" href="src/docs/search.js">
+  <link rel="modulepreload" href="src/docs/operations.js">
+  <link rel="modulepreload" href="locales/en.js">
+  <link rel="modulepreload" href="locales/es.js">
+  <link rel="modulepreload" href="locales/science.en.js">
+  <link rel="modulepreload" href="locales/science.es.js">
+  <link rel="modulepreload" href="locales/pt.js">
+  <link rel="modulepreload" href="locales/science.pt.js">
+  <link rel="modulepreload" href="src/util/dom.js">
+  <link rel="modulepreload" href="src/util/text.js">
+  <link rel="modulepreload" href="src/science/index.js">
+  <link rel="modulepreload" href="src/ui/stageOrder.js">
+  <link rel="modulepreload" href="src/ui/elements.js">
+  <link rel="modulepreload" href="src/science/pipeline/builtins.js">
+  <link rel="modulepreload" href="src/science/pipeline/builtins_s2.js">
+  <link rel="modulepreload" href="src/science/pipeline/builtins_s3.js">
+  <link rel="modulepreload" href="src/science/model/spectrum.js">
+  <link rel="modulepreload" href="src/science/pipeline/runner.js">
+  <link rel="modulepreload" href="src/science/model/series.js">
+  <link rel="modulepreload" href="src/science/pipeline/registry.js">
+  <link rel="modulepreload" href="src/science/core/errors.js">
+  <link rel="modulepreload" href="src/science/model/units.js">
+  <link rel="modulepreload" href="src/science/pipeline/suggest.js">
+  <link rel="modulepreload" href="src/science/optical/axes.js">
+  <link rel="modulepreload" href="src/science/signal/smooth/savgol.js">
+  <link rel="modulepreload" href="src/science/signal/smooth/whittaker.js">
+  <link rel="modulepreload" href="src/science/signal/smooth/median.js">
+  <link rel="modulepreload" href="src/science/signal/smooth/gaussian.js">
+  <link rel="modulepreload" href="src/science/signal/noise.js">
+  <link rel="modulepreload" href="src/science/signal/baseline/penalized.js">
+  <link rel="modulepreload" href="src/science/signal/baseline/polynomial.js">
+  <link rel="modulepreload" href="src/science/signal/baseline/geometric.js">
+  <link rel="modulepreload" href="src/science/signal/baseline/scatter.js">
+  <link rel="modulepreload" href="src/science/signal/step.js">
+  <link rel="modulepreload" href="src/science/signal/resample.js">
+  <link rel="modulepreload" href="src/science/signal/normalize.js">
+  <link rel="modulepreload" href="src/science/optical/quantities.js">
+  <link rel="modulepreload" href="src/science/features/peaks.js">
+  <link rel="modulepreload" href="src/science/features/integrate.js">
+  <link rel="modulepreload" href="src/science/features/edge.js">
+  <link rel="modulepreload" href="src/science/optical/kubelka-munk.js">
+  <link rel="modulepreload" href="src/science/optical/tauc.js">
+  <link rel="modulepreload" href="src/science/optical/urbach.js">
+  <link rel="modulepreload" href="src/science/fit/deconvolve.js">
+  <link rel="modulepreload" href="src/science/fit/trend.js">
+  <link rel="modulepreload" href="src/science/fit/convolve.js">
+  <link rel="modulepreload" href="src/science/fit/profiles.js">
+  <link rel="modulepreload" href="src/science/series/track.js">
+  <link rel="modulepreload" href="src/science/series/isosbestic.js">
+  <link rel="modulepreload" href="src/science/series/svd.js">
+  <link rel="modulepreload" href="src/science/series/arithmetic.js">
+  <link rel="modulepreload" href="src/science/series/kinetics.js">
+  <link rel="modulepreload" href="src/science/series/calibration.js">
+  <link rel="modulepreload" href="src/science/core/stats.js">
+  <link rel="modulepreload" href="src/science/core/constants.js">
+  <link rel="modulepreload" href="src/science/core/linalg/qr.js">
+  <link rel="modulepreload" href="src/science/core/grid.js">
+  <link rel="modulepreload" href="src/science/core/interp.js">
+  <link rel="modulepreload" href="src/science/core/linalg/banded.js">
+  <link rel="modulepreload" href="src/science/model/result.js">
+  <link rel="modulepreload" href="src/science/core/poly.js">
+  <link rel="modulepreload" href="src/science/core/vertex.js">
+  <link rel="modulepreload" href="src/science/core/linfit.js">
+  <link rel="modulepreload" href="src/science/core/lm.js">
+  <link rel="modulepreload" href="src/science/fit/metrics.js">
+  <link rel="modulepreload" href="src/science/core/distributions.js">
+  <link rel="modulepreload" href="src/science/core/special.js">
+  <link rel="modulepreload" href="src/science/core/linalg/eig.js">
+  <link rel="modulepreload" href="src/science/series/signal.js">
+  <!-- modulepreload:end -->
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon.png" sizes="32x32" type="image/png">
   <meta name="theme-color" content="#14202B">
@@ -41,6 +118,7 @@
     <select id="docsLang" class="docs-lang" aria-label="Language" data-i18n-aria-label="lang_label">
       <option value="en">English</option>
       <option value="es">Español</option>
+      <option value="pt">Português</option>
     </select>
     <a id="docsBack" class="docs-back" href="index.html" data-i18n="docs_back">Back to Vispectra</a>
   </header>

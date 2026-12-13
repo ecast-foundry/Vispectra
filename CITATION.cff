@@ -6,8 +6,8 @@ version: v0.1.1-alpha
 doi: 10.5281/zenodo.24153400
 date-released: 2026-11-12
 license: AGPL-3.0
-url: "https://github.com/edgar-castillo-sci/Vispectra"
-repository-code: "https://github.com/edgar-castillo-sci/Vispectra"
+url: "https://github.com/ecast-foundry/Vispectra"
+repository-code: "https://github.com/ecast-foundry/Vispectra"
 authors:
   - family-names: Castillo
     given-names: Edgar

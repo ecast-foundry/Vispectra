@@ -2068,14 +2068,16 @@ button.direct-pop__more:hover:not(:disabled) { background: transparent; text-dec
   .file-bar { gap: 6px; }
   .file-bar .btn-shell, .file-bar .btn-cta { padding-left: 10px; padding-right: 10px; }
 }
-@media (max-width: 1365px) {
-  /* Batch, Recipe and Guide keep their icon; the name stays for screen
-     readers and in the help card (title). */
-  .file-bar .btn-shell > span {
-    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
-  }
-  .file-bar .btn-shell { padding-left: 9px; padding-right: 9px; }
+/* When the file actions do not fit (measured by src/ui/topbarFit.js, as
+   the length of the names depends on the language): Batch, Recipe and
+   Guide keep their icon, their name stays for screen readers and in the
+   tooltip; if still not, the file actions take a second row. */
+.topbar--compact .file-bar .btn-shell > span {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
+.topbar--compact .file-bar .btn-shell { padding-left: 9px; padding-right: 9px; }
+.topbar--wrap { flex-wrap: wrap; row-gap: 8px; padding-top: 8px; padding-bottom: 8px; }
+.topbar--wrap > .file-bar { order: 3; flex: 1 1 100%; }
 @media (max-width: 1199px) {
   .header { flex-wrap: wrap; row-gap: 8px; padding-top: 8px; padding-bottom: 8px; }
   .file-bar { flex: 1 1 auto; }
@@ -2283,3 +2285,26 @@ button.direct-pop__more:hover:not(:disabled) { background: transparent; text-dec
 :is(.sidebar, .inspector) :is(.ann-item__name, .tpl-gallery__desc) { contain: inline-size; }
 /* A list of long names (columns of a file): as wide as its box, not as its longest option. */
 #selectX { width: 100%; }
+
+/* ── Loading screen (index.html, until src/main.js has built the app) ──
+   Shown only if building takes more than a moment: on a fast load the
+   app simply appears; on a slow one, no half-built page. */
+.boot-splash { display: none; }
+html.booting body > :not(.boot-splash) { visibility: hidden; }
+html.booting .boot-splash {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  position: fixed; inset: 0; z-index: 10000;
+  background: var(--c-bg); color: var(--c-text);
+  opacity: 0; animation: boot-in 0.25s ease 0.35s forwards;
+}
+.boot-splash__name { font: 700 1.6rem/1 var(--f-sans); letter-spacing: 0.01em; }
+.boot-splash__bar { position: relative; width: 140px; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--c-text) 12%, transparent); overflow: hidden; }
+.boot-splash__bar::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: 2px; background: var(--c-accent); animation: boot-bar 1.1s ease-in-out infinite; }
+@keyframes boot-in { to { opacity: 1; } }
+@keyframes boot-bar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) {
+  .boot-splash__bar::after { animation: none; width: 100%; opacity: 0.5; }
+}
+
+/* "Report this problem", after an error in the status line */
+.status-report { margin-left: 6px; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 2px; }

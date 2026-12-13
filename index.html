@@ -10,17 +10,178 @@
         var th = localStorage.getItem('vispectra.theme');
         if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th;
       } catch (e) { /* storage unavailable: follow the system */ }
+      // Until the app has built itself (src/main.js), a quiet loading
+      // screen instead of the bare page; never longer than 15 s.
+      document.documentElement.classList.add('booting');
+      setTimeout(function () { document.documentElement.classList.remove('booting'); }, 15000);
     </script>
     <title>Vispectra</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="icon" href="favicon.png" sizes="32x32" type="image/png">
     <link rel="apple-touch-icon" href="assets/brand/vispectra-mark-180.png">
     <meta name="theme-color" content="#14202B">
-    <script src="assets/vendor/jspdf.umd.min.js"></script>
-    <script src="assets/vendor/svg2pdf.umd.min.js"></script>
+    <!-- PDF libraries: fetched alongside, run after the page is read (only exports use them) -->
+    <script defer src="assets/vendor/jspdf.umd.min.js"></script>
+    <script defer src="assets/vendor/svg2pdf.umd.min.js"></script>
+    <!-- Every module of the app, asked for at once (tools/preload.mjs writes this list) -->
+    <!-- modulepreload:start -->
+    <link rel="modulepreload" href="src/main.js">
+    <link rel="modulepreload" href="src/compiler/00_reading.js">
+    <link rel="modulepreload" href="src/compiler/01_sampling.js">
+    <link rel="modulepreload" href="src/compiler/01b_trailing_comma.js">
+    <link rel="modulepreload" href="src/compiler/02_lexer.js">
+    <link rel="modulepreload" href="src/compiler/03_ir.js">
+    <link rel="modulepreload" href="src/compiler/04_canon.js">
+    <link rel="modulepreload" href="src/compiler/04b_disambiguation.js">
+    <link rel="modulepreload" href="src/compiler/04c_block_canon.js">
+    <link rel="modulepreload" href="src/compiler/05_fixation.js">
+    <link rel="modulepreload" href="src/compiler/06_parser.js">
+    <link rel="modulepreload" href="src/compiler/07_semantics.js">
+    <link rel="modulepreload" href="src/compiler/08_codegen.js">
+    <link rel="modulepreload" href="src/compiler/09_diagnostics.js">
+    <link rel="modulepreload" href="src/compiler/tokenizer.js">
+    <link rel="modulepreload" href="src/formats/jcamp.js">
+    <link rel="modulepreload" href="src/ui.js">
+    <link rel="modulepreload" href="src/plot/index.js">
+    <link rel="modulepreload" href="src/i18n.js">
+    <link rel="modulepreload" href="src/ui/icons.js">
+    <link rel="modulepreload" href="src/services/columns.js">
+    <link rel="modulepreload" href="src/services/pipeline.js">
+    <link rel="modulepreload" href="src/services/export.js">
+    <link rel="modulepreload" href="src/ui/disambiguationModal.js">
+    <link rel="modulepreload" href="src/ui/columnsModal.js">
+    <link rel="modulepreload" href="src/ui/rolePanel.js">
+    <link rel="modulepreload" href="src/science/index.js">
+    <link rel="modulepreload" href="src/ui/sciencePanel.js">
+    <link rel="modulepreload" href="src/ui/resultsPanel.js">
+    <link rel="modulepreload" href="src/ui/seriesTimesPanel.js">
+    <link rel="modulepreload" href="src/ui/batchPanel.js">
+    <link rel="modulepreload" href="src/services/seriesTimes.js">
+    <link rel="modulepreload" href="src/services/layout.js">
+    <link rel="modulepreload" href="src/ui/axesPanel.js">
+    <link rel="modulepreload" href="src/ui/framePanel.js">
+    <link rel="modulepreload" href="src/ui/configPanel.js">
+    <link rel="modulepreload" href="src/ui/rangePanel.js">
+    <link rel="modulepreload" href="src/ui/appearancePanel.js">
+    <link rel="modulepreload" href="src/ui/samplesPanel.js">
+    <link rel="modulepreload" href="src/ui/infographicPanel.js">
+    <link rel="modulepreload" href="src/services/infographicTemplates.js">
+    <link rel="modulepreload" href="src/ui/annotationsPanel.js">
+    <link rel="modulepreload" href="src/services/samples.js">
+    <link rel="modulepreload" href="src/services/infographic.js">
+    <link rel="modulepreload" href="src/services/mosaic.js">
+    <link rel="modulepreload" href="src/plot/state.js">
+    <link rel="modulepreload" href="src/ui/aboutPanel.js">
+    <link rel="modulepreload" href="src/ui/theme.js">
+    <link rel="modulepreload" href="src/ui/modes.js">
+    <link rel="modulepreload" href="src/ui/topbarFit.js">
+    <link rel="modulepreload" href="src/ui/figureTabs.js">
+    <link rel="modulepreload" href="src/plot/directEdit.js">
+    <link rel="modulepreload" href="src/ui/phonePanel.js">
+    <link rel="modulepreload" href="src/ui/helpCard.js">
+    <link rel="modulepreload" href="src/ui/texToolbar.js">
+    <link rel="modulepreload" href="src/chem/structures.js">
+    <link rel="modulepreload" href="src/ui/history.js">
+    <link rel="modulepreload" href="src/services/config.js">
+    <link rel="modulepreload" href="src/services/yaml.js">
+    <link rel="modulepreload" href="src/services/recipe.js">
+    <link rel="modulepreload" href="src/ui/askModal.js">
+    <link rel="modulepreload" href="src/plot/renderer.js">
+    <link rel="modulepreload" href="src/plot/sizes.js">
+    <link rel="modulepreload" href="src/plot/interaction.js">
+    <link rel="modulepreload" href="src/plot/annotationEditor.js">
+    <link rel="modulepreload" href="locales/en.js">
+    <link rel="modulepreload" href="locales/es.js">
+    <link rel="modulepreload" href="locales/science.en.js">
+    <link rel="modulepreload" href="locales/science.es.js">
+    <link rel="modulepreload" href="locales/pt.js">
+    <link rel="modulepreload" href="locales/science.pt.js">
+    <link rel="modulepreload" href="src/util/dom.js">
+    <link rel="modulepreload" href="src/processor.js">
+    <link rel="modulepreload" href="src/util/text.js">
+    <link rel="modulepreload" href="src/services/svgInline.js">
+    <link rel="modulepreload" href="src/services/pdfFonts.js">
+    <link rel="modulepreload" href="src/services/raster.js">
+    <link rel="modulepreload" href="src/plot/markers.js">
+    <link rel="modulepreload" href="src/science/pipeline/builtins.js">
+    <link rel="modulepreload" href="src/science/pipeline/builtins_s2.js">
+    <link rel="modulepreload" href="src/science/pipeline/builtins_s3.js">
+    <link rel="modulepreload" href="src/science/model/spectrum.js">
+    <link rel="modulepreload" href="src/science/pipeline/runner.js">
+    <link rel="modulepreload" href="src/science/model/series.js">
+    <link rel="modulepreload" href="src/science/pipeline/registry.js">
+    <link rel="modulepreload" href="src/science/core/errors.js">
+    <link rel="modulepreload" href="src/science/model/units.js">
+    <link rel="modulepreload" href="src/science/pipeline/suggest.js">
+    <link rel="modulepreload" href="src/science/optical/axes.js">
+    <link rel="modulepreload" href="src/ui/stageOrder.js">
+    <link rel="modulepreload" href="src/ui/elements.js">
+    <link rel="modulepreload" href="src/plot/richText.js">
+    <link rel="modulepreload" href="src/services/batch.js">
+    <link rel="modulepreload" href="src/services/filenameMeta.js">
+    <link rel="modulepreload" href="src/ui/controls.js">
+    <link rel="modulepreload" href="src/services/zip.js">
+    <link rel="modulepreload" href="src/services/sheets.js">
+    <link rel="modulepreload" href="src/plot/annotations.js">
+    <link rel="modulepreload" href="src/chem/catalog.js">
+    <link rel="modulepreload" href="src/citation.js">
+    <link rel="modulepreload" href="src/services/bugReport.js">
+    <link rel="modulepreload" href="src/services/qr.js">
+    <link rel="modulepreload" href="src/chem/inchi.js">
+    <link rel="modulepreload" href="src/plot/axes.js">
+    <link rel="modulepreload" href="src/plot/layout.js">
+    <link rel="modulepreload" href="src/plot/downsampler.js">
+    <link rel="modulepreload" href="src/plot/touchGestures.js">
+    <link rel="modulepreload" href="src/science/signal/smooth/savgol.js">
+    <link rel="modulepreload" href="src/science/signal/smooth/whittaker.js">
+    <link rel="modulepreload" href="src/science/signal/smooth/median.js">
+    <link rel="modulepreload" href="src/science/signal/smooth/gaussian.js">
+    <link rel="modulepreload" href="src/science/signal/noise.js">
+    <link rel="modulepreload" href="src/science/signal/baseline/penalized.js">
+    <link rel="modulepreload" href="src/science/signal/baseline/polynomial.js">
+    <link rel="modulepreload" href="src/science/signal/baseline/geometric.js">
+    <link rel="modulepreload" href="src/science/signal/baseline/scatter.js">
+    <link rel="modulepreload" href="src/science/signal/step.js">
+    <link rel="modulepreload" href="src/science/signal/resample.js">
+    <link rel="modulepreload" href="src/science/signal/normalize.js">
+    <link rel="modulepreload" href="src/science/optical/quantities.js">
+    <link rel="modulepreload" href="src/science/features/peaks.js">
+    <link rel="modulepreload" href="src/science/features/integrate.js">
+    <link rel="modulepreload" href="src/science/features/edge.js">
+    <link rel="modulepreload" href="src/science/optical/kubelka-munk.js">
+    <link rel="modulepreload" href="src/science/optical/tauc.js">
+    <link rel="modulepreload" href="src/science/optical/urbach.js">
+    <link rel="modulepreload" href="src/science/fit/deconvolve.js">
+    <link rel="modulepreload" href="src/science/fit/trend.js">
+    <link rel="modulepreload" href="src/science/fit/convolve.js">
+    <link rel="modulepreload" href="src/science/fit/profiles.js">
+    <link rel="modulepreload" href="src/science/series/track.js">
+    <link rel="modulepreload" href="src/science/series/isosbestic.js">
+    <link rel="modulepreload" href="src/science/series/svd.js">
+    <link rel="modulepreload" href="src/science/series/arithmetic.js">
+    <link rel="modulepreload" href="src/science/series/kinetics.js">
+    <link rel="modulepreload" href="src/science/series/calibration.js">
+    <link rel="modulepreload" href="src/science/core/stats.js">
+    <link rel="modulepreload" href="src/science/core/constants.js">
+    <link rel="modulepreload" href="src/science/core/linalg/qr.js">
+    <link rel="modulepreload" href="src/science/core/grid.js">
+    <link rel="modulepreload" href="src/science/core/interp.js">
+    <link rel="modulepreload" href="src/science/core/linalg/banded.js">
+    <link rel="modulepreload" href="src/science/model/result.js">
+    <link rel="modulepreload" href="src/science/core/poly.js">
+    <link rel="modulepreload" href="src/science/core/vertex.js">
+    <link rel="modulepreload" href="src/science/core/linfit.js">
+    <link rel="modulepreload" href="src/science/core/lm.js">
+    <link rel="modulepreload" href="src/science/fit/metrics.js">
+    <link rel="modulepreload" href="src/science/core/distributions.js">
+    <link rel="modulepreload" href="src/science/core/special.js">
+    <link rel="modulepreload" href="src/science/core/linalg/eig.js">
+    <link rel="modulepreload" href="src/science/series/signal.js">
+    <!-- modulepreload:end -->
 
 </head>
 <body>
+<div class="boot-splash" aria-hidden="true"><span class="boot-splash__name">Vispectra</span><span class="boot-splash__bar"></span></div>
 
 <!-- Top bar: file, the two work modes, theme and language. -->
 <a class="skip-link" href="#plotStage" data-i18n="skip_to_plot">Skip to the plot</a>
@@ -55,6 +216,7 @@
     <select id="langSelector" autocomplete="off" data-i18n-aria-label="lang_label" aria-label="Language">
       <option value="en" lang="en">English</option>
       <option value="es" lang="es">Español</option>
+      <option value="pt" lang="pt">Português</option>
     </select>
   </div>
 </header>

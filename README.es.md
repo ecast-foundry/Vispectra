@@ -12,6 +12,10 @@ En lugar de depender de parsers codificados a mano para formatos propietarios es
 
 **Versión actual:** `v0.1.1-alpha` (2026-11-11). Ver el [CHANGELOG](CHANGELOG.md) para más detalles.
 
+## Reportar un problema
+
+¿Algo no funciona? Abre un reporte: <https://github.com/ecast-foundry/Vispectra/issues/new?template=bug_report.yml> (en la app: el ícono del bicho, o **Reportar este problema** junto a un error). No adjuntes datos que no puedas compartir.
+
 ## Antecedentes teóricos
 
 Leer un formato de archivo desconocido sin una especificación previa es equivalente a la **identificación de gramáticas a partir de presentaciones positivas**. En 1967, E. M. Gold demostró que este problema es formalmente imposible de resolver en el caso general usando solo ejemplos positivos.

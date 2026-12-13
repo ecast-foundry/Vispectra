@@ -410,4 +410,6 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
   } catch (err) {
     console.warn('UI bootstrap failed (non-fatal, compile() still works):', err);
   }
+  // Built: the loading screen (index.html) goes.
+  document.documentElement.classList.remove('booting');
 }
