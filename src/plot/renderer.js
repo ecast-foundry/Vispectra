@@ -22,8 +22,28 @@ export const getFontStack = (family) => {
  * curve added by the scientific pipeline, e.g. a baseline
  * (state.overlayConfig, filled by ui.js on every redraw).
  */
+/**
+ * A series' style, complete. Many places keep a few keys of a series
+ * (its name, its time, its sample, a YAML), so color, width or style may
+ * be missing: they come from the series' place in the palette, never as
+ * "undefined" in the drawing (a PDF refuses a line width that is not a
+ * number).
+ */
 function seriesConf(index) {
-  return state.seriesConfig[index] || state.overlayConfig?.[index];
+  const conf = state.seriesConfig[index] || state.overlayConfig?.[index];
+  if (!conf) return conf;
+  const okColor = typeof conf.color === 'string' && conf.color !== '';
+  const width = Number(conf.width);
+  const okWidth = Number.isFinite(width) && width > 0;
+  if (okColor && okWidth && conf.style) return conf;
+  const n = state.defaultColors.length;
+  const i = Number.isInteger(Number(index)) ? Number(index) : 0;
+  return {
+    ...conf,
+    color: okColor ? conf.color : state.defaultColors[i % n],
+    width: okWidth ? width : 1.5,
+    style: conf.style || state.defaultStyles[Math.floor(i / n) % state.defaultStyles.length],
+  };
 }
 
 export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, baseHeight, yIndices) {
