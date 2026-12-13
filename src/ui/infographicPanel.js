@@ -21,11 +21,13 @@
 
 import { state } from '../plot/state.js';
 import { t } from '../i18n.js';
+import { icon } from './icons.js';
 import { getFontStack } from '../plot/renderer.js';
 import { sizesPx } from '../plot/sizes.js';
 import { exportarPlot, safeFileName, exportNotice } from '../services/export.js';
 import { defaultMosaic, composeMosaic, panelLetter, LETTER_STYLES, MOSAIC_LEGENDS } from '../services/mosaic.js';
 import { infographicToConfig } from '../services/infographic.js';
+import { INFOGRAPHIC_TEMPLATES, applyTemplateLayout, sketchSvg } from '../services/infographicTemplates.js';
 import { stringifyYAML } from '../services/yaml.js';
 import { makeZip } from '../services/zip.js';
 import { DPI_CHOICES } from '../services/raster.js';
@@ -169,7 +171,7 @@ const emptyPoster = () => ({ title: '', subtitle: '', authors: '', notes: [], fo
  * }} hooks
  */
 export function initInfographicPanel(hooks = {}) {
-  const { capture, hasFigure = () => true, setStatus = () => {}, openPanel = async () => false, rebuild = async () => null, projectConfig = () => null, goTo = () => {}, buildPanel = async () => null, readCurve = async () => null, ensureSamples = () => 0 } = hooks;
+  const { capture, tryTemplate = async () => {}, hasFigure = () => true, setStatus = () => {}, openPanel = async () => false, rebuild = async () => null, projectConfig = () => null, goTo = () => {}, buildPanel = async () => null, readCurve = async () => null, ensureSamples = () => 0 } = hooks;
   const side = document.getElementById('infoPanel');
   const stage = document.getElementById('infoStage');
   const block = document.getElementById('mosaicPanel');
@@ -465,11 +467,11 @@ export function initInfographicPanel(hooks = {}) {
         thumb,
         h('span', { class: 'mosaic-item__name', title: p.fileName || p.name }, p.fileName || p.name || '—'),
         h('span', { class: 'mosaic-item__tools' },
-          h('button', { type: 'button', class: 'sci-btn-icon', title: t('mosaic_up'), 'aria-label': t('mosaic_up'), disabled: k === 0, onclick: () => move(-1) }, '↑'),
-          h('button', { type: 'button', class: 'sci-btn-icon', title: t('mosaic_down'), 'aria-label': t('mosaic_down'), disabled: k === mosaic.panels.length - 1, onclick: () => move(1) }, '↓'),
-          h('button', { type: 'button', class: `sci-btn-icon${(p.span || 1) > 1 ? ' is-on' : ''}`, title: t('info_wide'), 'aria-label': t('info_wide'), 'aria-pressed': String((p.span || 1) > 1), onclick: () => { p.span = (p.span || 1) > 1 ? 1 : 99; changed(); } }, '⇔'),
-          h('button', { type: 'button', class: 'sci-btn-icon', title: p.file ? t('info_edit') : t('info_no_file', { letter: letter(k) }), 'aria-label': t('info_edit'), disabled: !p.file, onclick: () => edit(k) }, '✎'),
-          h('button', { type: 'button', class: 'sci-btn-icon', title: t('mosaic_remove'), 'aria-label': t('mosaic_remove'), onclick: () => { mosaic.panels.splice(k, 1); if (editing === k) editing = null; changed(); } }, '✕'))));
+          h('button', { type: 'button', class: 'sci-btn-icon', title: t('mosaic_up'), 'aria-label': t('mosaic_up'), disabled: k === 0, onclick: () => move(-1) }, icon('up')),
+          h('button', { type: 'button', class: 'sci-btn-icon', title: t('mosaic_down'), 'aria-label': t('mosaic_down'), disabled: k === mosaic.panels.length - 1, onclick: () => move(1) }, icon('down')),
+          h('button', { type: 'button', class: `sci-btn-icon${(p.span || 1) > 1 ? ' is-on' : ''}`, title: t('info_wide'), 'aria-label': t('info_wide'), 'aria-pressed': String((p.span || 1) > 1), onclick: () => { p.span = (p.span || 1) > 1 ? 1 : 99; changed(); } }, icon('wide')),
+          h('button', { type: 'button', class: 'sci-btn-icon', title: p.file ? t('info_edit') : t('info_no_file', { letter: letter(k) }), 'aria-label': t('info_edit'), disabled: !p.file, onclick: () => edit(k) }, icon('edit')),
+          h('button', { type: 'button', class: 'sci-btn-icon', title: t('mosaic_remove'), 'aria-label': t('mosaic_remove'), onclick: () => { mosaic.panels.splice(k, 1); if (editing === k) editing = null; changed(); } }, icon('close')))));
     });
     if (mosaic.panels.length) out.push(list);
     out.push(h('div', { class: 'samples-panel__actions' },
@@ -528,7 +530,7 @@ export function initInfographicPanel(hooks = {}) {
         h('span', { class: 'info-logo' },
           ps.logo ? h('img', { src: ps.logo.href, alt: '', class: 'info-logo__img', title: ps.logo.name }) : null,
           h('button', { type: 'button', class: 'btn-secondary', onclick: () => logoInput.click() }, ps.logo ? t('info_logo_change') : t('info_logo_choose')),
-          ps.logo ? h('button', { type: 'button', class: 'sci-btn-icon', title: t('mosaic_remove'), 'aria-label': t('mosaic_remove'), onclick: () => { ps.logo = null; changed(); } }, '✕') : null,
+          ps.logo ? h('button', { type: 'button', class: 'sci-btn-icon', title: t('mosaic_remove'), 'aria-label': t('mosaic_remove'), onclick: () => { ps.logo = null; changed(); } }, icon('close')) : null,
           logoInput)),
       h('div', { class: 'sci-note' }, t('info_text_help')));
     return out;
@@ -589,7 +591,7 @@ export function initInfographicPanel(hooks = {}) {
       const table = h('table', { class: 'info-batch-grid' },
         h('thead', {}, h('tr', {}, h('th', {}, t('info_batch_sample')), ...used.map((tech) => h('th', {}, tech)))),
         h('tbody', {}, ...group.samples.map((s) => h('tr', {}, h('td', { title: s }, sampleOf(s).name),
-          ...used.map((tech) => h('td', { class: group.grid[s][tech] !== undefined ? 'is-ok' : 'is-missing' }, group.grid[s][tech] !== undefined ? '✓' : '—'))))));
+          ...used.map((tech) => h('td', { class: group.grid[s][tech] !== undefined ? 'is-ok' : 'is-missing' }, group.grid[s][tech] !== undefined ? icon('check', { label: t('info_batch_has') }) : '—'))))));
       out.push(table);
     }
     if (group.unmatched.length) out.push(h('div', { class: 'sci-note' }, t('info_batch_unmatched', { list: group.unmatched.join(', ') })));
@@ -610,11 +612,59 @@ export function initInfographicPanel(hooks = {}) {
     return out;
   }
 
+  // ── Templates: ready layouts, seen filled with the example ──
+  const posterTexts = () => ({
+    title: t('tpl_p_title'), subtitle: t('tpl_p_subtitle'), authors: t('tpl_p_authors'),
+    notes: t('tpl_p_notes').split('\n'), footer: t('tpl_p_footer'),
+  });
+  function useTemplate(tpl) {
+    if (!mosaic.panels.length) { setStatus('tpl_use_none', {}, { kind: 'warn' }); return; }
+    mosaic = applyTemplateLayout(mosaic, tpl, posterTexts());
+    changed();
+    setStatus('tpl_applied', { name: t(`tpl_${tpl.id}_name`) }, { kind: 'ok' });
+  }
+  async function openTemplate(tpl) {
+    if (mosaic.panels.length && !window.confirm(t('tpl_replace_confirm'))) return;
+    await tryTemplate(tpl, { poster: posterTexts(), name: t(`tpl_${tpl.id}_name`) });
+  }
+  // Two shelves: figures for a paper, posters (from 4 to 30 panels).
+  function templateCards(large = false) {
+    const shelves = h('div', { class: 'tpl-groups' });
+    for (const group of ['figure', 'poster']) {
+      const list = INFOGRAPHIC_TEMPLATES.filter((tpl) => (tpl.poster ? 'poster' : 'figure') === group);
+      shelves.append(h('h3', { class: 'tpl-groups__title' }, t(`tpl_group_${group}`)), templateShelf(list, large));
+    }
+    return shelves;
+  }
+  function templateShelf(list, large) {
+    const grid = h('ul', { class: `tpl-gallery${large ? ' tpl-gallery--large' : ''}`, role: 'list' });
+    for (const tpl of list) {
+      const pic = h('div', { class: 'tpl-gallery__pic', 'aria-hidden': 'true' });
+      pic.innerHTML = sketchSvg(tpl);
+      grid.append(h('li', { class: 'tpl-gallery__item' },
+        pic,
+        h('div', { class: 'tpl-gallery__name' }, t(`tpl_${tpl.id}_name`), h('span', { class: 'tpl-gallery__count' }, t('tpl_panels', { n: tpl.panels.length }))),
+        h('div', { class: 'tpl-gallery__desc' }, t(`tpl_${tpl.id}_desc`)),
+        h('div', { class: 'tpl-gallery__actions' },
+          h('button', { type: 'button', class: 'btn-primary', onclick: () => openTemplate(tpl) }, t('tpl_try')),
+          h('button', { type: 'button', class: 'btn-secondary', disabled: !mosaic.panels.length, title: mosaic.panels.length ? '' : t('tpl_use_none'), onclick: () => useTemplate(tpl) }, t('tpl_use')))));
+    }
+    return grid;
+  }
+  function templatesSection() {
+    const box = h('details', { class: 'info-templates' }, h('summary', { class: 'info-heading' }, icon('template'), h('span', {}, t('tpl_title'))), h('p', { class: 'sci-note' }, t('tpl_intro')), templateCards());
+    box.open = templatesOpen;
+    box.addEventListener('toggle', () => { templatesOpen = box.open; });
+    return [box];
+  }
+  let templatesOpen = false;
+
   function renderSide() {
     if (!side) return;
     side.innerHTML = '';
     side.className = 'panel-body samples-panel mosaic-panel info-panel';
-    side.append(...panelsSection(), ...layoutSection(), ...posterSection(), ...exportSection(), ...batchSection());
+    // With nothing yet, the gallery is in the centre; after, folded here.
+    side.append(...(mosaic.panels.length ? templatesSection() : []), ...panelsSection(), ...layoutSection(), ...posterSection(), ...exportSection(), ...batchSection());
   }
 
   // ── Figure mode: add the figure, or update the panel being edited ──
@@ -641,7 +691,13 @@ export function initInfographicPanel(hooks = {}) {
     if (!stage) return;
     stage.innerHTML = '';
     if (!mosaic.panels.length) {
-      stage.append(h('div', { class: 'info-stage__empty' }, h('div', { class: 'info-stage__title' }, t('info_empty_title')), h('div', {}, t('info_empty_help'))));
+      // Nothing yet: what it can look like, ready to open.
+      stage.append(h('div', { class: 'info-stage__empty' },
+        h('div', { class: 'info-stage__title' }, t('info_empty_title')),
+        h('div', {}, t('info_empty_help')),
+        h('h3', { class: 'info-stage__tpl-title' }, t('tpl_title')),
+        h('p', { class: 'sci-note' }, t('tpl_intro')),
+        templateCards(true)));
       return;
     }
     const { svg, width, height } = compose();

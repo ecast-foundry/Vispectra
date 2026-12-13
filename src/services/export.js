@@ -1,4 +1,5 @@
 import { state } from '../plot/state.js';
+import { inlineSvgImages } from './svgInline.js';
 import { t } from '../i18n.js';
 import { applyPipeline } from './pipeline.js';
 import { embedPdfFonts, flattenBaselineShift, rasterFontFaces } from './pdfFonts.js';
@@ -12,8 +13,25 @@ import { rasterScale, pngWithDpi, jpegWithDpi } from './raster.js';
  * options.sink(bytes, fileName, mime): the file is handed over (to a
  * batch's .zip) instead of downloaded.
  */
-export function exportarPlot(svg, format, options = {}) {
-  if (!svg || !svg.innerHTML) return;
+/** What is on screen only (pointer layers, a pinned point, selection handles). */
+export const SCREEN_ONLY = '[data-ui], .annotation-layer, .annotation-selection, .annotation-handle, .direct-hits';
+
+/** A copy of the drawing without what belongs to the screen, ready to export. */
+export function exportableCopy(svg) {
+  const copy = svg.cloneNode(true);
+  copy.querySelectorAll(SCREEN_ONLY).forEach((el) => el.remove());
+  copy.querySelectorAll('.is-editable, .is-draggable, .is-hovered').forEach((el) => el.classList.remove('is-editable', 'is-draggable', 'is-hovered'));
+  // SVG pictures (a scheme from ChemDraw, Inkscape…) as vectors: the PDF
+  // would leave them out, an SVG file would keep them sealed.
+  inlineSvgImages(copy);
+  return copy;
+}
+
+export function exportarPlot(liveSvg, format, options = {}) {
+  if (!liveSvg || !liveSvg.innerHTML) return;
+  // Exported as drawn, minus the screen's own layers (a pinned point, the
+  // handles of a selected note) — and a redraw cannot change it meanwhile.
+  const svg = exportableCopy(liveSvg);
   const sink = typeof options.sink === 'function' ? options.sink : null;
 
   const transparent = options.transparent === true;
@@ -53,12 +71,12 @@ export function exportarPlot(svg, format, options = {}) {
     descargarArchivo(svgString, 'image/svg+xml;charset=utf-8', 'svg', name);
   } else if (format === 'png' || format === 'jpeg') {
     // dpi: resolution; widthCm: print width (else the figure's own size).
-    return exportarRaster(svg.cloneNode(true), format, width, height, {
+    return exportarRaster(svg, format, width, height, {
       transparent, name, dpi: options.dpi, widthCm: options.widthCm, sink,
     });
   } else if (format === 'pdf') {
     // A copy: the page may redraw the plot while the PDF is being built.
-    return exportarPDF(svg.cloneNode(true), width, height, name, sink);
+    return exportarPDF(svg, width, height, name, sink);
   }
   return Promise.resolve();
 }

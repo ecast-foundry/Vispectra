@@ -17,7 +17,7 @@
 // (the page measures them; an estimate otherwise).
 // ============================================================
 
-import { parseSuperscripts, SUB_SHIFT } from '../plot/richText.js';
+import { richTextSvgMarkup, plainRichText } from '../plot/richText.js';
 import { markerPath, LINE_SHAPES } from '../plot/markers.js';
 
 export const LETTER_STYLES = ['(a)', 'a)', 'a', '(A)', 'A)', 'A', 'none'];
@@ -130,14 +130,11 @@ export function layoutMosaic(sizes, { columns = 2, gap = 16, band = 0 } = {}) {
 
 /** Text with ^superscripts (and _subscripts, if asked) as SVG markup, like plot/richText.js. */
 export function richTextMarkup(s, { subscripts = false } = {}) {
-  const out = (parts) => parts.map((p) => (p.text !== undefined
-    ? esc(p.text)
-    : `<tspan baseline-shift="${p.sup ? 'super' : SUB_SHIFT}" font-size="0.7em">${out(p.sup || p.sub)}</tspan>`)).join('');
-  return out(parseSuperscripts(String(s), { subscripts }));
+  return richTextSvgMarkup(s, { subscripts, esc });
 }
 
-/** The text as it reads, without the ^ _ ( ) of its marks (to measure it). */
-export const plainText = (s) => String(s).replace(/[\^_]\(([^)]*)\)/g, '$1').replace(/[\^_]/g, '');
+/** The text as it reads, without its marks (to measure it). */
+export const plainText = (s) => plainRichText(s, { subscripts: true });
 
 /** Lines no wider than maxWidth (words kept whole; '\n' breaks). */
 export function wrapText(text, maxWidth, size, measure = estimate) {

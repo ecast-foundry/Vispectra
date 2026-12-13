@@ -1,6 +1,6 @@
 # Muestras y proyectos
 
-> [🇬🇧 English](samples.md) · 🇪🇸 Español
+> [English](samples.md) · Español
 
 Un **proyecto** guarda las muestras de un trabajo. Cada muestra tiene un
 identificador (como una `\label` de LaTeX), un nombre y un estilo: color,
@@ -8,10 +8,12 @@ marcador y línea. Una serie que pertenece a una muestra se dibuja con ese
 estilo en todas las figuras: la misma muestra se ve igual en su UV-vis, su
 Raman y su DRX, y en cualquier comparación con otras muestras.
 
+![El panel Muestras](img/es/samples-panel.webp "Muestras, en la pestaña Más: el proyecto, qué dice la leyenda (el nombre de la muestra o el de la serie) y los botones para crear, guardar y abrir.")
+
 ## Cómo se vincula una serie
 
 1. **A mano:** *Muestra* en el panel de estilo de la serie (o *Ninguna*
-   para dejarla fuera). *＋ Nueva muestra con esta serie* crea una con su
+   para dejarla fuera). **Nueva muestra con esta serie** crea una con su
    nombre y su color.
 2. **Por el nombre de la serie:** contiene el identificador de la muestra,
    su nombre (3 caracteres o más) o una de sus *palabras*, sin importar

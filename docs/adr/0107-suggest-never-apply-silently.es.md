@@ -1,6 +1,6 @@
 # ADR-0107: Parámetros automáticos — sugerir, nunca aplicar en silencio
 
-> [🇬🇧 English](0107-suggest-never-apply-silently.md) · Español
+> [English](0107-suggest-never-apply-silently.md) · Español
 
 - **Estado:** Propuesto
 - **Fecha:** 2026-12-02

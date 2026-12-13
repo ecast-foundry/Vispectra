@@ -1,6 +1,6 @@
 # ADR-0113: Published standard formats are decoded, not inferred
 
-> 🇬🇧 English · [🇲🇽🇦🇷🇨🇴🇪🇸🇨🇱🇵🇦🇵🇪🇨🇺… Español](0113-standard-formats-are-decoded.es.md)
+> English · [Español](0113-standard-formats-are-decoded.es.md)
 
 - **Status:** Proposed
 - **Date:** 2026-12-03

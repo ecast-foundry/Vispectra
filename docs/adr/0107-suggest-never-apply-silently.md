@@ -1,6 +1,6 @@
 # ADR-0107: Automatic parameters — suggest, never apply silently
 
-> 🇬🇧 English · [🇲🇽🇦🇷🇨🇴🇪🇸🇨🇱🇵🇦🇵🇪🇨🇺… Español](0107-suggest-never-apply-silently.es.md)
+> English · [Español](0107-suggest-never-apply-silently.es.md)
 
 - **Status:** Proposed
 - **Date:** 2026-12-02

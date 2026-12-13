@@ -1,6 +1,6 @@
 # ADR-0101: Alcance y fronteras del módulo científico
 
-> [🇬🇧 English](0101-scientific-module-scope.md) · Español
+> [English](0101-scientific-module-scope.md) · Español
 
 - **Estado:** Propuesto
 - **Fecha:** 2026-12-02

@@ -13,7 +13,7 @@ export function initAxesPanel(onUpdate) {
   const sel = (cls, opts) => `<select class="${cls}">${opts.map(([v, key]) => `<option value="${v}">${t(key)}</option>`).join('')}</select>`;
   const renderAxisHTML = (axis) => `
     <div class="axis-config-group fig-fields" data-axis="${axis}">
-      ${field({ label: t('axis_label'), forId: `ax-${axis}-label`, control: `<input type="text" class="cfg-label" id="ax-${axis}-label" placeholder="${t(`axis_label_ph_${axis}`)}">` })}
+      ${field({ label: t('axis_label'), forId: `ax-${axis}-label`, control: `<input type="text" class="cfg-label" data-tex id="ax-${axis}-label" placeholder="${t(`axis_label_ph_${axis}`)}">` })}
       ${segmented({ name: `ax-${axis}-scale`, label: t('axis_scale'), options: [['linear', t('axis_scale_linear')], ['log10', t('axis_scale_log')]] })}
       <div class="cfg-linear-options fig-sub" data-help="help_axis_mode">
         ${field({ label: t('axis_mode'), forId: `ax-${axis}-mode`, control: sel('cfg-mode', [['auto', 'axis_mode_auto'], ['count', 'axis_mode_count'], ['nice', 'axis_mode_nice'], ['step', 'axis_mode_step']]).replace('<select', `<select id="ax-${axis}-mode"`) })}

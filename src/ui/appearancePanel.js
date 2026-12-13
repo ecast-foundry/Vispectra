@@ -34,7 +34,7 @@ export function initAppearancePanel(onUpdate) {
         name: 'ap-font', label: t('text_font'), stack: true,
         options: [['cm', `<span class="font-cm">${t('style_font_cm')}</span>`], ['serif', `<span class="font-serif">${t('style_font_serif')}</span>`], ['sans', `<span class="font-sans">${t('style_font_sans')}</span>`]],
       })}
-      ${field({ label: t('appearance_title'), forId: 'ap-title', control: `<input type="text" id="ap-title" placeholder="${t('appearance_title_placeholder')}">` })}`)}
+      ${field({ label: t('appearance_title'), forId: 'ap-title', control: `<input type="text" data-tex id="ap-title" placeholder="${t('appearance_title_placeholder')}">` })}`)}
     ${group(t('text_size'), `
       ${field({ label: t('text_size_base'), forId: 'ap-size-base', control: '<div class="num-unit"><input type="number" id="ap-size-base" min="4" max="48" step="0.5" inputmode="decimal"><span>pt</span></div>', hintId: 'ap-size-hint' })}
       <details class="fig-more"><summary>${t('text_size_each')}</summary>

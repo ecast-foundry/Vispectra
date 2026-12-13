@@ -1,5 +1,6 @@
 import { state, clearPin, pushHistory, resetView } from './state.js';
 import { setSvgRichText } from './richText.js';
+import { attachTouch } from './touchGestures.js';
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -7,31 +8,37 @@ export function attachInteraction(ctx) {
   const { svg, dataPoints, yIndices, mapX, unmapX, unmapY, plotWidth, plotHeight, margin, width, height, baseWidth, baseHeight, redraw } = ctx;
 
   if (!svg || !Array.isArray(dataPoints) || dataPoints.length === 0) return;
+  attachTouch(ctx);
 
+  // Screen only (data-ui): left out of every export (services/export.js).
   const hoverGroup = document.createElementNS(SVG_NS, 'g');
+  hoverGroup.dataset.ui = 'crosshair';
   hoverGroup.setAttribute('style', 'display: none; pointer-events: none;');
+  // The reading line: ink, 1 px on screen whatever the drawing's scale.
   const crosshair = document.createElementNS(SVG_NS, 'line');
+  crosshair.setAttribute('class', 'plot-readline');
   crosshair.setAttribute('y1', margin.top);
   crosshair.setAttribute('y2', baseHeight - margin.bottom);
-  crosshair.setAttribute('stroke', '#666');
+  crosshair.setAttribute('stroke', '#14202B');
+  crosshair.setAttribute('stroke-opacity', '0.6');
   crosshair.setAttribute('stroke-width', '1');
-  crosshair.setAttribute('stroke-dasharray', '4 4');
+  crosshair.setAttribute('vector-effect', 'non-scaling-stroke');
   hoverGroup.appendChild(crosshair);
   svg.appendChild(hoverGroup);
 
   const xTooltip = document.createElementNS(SVG_NS, 'g');
+  xTooltip.dataset.ui = 'x-readout';
   xTooltip.setAttribute('style', 'display: none; pointer-events: none;');
-  const xtBg = document.createElementNS(SVG_NS, 'rect');
-  xtBg.setAttribute('fill', 'rgba(255, 255, 255, 0.95)');
-  xtBg.setAttribute('stroke', '#999');
-  xtBg.setAttribute('stroke-width', '1');
-  xtBg.setAttribute('rx', '3');
-  xtBg.setAttribute('height', '18');
+  // The x reading: an ink tag at the top of the plot, pointing at the line,
+  // in the page's type and the same size on any screen.
+  xTooltip.setAttribute('class', 'plot-readout');
+  const xtBg = document.createElementNS(SVG_NS, 'path');
+  xtBg.setAttribute('fill', '#14202B');
   const xtText = document.createElementNS(SVG_NS, 'text');
-  xtText.setAttribute('font-size', '11px');
-  xtText.setAttribute('font-family', 'monospace');
-  xtText.setAttribute('fill', '#222');
-  xtText.setAttribute('y', '13');
+  xtText.setAttribute('fill', '#F4F5F2');
+  xtText.setAttribute('font-weight', '600');
+  xtText.setAttribute('text-anchor', 'middle');
+  xtText.setAttribute('style', 'font-family: var(--f-sans, system-ui, sans-serif); font-variant-numeric: tabular-nums;');
   xTooltip.appendChild(xtBg);
   xTooltip.appendChild(xtText);
   svg.appendChild(xTooltip);
@@ -42,6 +49,7 @@ export function attachInteraction(ctx) {
   overlay.setAttribute('width', plotWidth);
   overlay.setAttribute('height', plotHeight);
   overlay.setAttribute('fill', 'transparent');
+  overlay.dataset.ui = 'pointer';
   overlay.setAttribute('style', 'cursor: crosshair;');
   svg.appendChild(overlay);
 
@@ -62,7 +70,14 @@ export function attachInteraction(ctx) {
   let pendingClientPos = null;
   let moveRafId = null;
 
+  // Client → drawing units with the matrix the browser draws with, so a
+  // drawing letterboxed in its box (another proportion) still maps right.
   const getMousePos = (e) => {
+    const m = svg.getScreenCTM?.();
+    if (m && typeof DOMPoint === 'function') {
+      const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+      return { x: p.x, y: p.y };
+    }
     const rect = frozenRect || svg.getBoundingClientRect();
     return {
       x: (e.clientX - rect.left) * (width / rect.width),
@@ -149,24 +164,24 @@ export function attachInteraction(ctx) {
   };
 
   const showXTooltip = (mouseX, point) => {
-    const label = `X = ${point.x.toFixed(2)}`;
-    xtText.textContent = label;
-    const textWidth = label.length * 7;
-    const boxWidth = textWidth + 12;
-
-    let boxX = mouseX - boxWidth / 2;
-    if (boxX < margin.left + 2) boxX = margin.left + 2;
-    if (boxX + boxWidth > baseWidth - margin.right - 2) boxX = baseWidth - margin.right - boxWidth - 2;
-
-    const boxY = margin.top + 4;
-
-    xtBg.setAttribute('x', boxX);
-    xtBg.setAttribute('y', boxY);
-    xtBg.setAttribute('width', boxWidth);
-    xtText.setAttribute('x', boxX + 6);
-    xtText.setAttribute('y', boxY + 13);
-
+    // Drawing units per screen pixel: the tag keeps its size on screen.
+    const box = svg.getBoundingClientRect();
+    const k = box.width > 0 ? width / box.width : 1;
+    xtText.textContent = formatReading(point.x, unmapX(margin.left), unmapX(baseWidth - margin.right), plotWidth / k);
+    xtText.setAttribute('font-size', `${(12 * k).toFixed(2)}px`);
     xTooltip.setAttribute('style', 'display: block; pointer-events: none;');
+    let textW = 0;
+    try { textW = xtText.getComputedTextLength(); } catch { textW = 0; }
+    if (!(textW > 0)) textW = xtText.textContent.length * 7 * k;
+    const padX = 7 * k, h = 20 * k, notch = 4 * k;
+    const w = textW + 2 * padX;
+    const left = margin.left + 1, right = baseWidth - margin.right - 1;
+    const bx = Math.max(left, Math.min(right - w, mouseX - w / 2));
+    const by = margin.top + 1;
+    const nx = Math.max(bx + notch, Math.min(bx + w - notch, mouseX));
+    xtBg.setAttribute('d', `M${bx} ${by}h${w}v${h}H${nx + notch}l${-notch} ${notch}l${-notch} ${-notch}H${bx}z`);
+    xtText.setAttribute('x', bx + w / 2);
+    xtText.setAttribute('y', by + h / 2 + 4.2 * k);
   };
 
   const hideXTooltip = () => {
@@ -188,7 +203,8 @@ export function attachInteraction(ctx) {
     if (state.isPinned && state.pinnedX !== null) {
       const closest = findClosestPoint(state.pinnedX);
       if (closest) {
-        detail = { x: closest.x, left: mapX(closest.x) / width, top: (margin.top + 26) / height };
+        // top: the top of the plot area (the x tag hangs from it).
+        detail = { x: closest.x, left: mapX(closest.x) / width, top: margin.top / height };
       }
     }
     svg.dispatchEvent(new CustomEvent('plotpin', { detail }));
@@ -414,4 +430,16 @@ export function attachInteraction(ctx) {
     clearAll();
     redraw();
   });
+}
+
+/**
+ * The x of the reading line with as many decimals as one screen pixel of
+ * the axis resolves (412.3 on 200…800 over 640 px; 0.0412 on a narrow range).
+ */
+export function formatReading(x, from, to, pixels) {
+  const perPx = Math.abs(to - from) / Math.max(1, pixels);
+  const decimals = !(perPx > 0) ? 2 : Math.max(0, Math.min(8, -Math.floor(Math.log10(perPx))));
+  const a = Math.abs(x);
+  if (a !== 0 && (a >= 1e6 || a < 1e-4)) return x.toExponential(3);
+  return x.toFixed(decimals);
 }

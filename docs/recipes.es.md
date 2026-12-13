@@ -12,11 +12,24 @@ para ver qué hizo la receta en este archivo y por qué, por ejemplo *«Y: 61
 columnas coinciden con ^t_»* o *«Enfoque: alrededor del máximo en x = 664
 (440–770)»*.
 
+![La receta activa](img/es/recipe-chip.webp "El aviso de la receta activa, junto a los botones de archivo. Un clic explica qué hizo; la ✕ la desactiva.")
+
 Implementación: `src/services/recipe.js` (puro, probado en
 `tests/services/recipe.test.js`); se aplica desde `src/ui.js`; las
 preguntas las muestra `src/ui/askModal.js`. Ejemplos en
 `examples/recipes/`, que se prueban contra la galería en
 `tests/examples/recipes.test.js`.
+
+## La configuración, en vivo
+
+En **Gráfica**, pestaña **Más**, **Recetas y configuración (YAML)** muestra
+el YAML de lo que hay en pantalla, y lo va cambiando con cada ajuste (la
+marca **En vivo**). Arriba eliges si ver la **configuración completa** o
+solo lo que iría en una **receta**. Si escribes en él, deja de seguir la
+pantalla hasta que **Apliques** tus cambios o los **Descartes**: así se
+ajusta a mano lo que no tiene control propio.
+
+![La configuración en vivo](img/es/config-live.webp "Recetas y configuración: abrir, guardar como receta o configuración completa, y el YAML de lo que hay en pantalla, al día.")
 
 ## ¿Receta o configuración?
 

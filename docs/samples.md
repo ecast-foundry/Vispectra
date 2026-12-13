@@ -1,6 +1,6 @@
 # Samples and projects
 
-> 🇬🇧 English · [🇪🇸 Español](samples.es.md)
+> English · [Español](samples.es.md)
 
 A **project** holds the samples of a work. Each sample has an id (like a
 LaTeX `\label`), a name and a style: colour, marker and line. A series
@@ -8,10 +8,12 @@ that belongs to a sample is drawn in that style in every figure, so the
 same sample looks the same in its UV-vis, its Raman and its XRD, and in
 any comparison with other samples.
 
+![The Samples panel](img/en/samples-panel.webp "Samples, in the More tab: the project, what the legend says (the sample's name or the series') and the buttons to create, save and open.")
+
 ## How a series is linked
 
 1. **By hand:** *Sample* in the series' style panel (or *None* to keep it
-   out). *＋ New sample from this series* makes one with its name and
+   out). **New sample from this series** makes one with its name and
    colour.
 2. **By the series name:** the sample's id, its name (3 characters or
    more) or one of its *words* appears in it, case ignored. Between

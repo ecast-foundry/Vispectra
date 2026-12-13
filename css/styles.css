@@ -492,7 +492,7 @@ input[type="checkbox"], input[type="radio"] {
   gap: var(--s-2);
   margin: var(--s-1) 0;
 }
-.sci-units__row select { flex: 0 1 60%; min-width: 0; }
+.sci-units__row select { flex: 0 1 60%; min-width: 0; width: 100%; }
 .sci-hint {
   display: flex;
   align-items: center;
@@ -617,7 +617,10 @@ body.mode-infographic [data-mode="figure"],
 body.mode-infographic #rolePanel,
 body.mode-infographic #plotStage,
 body.mode-infographic .pin-actions { display: none !important; }
-body.mode-infographic .app-layout { grid-template-columns: 320px minmax(0, 1fr) !important; }
+/* Side by side only on wide screens; on a phone, one column like the other modes. */
+@media (min-width: 1100px) {
+  body.mode-infographic .app-layout { grid-template-columns: minmax(min-content, 320px) minmax(0, 1fr) !important; }
+}
 .info-stage {
   flex: 1 1 auto;
   min-height: 0;
@@ -633,13 +636,14 @@ body.mode-infographic .app-layout { grid-template-columns: 320px minmax(0, 1fr) 
 .info-stage__bar { font-size: 0.8rem; color: var(--c-text-2); align-self: stretch; text-align: center; }
 .info-sheet { width: 100%; display: flex; justify-content: center; }
 .info-sheet > svg { display: block; width: 100%; height: auto; background: #fff; box-shadow: var(--sh-md, 0 2px 12px rgba(0,0,0,.15)); }
-.info-stage__empty { margin: auto; max-width: 440px; text-align: center; color: var(--c-text-2); line-height: 1.5; }
+.info-stage__empty { margin: var(--s-5) auto; width: min(100%, 1040px); padding: 0 var(--s-4); box-sizing: border-box; text-align: center; color: var(--c-text-2); line-height: 1.5; }
+.info-stage__empty > :not(.tpl-gallery) { max-width: 560px; margin-left: auto; margin-right: auto; }
 .info-stage__title { font-size: 1.1rem; font-weight: 600; color: var(--c-text); margin-bottom: var(--s-2); }
 .info-heading { font-weight: 600; font-size: 0.85rem; margin: var(--s-3) 0 var(--s-1); padding-top: var(--s-2); border-top: 1px solid var(--c-border); }
 .info-panel > .info-heading:first-child { border-top: none; margin-top: 0; padding-top: 0; }
 .info-field { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--c-text-2); margin: 4px 0; }
 .info-notes { width: 100%; box-sizing: border-box; font: inherit; font-size: 0.82rem; resize: vertical; }
-.info-logo { display: flex; align-items: center; gap: 6px; }
+.info-logo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .info-logo__img { max-height: 28px; max-width: 70px; }
 .info-num { width: 7em; }
 .info-pattern { font-family: var(--font-mono, monospace); font-size: 12px; }
@@ -697,7 +701,7 @@ body.mode-figure #rolePanel > .export-figure {
 }
 /* A tab's section is not a box itself: its groups are, one card each,
    with air between them, so one setting is easy to tell from the next. */
-.role-selector.fig-section { background: transparent; border: 0; padding: 0; display: grid; gap: var(--s-3); }
+.role-selector.fig-section { background: transparent; border: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
 .fig-section > div:not(#annotationsPanel) { display: grid; gap: var(--s-3); min-width: 0; }
 .fig-section > #annotationsPanel { padding: 14px 16px 16px; background: var(--c-surface); border: 1px solid var(--c-border); }
 
@@ -826,18 +830,18 @@ button.panel-toggle:hover:not(:disabled) { background: transparent; color: var(-
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 4px 3px 8px;
-  background: var(--c-float);
+  padding: 4px;
+  background: var(--c-surface);
   color: var(--c-text);
-  border: 1px solid var(--c-border-strong);
-  border-radius: var(--r-md);
-  box-shadow: var(--sh-md);
-  font-size: 0.78rem;
+  border: 1px solid #14202B;
+  border-radius: 0;
+  box-shadow: 0 6px 16px -8px rgb(7 12 17 / 0.45);
+  font-size: 0.8rem;
   white-space: nowrap;
 }
-.pin-actions__x { font-family: var(--f-mono); color: var(--c-text-2); margin-right: 2px; }
-.pin-actions button { padding: 2px 8px; font-size: 0.78rem; }
-.pin-actions .pin-actions__close { padding: 2px 6px; background: transparent; color: var(--c-text-2); border-color: transparent; }
+.pin-actions button { padding: 4px 10px; font-size: 0.8rem; font-weight: 600; border-radius: 0; }
+.pin-actions .pin-actions__close { display: inline-grid; place-items: center; padding: 4px; background: transparent; color: var(--c-text-2); border-color: transparent; }
+@media (pointer: coarse) { .pin-actions button { min-height: 40px; } .pin-actions .pin-actions__close { min-width: 40px; } }
 .pin-actions .pin-actions__close:hover:not(:disabled) { background: var(--c-surface-alt); color: var(--c-text); }
 
 /* Time of each spectrum (kinetics) */
@@ -1343,7 +1347,8 @@ button.range-home__clear:hover:not(:disabled) { background: var(--c-surface-alt)
 
 .app-layout {
   display: grid;
-  grid-template-columns: 1fr;
+  /* minmax(0, …): a column never grows past the screen to fit a wide child. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-4);
   padding: var(--s-3);
   margin: 0 auto;
@@ -1443,8 +1448,8 @@ body.is-dragging .drop-zone {
     align-items: stretch;
     padding: var(--s-3) var(--s-4) var(--s-3);
   }
-  body.has-data .app-layout { grid-template-columns: 300px minmax(0, 1fr) 360px; }
-  body.has-data.mode-figure .app-layout { grid-template-columns: 300px minmax(0, 1fr); }
+  body.has-data .app-layout { grid-template-columns: minmax(min-content, 300px) minmax(0, 1fr) minmax(min-content, 360px); }
+  body.has-data.mode-figure .app-layout { grid-template-columns: minmax(min-content, 300px) minmax(0, 1fr); }
   .app-layout > .sidebar,
   .app-layout > .inspector {
     min-height: 0;
@@ -1462,8 +1467,8 @@ body.is-dragging .drop-zone {
   #checkboxesY { max-height: 34vh; overflow-y: auto; }
 }
 @media (min-width: 1100px) and (max-width: 1365px) {
-  body.has-data .app-layout { grid-template-columns: 270px minmax(0, 1fr) 320px; gap: var(--s-3); }
-  body.has-data.mode-figure .app-layout { grid-template-columns: 270px minmax(0, 1fr); }
+  body.has-data .app-layout { grid-template-columns: minmax(min-content, 270px) minmax(0, 1fr) minmax(min-content, 320px); gap: var(--s-3); }
+  body.has-data.mode-figure .app-layout { grid-template-columns: minmax(min-content, 270px) minmax(0, 1fr); }
 }
 
 /* --- Scrollbars: standard (Firefox, recent Chromium), then webkit --- */
@@ -1870,7 +1875,7 @@ button.btn-cite:hover:not(:disabled) { background: color-mix(in srgb, var(--c-on
 .samples-panel { display: flex; flex-direction: column; gap: 8px; font-size: 0.82rem; }
 .samples-panel__row { display: flex; align-items: center; gap: 6px; }
 .samples-panel__row > span:first-child { min-width: 70px; color: var(--c-text-2); }
-.samples-panel__row input[type="text"], .samples-panel__row select { flex: 1; min-width: 0; padding: 2px 4px; font-size: 0.8rem; }
+.samples-panel__row input[type="text"], .samples-panel__row select { flex: 1; min-width: 0; width: 100%; padding: 2px 4px; font-size: 0.8rem; }
 .sample-card {
   display: grid; grid-template-columns: auto 1fr auto; gap: 4px 6px; align-items: center;
   padding: 6px; border: 1px solid var(--c-border); border-left: 4px solid var(--sample-color, var(--c-border)); border-radius: 6px;
@@ -2031,3 +2036,240 @@ button.direct-pop__more:hover:not(:disabled) { background: transparent; text-dec
 .help-card[hidden] { display: none; }
 [data-help] { cursor: help; }
 [data-help] input, [data-help] button, [data-help] select, [data-help] label, button[data-help] { cursor: pointer; }
+
+/* The guide over the app (docs.html in an iframe) */
+.docs-dialog {
+  /* dvh: the height left by the browser's own bars (on a tablet, 100vh
+     counts the address bar too and the top of the guide went under it). */
+  width: min(1320px, calc(100vw - 32px)); height: calc(100vh - 32px); height: calc(100dvh - 32px);
+  max-width: none; max-height: none; margin: auto; inset: 0;
+  padding: 0; border: 1px solid var(--c-border-strong); background: var(--c-bg);
+  box-shadow: 0 24px 64px -24px rgb(7 12 17 / 0.7);
+}
+.docs-dialog::backdrop { background: rgb(7 12 17 / 0.6); }
+.docs-dialog iframe { display: block; width: 100%; height: 100%; border: 0; }
+@media (max-width: 820px), (max-height: 600px) { .docs-dialog { width: 100vw; height: 100dvh; border: 0; } }
+
+/* The shell bar holds a lot (modes, file actions, guide, badges, theme,
+   language, cite): below 1600 px it tightens so nothing overlaps. */
+@media (max-width: 1599px) {
+  .header { gap: var(--s-3); padding: 0 var(--s-4); }
+  .mode-tab { padding: 8px 11px; }
+  .file-bar { gap: 6px; }
+  .file-bar .btn-shell, .file-bar .btn-cta { padding-left: 10px; padding-right: 10px; }
+}
+@media (max-width: 1365px) {
+  /* Batch, Recipe and Guide keep their icon; the name stays for screen
+     readers and in the help card (title). */
+  .file-bar .btn-shell > span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .file-bar .btn-shell { padding-left: 9px; padding-right: 9px; }
+}
+@media (max-width: 1199px) {
+  .header { flex-wrap: wrap; row-gap: 8px; padding-top: 8px; padding-bottom: 8px; }
+  .file-bar { flex: 1 1 auto; }
+}
+@media (max-width: 820px) {
+  .citation-header { flex-wrap: wrap; row-gap: 8px; }
+}
+@media (max-width: 520px) {
+  /* Range rows: narrower number boxes so X and Y fit a phone. */
+  .range-rows { min-width: 0; width: 100%; }
+  .range-row { gap: 4px; }
+  .range-row input[type="number"] { width: 0; flex: 1 1 64px; min-width: 56px; }
+  .range-shift input[type="number"] { flex: 0 1 48px; min-width: 40px; }
+}
+
+/* Take it to a phone: the QR, the link, the network notice */
+.phone-dialog { max-width: 26rem; width: calc(100% - 2rem); padding: 20px 24px; border: 1px solid var(--c-border-strong); background: var(--c-surface); color: var(--c-text); }
+.phone-dialog::backdrop { background: rgb(7 12 17 / 0.55); }
+.phone-dialog h2 { margin: 0 0 10px; font-size: 1.15rem; font-weight: 800; }
+.phone-dialog p { margin: 0 0 12px; line-height: 1.5; }
+.phone-qr { width: min(100%, 260px); margin: 4px auto 14px; background: #fff; border: 1px solid var(--c-border); }
+.phone-qr svg { display: block; width: 100%; height: auto; }
+.phone-url input { width: 100%; box-sizing: border-box; font-family: var(--f-mono, ui-monospace, monospace); font-size: 0.9rem; text-align: center; }
+.phone-actions { display: flex; gap: 8px; justify-content: center; margin: 10px 0 4px; }
+.phone-status { min-height: 1.4em; text-align: center; font-size: 0.88rem; color: var(--c-text-2); }
+.phone-note { padding: 10px 12px; background: var(--c-surface-alt); border: 1px solid var(--c-border); font-size: 0.9rem; }
+.phone-note--quiet { background: none; border: 0; padding: 0; color: var(--c-text-2); font-size: 0.85rem; }
+.phone-addr { display: flex; gap: 8px; }
+.phone-addr input { flex: 1; min-width: 0; font-family: var(--f-mono, ui-monospace, monospace); }
+.phone-error { color: var(--c-danger, #B3261E); font-size: 0.88rem; min-height: 1.2em; }
+.phone-dialog > form[method="dialog"] { display: flex; justify-content: flex-end; margin-top: 8px; }
+.phone-dialog[data-kind="lan"] #phoneMissing > p:first-child { display: none; }
+@media (max-width: 560px) {
+  /* The three modes share the width of the phone. */
+  .mode-tabs { flex: 1 1 100%; min-width: 0; display: flex; }
+  .mode-tab { flex: 1 1 0; min-width: 0; justify-content: center; padding: 8px 6px; }
+}
+@media (max-width: 379px) {
+  .mode-tab > .icon { display: none; }
+}
+@media (max-width: 1099px) {
+  /* Safety net: on a phone the page never becomes wider than the screen
+     (a mobile browser would zoom out, and the plot, sized to the page,
+     would grow with it). A child that still overflows is cut instead. */
+  html { overflow-x: clip; }
+}
+
+/* Phone and tablet: the top bar scrolls away with the page (sticky, its
+   two or three rows would take a third of a phone). */
+@media (max-width: 1099px) {
+  .header { position: static; }
+}
+
+/* --- Tablet lying down: the plot on the left, held in view; every panel
+   in one column on the right, under the thumb. Same query as ui.js
+   (TABLET_LANDSCAPE): 900-1099 px wide in landscape, and touch screens up
+   to 1400 px (on those the three desktop columns leave a small plot). --- */
+@media (orientation: landscape) and (min-width: 900px) and (max-width: 1099px),
+       (orientation: landscape) and (pointer: coarse) and (min-width: 1100px) and (max-width: 1400px) {
+  body { height: auto; display: block; overflow: visible; }
+  body > .header { position: static; }
+  .app-layout,
+  body.has-data .app-layout,
+  body.has-data.mode-figure .app-layout,
+  body.mode-infographic .app-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(min-content, 340px) !important;
+    grid-template-areas: "plot side" "plot insp";
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: var(--s-3) var(--s-4);
+    padding: var(--s-3);
+  }
+  .app-layout > .main-plot {
+    grid-area: plot; order: 0;
+    position: sticky; top: var(--s-2); align-self: start;
+  }
+  /* The plot's box never shrinks below its drawing (ui.js caps its height
+     to the screen): a squeezed box letterboxes the drawing. */
+  .app-layout > .main-plot > * { flex-shrink: 0; }
+  .app-layout > .sidebar { grid-area: side; overflow: visible; min-height: auto; padding: 0; }
+  .app-layout > .inspector { grid-area: insp; overflow: visible; min-height: auto; padding-bottom: var(--s-6); }
+  .plot-stage { overflow: visible; }
+  /* Figure: the tabs stay in view; export sits at the end of the column
+     (held at the bottom, it would cover a quarter of the screen). */
+  body.mode-figure #rolePanel > .export-figure { position: static; box-shadow: none; }
+  body.mode-figure #rolePanel > .fig-tabs { position: sticky; top: 0; z-index: 5; }
+  /* A long list of series scrolls in its box, as on desktop. */
+  #checkboxesY { max-height: 40vh; overflow-y: auto; }
+  /* Infographic: its sheet scrolls inside the left pane. */
+  body.mode-infographic .app-layout > .main-plot { overflow: auto; max-height: calc(100svh - 2 * var(--s-2)); }
+}
+
+/* Touch on the plot: one finger scrolls the page, two are the plot's
+   (src/plot/touchGestures.js), so the browser does not zoom the page
+   there; in full screen every finger is the plot's. */
+#spectrumSvg { touch-action: pan-x pan-y; }
+.plot-stage:fullscreen #spectrumSvg { touch-action: none; }
+
+/* Editing annotations: every touch on the drawing is the editor's (move,
+   reshape, place); the page scrolls from outside the plot. */
+#spectrumSvg.annot-editing { touch-action: none; }
+
+/* Infographic templates: a gallery of sketches, filled with the example on demand */
+.info-templates { margin-bottom: var(--s-1); }
+.info-templates > summary.info-heading { border-top: 0; margin-top: 0; padding-top: 0; }
+.info-templates > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
+.info-templates > summary::-webkit-details-marker { display: none; }
+.tpl-gallery { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.tpl-gallery--large { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; text-align: left; margin-top: var(--s-3); }
+.tpl-gallery__item { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--c-surface); border: 1px solid var(--c-border); }
+.tpl-gallery__item:hover { border-color: var(--c-border-strong); }
+.tpl-gallery__pic { background: #F4F5F2; border: 1px solid var(--c-border); }
+.tpl-gallery__pic svg { display: block; width: 100%; height: auto; max-height: 160px; }
+.tpl-gallery__name { font-weight: 800; font-size: 0.92rem; color: var(--c-text); }
+.tpl-gallery__desc { font-size: 0.8rem; line-height: 1.4; color: var(--c-text-2); flex: 1; }
+.tpl-gallery__actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.tpl-gallery__actions button { flex: 1 1 auto; padding: 6px 8px; font-size: 0.8rem; }
+.info-stage__tpl-title { margin: var(--s-5) 0 4px; font-size: 1.1rem; font-weight: 800; color: var(--c-text); }
+
+/* Config panel: the live YAML of what is on screen */
+.config-live { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: var(--s-2) 0 6px; }
+.config-live__badge { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-2); }
+.config-live__badge::before { content: ''; width: 7px; height: 7px; background: var(--c-save, #2f855a); }
+.config-live__badge[hidden] { display: none; }
+.config-live__note { margin: 4px 0 0; font-size: 0.78rem; color: var(--c-text-2); }
+.config-editbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; padding: 8px; background: var(--c-surface-alt); border: 1px solid var(--c-border-strong); font-size: 0.82rem; }
+.config-editbar > span { flex: 1 1 100%; font-weight: 600; }
+.config-live .config-view { flex: 1 1 auto; max-width: 260px; }
+
+/* The questions asked while reading a file (commas, duplicated columns) */
+.ask-modal { border-radius: 0; }
+.ask-modal--wide { max-width: min(640px, calc(100vw - 32px)); }
+.ask-modal__q { border-radius: 0; }
+.ask-modal__intro--body { color: var(--c-text); font-size: 0.92rem; line-height: 1.5; }
+.ask-modal__example { display: flex; gap: 8px; align-items: baseline; margin: 4px 0 8px; font-size: 0.82rem; overflow-x: auto; }
+.ask-modal__example-label { color: var(--c-text-2); flex: none; }
+.ask-modal__example code { font-family: var(--f-mono, ui-monospace, monospace); background: var(--c-surface-alt); border: 1px solid var(--c-border); padding: 2px 6px; white-space: nowrap; }
+.ask-modal__select { width: 100%; font-family: var(--f-mono, ui-monospace, monospace); font-size: 0.85rem; }
+
+/* Text toolbar: B I x² x₂ $ and the table of symbols (ui/texToolbar.js) */
+.tex-bar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-bottom: 4px; }
+.tex-bar__btn { min-width: 30px; height: 28px; padding: 0 6px; font-size: 0.85rem; background: var(--c-surface); color: var(--c-text); border: 1px solid var(--c-border-strong); border-radius: 0; }
+.tex-bar__btn--bold { font-weight: 800; }
+.tex-bar__btn--italic { font-style: italic; font-family: Georgia, 'Times New Roman', serif; }
+.tex-bar__btn[aria-pressed="true"], .tex-bar__more[aria-expanded="true"] { background: #14202B; color: #F4F5F2; border-color: #14202B; }
+.tex-bar__help { flex: 1 1 100%; font-size: 0.72rem; color: var(--c-text-2); }
+.tex-symbols { flex: 1 1 100%; margin-top: 4px; padding: 8px; background: var(--c-surface); border: 1px solid var(--c-border-strong); max-height: 260px; overflow: auto; }
+.tex-symbols__group + .tex-symbols__group { margin-top: 6px; }
+.tex-symbols__title { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text-2); margin-bottom: 3px; }
+.tex-symbols__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); gap: 2px; }
+.tex-symbols__btn { height: 30px; padding: 0; font-size: 1rem; background: var(--c-bg); color: var(--c-text); border: 1px solid var(--c-border); border-radius: 0; }
+.tex-symbols__btn:hover { background: var(--c-surface-alt); border-color: var(--c-border-strong); }
+@media (pointer: coarse) { .tex-bar__btn { min-width: 40px; height: 40px; } .tex-symbols__btn { height: 40px; } .tex-symbols__grid { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); } }
+
+/* Structures (ui/annotationsPanel.js: moleculesEditor) */
+.mol-editor { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+.mol-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mol-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; align-items: start; padding: 6px; border: 1px solid var(--c-border); background: var(--c-surface); }
+.mol-row__n { font-size: 0.75rem; font-weight: 800; color: var(--c-text-2); min-width: 1.2em; padding-top: 6px; }
+.mol-row__fields { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.mol-row__fields input { width: 100%; min-width: 0; }
+.mol-smiles { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 0.8rem; }
+.mol-smiles[aria-invalid="true"] { border-color: #c0392b; box-shadow: inset 3px 0 0 #c0392b; }
+.mol-status { font-size: 0.72rem; color: #c0392b; }
+.mol-status:empty { display: none; }
+.mol-row__actions { display: flex; flex-direction: column; gap: 2px; }
+.mol-empty { font-size: 0.8rem; color: var(--c-text-2); padding: 6px 0; }
+.mol-add { border: 1px solid var(--c-border); padding: 6px 8px; background: var(--c-surface); }
+.mol-add > summary { cursor: pointer; font-weight: 700; font-size: 0.85rem; }
+.mol-add[open] > summary { margin-bottom: 6px; }
+.mol-add input[type="search"] { width: 100%; margin-bottom: 6px; }
+.mol-catalog { max-height: 260px; overflow: auto; }
+.mol-catalog__group { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text-2); margin: 6px 0 3px; }
+.mol-catalog__grid { display: flex; flex-wrap: wrap; gap: 3px; }
+.mol-catalog__item { font-size: 0.78rem; padding: 4px 7px; background: var(--c-bg); color: var(--c-text); border: 1px solid var(--c-border); border-radius: 0; text-align: left; }
+.mol-catalog__item:hover { border-color: var(--c-border-strong); background: var(--c-surface-alt); }
+.mol-add__own { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.mol-place { border: 0; padding: 0; margin: 0; }
+.mol-place > legend { font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; padding: 0; }
+.mol-place__row { display: flex; gap: 10px; align-items: flex-start; }
+.mol-place__map { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); box-sizing: border-box; gap: 3px; width: 108px; height: 72px; padding: 4px; flex: none;
+  border: 1px solid var(--c-border-strong); background: linear-gradient(transparent 0 0), var(--c-bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60' preserveAspectRatio='none'%3E%3Cpath d='M2 55 C20 52 28 20 40 18 S58 50 70 46 88 30 98 28' fill='none' stroke='%238a96a3' stroke-width='1.2'/%3E%3C/svg%3E"); background-size: 100% 100%; }
+.mol-place__spot { border: 1px dashed var(--c-border-strong); background: transparent; padding: 0; border-radius: 0; min-width: 0; min-height: 0; height: auto; width: auto; font-size: 0; line-height: 0; box-shadow: none; }
+.mol-place__spot:hover { background: color-mix(in srgb, var(--c-text) 10%, transparent); }
+.mol-place__spot[aria-checked="true"] { background: #14202B; border-style: solid; border-color: #14202B; }
+.mol-place__opts { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.mol-place__opt { font-size: 0.8rem; padding: 4px 8px; background: var(--c-surface); color: var(--c-text); border: 1px solid var(--c-border-strong); border-radius: 0; }
+.mol-place__opt[aria-checked="true"] { background: #14202B; color: #F4F5F2; border-color: #14202B; }
+@media (pointer: coarse) { .mol-place__map { width: 144px; height: 96px; } .mol-catalog__item { padding: 8px 10px; } .mol-place__opt { padding: 8px 10px; } }
+/* The spots of the 3 × 3 map are not main controls (#rolePanel button: 36 px). */
+:is(#rolePanel, body) .mol-place__map > .mol-place__spot { min-height: 0; height: auto; }
+
+/* Template shelves: figures, posters (ui/infographicPanel.js) */
+.tpl-groups__title { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text-2); margin: 14px 0 6px; }
+.tpl-groups__title:first-child { margin-top: 0; }
+.tpl-gallery__count { display: inline-block; margin-left: 8px; font-size: 0.72rem; font-weight: 600; color: var(--c-text-2); }
+
+/* ── Side panels never scroll sideways ──────────────────────
+   Their content wraps or shrinks (a field as wide as its box gives no
+   width of its own to the column); and a column whose content still
+   cannot be narrower grows (minmax(min-content, …) in the layout)
+   rather than show a horizontal bar. */
+:is(.sidebar, .inspector) :is(select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="color"])) { max-width: 100%; }
+:is(.sidebar, .inspector) :is(.ann-item__name, .tpl-gallery__desc) { contain: inline-size; }
+/* A list of long names (columns of a file): as wide as its box, not as its longest option. */
+#selectX { width: 100%; }

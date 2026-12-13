@@ -1,6 +1,6 @@
 # ADR-0105: Zero-dependency numerical core in plain JS
 
-> 🇬🇧 English · [🇲🇽🇦🇷🇨🇴🇪🇸🇨🇱🇵🇦🇵🇪🇨🇺… Español](0105-zero-dependency-numerical-core.es.md)
+> English · [Español](0105-zero-dependency-numerical-core.es.md)
 
 - **Status:** Proposed
 - **Date:** 2026-12-02

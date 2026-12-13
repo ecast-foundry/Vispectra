@@ -1,6 +1,6 @@
 # Vispectra Scientific Module — Objectives Catalogue
 
-> 🇬🇧 English · [🇲🇽🇦🇷🇨🇴🇪🇸🇨🇱🇵🇦🇵🇪🇨🇺… Español](README.es.md)
+> English · [Español](README.es.md)
 
 > **Status:** objectives. Nothing in this folder is implemented yet. This is
 > the target toolset of the scientific module (`src/science/`), written for

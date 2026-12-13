@@ -933,7 +933,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   }
 
   // ── Annotations (plot/annotations.js): over everything, exported too ──
-  const annotationView = { mapX, mapY, unmapX, unmapY, plot: plotRect };
+  // ink and legend: where a box of molecules placed 'auto' can go.
+  const annotationView = { mapX, mapY, unmapX, unmapY, plot: plotRect, ink: inkGrid, legend: legendRect };
   state.annotationView = annotationView;
   state.annotationHits = drawAnnotations(svg, state.annotations, annotationView, {
     fontStack,

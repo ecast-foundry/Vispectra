@@ -1,0 +1,107 @@
+# Getting started
+
+Vispectra reads spectroscopy files as they come out of the instrument
+(UV-Vis, IR, Raman, XRD, XPS, fluorescence…), processes them and leaves you
+a figure ready to publish. Everything happens on your computer: your data
+never leave it, and it works without internet.
+
+![Vispectra when it opens, no file yet](../img/en/app-empty.webp "Vispectra when it opens. At the top, the three modes and the file buttons; in the middle, the area to drop files on.")
+
+## 1. Open a file
+
+Press **Open file** (or `Ctrl` + `O`), or drag the file onto the page.
+`.csv`, `.txt`, `.tsv`, `.dat`, `.asc`, `.xy`, JCAMP-DX (`.jdx`, `.dx`) and
+Excel (`.xlsx`) all work. There is no need to name the format: Vispectra
+works out separators, decimals and headers. Above the plot you see what it
+read, for example "62 columns · 1201 rows · file.csv".
+
+When something is truly ambiguous, it **asks** instead of guessing. The
+usual case is a comma that could be a decimal mark or a separator:
+
+![The question about ambiguous commas](../img/en/question-commas.webp "The question shows a real line of the file and how it would read each way. The recommended reading comes first.")
+
+> Try the examples: `examples/uv-vis/synthetic/uvvis_kinetics_MB_photobleaching.csv`
+> is a methylene blue kinetics (61 spectra); almost every picture in this
+> guide uses it.
+
+## 2. The three modes
+
+The tabs in the top bar switch modes (also `Alt` + `1`, `2`, `3`):
+
+| Mode | What for |
+|---|---|
+| **Analysis** | Choose X and the series, say what their units are, and process the data: smoothing, baseline, normalisation, peaks, areas, kinetics. |
+| **Figure** | Make the figure as you want it: size, text, axes, legend, notes, chemical structures; and export it. |
+| **Infographic** | Put several plots together as panels (a), (b), (c)… and build a poster, from a template if you like. |
+
+![Analysis mode with a file open](../img/en/app-analysis.webp "Analysis: on the left, the series; in the middle, the plot; on the right, the table of operations and the steps of the processing.")
+
+## 3. Tell it what your data are
+
+In **X-Axis & Y-Series** you choose the X column and, under **Data
+units**, what X is (wavelength in nm, wavenumber in cm⁻¹, energy in eV,
+2θ…) and what Y is (absorbance, transmittance…). When the ranges make it
+clear, Vispectra **suggests** it; press **Use** and the axes are titled.
+Nothing is applied without your click.
+
+![A suggestion of units](../img/en/units.webp "“X runs from 200 to 800: looks like wavelength (nm)”. Use accepts the suggestion.")
+
+Units matter: some operations (band gap, Kubelka–Munk, conversions) only
+make sense with the right units.
+
+## 4. Process the data
+
+On the right, under **Treatment**, the operations are laid out like a
+periodic table in five stages: **1 Prepare**, **2 Clean**, **3 Scale**,
+**4 Measure** and **5 Series**. Each tile has its number and symbol (`Sg`
+Savitzky–Golay, `Ar` arPLS…).
+
+![The table of operations](../img/en/palette.webp "The stages on top; below, the tiles of the chosen stage, in groups (smoothing, baseline…).")
+
+Pressing a tile adds it as a **step**. Steps fall into the right order on
+their own; each one can be switched off with its box without deleting it,
+and opening it shows its parameters:
+
+![Steps of the processing](../img/en/steps.webp "Four steps: correct the lamp change, smooth, remove the baseline and fit a kinetics. The last one already shows its result, k ± uncertainty.")
+
+![Parameters of a step](../img/en/step-editor.webp "An open step: each parameter with its value. Changes show on the plot at once.")
+
+What is measured (peaks, areas, band gap, rate constants) appears under
+**Results**, with its uncertainty and diagnostic plots, and can be copied as
+a table:
+
+![Results](../img/en/results.webp "Results of a kinetic fit: parameters with uncertainty, comparison of models and residuals.")
+
+See the [operations reference](operations) for each one in detail.
+
+## 5. Make the figure and export it
+
+In **Figure**, the **Size** tab asks what the figure is for: screen, a
+one- or two-column journal figure, or a slide. You can change titles and the
+legend by clicking **on the figure itself**. [Making the figure](figure)
+explains it all.
+
+![Export figure](../img/en/export-panel.webp "Export figure: the format (SVG, PDF, PNG, JPEG), a transparent background and the resolution.")
+
+SVG and PDF are vector formats (best for papers); PNG and JPEG are images,
+at the resolution in dpi you choose. `Ctrl` + `E` exports straight away.
+
+## If you make a mistake
+
+`Ctrl` + `Z` undoes and `Ctrl` + `Shift` + `Z` redoes: processing steps,
+series, axes, text, legend, notes and size. The **Undo** and **Redo**
+buttons are above the plot too.
+
+## On a tablet or a phone
+
+Vispectra works the same on a tablet, in landscape too. Two fingers zoom
+(spread or pinch) and move the view (moved the same way); a double tap goes
+back to the home view. A tap on the plot shows the X reading. The **phone**
+button next to the plot shows a QR code to open Vispectra on another device
+on the same network.
+
+## Share how you did it
+
+A YAML file keeps everything you did: processing, style and size. A
+**recipe** is a YAML meant to be shared and applied to other files. See
+[Recipes](recipes).

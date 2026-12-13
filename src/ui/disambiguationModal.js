@@ -1,148 +1,97 @@
 // ============================================================
-// UI — DISAMBIGUATION MODAL (v5.2)
+// UI — DISAMBIGUATION MODAL
 // ============================================================
-// Opens a modal asking the user to pick a resolution per ambiguous
-// block. Returns a resolutions map compatible with
-// main.js's compile(file, { resolutions }).
-//
-// All strings come from i18n via t(); placeholders are interpolated
-// at runtime: {pattern}, {rows}, {example}, {parts}, {cols}.
+// Commas that can be decimals or separators: for each kind of line, the
+// user picks how to read it. Each option shows the example line as it
+// would be read ("1 | 1022", "1.1022") and how many columns it gives.
+// Resolves { pattern: commas } for main.js's compile(file, { resolutions }),
+// or null when cancelled. A <dialog> like the other questions.
 // ============================================================
 
 import { t } from '../i18n.js';
 
+/**
+ * The example line read with these commas ('dec' or 'sep', in order):
+ * separators become " | ", decimals a point. null if they do not match.
+ */
+export function readWith(example, commas) {
+  const text = String(example ?? '');
+  const n = (text.match(/,/g) || []).length;
+  if (!Array.isArray(commas) || n !== commas.length || n === 0) return null;
+  let k = 0;
+  return text.replace(/,/g, () => (commas[k++] === 'dec' ? '.' : ' | '));
+}
+
 export function openDisambiguationModal(ambiguities) {
   return new Promise((resolve) => {
-    const overlay = document.createElement('div');
-    overlay.className = 'disambiguation-overlay';
-    overlay.style.cssText =
-      'position:fixed;inset:0;background:var(--c-backdrop);' +
-      'display:flex;align-items:center;justify-content:center;' +
-      'z-index:1000;font-family:sans-serif;';
-
-    const panel = document.createElement('div');
-    panel.style.cssText =
-      'background:var(--c-surface);color:var(--c-text);padding:1.5rem;border-radius:8px;' +
-      'max-width:800px;width:90%;max-height:85vh;overflow-y:auto;' +
-      'box-shadow:0 10px 40px rgba(0,0,0,0.3);';
-
-    const title = document.createElement('h2');
-    title.textContent = t('disamb_modal_title');
-    title.style.cssText = 'margin:0 0 0.75rem 0;font-size:1.1rem;';
-    panel.appendChild(title);
-
-    const intro = document.createElement('p');
-    intro.textContent = t('disamb_modal_intro');
-    intro.style.cssText = 'margin:0 0 1rem 0;font-size:0.9rem;color:var(--c-text);';
-    panel.appendChild(intro);
+    const el = (tag, cls, text) => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      return e;
+    };
+    const dialog = el('dialog', 'ask-modal ask-modal--wide');
+    dialog.setAttribute('aria-labelledby', 'disambTitle');
+    const form = el('form', 'ask-modal__form');
+    form.method = 'dialog';
+    const title = el('h2', 'ask-modal__title', t('disamb_modal_title'));
+    title.id = 'disambTitle';
+    form.append(title, el('p', 'ask-modal__intro', t('disamb_modal_intro')));
 
     const selects = {};
-
-    for (const block of ambiguities.blocks) {
-      const section = document.createElement('div');
-      section.style.cssText =
-        'border:1px solid var(--c-border);border-radius:6px;padding:0.75rem;' +
-        'margin-bottom:0.75rem; background:var(--c-surface-alt);';
-
-      // Header: Pattern and row count
-      const header = document.createElement('div');
-      header.style.cssText =
-        'font-weight:600;margin-bottom:0.4rem;font-size:0.9rem; color:var(--c-text);';
-
-      const shortPattern = block.pattern.length > 30
-        ? block.pattern.substring(0, 30) + '...'
-        : block.pattern;
-
-      header.textContent = t('disamb_modal_pattern')
-        .replace('{pattern}', shortPattern)
-        .replace('{rows}', String(block.instances));
-      section.appendChild(header);
-
-      // Example preview (scrollable)
-      if (block.example) {
-        const exContainer = document.createElement('div');
-        exContainer.style.cssText =
-          'font-size:0.75rem;color:var(--c-text-2);margin-bottom:0.6rem;' +
-          'font-family:monospace;background:var(--c-surface);border:1px solid var(--c-border);' +
-          'padding:4px 6px;border-radius:4px;overflow-x:auto;white-space:nowrap;';
-
-        const shortExample = block.example.length > 150
-          ? block.example.substring(0, 150) + '...'
-          : block.example;
-
-        exContainer.textContent = t('disamb_modal_example')
-          .replace('{example}', shortExample);
-        exContainer.title = block.example;
-        section.appendChild(exContainer);
+    ambiguities.blocks.forEach((block, b) => {
+      const box = el('fieldset', 'ask-modal__q');
+      box.append(el('legend', '', t('disamb_modal_block', { n: b + 1, rows: block.instances })));
+      const example = block.example ? (block.example.length > 120 ? `${block.example.slice(0, 120)}…` : block.example) : '';
+      if (example) {
+        const ex = el('div', 'ask-modal__example');
+        ex.append(el('span', 'ask-modal__example-label', t('disamb_modal_line')), el('code', '', example));
+        ex.title = block.example;
+        box.append(ex);
       }
-
-      // Selector
-      const select = document.createElement('select');
-      select.style.cssText =
-        'width:100%;padding:0.4rem;font-size:0.9rem;border:1px solid var(--c-border-strong);border-radius:4px;';
+      const select = el('select', 'ask-modal__select');
+      select.setAttribute('aria-label', t('disamb_modal_choose'));
       selects[block.pattern] = select;
-
       for (const res of block.resolutions) {
-        const opt = document.createElement('option');
+        const cols = res.columns === -1 ? '?' : res.columns;
+        const reading = readWith(block.example && block.example.length <= 120 ? block.example : example, res.commas);
+        const parts = res.commas.map((c) => (c === 'dec' ? 'D' : 'S')).slice(0, 10).join('') + (res.commas.length > 10 ? '…' : '');
+        const label = reading !== null
+          ? t(cols === 1 ? 'disamb_modal_reads_one' : 'disamb_modal_reads', { reading: reading.length > 70 ? `${reading.slice(0, 70)}…` : reading, cols })
+          : t('disamb_modal_resolution', { parts, cols });
+        const opt = el('option', '', res.isDefault ? `${label} — ${t('disamb_modal_recommended')}` : label);
         opt.value = res.id;
-
-        const parts = res.commas
-          .map((c) => (c === 'dec' ? 'D' : 'S'))
-          .slice(0, 10)
-          .join('') + (res.commas.length > 10 ? '...' : '');
-
-        const colCount = res.columns === -1 ? '?' : res.columns;
-
-        const template = res.isDefault
-          ? t('disamb_modal_resolution_rec')
-          : t('disamb_modal_resolution');
-
-        opt.textContent = template
-          .replace('{parts}', parts)
-          .replace('{cols}', String(colCount));
-
         if (res.isDefault) opt.selected = true;
-        select.appendChild(opt);
+        select.append(opt);
       }
+      box.append(select);
+      form.append(box);
+    });
 
-      section.appendChild(select);
-      panel.appendChild(section);
-    }
-
-    const footer = document.createElement('div');
-    footer.style.cssText =
-      'display:flex;justify-content:flex-end;gap:0.5rem;margin-top:1.5rem;';
-
-    const cancelBtn = document.createElement('button');
-    cancelBtn.textContent = t('disamb_modal_cancel');
-    cancelBtn.style.cssText =
-      'padding:0.5rem 1rem;border:1px solid var(--c-border-strong);background:var(--c-surface-alt);color:var(--c-text);' +
-      'border-radius:4px;cursor:pointer;font-size:0.9rem;';
-    cancelBtn.onclick = () => {
-      document.body.removeChild(overlay);
-      resolve(null);
-    };
-
-    const applyBtn = document.createElement('button');
-    applyBtn.textContent = t('disamb_modal_apply');
-    applyBtn.style.cssText =
-      'padding:0.5rem 1rem;border:none;background:var(--c-save);color:#fff;' +
-      'border-radius:4px;cursor:pointer;font-weight:600;font-size:0.9rem;';
-    applyBtn.onclick = () => {
+    const actions = el('div', 'ask-modal__actions');
+    const cancel = el('button', 'btn-secondary', t('disamb_modal_cancel'));
+    cancel.type = 'submit';
+    cancel.value = 'cancel';
+    const apply = el('button', 'btn-primary', t('disamb_modal_apply'));
+    apply.type = 'submit';
+    apply.value = 'apply';
+    actions.append(cancel, apply);
+    form.append(actions);
+    dialog.append(form);
+    document.body.append(dialog);
+    dialog.addEventListener('close', () => {
+      const ok = dialog.returnValue === 'apply';
+      dialog.remove();
+      if (!ok) { resolve(null); return; }
       const resolutions = {};
       for (const [pattern, select] of Object.entries(selects)) {
-        const block = ambiguities.blocks.find((b) => b.pattern === pattern);
+        const block = ambiguities.blocks.find((x) => x.pattern === pattern);
         const res = block.resolutions.find((r) => r.id === select.value);
         if (res) resolutions[pattern] = res.commas;
       }
-      document.body.removeChild(overlay);
       resolve(resolutions);
-    };
-
-    footer.appendChild(cancelBtn);
-    footer.appendChild(applyBtn);
-    panel.appendChild(footer);
-    overlay.appendChild(panel);
-    document.body.appendChild(overlay);
+    }, { once: true });
+    dialog.showModal();
+    apply.focus();
   });
 }

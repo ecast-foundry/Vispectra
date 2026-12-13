@@ -1,6 +1,6 @@
 # ADR-0103: `Spectrum`, `Series` and `Result` data model
 
-> 🇬🇧 English · [🇲🇽🇦🇷🇨🇴🇪🇸🇨🇱🇵🇦🇵🇪🇨🇺… Español](0103-spectrum-data-model.es.md)
+> English · [Español](0103-spectrum-data-model.es.md)
 
 - **Status:** Proposed
 - **Date:** 2026-12-02

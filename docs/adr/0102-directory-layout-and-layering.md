@@ -1,6 +1,6 @@
 # ADR-0102: Directory layout and dependency layering
 
-> 🇬🇧 English · [🇲🇽🇦🇷🇨🇴🇪🇸🇨🇱🇵🇦🇵🇪🇨🇺… Español](0102-directory-layout-and-layering.es.md)
+> English · [Español](0102-directory-layout-and-layering.es.md)
 
 - **Status:** Proposed
 - **Date:** 2026-12-02

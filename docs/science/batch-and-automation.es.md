@@ -1,6 +1,6 @@
 # Procesamiento por lotes y automatización
 
-> [🇬🇧 English](batch-and-automation.md) · Español
+> [English](batch-and-automation.md) · Español
 
 Aplicar un mismo tratamiento reproducible a muchos archivos, dejar que
 Vispectra *sugiera* parámetros y, más adelante, producir figuras para
@@ -9,6 +9,8 @@ publicación de forma automática.
 ---
 
 ## Lotes
+
+![Procesamiento por lotes](../img/es/batch-dialog.webp "Lote…, en la barra superior: los archivos, el patrón de sus nombres y si cada archivo es una muestra o una serie.")
 
 ### Disponible ahora
 
@@ -77,7 +79,7 @@ unidades de los datos, columnas X/Y) a muchos archivos:
 
 ### Disponible ya
 
-Un botón **💡 Sugerir** en el editor de estos pasos calcula un valor sobre la
+Un botón **Sugerir** en el editor de estos pasos calcula un valor sobre la
 propia entrada del paso (los pasos anteriores, en la primera serie
 seleccionada). Muestra el criterio, la curva de la que se leyó y las
 alternativas cercanas. **Usar** escribe el valor concreto en el paso y, con
@@ -124,7 +126,7 @@ YAML. **Fase:** S2–S3, cada una junto con su operación.
   cuentan como discos. Prueba primero las cuatro esquinas y luego los centros
   de los bordes.
 - **Etiquetas de los puntos marcados.** Los picos, hombros y bordes que marca
-  un paso (en su vista previa 👁) llevan su posición, p. ej. `255 nm`. Cada
+  un paso (en su vista previa, con el ojo del paso) llevan su posición, p. ej. `255 nm`. Cada
   etiqueta va al lugar libre más cercano a su marcador. Si los cercanos están
   ocupados, se aleja con una línea guía fina. Se omite antes que dibujarse
   sobre otra etiqueta o sobre la leyenda. La misma posición en varios

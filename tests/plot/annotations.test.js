@@ -108,3 +108,45 @@ test('rich text: subscripts only where asked', () => {
   assert.deepEqual(parseSuperscripts('TiO_2 cm^−1', { subscripts: true }), [{ text: 'TiO' }, { sub: [{ text: '2' }] }, { text: ' cm' }, { sup: [{ text: '−1' }] }]);
   assert.deepEqual(parseSuperscripts('E_(g)', { subscripts: true }), [{ text: 'E' }, { sub: [{ text: 'g' }] }]);
 });
+
+test('the label of a reference line goes where it is asked', async () => {
+  const { refLabel, newAnnotation, sanitizeAnnotations } = await import('../../src/plot/annotations.js');
+  const box = { x1: 100, y1: 50, left: 0, top: 0, width: 400, height: 200 };
+  const v = newAnnotation('vline', [3, 0]);
+  assert.deepEqual(refLabel(v, true, box), { x: 103, y: 13, anchor: 'start', rotate: 0 }, 'default: top, right');
+  const low = refLabel({ ...v, labelAt: 1, labelSide: 'before', labelOffset: 6 }, true, box);
+  assert.equal(low.x, 94); assert.equal(low.anchor, 'end'); assert.equal(low.y, 198);
+  const up = refLabel({ ...v, labelAt: 0.5, labelRotate: -90 }, true, box);
+  assert.equal(up.rotate, -90); assert.equal(up.anchor, 'middle'); assert.ok(up.x > 103, 'turned letters clear the line');
+  const hl = newAnnotation('hline', [0, 1]);
+  assert.deepEqual(refLabel(hl, false, box), { x: 397, y: 47, anchor: 'end', rotate: 0 });
+  assert.equal(refLabel({ ...hl, labelSide: 'before' }, false, box).y, 50 + 3 + 11 * 0.8);
+  const [s] = sanitizeAnnotations([{ type: 'vline', p1: [1, 0], labelAt: 7, labelSide: 'x', labelRotate: 45 }]);
+  assert.equal(s.labelAt, 1); assert.equal(s.labelSide, 'after'); assert.equal(s.labelRotate, 0);
+});
+
+test('curved arrows: the middle handle sets the bend, and back', async () => {
+  const { curveGeom, bendFrom, sanitizeAnnotations } = await import('../../src/plot/annotations.js');
+  const c = curveGeom(0, 0, 100, 0, 0.3);
+  assert.deepEqual(c.apex.map((v) => Math.round(v)), [50, -30], 'the middle stands 0.3 of the length to the left (up, y down)');
+  const [mx, my] = c.at(0.5);
+  assert.ok(Math.abs(mx - 50) < 1e-9 && Math.abs(my + 30) < 1e-9, 'the curve passes through its handle');
+  assert.equal(bendFrom(0, 0, 100, 0, 50, -30), 0.3);
+  assert.equal(bendFrom(0, 0, 100, 0, 50, 500), -1.5, 'below the line (y down): negative, kept within bounds');
+  const [a] = sanitizeAnnotations([{ type: 'curve', p1: [0, 0], p2: [1, 1], bend: 9, barb: 'x' }]);
+  assert.equal(a.bend, 1.5); assert.equal(a.barb, 'full');
+});
+
+test('a box of molecules: items cleaned, places known', async () => {
+  const { sanitizeAnnotations, placeBox } = await import('../../src/plot/annotations.js');
+  const [m] = sanitizeAnnotations([{ type: 'molecules', space: 'frame', p1: [0.1, 0.1], p2: [0.5, 0.4],
+    items: ['CCO', { smiles: ' c1ccccc1 \n', name: 'Benceno' }, { name: 'sin smiles' }, 42], place: 'nowhere', colors: 'neon', columns: 99 }]);
+  assert.deepEqual(m.items, [{ smiles: 'CCO', name: '' }, { smiles: 'c1ccccc1', name: 'Benceno' }]);
+  assert.equal(m.place, 'free'); assert.equal(m.colors, 'mono'); assert.equal(m.columns, 12);
+  const view = { plot: { left: 0, top: 0, width: 400, height: 300 } };
+  assert.deepEqual(placeBox('bottom-left', view, 100, 50), { x: 8, y: 242, w: 100, h: 50 });
+  // 'auto': the emptiest spot, away from the legend.
+  const ink = { fraction: (x, y) => (y < 150 ? 0.5 : x < 200 ? 0.1 : 0) };
+  const best = placeBox('auto', { ...view, ink: () => ink, legend: { x: 290, y: 240, w: 110, h: 60 } }, 100, 50);
+  assert.ok(best.y > 150 && best.x + 100 <= 290, `bottom, clear of the legend: ${JSON.stringify(best)}`);
+});

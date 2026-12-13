@@ -310,7 +310,7 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
 
   // Row 2: Master width + lock
   const row2 = document.createElement('div');
-  row2.style.cssText = 'display: flex; align-items: center; gap: 6px; font-size: 0.8rem;';
+  row2.style.cssText = 'display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 0.8rem;';
   row2.innerHTML = `
     <span style="color:var(--c-text-2); font-weight:bold;">${t('master_width')}:</span>
     <input type="range" id="masterWidthSlider" min="${MIN_WIDTH}" max="5" step="${STEP_WIDTH}" value="${state.masterWidth}" style="flex: 1; min-width: 60px;">

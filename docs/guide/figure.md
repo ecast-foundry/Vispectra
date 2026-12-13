@@ -1,0 +1,132 @@
+# Making the figure
+
+In **Figure** mode the settings are in seven tabs: **Size**, **Text**,
+**Axes**, **Series**, **Legend**, **Notes** and **More**. One shows at a
+time, and **Export figure** always stays at the bottom. What you see on
+screen is what is exported.
+
+![Figure mode](../img/en/figure-tabs.webp "Figure: the tabs on the left, the figure in the middle and, under it, the range of the axes and the home view.")
+
+## Edit on the figure
+
+The quickest way is to do it on the plot itself:
+
+- **An axis title or the figure title:** click it and type over it. `Enter`
+  keeps it, `Esc` cancels.
+- **Legend:** drag it; it settles in the nearest corner, or outside on the
+  right or below. A click without dragging opens the Legend tab.
+- **A curve:** click it to change its colour, line style and width right
+  there.
+
+![A figure for a journal](../img/en/figure-direct.webp "The “one-column figure” recipe applied: journal size, Computer Modern, ticks inward on all four sides.")
+
+Everything is undone with `Ctrl` + `Z`.
+
+## Size
+
+**What is the figure for?** Each template sets the size and the text:
+
+| Template | Size | Text | Curves |
+|---|---|---|---|
+| Screen (16:10) | 800 × 500 px | 9–10.5 pt | 0.75 pt |
+| Journal: one column | 8.5 × 6.5 cm | 7–8 pt | 1 pt |
+| Journal: two columns | 17.8 × 10 cm | 8–9 pt | 1 pt |
+| Slide (16:9) | 25.4 × 14.29 cm | 16–18 pt | 2.5 pt |
+
+Width and height are typed in **cm**, **in** or **px** (the unit you choose
+is remembered), with the equivalent in the others and in pixels at the
+export resolution. **Proportion** sets the height from the width (16:9, A4,
+1:1…).
+
+![The Size tab](../img/en/tab-size.webp "Size: the templates on top; below, width, height, unit and proportion; at the end, what happens to the data on resizing.")
+
+**Let the view fill the window** makes the plot take all the room on screen;
+it is still exported at the chosen size. Off (the usual), the figure keeps
+its shape and what you see is what you export. **Resizing** says what
+happens to the data when the size changes: they stretch, more range shows,
+or less.
+
+## Text
+
+The **font** (Computer Modern as in LaTeX, Times, or sans serif) and the
+**title**. One size sets them all, the **axis numbers**; the others keep
+their proportion. **Adjust each size** sets them one by one.
+
+![The Text tab](../img/en/tab-text.webp "Text: the font, the title with its format bar and the size of the axis numbers.")
+
+### LaTeX-style formatting
+
+The title, the axis titles, notes and the names of structures understand a
+little LaTeX. The bar of buttons over the field writes it for you: **B**
+types `\textbf{`, and pressing it again closes it with `}`; with text
+selected, it wraps it. The button stays lit while the cursor is inside.
+
+| You type | It shows |
+|---|---|
+| `TiO_2`, `cm^{-1}`, `E_{g}` | TiO₂, cm⁻¹, E_g (subscript) |
+| `\textbf{Sample A}`, `\textit{in situ}` | **Sample A**, *in situ* |
+| `$E_g = h\nu$` | a formula: letters in italic, ν |
+| `\alpha`, `\Delta`, `\pm`, `\AA`, `\degree{}C`, `\rightarrow` | α, Δ, ±, Å, °C, → |
+| `\{`, `\_`, `\$`, `\\` | the character itself |
+
+![The format bar and the table of symbols](../img/en/text-toolbar.webp "B, I, x², x₂ and $ write the marks; Ω… opens the table of Greek letters, operators, units, arrows and chemistry signs. Hovering a symbol shows its LaTeX name.")
+
+`Ctrl` + `B` and `Ctrl` + `I` work too. In the PDF, bold and italic come
+out with the fonts embedded.
+
+## Axes
+
+Choose the axis with **X | Y** and set its title, scale (linear or log),
+major ticks (automatic, a fixed number, or every so often), minor ticks
+between them, number format and **Reverse** (handy for IR, high to low).
+Below, for both axes: a box around the plot, where ticks point, ticks on all
+four sides, grid, exponents as ×10ⁿ and line widths.
+
+![The Axes tab](../img/en/tab-axes.webp "Axes: on top, the axis being edited (X or Y) with its title, scale and ticks; below, the frame, ticks and grid of both.")
+
+The Y title comes from the **quantity** chosen in Analysis ("Absorbance").
+
+## Series and legend
+
+**Series** has the list of series (what is drawn, colour, line, width) and
+the **markers**. **Legend** shows or hides it; the little sketch of the
+figure lets you choose where with a click, or **Automatic**, which puts it
+in the emptiest corner.
+
+![The Series tab](../img/en/tab-series.webp "Series: each series with its box, colour and style; below, the markers.")
+
+![The Legend tab](../img/en/tab-legend.webp "Legend: where it goes (a click on the sketch), entries in a column or a row, and the frame.")
+
+## Notes
+
+Text, arrows (straight or curved), braces, boxes, reference lines, pictures
+and chemical structures from SMILES. [Annotations](annotations) explains
+them.
+
+## More
+
+[Recipes and configuration](recipes) in YAML, [samples](samples) and the way
+into the [infographic](infographic).
+
+![The More tab](../img/en/tab-more.webp "More: recipes and configuration, and what links this figure to others.")
+
+## Range and home view
+
+Zoom by dragging a rectangle on the plot (on a tablet, with two fingers); a
+double click goes back. Under the plot, the X and Y fields set the exact
+range. If you want the double click to go back **to your framing** instead
+of all the data, zoom as you want it and press **Fix this view as home**.
+
+## Export
+
+| Format | Use it for |
+|---|---|
+| **SVG** | Editing later (Inkscape, Illustrator) or the web. Vector. |
+| **PDF** | Papers and theses. Vector, with the fonts embedded (λ, µ, ⁻¹, bold and italic come out right). |
+| **PNG** | Slides and documents; a transparent background is possible. |
+| **JPEG** | Where only photos are accepted. |
+
+For PNG and JPEG you choose the resolution in **dpi**; it is written into the
+file so it prints at the right size. For a journal, 300 dpi (600 with fine
+lines). What only serves on screen (the reading cross, the handles of notes,
+messages) never goes into the file.

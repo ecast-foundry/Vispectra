@@ -1,21 +1,29 @@
 # Single-spectrum analysis
 
-> 🇬🇧 English · [🇲🇽🇦🇷🇨🇴🇪🇸🇨🇱🇵🇦🇵🇪🇨🇺… Español](single-spectrum.es.md)
+> English · [Español](single-spectrum.es.md)
 
 Operations that extract information from one spectrum (`analyze` kind,
 ADR-0104). They return a **result** (table, parameters with uncertainties,
 overlays to draw) and never modify the spectrum.
 
-**In the app.** *+ Add operation* opens the operation menu in the list
-(each row's menu changes it later). Select the row: its parameters open on the right, and what it found is drawn on
-the plot (peak marks, tangent, fitted bands; 👁 turns that off). The
-*Results* tab shows one card per series, each value with its standard
-error; *Copy* puts them on the clipboard as a table for a spreadsheet. Suggested regions and seeds appear as
-notes on the step: write them in the step to fix them.
+**In the app.** These operations are in the **4 Measure** stage of the
+table of operations (in **Analysis**, on the right). Pressing a tile adds
+it as a step; open it to see its parameters. What it found is drawn on the
+plot (peak marks, tangent, fitted bands); the step's eye button turns that
+off. The **Results** tab shows one card per series, each value with its
+standard error; **Copy** puts them on the clipboard as a table for a
+spreadsheet. Suggested regions and seeds appear as notes on the step: write
+them in the step to fix them.
+
+![Raman peaks marked](../img/en/raman-analysis.webp "The example recipe `raman_minerales.yaml` applied: a median against cosmic rays, arPLS baseline, normalisation and peaks marked on each spectrum, with the list of steps on the right.")
+
+![The resulting figure](../img/en/raman-figure.webp "The same figure in Figure mode: the marked peaks stay on the exported figure.")
 
 ---
 
 ## Peaks and features
+
+![XRD peaks with their position](../img/en/xrd-figure.webp "The example recipe `xrd_patron.yaml` on a NaCl and KCl pattern: each peak marked and labelled with its 2θ.")
 
 ### `peaks.find` — Peak detection with prominence
 

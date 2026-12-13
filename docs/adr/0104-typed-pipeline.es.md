@@ -1,6 +1,6 @@
 # ADR-0104: Pipeline con tipos de paso — transformar, analizar, series
 
-> [🇬🇧 English](0104-typed-pipeline.md) · Español
+> [English](0104-typed-pipeline.md) · Español
 
 - **Estado:** Propuesto
 - **Fecha:** 2026-12-02

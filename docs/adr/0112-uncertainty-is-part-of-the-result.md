@@ -1,6 +1,6 @@
 # ADR-0112: Every estimated quantity carries its uncertainty
 
-> 🇬🇧 English · [🇲🇽🇦🇷🇨🇴🇪🇸🇨🇱🇵🇦🇵🇪🇨🇺… Español](0112-uncertainty-is-part-of-the-result.es.md)
+> English · [Español](0112-uncertainty-is-part-of-the-result.es.md)
 
 - **Status:** Proposed
 - **Date:** 2026-12-02

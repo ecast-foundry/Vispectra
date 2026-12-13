@@ -1,6 +1,6 @@
 # Registros de Decisiones de Arquitectura (ADR)
 
-> [🇬🇧 English](README.md) · Español
+> [English](README.md) · Español
 
 Un ADR registra una decisión de arquitectura: el contexto que la obligó, la
 decisión misma y las consecuencias que aceptamos al tomarla. Una vez aceptado,

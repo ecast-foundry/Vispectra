@@ -1,6 +1,6 @@
 # ADR-0109: Los modelos de bandas electrónicas se ajustan en energía, no en longitud de onda
 
-> [🇬🇧 English](0109-energy-domain-for-band-models.md) · Español
+> [English](0109-energy-domain-for-band-models.md) · Español
 
 - **Estado:** Propuesto
 - **Fecha:** 2026-12-02

@@ -1,36 +1,93 @@
 # Infographic: several figures, a poster, one export
 
-> 🇬🇧 English · [🇪🇸 Español](infographic.es.md)
+> English · [Español](infographic.es.md)
 
-The **🧩 Infographic** tab puts several figures together as one, (a),
+The **Infographic** tab puts several figures together as one, (a),
 (b), (c)…, for an article, and if wanted puts a poster around it: title,
 notes, logo and footer.
 
-## In the app
+
+## Templates: start from a ready layout
+
+With the tab empty, the middle shows the gallery of templates. Each one
+opens **with the repository's example** (three TiO₂ seen by XRD, DRS, Raman
+and photocatalysis), so you see how it looks before putting in your data.
+**Open with the example** loads all of it; **Use with my panels** applies
+only the layout (columns, letters, legend, size) to the panels you already
+have.
+
+![The gallery of templates](img/en/tpl-gallery.webp "The gallery: a sketch of each layout, its name and what it is for.")
+
+The gallery has two shelves: **Figures for a paper** and **Posters** (from
+4 to 30 panels). Each card says how many panels it holds.
+
+| Template | What for |
+| --- | --- |
+| **Article figure, 2 × 2** | Four panels with letters inside and a single legend on top. |
+| **One column** | Wide, low panels, stacked: a journal column or a report. |
+| **Side by side** | Two results to compare, letters above and the legend below. |
+| **One featured** | The main result across the whole width and two supporting ones below. |
+| **Slide strip** | Three panels in a row and the legend on the right: fits 16:9. |
+| **Poster** | The figure with title, authors, notes, logo and footer. |
+| **Portrait poster** (9) | For an upright A0: the main result on top, full width, and eight panels in two columns. |
+| **Poster 3 × 3** (9) | The four techniques and their details in an even grid. |
+| **Poster 4 × 3** (12) | One column per technique: the result, a close-up and the starting signal. |
+| **Poster by sample, 4 × 4** (16) | One row per technique: the samples together, then each one alone. |
+| **Large poster, 6 × 4** (24) | Each technique with its comparison, its details and each sample. |
+| **Full poster, 6 × 5** (30) | For the poster that shows it all: peaks up close, raw signals and each sample. |
+
+**Many panels do not need many files.** The large posters are built from
+the example's same four files seen in several ways: a peak up close, one
+sample alone, all of them overlaid, the raw signal before treatment. Your
+posters work the same way: a panel can use the same file as another with
+another zoom, other columns or another treatment (in the YAML, two panels
+with the same `file`).
+
+![Article figure, 2 × 2](img/en/tpl-article.webp "Article figure, 2 × 2: XRD, DRS, Raman and photocatalysis, with one legend on top.")
+
+![One featured](img/en/tpl-feature.webp "One featured: photocatalysis across the width; XRD and Raman below.")
+
+![Side by side](img/en/tpl-pair.webp "Side by side: two panels and the legend below.")
+
+![Slide strip](img/en/tpl-strip.webp "Slide strip: three panels in a row, the legend on the right.")
+
+![One column](img/en/tpl-column.webp "One column: stacked panels for a journal column.")
+
+![Poster](img/en/tpl-poster.webp "Poster: title, subtitle, authors, notes, logo and footer around the figure. The texts are changed under Poster, on the left.")
+
+![Poster 4 × 3](img/en/tpl-poster12.webp "Poster 4 × 3: the four results on top; below, a close-up and the starting signal of each technique.")
+
+![Poster by sample, 4 × 4](img/en/tpl-poster16.webp "Poster by sample, 4 × 4: each row is a technique, with the three samples together and then each one alone.")
+
+![Full poster, 6 × 5](img/en/tpl-poster30.webp "Full poster, 6 × 5: thirty panels from four files, lettered (a) to (ad).")
+
+## With your own plots
 
 1. In **Figure**, open a file and get its figure the way you want it:
    treatment, axes, samples, [annotations](annotations.md).
-2. **＋ Add to the infographic** (at the end of the left bar). The figure
+2. **Add to the infographic** (in the **More** tab). The figure
    becomes a panel, as it is exported, together with its file and recipe.
 3. Repeat with other files and go to the **Infographic** tab. In the
    centre is the infographic as it will be exported, redrawn on every
    change.
 
+![The Infographic tab with a template open](img/en/info-editor.webp "On the left, Panels, Layout, Poster and Export; in the middle, the infographic as it will be exported.")
+
 On the left:
 
 | Section | What it does |
 | --- | --- |
-| **Panels** | move (↑ ↓), on a row of its own (⇔), **✎ edit** (opens its file in Figure as it was; there **↻ Update the panel**), remove (✕); **⟳ Redraw panels** draws them all again from their files, e.g. after changing a sample's colour |
+| **Panels** | up, down, **On a row of its own**, **Edit** (opens its file in Figure as it was; there **Update panel**) and remove; **Redraw panels** draws them all again from their files, e.g. after changing a sample's colour |
 | **Layout** | columns, letters, letter position, legend (each panel's or one shared), gap ([mosaic](mosaic.md)) |
 | **Poster** | title, subtitle, authors, notes (one per line), footer, colour, logo |
-| **Export** | name, format, dpi and print width (PNG/JPEG); **💾 YAML** and **📦 Folder (.zip)** |
+| **Export** | name, format, dpi and print width (PNG/JPEG); **YAML** and **Folder (.zip)** |
 
 **The folder (.zip)** holds the YAML, the data files and the logo. Unzip
 it and drag it onto Vispectra: the infographic builds and exports itself.
 That is how it is shared or automated. Panels and their files are kept in
 the browser between sessions.
 
-In texts, `^(…)` raises and `_(…)` lowers: `E_(g)`, `cm^(−1)`.
+Texts take LaTeX-style formatting: `E_{g}`, `cm^{-1}`, `\textbf{…}`, `\alpha` (see [Making the figure](guide/figure.md)).
 
 ## Batches: the same infographic for every sample
 
@@ -44,7 +101,7 @@ recipe.
 2. Under **Batch**, choose the files of every sample. Each panel takes
    its technique from its file's name, or you choose it. A table shows
    which file there is for each sample and technique.
-3. **▶ Run the batch** downloads one `.zip` with:
+3. **Run the batch** downloads one `.zip` with:
    - **one sheet per sample**: each panel drawn again from that sample's
      file, with the same recipe (treatment, axes, focus, annotations);
    - **a comparison sheet**: in each panel, every sample together (their
@@ -56,7 +113,7 @@ Samples not yet in the [project](samples.md) are added with a colour and
 marker of their own, so each sample looks the same on its sheet and in
 the comparison. In the poster, `{sample}` becomes the sample's name:
 `title: '{sample}: characterisation sheet'`. A sample missing a technique
-gets its sheet without that panel, and the message says so. **💾 Batch
+gets its sheet without that panel, and the message says so. **Batch
 YAML** saves all of this to repeat it (below).
 
 Example: [`examples/batch/`](../examples/batch/).
@@ -68,7 +125,7 @@ each. When it is opened (drag the folder onto the window, or select all
 its files), Vispectra loads the samples, opens each file with its recipe,
 lays the panels out, exports what the YAML asks for, and leaves it all
 open in the Infographic tab to keep editing. The YAML is written by the
-app (💾), or by hand.
+app (the **YAML** button), or by hand.
 
 Full example: [`examples/infographic/`](../examples/infographic/) (three
 TiO₂ seen by XRD, Tauc, Raman and photocatalysis).
@@ -114,7 +171,7 @@ poster:
   authors: …
   logo: 'logo'              # a file of the folder (PNG, JPG or SVG)
   accent: '#1f4e79'
-  notes: ['One idea per note.', 'E_(g) and cm^(−1) are written like this.']
+  notes: ['One idea per note.', 'E_{g} and cm^{-1} are written like this.']
   footer: 'Plain text: underscores stay as they are here.'
 ```
 
@@ -129,8 +186,10 @@ poster:
   Without `width_cm`, the figure's own size (1 px = 1/96 in). The dpi is
   written in the file. Browsers draw at most ~120 million pixels; past
   that the dpi is lowered and a message says so.
-- **Text:** `^(…)` raises and `_(…)` lowers, in annotations, notes, title
-  and axes (axes: `^` only). The footer is plain text.
+- **Text:** LaTeX-style formatting (`E_{g}`, `cm^{-1}`, `\textbf{…}`,
+  `\alpha`) works in annotations, notes, title and axes; on axes and series
+  names, `_` only lowers inside `$…$` (file names use `_`). The footer is
+  plain text.
 
 ### A batch in the YAML
 

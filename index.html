@@ -36,8 +36,9 @@
   </nav>
   <div class="file-bar">
     <button id="btnOpen" type="button" class="btn-cta"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-open"/></svg><span data-i18n="btn_open">Open file</span></button>
-    <button id="btnBatch" type="button" class="btn-shell"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-batch"/></svg><span data-i18n="sci.batch.open">Batch…</span></button>
+    <button id="btnBatch" type="button" class="btn-shell" title="Batch…" data-i18n-title="sci.batch.open"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-batch"/></svg><span data-i18n="sci.batch.open">Batch…</span></button>
     <button id="btnRecipe" type="button" class="btn-shell" data-i18n-title="btn_recipe_help" title="Open a recipe (YAML)"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-recipe"/></svg><span data-i18n="btn_recipe">Recipe…</span></button>
+    <button id="btnGuide" type="button" class="btn-shell" data-i18n-title="btn_guide_help" title="Open the guide"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-book"/></svg><span data-i18n="btn_guide">Guide</span></button>
     <span id="recipeChip" class="recipe-chip" hidden>
       <button id="recipeChipName" type="button" class="recipe-chip__name" data-i18n-title="recipe.chip_help" title="Active recipe"></button>
       <button id="recipeChipOff" type="button" class="recipe-chip__off" data-i18n-title="recipe.chip_off" data-i18n-aria-label="recipe.chip_off" title="Deactivate" aria-label="Deactivate"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
@@ -288,6 +289,7 @@
       <button id="btnUndo" type="button" class="btn-tool" disabled title="Undo (Ctrl+Z)" aria-label="Undo" data-i18n-title="undo_help" data-i18n-aria-label="undo"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-undo"/></svg></button>
       <button id="btnRedo" type="button" class="btn-tool" disabled title="Redo (Ctrl+Shift+Z)" aria-label="Redo" data-i18n-title="redo_help" data-i18n-aria-label="redo"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-redo"/></svg></button>
       </span>
+      <button id="btnPhone" type="button" class="btn-tool" title="Take it to your phone" aria-label="Take it to your phone" data-i18n-title="phone_help" data-i18n-aria-label="phone_title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg></button>
       <button id="btnShortcuts" type="button" class="btn-tool" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" data-i18n-title="shortcuts_help" data-i18n-aria-label="shortcuts_title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-keyboard"/></svg></button>
     </div>
     <p class="direct-hint" data-mode="figure" data-needs-data data-i18n="direct_hint">Click a title, a curve or the legend to change it here; drag the legend to move it.</p>
@@ -336,6 +338,39 @@
 
 <script type="module" src="src/main.js"></script>
 
+<!-- The guide (docs.html) over the app: the work stays as it is -->
+<dialog id="docsDialog" class="docs-dialog" aria-label="Guide" data-i18n-aria-label="docs_title">
+  <iframe id="docsFrame" title="Guide" data-i18n-title="docs_title"></iframe>
+</dialog>
+<!-- Take it to a phone: a QR of this address (src/ui/phonePanel.js) -->
+<dialog id="phoneDialog" class="phone-dialog" aria-labelledby="phoneTitle">
+  <h2 id="phoneTitle" data-i18n="phone_title">Take it to your phone</h2>
+  <div id="phoneReady">
+    <p data-i18n="phone_scan">Scan it with the phone's camera, or show it to another phone.</p>
+    <div id="phoneQr" class="phone-qr"></div>
+    <label class="phone-url"><span class="sr-only" data-i18n="phone_link">Link</span>
+      <input id="phoneUrl" type="text" readonly></label>
+    <div class="phone-actions">
+      <button id="phoneCopy" type="button" data-i18n="phone_copy">Copy link</button>
+      <button id="phoneShare" type="button" data-i18n="phone_share" hidden>Share…</button>
+    </div>
+    <p id="phoneStatus" class="phone-status" role="status"></p>
+    <p id="phoneSameNet" class="phone-note" data-i18n="phone_same_net">The phone has to be on the same network (the same Wi-Fi) as this computer.</p>
+    <p id="phoneInstallLater" class="phone-note phone-note--quiet" data-i18n="phone_install_later">On the network it opens, but it does not install: installing it to use offline needs the public address (HTTPS).</p>
+  </div>
+  <form id="phoneAddrForm" class="phone-missing" novalidate>
+    <div id="phoneMissing">
+      <p data-i18n="phone_missing">This page is open as localhost, an address only this computer can open. Type the address of this computer on the network, as shown by tools/serve-lan.py:</p>
+      <div class="phone-addr">
+        <label class="sr-only" for="phoneAddr" data-i18n="phone_addr">Address on the network</label>
+        <input id="phoneAddr" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="192.168.1.20:8801">
+        <button type="submit" data-i18n="phone_addr_use">Make the QR</button>
+      </div>
+      <p id="phoneAddrError" class="phone-error" role="alert"></p>
+    </div>
+  </form>
+  <form method="dialog"><button id="phoneClose" type="submit" data-i18n="close">Close</button></form>
+</dialog>
 <!-- Keyboard shortcuts ("?" opens it) -->
 <dialog id="shortcutsDialog" class="shortcuts" aria-labelledby="shortcutsTitle">
   <h2 id="shortcutsTitle" data-i18n="shortcuts_title">Keyboard shortcuts</h2>
@@ -347,6 +382,7 @@
     <dt><kbd>Alt</kbd> <kbd>1</kbd> · <kbd>2</kbd> · <kbd>3</kbd></dt><dd data-i18n="shortcut_modes">Analysis · Figure · Infographic</dd>
     <dt><kbd>Double click</kbd></dt><dd data-i18n="shortcut_home">Back to the home view of the plot</dd>
     <dt><kbd>?</kbd></dt><dd data-i18n="shortcut_help">This list</dd>
+    <dt><kbd>F1</kbd></dt><dd data-i18n="shortcut_guide">Open the guide</dd>
   </dl>
   <form method="dialog"><button id="shortcutsClose" type="submit" data-i18n="close">Close</button></form>
 </dialog>

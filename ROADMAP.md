@@ -136,6 +136,41 @@ There are no dates. Milestones are completed when they are ready.
       says what it does; Esc closes it. Texts in `locales/*.js`
       (`data-help`); the page's `title` help is taken over by the card.
 - [ ] A link from the card to the docs page of the control.
+- [x] The guide (`docs.html`, `src/docs/`): every user doc of `docs/` in
+      one page, English and Spanish, with a search (accents ignored), the
+      pages on the left, "on this page" on the right; the operations
+      reference made from the registry (always current); phone layout.
+      Opened from the app (Guide, F1) over the work, or on its own.
+- [x] A little LaTeX in every label (`src/plot/richText.js`): \textbf,
+      \textit, ^{…}, _{…}, $…$, Greek letters and symbols; a bar (B, I, x²,
+      x₂, $, symbols) over notes, the title and axis titles
+      (`src/ui/texToolbar.js`); bold and italic embedded in the PDF.
+- [x] Notes: handles off the shape (solid), reference-line labels that
+      move along the line, change side, stand off and turn.
+- [x] Structures from SMILES (`src/chem/`, SmilesDrawer vendored): a box of
+      molecules in a grid (one scale), placed like the legend (3 × 3, auto,
+      free), names in rich text, colours by element; reactions (A.B>C);
+      a catalogue of 60 common molecules; curved arrows for mechanisms
+      (one or two barbs). Vectors in the PDF.
+- [x] Drawings from other programs: paste (Ctrl+V) or drop a picture or
+      SVG on the figure; an SVG picture is exported as vectors, cleaned
+      (no scripts, links out or foreign HTML; ids, classes and CSS fenced
+      in): `src/services/svgInline.js`. Before, the PDF left SVG pictures out.
+- [ ] Desktop app: "Edit in another program" (open the picture in ChemDraw
+      or Inkscape, update it when saved there).
+- [ ] InChI in: needs an offline reader (RDKit.js or the InChI library in
+      WebAssembly, several MB); to weigh against its use.
+- [x] `tools/docs/shots.mjs`: the guide's pictures, made from the app.
+- [x] "Take it to your phone": a QR of where Vispectra is (drawn here,
+      assets/vendor/qrcode.js), copy and share the link, the same-network
+      notice; `tools/serve-lan.py` serves it on the local network (hidden
+      files left out) to try it on a phone.
+- [ ] Take Vispectra to a phone: a QR on the desktop opens it there, and it
+      installs (PWA: manifest + service worker, offline). Needs a public
+      HTTPS address (e.g. GitHub Pages). From a phone, the same QR and the
+      share sheet pass it to another phone.
+- [ ] Desktop app (Tauri): optionally serve the app on the local network
+      with a QR (same Wi-Fi), to use it on a phone without internet.
 - [x] Undo / redo of the whole work (Ctrl+Z, Ctrl+Shift+Z): treatment,
       series, axes, text, legend, size (`src/ui/history.js`).
 - [x] Keyboard shortcuts: Ctrl+O, Ctrl+E, Alt+1/2/3, ? lists them.
@@ -144,8 +179,15 @@ There are no dates. Milestones are completed when they are ready.
       its colour, line and width.
 - [x] Figure settings in tabs (size in cm/in/px with templates, text,
       axes, series, legend, notes); a home view for the double click.
-- [ ] Phones and tablets (Android, iOS): one column, touch targets of at
-      least 44 px, side panels as sheets, the plot first.
+- [x] Phones: one column, the plot first, never wider than the screen
+      (a wider page made the browser zoom out and the plot grow); the
+      mode tabs share the width. Lying down, the plot fits the screen
+      height (to look at it; editing stays in portrait).
+- [x] Tablets lying down (900-1099 px, and touch screens up to 1400 px):
+      the plot on the left held in view, every panel in one column on the
+      right.
+- [ ] Phones and tablets: side panels as sheets, touch review on real
+      devices (iOS Safari, Android Chrome).
 - [x] No third-party requests: jsPDF and svg2pdf (`assets/vendor/`) and
       the PDF fonts (`assets/fonts/pdf/`, SIL OFL) are in the repository;
       PDF export works offline.

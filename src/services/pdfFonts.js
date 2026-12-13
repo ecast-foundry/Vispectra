@@ -61,6 +61,14 @@ export function fontKeyOf(fontFamily) {
   return 'cm';
 }
 
+/** The font set and style of every tspan that sets its own weight or style. */
+function styledPieces(svg) {
+  return [...svg.querySelectorAll('tspan[font-weight], tspan[font-style]')].map((ts) => ({
+    key: fontKeyOf(inherited(ts, 'font-family')),
+    style: styleKey(inherited(ts, 'font-weight'), inherited(ts, 'font-style')),
+  }));
+}
+
 /** 'normal' | 'bold' | 'italic' | 'bolditalic' from font-weight and font-style. */
 export function styleKey(weight, style) {
   const bold = /bold|[6-9]00/.test(String(weight || ''));
@@ -197,6 +205,8 @@ export async function embedPdfFonts(doc, svg, { fetcher } = {}) {
   const wanted = new Map();
   const want = (key, style) => wanted.set(`${key}|${style}`, { key, style });
   for (const u of uses) want(u.key, u.style);
+  // Bold and italic pieces inside a text (\textbf, \textit: tspans).
+  for (const s of styledPieces(svg)) want(s.key, s.style);
   let fonts;
   try {
     const load = async (map) => Object.fromEntries(await Promise.all([...map.values()].map(async ({ key, style }) => [`${key}|${style}`, await fetchFont(PDF_FONTS[key].files[style], fetcher)])));
@@ -264,7 +274,7 @@ export async function rasterFontFaces(svg, { fetcher } = {}) {
     style: styleKey(inherited(t, 'font-weight'), inherited(t, 'font-style')),
   }));
   const wanted = new Map();
-  for (const u of uses) {
+  for (const u of [...uses, ...styledPieces(svg)]) {
     wanted.set(`${u.key}|${u.style}`, { key: u.key, style: u.style });
     // The fallback font in the same style, for the characters a font lacks.
     wanted.set(`${FALLBACK}|${u.style}`, { key: FALLBACK, style: u.style });
