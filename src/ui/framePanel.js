@@ -1,18 +1,8 @@
 import { state, adjustViewForFrameChange } from '../plot/state.js';
 import { t } from '../i18n.js';
-import { TEMPLATES, TEMPLATE_IDS, templatePatch } from '../plot/sizes.js';
+import { TEMPLATES, TEMPLATE_IDS, templatePatch, SIZE_UNITS, pxToUnit, unitToPx } from '../plot/sizes.js';
+import { segmented, setSeg, onSeg, switchRow, field, group } from './controls.js';
 
-const PRESETS = [
-  { key: 'fit',   width: null, height: null, i18nKey: 'frame_preset_fit' },
-  { key: '16:10', width: 800, height: 500, i18nKey: 'frame_preset_16_10' },
-  { key: '16:9',  width: 800, height: 450, i18nKey: 'frame_preset_16_9' },
-  { key: '21:9',  width: 800, height: 340, i18nKey: 'frame_preset_21_9' },
-  { key: 'A4L',   width: 800, height: 566, i18nKey: 'frame_preset_a4l' },
-  { key: '1:1',   width: 700, height: 700, i18nKey: 'frame_preset_1_1' },
-  { key: 'A4P',   width: 566, height: 800, i18nKey: 'frame_preset_a4p' },
-  { key: '9:16',  width: 450, height: 800, i18nKey: 'frame_preset_9_16' },
-  { key: 'custom', width: null, height: null, i18nKey: 'frame_preset_custom' },
-];
 
 /**
  * Applies a publication template to the state (frame, sizes, curve
@@ -41,169 +31,165 @@ function templateNote(id) {
   if (!tpl) return t('template_note_custom');
   const fmt = (v) => String(Number(v.toFixed(2)));
   const sizes = t('template_note_sizes', { tick: fmt(tpl.sizes.tick), label: fmt(tpl.sizes.label), line: fmt(tpl.line) });
-  return tpl.width ? `${fmt(tpl.width)} × ${fmt(tpl.height)} cm · ${sizes}` : `${t('template_note_screen')} · ${sizes}`;
+  const dims = id === 'screen' ? '800 × 500 px' : `${fmt(tpl.width)} × ${fmt(tpl.height)} cm`;
+  return `${dims} · ${sizes}`;
 }
 
+// Proportions: height = width / ratio.
+const RATIOS = [
+  ['16:10', 16 / 10, 'frame_preset_16_10'], ['16:9', 16 / 9, 'frame_preset_16_9'],
+  ['21:9', 21 / 9, 'frame_preset_21_9'], ['A4L', Math.SQRT2, 'frame_preset_a4l'],
+  ['4:3', 4 / 3, 'frame_preset_4_3'], ['1:1', 1, 'frame_preset_1_1'],
+  ['A4P', 1 / Math.SQRT2, 'frame_preset_a4p'], ['9:16', 9 / 16, 'frame_preset_9_16'],
+];
+const MIN_PX = 200;
+const MAX_PX = 3000;
+const UNIT_KEY = 'vispectra.sizeUnit';
+const loadUnit = () => {
+  try { const u = localStorage.getItem(UNIT_KEY); return SIZE_UNITS.includes(u) ? u : 'cm'; } catch { return 'cm'; }
+};
+
 /**
+ * Size of the figure: what it is for (a template), width × height in cm,
+ * inches or px, its proportion, whether the view follows the window, and
+ * what the data do when the size changes.
  * onTemplate (optional): called after a template is applied, so the
- * page can refresh the other panels (appearance sizes, curve widths).
+ * page can refresh the other panels (text sizes, curve widths).
  */
 export function initFramePanel(onUpdate, { onTemplate = null } = {}) {
   const container = document.getElementById('framePanel');
   if (!container) return;
+  let unit = loadUnit();
 
-  const presetOptions = PRESETS
-    .map(p => `<option value="${p.key}">${t(p.i18nKey)}</option>`)
-    .join('');
-
-  const tplOptions = [...TEMPLATE_IDS, 'custom']
-    .map((id) => `<option value="${id}">${t(`template_${id}`)}</option>`)
-    .join('');
+  const cards = [...TEMPLATE_IDS, 'custom'].map((id) => `
+    <label class="tpl-card"><input type="radio" name="frameTemplate" value="${id}">
+      <span class="tpl-card__body"><span class="tpl-card__name">${t(`template_${id}`)}</span>
+      <span class="tpl-card__note">${templateNote(id)}</span></span></label>`).join('');
 
   container.innerHTML = `
-    <label style="display: flex; justify-content: space-between; margin-bottom: 2px;">${t('frame_template')}:
-      <select id="frameTemplate" style="width: 180px; padding: 2px;">${tplOptions}</select>
-    </label>
-    <div id="frameTemplateNote" style="font-size: 0.75rem; color: var(--c-text-3); margin-bottom: 8px;"></div>
-    <label style="display: flex; justify-content: space-between; margin-bottom: 6px;">${t('frame_preset')}:
-      <select id="framePreset" style="width: 180px; padding: 2px;">${presetOptions}</select>
-    </label>
-    <div id="frameCustomRow" style="display: none; gap: 4px; align-items: center; margin-bottom: 6px;">
-      <label style="flex: 1;">${t('frame_w')}: <input type="number" id="frameWidth" min="200" max="3000" step="50" style="width: 60px; padding: 2px;"></label>
-      <label style="flex: 1;">${t('frame_h')}: <input type="number" id="frameHeight" min="200" max="3000" step="50" style="width: 60px; padding: 2px;"></label>
-    </div>
-    <div id="frameFitNote" style="font-size: 0.75rem; color: var(--c-text-3); margin-bottom: 4px; display: none;"></div>
-    <div id="frameExportRow" style="display: none; gap: 4px; align-items: center; margin-bottom: 8px; font-size: 0.8rem;">
-      <span>${t('frame_export_size')}:</span>
-      <input type="number" id="frameExportWidth" min="200" max="3000" step="50" style="width: 60px; padding: 2px;" aria-label="${t('frame_w')}">
-      <span>×</span>
-      <input type="number" id="frameExportHeight" min="200" max="3000" step="50" style="width: 60px; padding: 2px;" aria-label="${t('frame_h')}">
-    </div>
-    <div id="frameMinMax" style="font-size: 0.75rem; color: var(--c-text-3); margin-bottom: 8px;">
-      ${t('frame_min_max')}
-    </div>
-    <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--c-border);">
-      <div style="font-size: 0.8rem; font-weight: bold; margin-bottom: 4px;">${t('frame_mode')}</div>
-      <label style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; margin-bottom: 2px;">
-        <input type="radio" name="frameMode" value="stretch" ${state.frame.mode === 'stretch' ? 'checked' : ''}>
-        <span>${t('frame_mode_stretch')}</span>
-      </label>
-      <label style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; margin-bottom: 2px;">
-        <input type="radio" name="frameMode" value="extend" ${state.frame.mode === 'extend' ? 'checked' : ''}>
-        <span>${t('frame_mode_extend')}</span>
-      </label>
-      <label style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem;">
-        <input type="radio" name="frameMode" value="crop" ${state.frame.mode === 'crop' ? 'checked' : ''}>
-        <span>${t('frame_mode_crop')}</span>
-      </label>
-    </div>
+    ${group(t('size_for'), `<div class="tpl-cards" role="radiogroup" aria-label="${t('size_for')}">${cards}</div>`)}
+    ${group(t('size_group'), `
+      ${segmented({ name: 'frameUnit', label: t('size_unit'), options: SIZE_UNITS.map((u) => [u, u]) })}
+      <div class="size-wh">
+        ${field({ label: t('size_width'), forId: 'frameW', control: '<input type="number" id="frameW" step="any" inputmode="decimal">' })}
+        <span class="size-wh__x" aria-hidden="true">×</span>
+        ${field({ label: t('size_height'), forId: 'frameH', control: '<input type="number" id="frameH" step="any" inputmode="decimal">' })}
+      </div>
+      <div class="field__hint" id="frameEquiv" aria-live="polite"></div>
+      ${field({ label: t('size_ratio'), forId: 'frameRatio', control: `<select id="frameRatio"><option value="">${t('size_ratio_keep')}</option>${RATIOS.map(([k, , key]) => `<option value="${k}">${t(key)}</option>`).join('')}</select>` })}
+      <div data-help="help_fit">${switchRow({ id: 'frameFit', label: t('size_fit'), hint: '' })}</div>
+      <div class="field__hint" id="frameFitNote"></div>
+    `)}
+    ${group(t('frame_mode_group'), segmented({
+      name: 'frameMode', label: t('frame_mode_title'), stack: true,
+      options: [['stretch', t('frame_mode_stretch')], ['extend', t('frame_mode_extend')], ['crop', t('frame_mode_crop')]],
+    }))}
   `;
 
-  const tplSelect = document.getElementById('frameTemplate');
-  const tplNote = document.getElementById('frameTemplateNote');
-  const showTemplate = () => {
+  const $ = (id) => document.getElementById(id);
+  const wIn = $('frameW'), hIn = $('frameH'), equiv = $('frameEquiv'), fitSw = $('frameFit'), fitNote = $('frameFitNote');
+  const ratioSel = $('frameRatio');
+
+  // The size shown: the frame, or the export size when the view follows the window.
+  const shownSize = () => (state.frame.fit
+    ? [state.frame.exportWidth || 800, state.frame.exportHeight || 500]
+    : [state.frame.width, state.frame.height]);
+  const dpi = () => Number(document.getElementById('exportDpi')?.value) || 300;
+
+  const show = () => {
     const id = state.graphConfig.template || 'screen';
-    tplSelect.value = id;
-    tplSelect.querySelector('option[value="custom"]').disabled = id !== 'custom';
-    tplNote.textContent = templateNote(id);
-  };
-  showTemplate();
-  tplSelect.addEventListener('change', (e) => {
-    if (!applyTemplate(e.target.value)) return;
-    if (onTemplate) onTemplate();
-    else onUpdate();
-  });
-  // A manual frame change keeps the sizes but leaves the template.
-  const leaveTemplate = () => {
-    if (state.graphConfig.template !== 'custom') {
-      state.graphConfig.template = 'custom';
-      showTemplate();
+    setSeg(container, 'frameTemplate', id);
+    setSeg(container, 'frameUnit', unit);
+    setSeg(container, 'frameMode', state.frame.mode || 'stretch');
+    const [w, h] = shownSize();
+    if (document.activeElement !== wIn) wIn.value = pxToUnit(w, unit);
+    if (document.activeElement !== hIn) hIn.value = pxToUnit(h, unit);
+    const step = { cm: 0.1, in: 0.05, px: 10 }[unit];
+    for (const el of [wIn, hIn]) {
+      el.step = String(step);
+      el.min = String(pxToUnit(MIN_PX, unit));
+      el.max = String(pxToUnit(MAX_PX, unit));
     }
+    const other = SIZE_UNITS.filter((u) => u !== unit).map((u) => `${pxToUnit(w, u)} × ${pxToUnit(h, u)} ${u}`);
+    const k = dpi() / 96;
+    equiv.textContent = `= ${other.join(' = ')} · ${t('size_png', { dpi: dpi(), w: Math.round(w * k), h: Math.round(h * k) })}`;
+    fitSw.checked = state.frame.fit === true;
+    fitNote.textContent = state.frame.fit
+      ? t('size_fit_on', { w: state.frame.width, h: state.frame.height })
+      : t('size_fit_off');
+    const r = RATIOS.find(([, v]) => Math.abs(w / h - v) < 0.01);
+    ratioSel.value = r ? r[0] : '';
   };
 
-  const presetSelect = document.getElementById('framePreset');
-  const customRow = document.getElementById('frameCustomRow');
-  const widthInput = document.getElementById('frameWidth');
-  const heightInput = document.getElementById('frameHeight');
+  const leaveTemplate = () => { state.graphConfig.template = 'custom'; };
 
-  const fitNote = document.getElementById('frameFitNote');
-  const exportRow = document.getElementById('frameExportRow');
-  const exportW = document.getElementById('frameExportWidth');
-  const exportH = document.getElementById('frameExportHeight');
-  const showFitNote = () => {
-    fitNote.style.display = state.frame.fit ? 'block' : 'none';
-    fitNote.textContent = t('frame_fit_note', { w: state.frame.width, h: state.frame.height });
-    exportRow.style.display = state.frame.fit ? 'flex' : 'none';
-    exportW.value = state.frame.exportWidth || 800;
-    exportH.value = state.frame.exportHeight || 500;
-  };
-  const clampSize = (v, d) => (Number.isFinite(v) ? Math.max(200, Math.min(3000, Math.round(v))) : d);
-  exportW.addEventListener('change', () => { state.frame.exportWidth = clampSize(Number(exportW.value), 800); exportW.value = state.frame.exportWidth; });
-  exportH.addEventListener('change', () => { state.frame.exportHeight = clampSize(Number(exportH.value), 500); exportH.value = state.frame.exportHeight; });
-  const initialPreset = state.frame.fit
-    ? PRESETS[0]
-    : PRESETS.find(p => p.width !== null && p.width === state.frame.width && p.height === state.frame.height);
-  presetSelect.value = initialPreset ? initialPreset.key : 'custom';
-  widthInput.value = state.frame.width;
-  heightInput.value = state.frame.height;
-  if (!initialPreset) customRow.style.display = 'flex';
-  showFitNote();
-  // The fit size changes with the window: keep the note current.
-  // (panel re-built on language change: replace, don't stack, the listener)
-  if (container._onFrame) container.removeEventListener('vispectra:frame', container._onFrame);
-  container._onFrame = showFitNote;
-  container.addEventListener('vispectra:frame', showFitNote);
-
-  const applyFrameChange = (newWidth, newHeight) => {
+  // A new size (px): the export size when following the window, else the frame.
+  const setSize = (w, h) => {
+    const c = (v, d) => (Number.isFinite(v) ? Math.max(MIN_PX, Math.min(MAX_PX, Math.round(v))) : d);
+    const [ow, oh] = shownSize();
+    w = c(w, ow); h = c(h, oh);
     leaveTemplate();
-    state.frame.fit = false;
-    showFitNote();
-    const oldW = state.frame.width;
-    const oldH = state.frame.height;
-    adjustViewForFrameChange(oldW, oldH, newWidth, newHeight, state.frame.mode);
-    state.frame.width = newWidth;
-    state.frame.height = newHeight;
+    if (state.frame.fit) {
+      state.frame.exportWidth = w;
+      state.frame.exportHeight = h;
+    } else {
+      adjustViewForFrameChange(state.frame.width, state.frame.height, w, h, state.frame.mode);
+      state.frame.width = w;
+      state.frame.height = h;
+      state.frame.exportWidth = w;
+      state.frame.exportHeight = h;
+    }
+    show();
     onUpdate();
   };
 
-  presetSelect.addEventListener('change', (e) => {
-    const key = e.target.value;
-    if (key === 'fit') {
-      customRow.style.display = 'none';
-      if (state.graphConfig.template !== 'screen') leaveTemplate();
+  onSeg(container, 'frameTemplate', (id) => {
+    if (id === 'custom') { leaveTemplate(); show(); return; }
+    if (!applyTemplate(id)) return;
+    if (onTemplate) onTemplate();
+    else { show(); onUpdate(); }
+  });
+  onSeg(container, 'frameUnit', (u) => {
+    unit = u;
+    try { localStorage.setItem(UNIT_KEY, u); } catch { /* private mode */ }
+    show();
+  });
+  onSeg(container, 'frameMode', (m) => { state.frame.mode = m; });
+  wIn.addEventListener('change', () => setSize(unitToPx(wIn.value, unit), shownSize()[1]));
+  hIn.addEventListener('change', () => setSize(shownSize()[0], unitToPx(hIn.value, unit)));
+  ratioSel.addEventListener('change', () => {
+    const r = RATIOS.find(([k]) => k === ratioSel.value);
+    if (!r) return;
+    const [w] = shownSize();
+    setSize(w, w / r[1]);
+  });
+  fitSw.addEventListener('change', () => {
+    leaveTemplate();
+    if (fitSw.checked) {
+      state.frame.exportWidth = state.frame.width;
+      state.frame.exportHeight = state.frame.height;
       state.frame.fit = true;
-      showFitNote();
-      onUpdate();
-      return;
+    } else {
+      // The frame takes the export size again.
+      const w = state.frame.exportWidth || 800, h = state.frame.exportHeight || 500;
+      state.frame.fit = false;
+      state.frame.width = w;
+      state.frame.height = h;
     }
-    if (key === 'custom') {
-      customRow.style.display = 'flex';
-      widthInput.value = state.frame.width;
-      heightInput.value = state.frame.height;
-      return;
-    }
-    customRow.style.display = 'none';
-    const preset = PRESETS.find(p => p.key === key);
-    if (!preset) return;
-    widthInput.value = preset.width;
-    heightInput.value = preset.height;
-    applyFrameChange(preset.width, preset.height);
+    show();
+    onUpdate();
   });
 
-  const applyCustom = () => {
-    const w = Math.max(200, Math.min(3000, parseInt(widthInput.value) || 800));
-    const h = Math.max(200, Math.min(3000, parseInt(heightInput.value) || 500));
-    widthInput.value = w;
-    heightInput.value = h;
-    applyFrameChange(w, h);
-  };
-
-  widthInput.addEventListener('change', applyCustom);
-  heightInput.addEventListener('change', applyCustom);
-
-  container.querySelectorAll('input[name="frameMode"]').forEach(radio => {
-    radio.addEventListener('change', (e) => {
-      state.frame.mode = e.target.value;
-    });
-  });
+  show();
+  // The window size (fit) and the dpi change outside: keep the numbers current.
+  // (panel re-built on language change: replace, don't stack, the listeners)
+  if (container._onFrame) container.removeEventListener('vispectra:frame', container._onFrame);
+  container._onFrame = show;
+  container.addEventListener('vispectra:frame', show);
+  const dpiSel = document.getElementById('exportDpi');
+  if (dpiSel) {
+    if (dpiSel._onFrameDpi) dpiSel.removeEventListener('change', dpiSel._onFrameDpi);
+    dpiSel._onFrameDpi = show;
+    dpiSel.addEventListener('change', show);
+  }
 }

@@ -1,4 +1,4 @@
-import { state, clearPin, pushHistory } from './state.js';
+import { state, clearPin, pushHistory, resetView } from './state.js';
 import { setSvgRichText } from './richText.js';
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -407,9 +407,8 @@ export function attachInteraction(ctx) {
 
   overlay.addEventListener('dblclick', (e) => {
     e.preventDefault();
-    state.viewHistory = [{ limits: { minX: null, maxX: null, minY: null, maxY: null }, axis: 'xy' }];
-    state.historyIndex = 0;
-    state.viewLimits = { minX: null, maxX: null, minY: null, maxY: null };
+    // Back to the home view (the one the user fixed, else all the data).
+    resetView();
     state.isDragging = false;
     clearPin();
     clearAll();

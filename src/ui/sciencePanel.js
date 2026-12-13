@@ -42,7 +42,7 @@
 // ============================================================
 
 import { t, hasTranslation } from '../i18n.js';
-import { listOperations, getOperation, X_UNITS, Y_QUANTITIES, suggestXUnit, suggest, SUGGESTIONS } from '../science/index.js';
+import { listOperations, getOperation, X_UNITS, Y_QUANTITIES, suggestXUnit, suggestYQuantity, suggest, SUGGESTIONS } from '../science/index.js';
 import { state } from '../plot/state.js';
 import { formatNumber, unitSymbol, miniPlot } from './resultsPanel.js';
 
@@ -58,27 +58,10 @@ export const SCIENCE_PANEL_IDS = {
   palette: 'sciPalette',
 };
 
-/**
- * Stages of the work, in the order they are usually done. The palette
- * shows one stage at a time; a new step goes after the steps of its own
- * and earlier stages (placeStep), so the pipeline stays in this order
- * unless the user moves steps by hand.
- */
-export const STAGES = [
-  { key: 'prepare', families: ['convert', 'interpolate', 'correct'] },
-  { key: 'clean', families: ['smooth', 'baseline'] },
-  { key: 'scale', families: ['normalize', 'derivative'] },
-  { key: 'measure', families: ['peaks', 'integrate', 'optical', 'fit', 'noise'] },
-  { key: 'series', families: ['series', 'kinetics', 'calibration'] },
-];
-export const DEFAULT_STAGE = 'clean';
-
-/** Index of the stage of an operation id (unknown families: after every stage). */
-export function stageRank(type) {
-  const family = String(type).split('.')[0];
-  const i = STAGES.findIndex((st) => st.families.includes(family));
-  return i === -1 ? STAGES.length : i;
-}
+export { STAGES, DEFAULT_STAGE, stageRank } from './stageOrder.js';
+import { STAGES, DEFAULT_STAGE, stageRank } from './stageOrder.js';
+import { symbolOf, stageOf, numberTable } from './elements.js';
+import { icon, ICONS } from './icons.js';
 
 /** Quick actions of the "scale" stage: one click, the at-x ones use the x field. */
 export const QUICK_ACTIONS = [
@@ -270,6 +253,7 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
   let diagnostics = [];
   let results = [];
   let xValues = null;
+  let yValues = null;
   let declared = null; // units the file declares (JCAMP-DX ##XUNITS/##YUNITS)
   let timer = null;
 
@@ -354,17 +338,23 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
       box.append(text, use);
       return;
     }
+    // Guessed from the ranges: x first; y from the x unit (set or guessed).
     const s = sc().xUnit === 'unknown' && xValues ? suggestXUnit(xValues) : null;
-    box.hidden = !s;
-    if (!s) return;
+    const xUnit = s ? s.xUnit : sc().xUnit;
+    const q = sc().yQuantity === 'unknown' && yValues ? suggestYQuantity(yValues, xUnit) : null;
+    box.hidden = !s && !q;
+    if (!s && !q) return;
     const text = document.createElement('span');
-    text.textContent = t('sci.ui.unit_hint', { min: fmtNum(s.min), max: fmtNum(s.max), unit: t(`sci.unit.${s.xUnit}`) });
+    const xText = s && t('sci.ui.unit_hint', { min: fmtNum(s.min), max: fmtNum(s.max), unit: t(`sci.unit.${s.xUnit}`) });
+    const yText = q && t('sci.ui.qty_hint', { min: fmtNum(q.min), max: fmtNum(q.max), quantity: t(`sci.qty.${q.yQuantity}`) });
+    text.textContent = [xText, yText].filter(Boolean).join(' ');
     const use = document.createElement('button');
     use.type = 'button';
     use.className = 'sci-hint__use';
     use.textContent = t('sci.ui.use');
     use.addEventListener('click', () => {
-      sc().xUnit = s.xUnit;
+      if (s) sc().xUnit = s.xUnit;
+      if (q) sc().yQuantity = q.yQuantity;
       renderUnits();
       renderHint();
       changed();
@@ -390,6 +380,27 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     b.addEventListener('click', onClick);
     return b;
   }
+  // Numbers of the table of operations, as an element's atomic number.
+  const NUMBERS = numberTable(menuGroups());
+
+  /** An operation as an element tile: number, symbol, full name. */
+  function elementTile(id, onClick, label = t(`sci.op.${id}`)) {
+    const b = button('', opTitle(id), onClick, 'sci-op sci-el');
+    b.dataset.op = id;
+    b.dataset.stage = stageOf(id) || '';
+    const n = document.createElement('span');
+    n.className = 'sci-el__n';
+    n.textContent = String(NUMBERS.get(id) ?? '');
+    const sym = document.createElement('span');
+    sym.className = 'sci-el__sym';
+    sym.setAttribute('aria-hidden', 'true');
+    sym.textContent = symbolOf(id);
+    const name = document.createElement('span');
+    name.className = 'sci-el__name';
+    name.textContent = label;
+    b.append(n, sym, name);
+    return b;
+  }
   const opTitle = (type) => `${t(`sci.op.${type}`)}. ${t(`sci.op.${type}.help`)}`;
 
   /**
@@ -406,7 +417,7 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     const xRow = document.createElement('label');
     xRow.className = 'sci-palette__x';
     const xName = document.createElement('span');
-    xName.textContent = '📍 x =';
+    xName.append(icon('locate'), document.createTextNode('x ='));
     const xInput = document.createElement('input');
     xInput.type = 'text';
     xInput.inputMode = 'decimal';
@@ -428,6 +439,7 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
         try { localStorage.setItem('vispectra.stage', stage); } catch { /* no storage */ }
         renderPalette();
       }, 'sci-stage');
+      tab.dataset.stage = st.key;
       tab.setAttribute('role', 'tab');
       tab.setAttribute('aria-selected', String(paletteOpen && st.key === stage));
       tab.setAttribute('aria-expanded', String(paletteOpen && st.key === stage));
@@ -441,6 +453,7 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     });
 
     const current = STAGES.find((st) => st.key === stage);
+    box.dataset.stage = current.key;
     const hint = document.createElement('div');
     hint.className = 'sci-palette__hint';
     hint.textContent = t(`sci.stage.${current.key}.hint`);
@@ -457,7 +470,8 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
       const row = document.createElement('div');
       row.className = 'sci-palette__ops';
       for (const a of QUICK_ACTIONS) {
-        const b = button(t(`sci.quick.${a.key}`), opTitle(a.type), () => addStep(a.type), 'sci-op sci-quick__btn');
+        const b = elementTile(a.type, () => addStep(a.type), t(`sci.quick.${a.key}`));
+        b.classList.add('sci-quick__btn');
         b.dataset.quick = a.type;
         row.append(b);
       }
@@ -475,8 +489,7 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
       const row = document.createElement('div');
       row.className = 'sci-palette__ops';
       for (const id of ids) {
-        const b = button(t(`sci.op.${id}`), opTitle(id), () => addStep(id));
-        b.dataset.op = id;
+        const b = elementTile(id, () => addStep(id));
         row.append(b);
       }
       group.append(title, row);
@@ -574,7 +587,7 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     });
     sel.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
     sel.addEventListener('blur', () => setTimeout(() => { if (row.isConnected) close(); }, 150));
-    row.append(sel, iconButton('×', 'sci.ui.cancel', close, 'sci-step__remove'));
+    row.append(sel, iconButton('close', 'sci.ui.cancel', close, 'sci-step__remove'));
     box.querySelector('.sci-empty')?.remove();
     box.append(row);
     if (add) add.hidden = true;
@@ -655,7 +668,7 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     const b = document.createElement('button');
     b.type = 'button';
     b.className = `sci-btn-icon ${extraClass}`.trim();
-    b.textContent = symbol;
+    if (ICONS[symbol]) b.append(icon(symbol)); else b.textContent = symbol;
     b.title = t(titleKey);
     b.setAttribute('aria-label', t(titleKey));
     b.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
@@ -668,6 +681,7 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     const row = document.createElement('div');
     row.className = 'sci-row';
     row.dataset.step = String(i);
+    row.dataset.stage = stageOf(step.type) || '';
     row.tabIndex = 0;
     row.setAttribute('role', 'button');
     row.setAttribute('aria-pressed', String(selectedIndex() === i));
@@ -693,8 +707,14 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     });
 
     const num = document.createElement('span');
-    num.className = 'sci-row__num';
-    num.textContent = `${i + 1}.`;
+    num.className = 'sci-row__num sci-row__el';
+    num.dataset.stage = stageOf(step.type) || '';
+    num.innerHTML = '';
+    const n = document.createElement('b');
+    n.textContent = String(i + 1);
+    const sym = document.createElement('span');
+    sym.textContent = symbolOf(step.type);
+    num.append(n, sym);
     // The operation is chosen right here; parameters open in the inspector.
     const name = opSelect(step.type);
     name.className = 'sci-row__op sci-row__name';
@@ -725,9 +745,9 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     };
     row.append(
       enabled, num, name, summary,
-      iconButton('▲', 'sci.ui.move_up', move(-1)),
-      iconButton('▼', 'sci.ui.move_down', move(+1)),
-      iconButton('×', 'sci.ui.remove', () => {
+      iconButton('up', 'sci.ui.move_up', move(-1)),
+      iconButton('down', 'sci.ui.move_down', move(+1)),
+      iconButton('close', 'sci.ui.remove', () => {
         steps.splice(i, 1);
         for (const key of ['preview', 'selected']) {
           const p = sc()[key];
@@ -762,7 +782,7 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     head.append(num, title);
 
     if (op?.overlays?.length) {
-      const preview = iconButton('👁', 'sci.ui.show_on_plot', () => {
+      const preview = iconButton('eye', 'sci.ui.show_on_plot', () => {
         sc().preview = sc().preview === i ? null : i;
         renderSteps();
         changed();
@@ -773,7 +793,7 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     // What an analysis step draws (marks, fitted bands) stays on the
     // figure and in its export; 📌 takes it out (step.figure = false).
     if (op?.overlays?.length && op.kind !== 'transform') {
-      const pin = iconButton('📌', 'sci.ui.in_figure', () => {
+      const pin = iconButton('pin', 'sci.ui.in_figure', () => {
         if (step.figure === false) delete step.figure; else step.figure = false;
         pin.setAttribute('aria-pressed', String(step.figure !== false));
         changed();
@@ -815,7 +835,7 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     return card;
   }
 
-  /** "💡 Suggest" for one parameter: computed on demand, applied only on "Use". */
+  /** "Suggest" for one parameter: computed on demand, applied only on "Use". */
   function suggestBox(step, i, op) {
     const box = document.createElement('div');
     box.className = 'sci-suggest';
@@ -823,7 +843,7 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'sci-copy sci-suggest__btn';
-    btn.textContent = `💡 ${t('sci.suggest.button', { param: t(`sci.param.${param}`) })}`;
+    btn.replaceChildren(icon('suggest'), document.createTextNode(t('sci.suggest.button', { param: t(`sci.param.${param}`) })));
     const out = document.createElement('div');
     out.className = 'sci-suggest__out';
     btn.addEventListener('click', () => {
@@ -1056,6 +1076,11 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     /** The current x column, used for the unit suggestion. */
     setXValues(values) {
       xValues = values || null;
+      renderHint();
+    },
+    /** The plotted y columns, used for the quantity suggestion. */
+    setYValues(lists) {
+      yValues = lists && lists.length ? lists : null;
       renderHint();
     },
     /** Analysis results (applyPipelineDetailed().results), summed up on each row. */

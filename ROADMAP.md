@@ -130,6 +130,27 @@ There are no dates. Milestones are completed when they are ready.
 - [x] Save / Load / Apply workflow
 - [x] Pure-reader services layer (`services/config.js`)
 
+**Help and comfort where the work happens (branch `design/impeccable`):**
+- [x] Contextual help on rest (`src/ui/helpCard.js`): after about 600 ms
+      over a control, on keyboard focus, or a long press on touch, a card
+      says what it does; Esc closes it. Texts in `locales/*.js`
+      (`data-help`); the page's `title` help is taken over by the card.
+- [ ] A link from the card to the docs page of the control.
+- [x] Undo / redo of the whole work (Ctrl+Z, Ctrl+Shift+Z): treatment,
+      series, axes, text, legend, size (`src/ui/history.js`).
+- [x] Keyboard shortcuts: Ctrl+O, Ctrl+E, Alt+1/2/3, ? lists them.
+- [x] Editing on the figure (Figure mode, `src/plot/directEdit.js`): type
+      over an axis title or the title, drag the legend, click a curve for
+      its colour, line and width.
+- [x] Figure settings in tabs (size in cm/in/px with templates, text,
+      axes, series, legend, notes); a home view for the double click.
+- [ ] Phones and tablets (Android, iOS): one column, touch targets of at
+      least 44 px, side panels as sheets, the plot first.
+- [x] No third-party requests: jsPDF and svg2pdf (`assets/vendor/`) and
+      the PDF fonts (`assets/fonts/pdf/`, SIL OFL) are in the repository;
+      PDF export works offline.
+- [ ] Desktop app (Windows first): package the page as an executable.
+
 **Area closure criteria:** done. Next visualization work belongs to Area 3
 (annotations, multi-spectrum overlays, publication templates) or Area 4
 (export formats).

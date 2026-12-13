@@ -127,3 +127,12 @@ test('resetForNewFile: what belongs to the data goes, the look of the figure sta
   state.seriesConfigLocked = false;
   state.graphConfig.fontFamily = 'cm'; state.graphConfig.markers = 'none';
 });
+
+test('the title and the legend travel in the config', () => {
+  const st = { ...mockState, graphConfig: { ...mockState.graphConfig, title: 'Photobleaching', legend: { show: true, position: 'top-left', layout: 'horizontal' } } };
+  const patch = importYAMLToPatch(exportStateToYAML(st));
+  assert.equal(patch.graphConfig.title, 'Photobleaching');
+  assert.deepEqual(patch.graphConfig.legend, { show: true, position: 'top-left', layout: 'horizontal' });
+  const bad = configToStatePatch({ graph: { legend: { show: 'yes', position: 'middle' } } });
+  assert.deepEqual(bad.graphConfig.legend, { show: false, position: 'auto', layout: 'vertical' });
+});

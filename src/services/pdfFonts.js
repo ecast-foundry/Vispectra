@@ -12,15 +12,19 @@
 //
 // A character the font lacks (CMU has no ≈ ≤ ≥ ∞) goes in a tspan in
 // Tinos, which has them: coverage is read from the font's cmap table.
-// Only the families and styles the figure uses are fetched, once per
-// session (pinned package versions on jsDelivr, where the page already
-// loads jsPDF's companion libraries). Offline, the PDF is made as before.
+// Only the families and styles the figure uses are read, once per
+// session, from assets/fonts/pdf/ (kept in the repository: no request to
+// a third party, and the PDF works offline and in the desktop app).
+// Sources and licences (SIL OFL 1.1): assets/fonts/pdf/README.md.
 // ============================================================
 
-const CDN = 'https://cdn.jsdelivr.net/npm/';
-const CMU = 'computer-modern@0.1.3/fonts/';
-const TINOS = '@expo-google-fonts/tinos@0.4.2/';
-const ARIMO = '@expo-google-fonts/arimo@0.4.3/';
+// Relative to this module, so it works from any folder the page is served from.
+const BASE = (() => {
+  try { return new URL('../../assets/fonts/pdf/', import.meta.url).href; } catch { return 'assets/fonts/pdf/'; }
+})();
+const CMU = 'cmu/';
+const TINOS = 'tinos/';
+const ARIMO = 'arimo/';
 
 export const PDF_FONTS = {
   cm: {
@@ -33,15 +37,15 @@ export const PDF_FONTS = {
   serif: {
     family: 'VxTinos',
     files: {
-      normal: `${TINOS}400Regular/Tinos_400Regular.ttf`, bold: `${TINOS}700Bold/Tinos_700Bold.ttf`,
-      italic: `${TINOS}400Regular_Italic/Tinos_400Regular_Italic.ttf`, bolditalic: `${TINOS}700Bold_Italic/Tinos_700Bold_Italic.ttf`,
+      normal: `${TINOS}Tinos_400Regular.ttf`, bold: `${TINOS}Tinos_700Bold.ttf`,
+      italic: `${TINOS}Tinos_400Regular_Italic.ttf`, bolditalic: `${TINOS}Tinos_700Bold_Italic.ttf`,
     },
   },
   sans: {
     family: 'VxArimo',
     files: {
-      normal: `${ARIMO}400Regular/Arimo_400Regular.ttf`, bold: `${ARIMO}700Bold/Arimo_700Bold.ttf`,
-      italic: `${ARIMO}400Regular_Italic/Arimo_400Regular_Italic.ttf`, bolditalic: `${ARIMO}700Bold_Italic/Arimo_700Bold_Italic.ttf`,
+      normal: `${ARIMO}Arimo_400Regular.ttf`, bold: `${ARIMO}Arimo_700Bold.ttf`,
+      italic: `${ARIMO}Arimo_400Regular_Italic.ttf`, bolditalic: `${ARIMO}Arimo_700Bold_Italic.ttf`,
     },
   },
 };
@@ -149,7 +153,7 @@ function toBase64(buffer) {
 
 function fetchFont(path, fetcher = fetch) {
   if (!cache.has(path)) {
-    const p = fetcher(CDN + path).then((r) => {
+    const p = fetcher(BASE + path).then((r) => {
       if (!r.ok) throw new Error(`${r.status} ${path}`);
       return r.arrayBuffer();
     }).then((buf) => ({ base64: toBase64(buf), has: cmapCoverage(buf), buffer: buf }));

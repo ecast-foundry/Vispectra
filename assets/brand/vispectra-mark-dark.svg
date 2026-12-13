@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!--
+  Vispectra — logotipo (archivo maestro, editable en Inkscape)
+
+  "La rendija": puntos sueltos (un archivo desordenado) pasan por una
+  rendija dorada y salen como un pico limpio. La rendija es la de un
+  espectrómetro y también el separador duro "|" con el que el compilador
+  ordena cualquier archivo.
+
+  - Capas: "Marca" (puntos, rendija, pico) y "Nombre" (Vispectra).
+  - La marca se dibuja en una cuadrícula de 64 y aquí va a escala 2
+    (128 × 128). La versión para favicon (16 y 32 px), más simple, está en
+    vispectra-mark-small.svg.
+  - Fuente del nombre: Archivo ExtraBold (SIL OFL). El texto queda
+    editable; para verlo tal cual en Inkscape instala Archivo.
+  - Colores: tinta #14202B, rendija #E3B93A; en fondo oscuro la tinta pasa
+    a #F4F5F2 (tools/brand/build.sh hace esa versión).
+  - Las versiones derivadas (texto en trazos, PNG, favicon) salen de aquí
+    con tools/brand/build.sh: edita este archivo y vuelve a correr el script.
+-->
+
+<svg
+   width="128"
+   height="128"
+   viewBox="0 0 128 128"
+   version="1.1"
+   id="svg7"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs7" />
+  <title
+     id="title1">Vispectra</title>
+  <g
+     id="mark">
+    <rect
+       id="mark-box"
+       x="0"
+       y="0"
+       width="128"
+       height="128"
+       fill="none" />
+    <g
+       id="mark-art"
+       transform="scale(2)">
+      <g
+         id="dots"
+         fill="#f4f5f2">
+        <circle
+           cx="6"
+           cy="21"
+           r="2.75"
+           id="circle1" />
+        <circle
+           cx="9"
+           cy="34"
+           r="2.75"
+           id="circle2" />
+        <circle
+           cx="13"
+           cy="44"
+           r="2.75"
+           id="circle3" />
+        <circle
+           cx="15"
+           cy="16"
+           r="2.75"
+           id="circle4" />
+        <circle
+           cx="18"
+           cy="29"
+           r="2.75"
+           id="circle5" />
+        <circle
+           cx="21"
+           cy="49"
+           r="2.75"
+           id="circle6" />
+        <circle
+           cx="24"
+           cy="38"
+           r="2.75"
+           id="circle7" />
+      </g>
+      <rect
+         id="slit"
+         x="29.5"
+         y="8"
+         width="5"
+         height="48"
+         fill="#e3b93a" />
+      <path
+         id="peak"
+         d="m 38.5,53.5 c 5.5,0 6.7,-41 11.25,-41 4.55,0 5.75,41 11.25,41"
+         fill="none"
+         stroke="#f4f5f2"
+         stroke-width="5"
+         stroke-linecap="round" />
+    </g>
+  </g>
+</svg>

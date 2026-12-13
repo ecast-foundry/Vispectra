@@ -20,6 +20,7 @@ export default {
   'sci.ui.x_unit': 'X axis',
   'sci.ui.y_quantity': 'Y quantity',
   'sci.ui.unit_hint': 'X runs from {min} to {max}: looks like {unit}.',
+  'sci.ui.qty_hint': 'Y runs from {min} to {max}: looks like {quantity}.',
   'sci.ui.use': 'Use',
   'sci.ui.in_figure': 'On the figure: its marks and curves stay on the final plot and in the export',
   'sci.ui.declared_hint': 'The file declares X in {x} and Y in {y}: {unit}, {quantity}.',

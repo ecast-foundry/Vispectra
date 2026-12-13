@@ -1,4 +1,5 @@
 import { state } from './state.js';
+import { attachDirectEdit } from './directEdit.js';
 import { render } from './renderer.js';
 import { marginsFor } from './sizes.js';
 import { attachInteraction } from './interaction.js';
@@ -98,4 +99,7 @@ export function drawPlot(columns, xIndex = 0, yIndices = [1]) {
     svg, width: renderCtx.totalWidth, height: renderCtx.totalHeight,
     redraw: () => drawPlot(columns, xIndex, yIndices),
   });
+
+  // Figure mode: titles, legend and curves edited on the figure itself.
+  attachDirectEdit({ svg, margin: renderCtx.margin, plotWidth: renderCtx.plotWidth, plotHeight: renderCtx.plotHeight });
 }

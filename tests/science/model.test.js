@@ -55,3 +55,20 @@ test('suggestXUnit: nm, eV, cm-1 and no guess', () => {
   const s = suggestXUnit([null, 410, 200]);
   assert.deepEqual([s.min, s.max], [200, 410]);
 });
+
+// ── suggestYQuantity: only where the x unit makes it unambiguous ──
+import { suggestYQuantity, looksLikeQuantityName } from '../../src/science/index.js';
+
+test('suggestYQuantity: absorbance for nm or cm-1 and a 0–6 range, else nothing', () => {
+  assert.equal(suggestYQuantity([[-0.08, 0.5, 1.61], [0, 0.3]], 'nm').yQuantity, 'absorbance');
+  assert.equal(suggestYQuantity([0, 0.9], 'cm-1').yQuantity, 'absorbance');
+  assert.equal(suggestYQuantity([0, 95], 'nm'), null, '0–100: %T or %R, no guess');
+  assert.equal(suggestYQuantity([0, 1.2], 'unknown'), null);
+  assert.equal(suggestYQuantity([0, 0.01], 'nm'), null);
+  assert.equal(suggestYQuantity([null, null], 'nm'), null);
+});
+
+test('looksLikeQuantityName: quantities yes, sample names no', () => {
+  for (const n of ['Absorbance', 'Abs', '%T', 'Intensity (a.u.)', 'Counts']) assert.ok(looksLikeQuantityName(n), n);
+  for (const n of ['t_0s', 'Sample A', 'MB 10 ppm', null]) assert.ok(!looksLikeQuantityName(n), String(n));
+});
