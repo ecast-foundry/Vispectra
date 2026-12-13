@@ -3,11 +3,12 @@ import { state } from '../plot/state.js';
 import { columnProfile, isUninformative, guessXColumn } from '../services/columns.js';
 import { MARKER_SHAPES, MARKER_GLYPHS, markerPath, LINE_SHAPES } from '../plot/markers.js';
 import { freePalette, newSample } from '../services/samples.js';
+import { escapeHtml } from '../util/text.js';
+import { SVG_NS } from '../util/dom.js';
 
 /** The palette without the colours the samples of the project have taken. */
 const palette = () => freePalette(state.project, state.defaultColors);
 
-const SVG_NS = "http://www.w3.org/2000/svg";
 const DEFAULT_WIDTH = 0.8;
 const MIN_WIDTH = 0.1;
 const MAX_WIDTH = 10;
@@ -16,8 +17,6 @@ const STEP_WIDTH = 0.05;
 let normalChecked = [];
 let onlyChecked = [];
 let onlyModeActive = false;
-
-const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
 function isColumnEmpty(col) {
   if (!col || !Array.isArray(col)) return false;

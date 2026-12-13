@@ -62,6 +62,7 @@ import {
   createSpectrum, runPipeline, getOperation, toSourceColumn, toSourceXColumn,
   createSeries, runSeriesPipeline,
 } from '../science/index.js';
+import { toNumber as num } from '../util/text.js';
 
 const LEGACY = {
   smooth: (x, y, op) => smoothGaussian(y, op.window),
@@ -277,8 +278,6 @@ function runSeriesStep(table, xIndex, yIndices, op, stepIndex, units, opts, { re
     }
   }
 }
-
-const num = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
 
 /** A curve (px, py) as a column aligned to the x column: interpolated inside its span, null outside. */
 export function alignCurve(xColumn, px, py) {

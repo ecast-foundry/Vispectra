@@ -11,18 +11,7 @@
 import { exportStateToYAML } from '../services/config.js';
 import { state } from '../plot/state.js';
 import { t } from '../i18n.js';
-
-function download(text, name) {
-  const blob = new Blob([text], { type: 'text/yaml;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
+import { downloadBlob } from '../util/dom.js';
 
 /**
  * @param {{ apply?: (text: string, source: string) => Promise<{recipe: boolean, name?: string}>,
@@ -63,7 +52,7 @@ export function initConfigPanel(hooks = {}) {
     try {
       const yaml = exportStateToYAML(state);
       textarea.value = yaml;
-      download(yaml, `vispectra_config_${Date.now()}.yaml`);
+      downloadBlob(yaml, `vispectra_config_${Date.now()}.yaml`, 'text/yaml;charset=utf-8');
       say(`✓ ${t('config_saved')}`, 'ok');
     } catch (err) {
       say(`✗ ${err.message}`, 'error');
@@ -76,7 +65,7 @@ export function initConfigPanel(hooks = {}) {
       const { name, yaml } = hooks.saveRecipe();
       textarea.value = yaml;
       const file = name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'receta';
-      download(yaml, `${file}.recipe.yaml`);
+      downloadBlob(yaml, `${file}.recipe.yaml`, 'text/yaml;charset=utf-8');
       say(`✓ ${t('config_recipe_saved')}`, 'ok');
     } catch (err) {
       say(`✗ ${err.message}`, 'error');

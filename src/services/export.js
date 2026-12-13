@@ -3,6 +3,7 @@ import { t } from '../i18n.js';
 import { applyPipeline } from './pipeline.js';
 import { embedPdfFonts, flattenBaselineShift, rasterFontFaces } from './pdfFonts.js';
 import { rasterScale, pngWithDpi, jpegWithDpi } from './raster.js';
+import { downloadBlob, SVG_NS } from '../util/dom.js';
 
 // ============================================================
 // PLOT EXPORT (SVG / PNG / JPEG / PDF)
@@ -75,7 +76,7 @@ async function exportarRaster(svg, format, width, height, { transparent, name, d
   try {
     const css = await rasterFontFaces(svg);
     if (css) {
-      const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+      const style = document.createElementNS(SVG_NS, 'style');
       style.textContent = css;
       svg.insertBefore(style, svg.firstChild);
     }
@@ -113,14 +114,7 @@ async function exportarRaster(svg, format, width, height, { transparent, name, d
     const bytes = format === 'jpeg' ? jpegWithDpi(raw, plan.dpi) : pngWithDpi(raw, plan.dpi);
     const result = { raster: { dpi: plan.dpi, pixels: plan.pixels, widthCm: plan.widthCm, clamped: plan.clamped }, fonts };
     if (sink) { sink(bytes, `${name}.${format}`, mime); return result; }
-    const link = document.createElement('a');
-    const out = URL.createObjectURL(new Blob([bytes], { type: mime }));
-    link.href = out;
-    link.download = `${name}.${format}`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(out), 2000);
+    downloadBlob(bytes, `${name}.${format}`, mime);
     return { raster: { dpi: plan.dpi, pixels: plan.pixels, widthCm: plan.widthCm, clamped: plan.clamped }, fonts };
   } finally {
     URL.revokeObjectURL(url);
@@ -188,15 +182,7 @@ export function safeFileName(name) {
 }
 
 function descargarArchivo(content, mimeType, extension, name = null) {
-  const blob = new Blob([content], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${name || `vispectra_${extension === 'csv' ? 'data' : 'plot'}_${Date.now()}`}.${extension}`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  downloadBlob(content, `${name || `vispectra_${extension === 'csv' ? 'data' : 'plot'}_${Date.now()}`}.${extension}`, mimeType);
 }
 
 // ============================================================

@@ -7,8 +7,8 @@ import { downsampleMinMaxLTTB } from './downsampler.js';
 import { setSvgRichText } from './richText.js';
 import { drawAnnotations } from './annotations.js';
 import { markerFor, markerIndices, markerPath, LINE_SHAPES, MARKER_SHAPES } from './markers.js';
+import { SVG_NS } from '../util/dom.js';
 
-const SVG_NS = "http://www.w3.org/2000/svg";
 
 export const getFontStack = (family) => {
   if (family === 'cm') return "'KaTeX_Main', 'Latin Modern Roman', 'CMU Serif', 'Computer Modern', 'Times New Roman', Times, serif";

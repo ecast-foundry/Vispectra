@@ -14,27 +14,9 @@ import { t } from '../i18n.js';
 import { MARKER_SHAPES, MARKER_GLYPHS } from '../plot/markers.js';
 import { newSample, projectToConfig, projectFromConfig, completeProject, LINE_STYLES } from '../services/samples.js';
 import { stringifyYAML, parseYAML } from '../services/yaml.js';
+import { h, downloadBlob } from '../util/dom.js';
 
 const LINE_GLYPHS = { solid: '──', dashed: '- -', dotted: '··', dashdot: '-·' };
-
-function h(tag, attrs = {}, ...children) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') el.className = v;
-    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else if (v !== false && v !== null && v !== undefined) el.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of children.flat()) if (c !== null && c !== undefined) el.append(c);
-  return el;
-}
-
-function download(text, name) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/yaml;charset=utf-8' }));
-  const a = document.createElement('a');
-  a.href = url; a.download = name;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 /**
  * @param {{ onChange: () => void, linkedCount: (id: string) => number }} hooks
@@ -80,7 +62,7 @@ export function initSamplesPanel({ onChange, linkedCount = () => 0 } = {}) {
       } }, t('samples_add')),
       h('button', { type: 'button', class: 'btn-secondary', onclick: () => {
         const base = (p.name || 'vispectra').trim().replace(/[^\w.-]+/g, '_');
-        download(stringifyYAML(projectToConfig(p)), `${base}.project.yaml`);
+        downloadBlob(stringifyYAML(projectToConfig(p)), `${base}.project.yaml`, 'text/yaml;charset=utf-8');
       } }, t('samples_save')),
       h('button', { type: 'button', class: 'btn-secondary', onclick: () => file.click() }, t('samples_open')),
       file));

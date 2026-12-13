@@ -1,7 +1,7 @@
 import { state, clearPin, pushHistory } from './state.js';
 import { setSvgRichText } from './richText.js';
+import { SVG_NS } from '../util/dom.js';
 
-const SVG_NS = "http://www.w3.org/2000/svg";
 
 export function attachInteraction(ctx) {
   const { svg, dataPoints, yIndices, mapX, unmapX, unmapY, plotWidth, plotHeight, margin, width, height, baseWidth, baseHeight, redraw } = ctx;

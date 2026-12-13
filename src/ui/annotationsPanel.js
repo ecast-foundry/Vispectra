@@ -16,6 +16,7 @@ import { state } from '../plot/state.js';
 import { t } from '../i18n.js';
 import { newAnnotation, reanchor, toPx, fromPx, formatValue } from '../plot/annotations.js';
 import { snapshotAnnotations, undoAnnotations } from '../plot/annotationEditor.js';
+import { h } from '../util/dom.js';
 
 const TOOLS = [
   ['text', 'T'], ['arrow', '↗'], ['line', '╱'], ['brace', '⏞'], ['bracket', '⎴'],
@@ -23,17 +24,6 @@ const TOOLS = [
 ];
 const ICON = { text: 'T', arrow: '↗', bracket: '⏞', rect: '▭', ellipse: '◯', vline: 'x=', hline: 'y=', image: '🖼' };
 const MAX_IMAGE = 3 * 1024 * 1024;
-
-function h(tag, attrs = {}, ...children) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') el.className = v;
-    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else if (v !== false && v !== null && v !== undefined) el.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of children.flat()) if (c !== null && c !== undefined) el.append(c);
-  return el;
-}
 
 /** A short name for an annotation in the list. */
 function summary(a) {

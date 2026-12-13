@@ -28,10 +28,10 @@ import { applyPipelineDetailed } from './pipeline.js';
 import { compilePattern, parseFileName } from './filenameMeta.js';
 import { convertTime } from './seriesTimes.js';
 import { detectLayouts, applyLayout } from './layout.js';
+import { toNumber as num } from '../util/text.js';
 
 const yieldToBrowser = () => new Promise((r) => setTimeout(r, 0));
 const isEstimate = (v) => v && typeof v === 'object' && 'value' in v && 'stderr' in v;
-const num = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
 const hasData = (col) => Array.isArray(col) && col.some((v) => Number.isFinite(num(v)));
 
 /**

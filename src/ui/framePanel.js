@@ -1,6 +1,7 @@
 import { state, adjustViewForFrameChange } from '../plot/state.js';
 import { t } from '../i18n.js';
 import { TEMPLATES, TEMPLATE_IDS, templatePatch } from '../plot/sizes.js';
+import { clamp } from '../util/text.js';
 
 const PRESETS = [
   { key: 'fit',   width: null, height: null, i18nKey: 'frame_preset_fit' },
@@ -137,7 +138,7 @@ export function initFramePanel(onUpdate, { onTemplate = null } = {}) {
     exportW.value = state.frame.exportWidth || 800;
     exportH.value = state.frame.exportHeight || 500;
   };
-  const clampSize = (v, d) => (Number.isFinite(v) ? Math.max(200, Math.min(3000, Math.round(v))) : d);
+  const clampSize = (v, d) => clamp(Math.round(v), 200, 3000, d);
   exportW.addEventListener('change', () => { state.frame.exportWidth = clampSize(Number(exportW.value), 800); exportW.value = state.frame.exportWidth; });
   exportH.addEventListener('change', () => { state.frame.exportHeight = clampSize(Number(exportH.value), 500); exportH.value = state.frame.exportHeight; });
   const initialPreset = state.frame.fit
@@ -191,8 +192,8 @@ export function initFramePanel(onUpdate, { onTemplate = null } = {}) {
   });
 
   const applyCustom = () => {
-    const w = Math.max(200, Math.min(3000, parseInt(widthInput.value) || 800));
-    const h = Math.max(200, Math.min(3000, parseInt(heightInput.value) || 500));
+    const w = clamp(parseInt(widthInput.value) || 800, 200, 3000);
+    const h = clamp(parseInt(heightInput.value) || 500, 200, 3000);
     widthInput.value = w;
     heightInput.value = h;
     applyFrameChange(w, h);

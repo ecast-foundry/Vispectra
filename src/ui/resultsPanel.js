@@ -21,6 +21,7 @@
 
 import { t, hasTranslation } from '../i18n.js';
 import { setHtmlRichText } from '../plot/richText.js';
+import { el, SVG_NS } from '../util/dom.js';
 
 export const RESULTS_PANEL_IDS = { results: 'sciResults' };
 
@@ -102,13 +103,6 @@ function flatRows(prefix, values, out = []) {
   return out;
 }
 
-function el(tag, cls, text) {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
-
 function keyValues(values) {
   const dl = el('dl', 'sci-kv');
   for (const [k, v] of Object.entries(values)) {
@@ -143,7 +137,6 @@ function table(rows) {
   return wrap;
 }
 
-const SVG = 'http://www.w3.org/2000/svg';
 
 /** Small line plot: data as a polyline, `lines` as dashed segments. */
 export function miniPlot({ x, y, lines = [], region = null, xLabel = '', yLabel = '', points = false }) {
@@ -156,11 +149,11 @@ export function miniPlot({ x, y, lines = [], region = null, xLabel = '', yLabel 
   const y0 = Math.min(0, ...ys), y1 = Math.max(...ys);
   const sx = (v) => m.l + ((v - x0) / (x1 - x0 || 1)) * (W - m.l - m.r);
   const sy = (v) => H - m.b - ((v - y0) / (y1 - y0 || 1)) * (H - m.t - m.b);
-  const svg = document.createElementNS(SVG, 'svg');
+  const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.setAttribute('class', 'sci-mini');
   const add = (tag, attrs) => {
-    const n = document.createElementNS(SVG, tag);
+    const n = document.createElementNS(SVG_NS, tag);
     for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
     svg.append(n);
     return n;

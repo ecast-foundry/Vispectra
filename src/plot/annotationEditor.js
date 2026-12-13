@@ -13,8 +13,8 @@
 
 import { state } from './state.js';
 import { newAnnotation, toPx, fromPx, hitTest, snap45, TWO_POINT } from './annotations.js';
+import { SVG_NS } from '../util/dom.js';
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
 const DEFAULT_SIZE = { arrow: [-60, -40], bracket: [120, 0], rect: [120, 70], ellipse: [120, 70], image: [140, 100] };
 
 export function announceAnnotations() {

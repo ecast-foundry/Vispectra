@@ -18,6 +18,7 @@ import { t, hasTranslation } from '../i18n.js';
 import { runBatch, toCSV } from '../services/batch.js';
 import { previewNames } from '../services/filenameMeta.js';
 import { formatDiagnostic } from './sciencePanel.js';
+import { el, downloadBlob } from '../util/dom.js';
 
 export const BATCH_IDS = {
   open: 'btnBatch',
@@ -37,24 +38,6 @@ export const BATCH_IDS = {
 };
 
 const PREVIEW_ROWS = 8;
-
-function download(text, name, mime = 'text/csv;charset=utf-8') {
-  const url = URL.createObjectURL(new Blob([text], { type: mime }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}
-
-const el = (tag, cls, text) => {
-  const n = document.createElement(tag);
-  if (cls) n.className = cls;
-  if (text !== undefined) n.textContent = text;
-  return n;
-};
 
 /** A diagnostic as text: science codes through the science panel, BATCH_* here. */
 function diagText(d) {
@@ -161,15 +144,15 @@ export function initBatchPanel({ ids = {}, compile, getContext, onOpenSeries = n
       dl.append(b);
       return b;
     };
-    const tidy = button('sci.batch.download_results', () => download(toCSV(last.tidy), `vispectra_batch_results_${stamp}.csv`));
+    const tidy = button('sci.batch.download_results', () => downloadBlob(toCSV(last.tidy), `vispectra_batch_results_${stamp}.csv`, 'text/csv;charset=utf-8'));
     tidy.disabled = !last.tidy.length;
     button('sci.batch.download_diagnostics', () => {
       const rows = [];
       last.files.forEach((f) => f.diagnostics.forEach((d) => rows.push({ file: f.name, severity: d.severity, code: d.code, step: Number.isInteger(d.params?.step) ? d.params.step + 1 : '', message: diagText(d) })));
       (last.series?.diagnostics || []).forEach((d) => rows.push({ file: '(series)', severity: d.severity, code: d.code, step: Number.isInteger(d.params?.step) ? d.params.step + 1 : '', message: diagText(d) }));
-      download(toCSV(rows, ['file', 'severity', 'code', 'step', 'message']), `vispectra_batch_diagnostics_${stamp}.csv`);
+      downloadBlob(toCSV(rows, ['file', 'severity', 'code', 'step', 'message']), `vispectra_batch_diagnostics_${stamp}.csv`, 'text/csv;charset=utf-8');
     });
-    button('sci.batch.download_spectra', () => download(toCSV(processedRows(last)), `vispectra_batch_spectra_${stamp}.csv`));
+    button('sci.batch.download_spectra', () => downloadBlob(toCSV(processedRows(last)), `vispectra_batch_spectra_${stamp}.csv`, 'text/csv;charset=utf-8'));
     if (last.series && onOpenSeries) {
       const open = button('sci.batch.open_series', () => { onOpenSeries(last.series, { name: t('sci.batch.series_name', { n: last.series.y.length }) }); $('dialog')?.close(); });
       open.className = 'btn-primary';

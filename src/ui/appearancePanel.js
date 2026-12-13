@@ -1,6 +1,7 @@
 import { state } from '../plot/state.js';
 import { t } from '../i18n.js';
 import { resolveSizes } from '../plot/sizes.js';
+import { clamp } from '../util/text.js';
 
 const SIZE_FIELDS = [
   ['tick', 'size_tick', 0.5], ['label', 'size_label', 0.5], ['title', 'size_title', 0.5],
@@ -179,7 +180,7 @@ export function initAppearancePanel(onUpdate) {
   elMarkers.addEventListener('change', handle((e) => { state.graphConfig.markers = e.target.value; syncUI(); }));
   elMarkerFill.addEventListener('change', handle((e) => { state.graphConfig.markerFill = e.target.value; }));
   elMarkerCount.addEventListener('change', handle((e) => {
-    const n = Math.max(1, Math.min(200, Math.round(Number(e.target.value)) || 10));
+    const n = clamp(Math.round(Number(e.target.value)) || 10, 1, 200);
     state.graphConfig.markerCount = n;
     e.target.value = String(n);
   }));

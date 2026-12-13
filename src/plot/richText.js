@@ -1,3 +1,4 @@
+import { SVG_NS } from '../util/dom.js';
 // ============================================================
 // PLOT — RICH TEXT: superscripts written as ^ in a label
 // ============================================================
@@ -40,7 +41,6 @@ export function parseSuperscripts(s, { subscripts = false } = {}) {
   return out;
 }
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /**
  * How far a subscript goes down, as a length: the keyword 'sub' takes the
