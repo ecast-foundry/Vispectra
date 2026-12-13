@@ -1,0 +1,5 @@
+# Every file is kept byte for byte, on every system: git never changes line
+# endings. The example data are real instrument exports (some with CRLF, as
+# the instrument wrote them) and the app must read them as they are; the
+# code, the pages and the tests are LF everywhere, Windows included.
+* -text
