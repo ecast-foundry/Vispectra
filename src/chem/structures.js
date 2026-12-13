@@ -18,9 +18,11 @@
 //   drawPrims(group, prims, …)     the shapes into an SVG group
 //
 // A reaction is a SMILES with '>': "CCO.O=O>[Pt]>CC(=O)O".
+// An InChI ("InChI=1S/…") works where a SMILES does: chem/inchi.js.
 // ============================================================
 
 import { SVG_NS } from '../util/dom.js';
+import { isInchi, inchiSmiles } from './inchi.js';
 const LIB = '../../assets/vendor/smiles-drawer.min.mjs';
 
 // Drawing units of the library: a bond is BOND long; text is in pt.
@@ -62,8 +64,8 @@ function theme(colors, ink) {
 const cache = new Map();
 const MAX_CACHE = 200;
 
-/** Cleans what was pasted: spaces and line breaks out (a SMILES has none). */
-export const cleanSmiles = (s) => String(s ?? '').replace(/\s+/g, '').slice(0, 1000);
+/** Cleans what was pasted: spaces and line breaks out (a SMILES or an InChI has none). */
+export const cleanSmiles = (s) => String(s ?? '').replace(/\s+/g, '').slice(0, 4000);
 
 /**
  * A structure as shapes, in the library's units (a bond is `bond` long).
@@ -78,9 +80,17 @@ export function structureOf(smiles, { colors = 'mono', ink = '#000000' } = {}) {
     if (!failed) loadChem().catch(() => {});
     return failed ? { error: 'library' } : null;
   }
+  // An InChI is read by its own library into a SMILES first (chem/inchi.js).
+  let text = s;
+  if (isInchi(s)) {
+    const r = inchiSmiles(s);
+    if (r === null) return null;
+    if (typeof r !== 'string') return r;
+    text = r;
+  }
   let out;
   try {
-    out = { ...flatten(draw(s, colors, ink)), bond: BOND };
+    out = { ...flatten(draw(text, colors, ink)), bond: BOND };
   } catch (err) {
     out = { error: String(err?.message || err).slice(0, 200) };
   }

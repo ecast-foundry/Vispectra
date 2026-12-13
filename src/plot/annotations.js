@@ -21,7 +21,7 @@
 //   image    href (data:image/…), opacity
 //   curve    a curved arrow (mechanisms): bend (−1…1 of its length, the
 //            middle handle), head, headSize, barb: full | half (one electron)
-//   molecules  structures from SMILES in a grid over the box p1–p2:
+//   molecules  structures from SMILES or InChI in a grid over the box p1–p2:
 //            items [{ smiles, name }], columns (0: the best), names, nameSize,
 //            colors: mono | element, place: free | auto | top-left … (as the
 //            legend: a spot of the plot; 'auto' where the curves leave room)
@@ -408,7 +408,7 @@ function drawMolecules(g, a, box, { fontStack, editing }) {
     pending.appendChild(t);
     g.appendChild(pending);
   };
-  if (!items.length) { if (editing) note('SMILES'); return; }
+  if (!items.length) { if (editing) note('SMILES / InChI'); return; }
   const shapes = items.map((it) => structureOf(it.smiles, { colors: a.colors, ink: a.color }));
   if (shapes.some((s) => s === null)) { note('…'); return; }
   const label = a.names && items.some((it) => it.name) ? a.nameSize * 1.9 : 0;
@@ -429,7 +429,7 @@ function drawMolecules(g, a, box, { fontStack, editing }) {
     if (shape.error) {
       if (editing) {
         const t = el('text', { x: f(cx), y: f(top + rowH / 2), 'text-anchor': 'middle', 'font-size': '11px', 'font-family': 'sans-serif', fill: '#c0392b', 'data-ui': '' });
-        t.textContent = `SMILES ✗ ${items[k].smiles.slice(0, 18)}`;
+        t.textContent = `✗ ${items[k].smiles.slice(0, 22)}`;
         g.appendChild(t);
       }
       return;

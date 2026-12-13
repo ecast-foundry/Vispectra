@@ -370,12 +370,12 @@ export function initAnnotationsPanel({ redraw, hasFigure = () => true } = {}) {
       a.items.forEach((it, k) => {
         const name = h('input', { type: 'text', value: it.name || '', placeholder: t('mol_name'), 'aria-label': t('mol_name') });
         name.addEventListener('input', () => { it.name = name.value; changed(); });
-        const smiles = h('input', { type: 'text', class: 'mol-smiles', value: it.smiles, spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', placeholder: 'SMILES', 'aria-label': `SMILES ${k + 1}` });
+        const smiles = h('input', { type: 'text', class: 'mol-smiles', value: it.smiles, spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', placeholder: t('mol_smiles_placeholder'), 'aria-label': `${t('mol_smiles_placeholder')} ${k + 1}` });
         const status = h('div', { class: 'mol-status', 'aria-live': 'polite' });
         const mark = () => {
           const st = cleanSmiles(smiles.value) ? checkSmiles(smiles.value) : 'empty';
           smiles.setAttribute('aria-invalid', String(st !== 'ok' && st !== 'loading' && st !== 'empty'));
-          status.textContent = st === 'ok' || st === 'empty' ? '' : st === 'loading' ? t('mol_loading') : st === 'library' ? t('mol_no_library') : t('mol_bad_smiles');
+          status.textContent = st === 'ok' || st === 'empty' ? '' : st === 'loading' ? t('mol_loading') : st === 'library' ? t('mol_no_library') : st === 'inchi' ? t('mol_bad_inchi') : t('mol_bad_smiles');
         };
         smiles.addEventListener('input', () => { it.smiles = cleanSmiles(smiles.value); mark(); changed(); });
         mark();

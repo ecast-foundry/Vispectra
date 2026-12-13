@@ -158,8 +158,9 @@ There are no dates. Milestones are completed when they are ready.
       in): `src/services/svgInline.js`. Before, the PDF left SVG pictures out.
 - [ ] Desktop app: "Edit in another program" (open the picture in ChemDraw
       or Inkscape, update it when saved there).
-- [ ] InChI in: needs an offline reader (RDKit.js or the InChI library in
-      WebAssembly, several MB); to weigh against its use.
+- [x] InChI in: wherever a SMILES goes; read by the IUPAC InChI library
+      (inchi-js, WebAssembly, vendored, loaded only when an InChI is
+      written) and drawn as a SMILES: `src/chem/inchi.js`.
 - [x] `tools/docs/shots.mjs`: the guide's pictures, made from the app.
 - [x] "Take it to your phone": a QR of where Vispectra is (drawn here,
       assets/vendor/qrcode.js), copy and share the link, the same-network

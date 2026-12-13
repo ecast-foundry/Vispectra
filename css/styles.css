@@ -1088,26 +1088,36 @@ button.panel-toggle:hover:not(:disabled) { background: transparent; color: var(-
 .pipeline-step .btn-remove:hover { background: #b91c1c; }
 
 /* ============================================================
-   Computer Modern (vía KaTeX webfont, uso libre SIL OFL)
+   Computer Modern: CMU Serif, the same files the PDF embeds
+   (assets/fonts/pdf/cmu, SIL OFL 1.1). In the repository: the page
+   asks no third party for its fonts. The family keeps the name
+   'KaTeX_Main' the figure's font stacks use.
    ============================================================ */
 @font-face {
   font-family: 'KaTeX_Main';
-  src: url('https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/fonts/KaTeX_Main-Regular.woff2') format('woff2');
+  src: url('../assets/fonts/pdf/cmu/cmu-serif-500-roman.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'KaTeX_Main';
-  src: url('https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/fonts/KaTeX_Main-Bold.woff2') format('woff2');
+  src: url('../assets/fonts/pdf/cmu/cmu-serif-700-roman.ttf') format('truetype');
   font-weight: bold;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'KaTeX_Main';
-  src: url('https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/fonts/KaTeX_Main-Italic.woff2') format('woff2');
+  src: url('../assets/fonts/pdf/cmu/cmu-serif-500-italic.ttf') format('truetype');
   font-weight: normal;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'KaTeX_Main';
+  src: url('../assets/fonts/pdf/cmu/cmu-serif-700-italic.ttf') format('truetype');
+  font-weight: bold;
   font-style: italic;
   font-display: swap;
 }

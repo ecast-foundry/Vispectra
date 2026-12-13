@@ -23,7 +23,7 @@ part of the drawing: they are exported (SVG, PNG, PDF) and go into a
 | Rectangle, Ellipse | a drag | stroke, fill and its opacity, behind the data |
 | Vertical line, Horizontal line | a click | a label (`λ = {x} nm`) that moves along, changes side, stands off and turns |
 | Image | choose the file and drag (one click: its own proportions) | opacity, behind the data |
-| Structures | the button makes the box at once | molecules from SMILES, in a grid; see below |
+| Structures | the button makes the box at once | molecules from SMILES or InChI, in a grid; see below |
 
 ## Editing
 
@@ -84,13 +84,20 @@ need to aim at the plot.
 
 ![Structures over a spectrum](img/en/figure-structures.webp "Methylene blue and the hydroxyl radical coloured by element, and a curved arrow from •OH to the ring.")
 
-Each molecule is given by its **SMILES**, with an optional name (the name
+Each molecule is given by its **SMILES** or its **InChI**, with an optional name (the name
 takes formatting: `MB^{+}`, `\textbf{•OH}`). So that you need not know
 SMILES, **Add a molecule** searches by name in a catalogue of some 60
 common molecules: dyes (methylene blue, rhodamine B, methyl orange…),
 pollutants and drugs, solvents, aromatics, precursors (TTIP, TEOS, urea,
-melamine…) and reactive species. **Own SMILES** adds one pasted from PubChem
-or ChemSpider; if it cannot be read, it is marked red with the reason.
+melamine…) and reactive species. **Own SMILES or InChI** adds one pasted
+from PubChem or ChemSpider; if it cannot be read, it is marked red with the
+reason.
+
+**InChI.** Paste the whole identifier, from `InChI=1S/`. It is read by the
+official IUPAC library, included in Vispectra (nothing is looked up on the
+internet), and drawn as a SMILES. The first time takes a moment: the
+library (about 600 KB) loads only when you write an InChI. The drawing
+shows the skeleton, without stereo wedges; a reaction is written as SMILES.
 
 ![The structures panel](img/en/structures-panel.webp "The molecules in order (name and SMILES), the catalogue by groups, and the position on the 3 × 3 grid.")
 
@@ -169,6 +176,8 @@ annotations:
     items:
       - {smiles: 'CN(C)C1=CC2=C(C=C1)N=C3C=CC(=[N+](C)C)C=C3S2', name: 'MB^{+}'}
       - {smiles: '[OH]', name: '\textbf{•OH}'}
+      # An InChI goes in the same key:
+      - {smiles: 'InChI=1S/C6H6O/c7-6-4-2-1-3-5-6/h1-5,7H', name: 'Phenol'}
 ```
 
 The PDF embeds Unicode fonts (Greek letters, ≈, −, sub- and superscripts,

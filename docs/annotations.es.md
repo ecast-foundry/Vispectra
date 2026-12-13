@@ -23,7 +23,7 @@ PDF) y entran en un [mosaico](mosaic.es.md) o una [infografía](infographic.es.m
 | Rectángulo, Elipse | arrastre | trazo, relleno y su opacidad, detrás de los datos |
 | Línea vertical, Línea horizontal | clic | una etiqueta (`λ = {x} nm`) que se mueve a lo largo, de lado, se separa y se gira |
 | Imagen | eliges el archivo y arrastras (un clic: su propia proporción) | opacidad, detrás de los datos |
-| Estructuras | el botón crea la caja al momento | moléculas desde SMILES, en cuadrícula; ver abajo |
+| Estructuras | el botón crea la caja al momento | moléculas desde SMILES o InChI, en cuadrícula; ver abajo |
 
 ## Editar
 
@@ -84,14 +84,21 @@ falta apuntar en la gráfica.
 
 ![Estructuras sobre un espectro](img/es/figure-structures.webp "Azul de metileno y el radical hidroxilo con colores por elemento, y una flecha curva del •OH al anillo.")
 
-Cada molécula se da por su **SMILES**, con un nombre opcional (el nombre
+Cada molécula se da por su **SMILES** o su **InChI**, con un nombre opcional (el nombre
 admite el formato: `MB^{+}`, `\textbf{•OH}`). Para no tener que saber
 SMILES, **Añadir molécula** busca por nombre en un catálogo de unas 60
 moléculas comunes: colorantes (azul de metileno, rodamina B, naranja de
 metilo…), contaminantes y fármacos, disolventes, aromáticos, precursores
-(TTIP, TEOS, urea, melamina…) y especies reactivas. **SMILES propio** agrega
-uno pegado de PubChem o ChemSpider; si no se puede leer, se marca en rojo y
-se dice por qué.
+(TTIP, TEOS, urea, melamina…) y especies reactivas. **SMILES o InChI
+propio** agrega uno pegado de PubChem o ChemSpider; si no se puede leer, se
+marca en rojo y se dice por qué.
+
+**InChI.** Pega el identificador completo, desde `InChI=1S/`. Lo lee la
+biblioteca oficial de IUPAC, incluida en Vispectra (no se consulta nada en
+internet), y se dibuja como un SMILES. La primera vez tarda un momento: la
+biblioteca (unos 600 KB) se carga solo cuando escribes un InChI. El dibujo
+muestra el esqueleto, sin cuñas de estereoquímica; una reacción se escribe
+con SMILES.
 
 ![El panel de estructuras](img/es/structures-panel.webp "Las moléculas en orden (nombre y SMILES), el catálogo por grupos, y la posición en la cuadrícula de 3 × 3.")
 
@@ -171,6 +178,8 @@ annotations:
     items:
       - {smiles: 'CN(C)C1=CC2=C(C=C1)N=C3C=CC(=[N+](C)C)C=C3S2', name: 'MB^{+}'}
       - {smiles: '[OH]', name: '\textbf{•OH}'}
+      # Un InChI va en la misma clave:
+      - {smiles: 'InChI=1S/C6H6O/c7-6-4-2-1-3-5-6/h1-5,7H', name: 'Fenol'}
 ```
 
 El PDF incrusta fuentes Unicode (letras griegas, ≈, −, sub- y
