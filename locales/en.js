@@ -297,6 +297,7 @@ export default {
   axis_label_ph_y: "e.g. Absorbance",
   axes_style: "Frame, ticks and grid",
   series_style_title: "Curves",
+  legend_more: "{n} more",
   legend_title: "Legend",
   text_font_title: "Font and title",
   frame_mode_group: "Resizing",

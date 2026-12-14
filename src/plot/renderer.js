@@ -1,6 +1,6 @@
 import { generateTicks, formatLabelParts } from './axes.js';
 import { sizesPx } from './sizes.js';
-import { InkGrid, placeLegend, legendBox, placeLabels, labelDecimals } from './layout.js';
+import { InkGrid, placeLegend, legendBox, placeLabels, labelDecimals, legendGrid, legendSlots } from './layout.js';
 import { state } from './state.js';
 import { t } from '../i18n.js';
 import { downsampleMinMaxLTTB } from './downsampler.js';
@@ -113,15 +113,20 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
     if (legendCfg.position === 'right') {
       const ROW_H = 22 * kG, COL_W = 170 * kG;
       const itemsPerCol = Math.max(1, Math.floor(plotHeight / ROW_H));
-      const numCols = Math.ceil(legendEntries.length / itemsPerCol);
+      // Up to two columns; more series than that: the short form (legendSlots).
+      const n = legendEntries.length;
+      const slots = legendSlots(n, n <= 2 * itemsPerCol ? n : itemsPerCol);
+      const numCols = Math.ceil(slots.length / itemsPerCol);
       extraW = 30 * kG + numCols * COL_W;
-      legendMeta = { itemsPerCol, numCols, ROW_H, COL_W };
+      legendMeta = { itemsPerCol, numCols, ROW_H, COL_W, slots };
     } else if (legendCfg.position === 'bottom') {
       const ROW_H = 22 * kG, ITEM_W = 170 * kG;
       const itemsPerRow = Math.max(1, Math.floor(plotWidth / ITEM_W));
-      const numRows = Math.ceil(legendEntries.length / itemsPerRow);
+      // Up to three rows; more series than that: the short form.
+      const slots = legendSlots(legendEntries.length, 3 * itemsPerRow);
+      const numRows = Math.ceil(slots.length / itemsPerRow);
       extraH = 30 * kG + numRows * ROW_H;
-      legendMeta = { itemsPerRow, numRows, ROW_H, ITEM_W };
+      legendMeta = { itemsPerRow, numRows, ROW_H, ITEM_W, slots };
     }
   }
 
@@ -431,7 +436,9 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   xLabel.setAttribute('font-family', fontStack);
   xLabel.setAttribute('font-weight', 'bold');
   xLabel.setAttribute('fill', '#222');
-  setSvgRichText(xLabel, configX.label || state.axisDefaults?.x || t('axis_x'));
+  // Typed titles (and the figure's title) take subscripts too: E_{g}. A
+  // title from the file's header does not ('_' in a column name).
+  setSvgRichText(xLabel, configX.label || state.axisDefaults?.x || t('axis_x'), { subscripts: !!configX.label });
   // What can be edited on the figure itself (plot/directEdit.js).
   xLabel.dataset.edit = 'x-label';
   svg.appendChild(xLabel);
@@ -445,7 +452,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   yLabel.setAttribute('font-family', fontStack);
   yLabel.setAttribute('font-weight', 'bold');
   yLabel.setAttribute('fill', '#222');
-  setSvgRichText(yLabel, configY.label || state.axisDefaults?.y || t('axis_y'));
+  setSvgRichText(yLabel, configY.label || state.axisDefaults?.y || t('axis_y'), { subscripts: !!configY.label });
   yLabel.dataset.edit = 'y-label';
   svg.appendChild(yLabel);
 
@@ -458,7 +465,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
     titleEl.setAttribute('font-family', fontStack);
     titleEl.setAttribute('font-weight', 'bold');
     titleEl.setAttribute('fill', '#222');
-    titleEl.textContent = state.graphConfig.title;
+    setSvgRichText(titleEl, state.graphConfig.title, { subscripts: true });
     titleEl.dataset.edit = 'title';
     svg.appendChild(titleEl);
   }
@@ -765,6 +772,27 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
       group.appendChild(text);
     };
 
+    // The row that stands for the series left out of a long legend.
+    const drawMore = (group, x, y, count) => {
+      const dots = document.createElementNS(SVG_NS, 'text');
+      dots.setAttribute('x', x + 12.5 * kG); dots.setAttribute('y', y + 4 * kG);
+      dots.setAttribute('text-anchor', 'middle');
+      dots.setAttribute('font-size', `${SZ.legend}px`);
+      dots.setAttribute('font-family', fontStack);
+      dots.setAttribute('fill', '#555');
+      dots.textContent = '⋮';
+      group.appendChild(dots);
+      const text = document.createElementNS(SVG_NS, 'text');
+      text.setAttribute('x', x + 30 * kG); text.setAttribute('y', y + 4 * kG);
+      text.setAttribute('font-size', `${SZ.legend}px`);
+      text.setAttribute('font-family', fontStack);
+      text.setAttribute('font-style', 'italic');
+      text.setAttribute('fill', '#555');
+      text.textContent = t('legend_more', { n: count });
+      group.appendChild(text);
+    };
+    const drawSlot = (group, x, y, slot) => (typeof slot === 'number' ? drawItem(group, x, y, slot) : drawMore(group, x, y, slot.more));
+
     const drawLegendRect = (group, boxX, boxY, boxWidth, boxHeight) => {
       const rect = document.createElementNS(SVG_NS, 'rect');
       rect.setAttribute('x', boxX); rect.setAttribute('y', boxY);
@@ -796,13 +824,13 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
       sep.setAttribute('stroke-dasharray', '4 4');
       svg.appendChild(sep);
 
-      const { itemsPerCol, numCols, ROW_H, COL_W } = legendMeta;
+      const { itemsPerCol, ROW_H, COL_W, slots } = legendMeta;
       const startX = baseWidth + 30 * kG;
-      for (let j = 0; j < legendEntries.length; j++) {
+      slots.forEach((slot, j) => {
         const col = Math.floor(j / itemsPerCol);
         const row = j % itemsPerCol;
-        drawItem(legendGroup, startX + col * COL_W, margin.top + row * ROW_H + 15 * kG, j);
-      }
+        drawSlot(legendGroup, startX + col * COL_W, margin.top + row * ROW_H + 15 * kG, slot);
+      });
     } else if (pos === 'bottom' && legendMeta) {
       const sepY = baseHeight + 12 * kG;
       const sep = document.createElementNS(SVG_NS, 'line');
@@ -812,30 +840,39 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
       sep.setAttribute('stroke-dasharray', '4 4');
       svg.appendChild(sep);
 
-      const { itemsPerRow, numRows, ROW_H, ITEM_W } = legendMeta;
+      const { itemsPerRow, ROW_H, ITEM_W, slots } = legendMeta;
       const startY = baseHeight + 30 * kG;
-      for (let j = 0; j < legendEntries.length; j++) {
+      slots.forEach((slot, j) => {
         const row = Math.floor(j / itemsPerRow);
         const col = j % itemsPerRow;
-        drawItem(legendGroup, margin.left + col * ITEM_W, startY + row * ROW_H, j);
-      }
+        drawSlot(legendGroup, margin.left + col * ITEM_W, startY + row * ROW_H, slot);
+      });
     } else {
-      const layout = legendCfg.layout || 'vertical';
       const itemHeight = 20 * kG;
-      const maxLen = Math.max(...labels.map(t => t.length));
-      const maxLabelWidth = Math.max(120, maxLen * 7 + 60) * kG;
+      const padding = 10 * kG;
+      const n = legendEntries.length;
+      const width = (texts) => Math.max(120, Math.max(...texts.map((s) => s.length)) * 7 + 60) * kG;
+      // A row fits the plot only so many times; past 10 series, two
+      // columns, then the short form (plot/layout.js legendGrid).
+      const rowsFit = Math.floor((plotHeight - 2 * padding - 10 * kG) / itemHeight);
+      const oneRow = Math.floor((plotWidth - 2 * padding - 20 * kG) / width(labels));
+      const layout = (legendCfg.layout || 'vertical') === 'horizontal' && n <= oneRow ? 'horizontal' : 'vertical';
+      const grid = layout === 'horizontal'
+        ? { columns: n, rows: 1, slots: legendSlots(n, n) }
+        : legendGrid(n, { rowsFit, twoColumns: 2 * width(labels) <= 0.6 * plotWidth });
+      const shown = grid.slots.map((sl) => (typeof sl === 'number' ? labels[sl] : t('legend_more', { n: sl.more }) + '   '));
+      const maxLabelWidth = width(shown);
 
       let boxWidth, boxHeight;
       if (layout === 'horizontal') {
-        boxWidth = legendEntries.length * maxLabelWidth + 20 * kG;
+        boxWidth = n * maxLabelWidth + 20 * kG;
         boxHeight = itemHeight + 10 * kG;
       } else {
-        boxWidth = maxLabelWidth;
-        boxHeight = legendEntries.length * itemHeight + 10 * kG;
+        boxWidth = grid.columns * maxLabelWidth;
+        boxHeight = grid.rows * itemHeight + 10 * kG;
       }
 
       let boxX = 0, boxY = 0;
-      const padding = 10 * kG;
       // 'auto': the position whose box covers the least drawn data
       // (curves traced segment by segment, markers, plot/layout.js).
       const box = pos === 'auto'
@@ -846,17 +883,18 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
 
       drawLegendRect(legendGroup, boxX, boxY, boxWidth, boxHeight);
 
-      for (let j = 0; j < legendEntries.length; j++) {
+      grid.slots.forEach((slot, j) => {
         let x, y;
         if (layout === 'horizontal') {
           x = boxX + 10 * kG + j * maxLabelWidth;
           y = boxY + 15 * kG;
         } else {
-          x = boxX + 10 * kG;
-          y = boxY + 15 * kG + j * itemHeight;
+          // Column by column: the order reads down, then across.
+          x = boxX + 10 * kG + Math.floor(j / grid.rows) * maxLabelWidth;
+          y = boxY + 15 * kG + (j % grid.rows) * itemHeight;
         }
-        drawItem(legendGroup, x, y, j);
-      }
+        drawSlot(legendGroup, x, y, slot);
+      });
     }
 
     legendGroup.dataset.edit = 'legend';

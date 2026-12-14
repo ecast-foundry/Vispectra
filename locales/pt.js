@@ -298,6 +298,7 @@ export default {
   axis_label_ph_y: "p. ex. Absorbância",
   axes_style: "Moldura, marcas e grade",
   series_style_title: "Curvas",
+  legend_more: "mais {n}",
   legend_title: "Legenda",
   text_font_title: "Fonte e título",
   frame_mode_group: "Redimensionamento",

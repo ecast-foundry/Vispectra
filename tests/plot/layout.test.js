@@ -1,7 +1,7 @@
 // plot/layout.test.js — automatic legend and label placement (S4)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { InkGrid, placeLegend, placeLabels, legendBox, labelDecimals } from '../../src/plot/layout.js';
+import { InkGrid, placeLegend, placeLabels, legendBox, labelDecimals, legendSlots, legendGrid } from '../../src/plot/layout.js';
 
 const PLOT = { left: 70, top: 40, width: 690, height: 400 };
 
@@ -99,4 +99,30 @@ test('placeLabels: inside the frame with a margin, never over each other, never 
   assert.ok(Math.min(a.x + a.w, c.x + c.w) <= Math.max(a.x, c.x) || Math.min(a.y + a.h, c.y + c.h) <= Math.max(a.y, c.y), 'no overlap');
   const gap = (b, p) => Math.hypot(Math.max(b.x - p.x, 0, p.x - b.x - b.w), Math.max(b.y - p.y, 0, p.y - b.y - b.h));
   out.forEach((b, i) => items.forEach((o, m) => { if (m !== i) assert.ok(gap(b, items[i]) <= gap(b, o) + 2, `label ${i} nearer its own mark`); }));
+});
+
+test('legendSlots: all entries when they fit; else the first, a row for the rest, the last two', () => {
+  assert.deepEqual(legendSlots(4, 10), [0, 1, 2, 3]);
+  assert.deepEqual(legendSlots(61, 8), [0, 1, 2, 3, 4, { more: 54 }, 59, 60]);
+  const s = legendSlots(59, 8);
+  assert.equal(s.length, 8);
+  // Every series is shown or counted, once.
+  assert.equal(s.filter((x) => typeof x === 'number').length + s.find((x) => x.more).more, 59);
+});
+
+test('legendGrid: one column up to 10, two up to 20, then 8 rows that stand for all', () => {
+  assert.deepEqual(legendGrid(10), { columns: 1, rows: 10, slots: legendSlots(10, 10) });
+  const two = legendGrid(13);
+  assert.equal(two.columns, 2);
+  assert.equal(two.rows, 7);
+  assert.equal(two.slots.length, 13);
+  const short = legendGrid(61);
+  assert.equal(short.columns, 1);
+  assert.equal(short.rows, 8);
+  assert.deepEqual(short.slots.at(-1), 60);
+  // Two columns that do not fit the width: the short form at once.
+  assert.equal(legendGrid(13, { twoColumns: false }).rows, 8);
+  // A short plot: fewer rows (never under 3).
+  assert.equal(legendGrid(61, { rowsFit: 5 }).rows, 5);
+  assert.equal(legendGrid(61, { rowsFit: 1 }).rows, 3);
 });

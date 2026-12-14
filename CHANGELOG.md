@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A calibration example: `examples/uv-vis/synthetic/uvvis_calibration_MB_standards.csv`,
+  methylene blue standards from 0.25 to 5 mg/L and two samples (1.5 and
+  3.6 mg/L) in one file, for `calibration.*` (slope, LOD and LOQ, the
+  samples with their interval).
+
 ### Fixed
 
 - Commas that could be decimal or separators (`100,8922`) in a file with
@@ -16,6 +23,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   channels 1, 2, 3…) and the second varies, two columns are proposed
   (R113, `docs/rules.md`). It is still asked; a column of decimal commas
   such as `0,5123` keeps its reading.
+- A legend with many series ran past the plot and covered the curves (61
+  spectra of a kinetics, 59 transposed spectra): inside the plot it shows
+  up to 10 rows, then two columns up to 20, then a short form (the first
+  five, «⋮ 54 more», the last two); to the right or below, two columns
+  or three rows at most, then the same short form.
+- The figure's title showed its marks as typed (`TiO_{2}`) although its
+  field has the B / I / x² / x₂ toolbar: it now renders them, subscripts
+  included. Axis titles typed by hand take subscripts too (`E_{g}`); a
+  title that comes from the file's header still shows its `_` as is.
 
 ## [0.2.0] - 2026-12-13
 

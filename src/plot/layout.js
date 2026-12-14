@@ -84,6 +84,38 @@ export class InkGrid {
   }
 }
 
+/**
+ * The entries a legend of at most `cap` rows shows, for `n` series: all of
+ * them when they fit; else the first ones, a row standing for the ones
+ * left out ({ more: count }) and the last two, so an ordered series (times,
+ * concentrations, temperatures) still shows where it starts and ends.
+ * @returns {Array<number|{more:number}>} entry indices in order
+ */
+export function legendSlots(n, cap) {
+  const all = Array.from({ length: n }, (_, k) => k);
+  if (n <= cap) return all;
+  const tail = Math.min(2, Math.max(0, cap - 2));
+  const head = Math.max(1, cap - tail - 1);
+  return [...all.slice(0, head), { more: n - head - tail }, ...all.slice(n - tail)];
+}
+
+/** Rows of a legend inside the plot: up to 10 in one column, then two columns (up to 20), then the short form. */
+export const LEGEND_ROWS = 10;
+export const LEGEND_SHORT_ROWS = 8;
+
+/**
+ * How a legend inside the plot is laid out: `rowsFit` rows fit the plot,
+ * `twoColumns` says whether two columns fit its width.
+ * @returns {{ columns: number, rows: number, slots: Array<number|{more:number}> }}
+ */
+export function legendGrid(n, { rowsFit = LEGEND_ROWS, twoColumns = true } = {}) {
+  const rows = Math.max(3, Math.min(LEGEND_ROWS, rowsFit));
+  if (n <= rows) return { columns: 1, rows: n, slots: legendSlots(n, n) };
+  if (twoColumns && n <= 2 * rows) return { columns: 2, rows: Math.ceil(n / 2), slots: legendSlots(n, n) };
+  const short = Math.min(rows, LEGEND_SHORT_ROWS);
+  return { columns: 1, rows: short, slots: legendSlots(n, short) };
+}
+
 /** Legend positions, in order of preference. */
 export const LEGEND_CANDIDATES = [
   'top-right', 'top-left', 'bottom-right', 'bottom-left',

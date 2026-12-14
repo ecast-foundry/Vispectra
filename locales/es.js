@@ -296,6 +296,7 @@ export default {
   axis_label_ph_y: "p. ej. Absorbancia",
   axes_style: "Marco, marcas y cuadrícula",
   series_style_title: "Curvas",
+  legend_more: "{n} más",
   legend_title: "Leyenda",
   text_font_title: "Letra y título",
   frame_mode_group: "Al redimensionar",
