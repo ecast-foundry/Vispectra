@@ -110,9 +110,9 @@ test('R110: "Channel,Counts" above whole numbers proposes two columns; still ask
   const block = r.ambiguities.blocks[0];
   assert.equal(block.resolutions[0].isDefault, true);
   assert.equal(block.resolutions[0].columns, 2);
-  // Without a header, parity (one decimal column) stays the default.
+  // Without a header the channels 1, 2, 3… still say x and y (R113).
   const bare = await compile({ name: 'b.csv', text: async () => `${body}\n` });
-  assert.equal(bare.ambiguities.blocks[0].resolutions[0].columns, 1);
+  assert.equal(bare.ambiguities.blocks[0].resolutions[0].columns, 2);
 });
 
 test('R110: headerColumns ignores numeric lines and lines without commas', async () => {
@@ -121,6 +121,39 @@ test('R110: headerColumns ignores numeric lines and lines without commas', async
   assert.equal(headerColumns({ instances: [3] }, lines), 3);
   assert.equal(headerColumns({ instances: [1] }, lines), null);
   assert.equal(headerColumns({ instances: [4] }, [...lines, { content: '1,5' }].map((l, i) => (i === 3 ? { content: '9,9' } : l))), null);
+});
+
+// --- R113: an x grid of whole numbers proposes two columns ---
+
+test('R113: "100,8922" with no header proposes x and y; still asked', async () => {
+  const { compile } = await import('../../src/main.js');
+  const body = Array.from({ length: 200 }, (_, i) => `${100 + i},${8000 + Math.round(900 * Math.sin(i / 7))}`).join('\n');
+  const r = await compile({ name: 'raman.csv', text: async () => `${body}\n` });
+  assert.equal(r.status, 'needs_disambiguation');
+  const [first, ...rest] = r.ambiguities.blocks[0].resolutions;
+  assert.equal(first.isDefault, true);
+  assert.equal(first.columns, 2);
+  assert.ok(rest.some((x) => x.columns === 1), 'one decimal column is still offered');
+});
+
+test('R113: a column of decimal commas keeps parity (its whole part does not step)', async () => {
+  const { compile } = await import('../../src/main.js');
+  const body = Array.from({ length: 60 }, (_, i) => `0,${5000 + ((i * 7919) % 997)}`).join('\n');
+  const r = await compile({ name: 'y.csv', text: async () => `${body}\n` });
+  assert.equal(r.ambiguities.blocks[0].resolutions[0].columns, 1);
+});
+
+test('R113: startsWithXGrid needs a constant whole step and a column that varies', async () => {
+  const { startsWithXGrid } = await import('../../src/compiler/04b_disambiguation.js');
+  const at = (rows) => ({ block: { instances: rows.map((_, i) => i) }, lines: rows.map(([n, content]) => ({ index: n, content })) });
+  const grid = at([[0, '100,8922'], [1, '101,8966'], [2, '102,8926'], [5, '105,8965'], [9, '109,8900']]);
+  assert.equal(startsWithXGrid(grid.block, grid.lines), true, 'a sample with gaps still steps by 1 a line');
+  const flat = at([[0, '100,5'], [1, '101,5'], [2, '102,5'], [3, '103,5'], [4, '104,5']]);
+  assert.equal(startsWithXGrid(flat.block, flat.lines), false, 'x.5 on every line: one decimal column');
+  const ragged = at([[0, '3,812'], [1, '9,455'], [2, '4,120'], [3, '7,990'], [4, '1,302']]);
+  assert.equal(startsWithXGrid(ragged.block, ragged.lines), false);
+  const few = at([[0, '1,5'], [1, '2,7'], [2, '3,9']]);
+  assert.equal(startsWithXGrid(few.block, few.lines), false, 'too few rows to tell');
 });
 
 // --- R111: a comma followed by blanks separates ---

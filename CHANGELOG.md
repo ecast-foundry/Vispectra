@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Commas that could be decimal or separators (`100,8922`) in a file with
+  no header: the proposed reading was one column of decimals, so an x and
+  a y came out as a single column. Now, when the first numbers step by
+  the same whole amount on every line (an x grid: 100, 101, 102… or
+  channels 1, 2, 3…) and the second varies, two columns are proposed
+  (R113, `docs/rules.md`). It is still asked; a column of decimal commas
+  such as `0,5123` keeps its reading.
+
 ## [0.2.0] - 2026-12-13
 
 From a file reader to the whole path, file → treatment → figure → poster,

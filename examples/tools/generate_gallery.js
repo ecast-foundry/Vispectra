@@ -349,6 +349,18 @@ console.log(`Writing examples/<technique>/synthetic/`);
   }
   write('abstract_ambiguous_commas.csv', lines.join('\n') + '\n');
 }
+// The same without a header, as a Raman export may come: "181,9123" is
+// 181 cm⁻¹ with 9123 counts, or 181.9123 — nothing on the page tells.
+{
+  const r = rng(181);
+  const lines = [];
+  for (let x = 100; x <= 1800; x++) {
+    const counts = Math.round(9000 - 2.2 * (x - 100) + 6500 * gauss(x, 520, 14) + 2600 * gauss(x, 1001, 9)
+      + 1800 * gauss(x, 1350, 60) + 3200 * gauss(x, 1595, 45) + 60 * r.normal());
+    lines.push(`${x},${counts}`);
+  }
+  write('abstract_ambiguous_commas_no_header.csv', lines.join('\n') + '\n');
+}
 
 // ============================================================
 // 10. Heavy — a Raman line scan across a calcite | quartz boundary:

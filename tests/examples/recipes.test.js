@@ -79,6 +79,15 @@ test('gallery: commas between whole numbers are ambiguous — the compiler asks'
   assert.equal(r.status, 'needs_disambiguation');
 });
 
+test('gallery: without a header nothing tells "181,9123" apart either — the compiler asks', async () => {
+  const text = read('edge-cases/synthetic/abstract_ambiguous_commas_no_header.csv');
+  assert.match(text, /^100,\d{4}\n/);
+  const r = await compile({ name: 'b.csv', text: async () => text });
+  assert.equal(r.status, 'needs_disambiguation');
+  // R113: 100, 101, 102… is an x grid, so the proposal is x and y.
+  assert.equal(r.ambiguities.blocks[0].resolutions[0].columns, 2);
+});
+
 test('recipe UV-Vis kinetics: columns by pattern, times from the header, first-order fit, focus on the band', async () => {
   const { cols, y, full, data, recipe, file } = await run('uvvis_cinetica_fotodegradacion.yaml', 'uvvis_kinetics_MB_photobleaching.csv');
   assert.equal(cols.questions.length, 0);

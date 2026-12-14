@@ -28,7 +28,7 @@ Cuando se cita un resultado, se obtuvo con ese archivo y esa operación.
 | Último renglón vacío, solo comas | `raman/public/minerals_grain_size_60_spectra.csv` | se lee |
 | Cary 60: pares x/y, x repetida | `uv-vis/instrument/cary60_pvdf_hfp_40pctgo_2025-05-13.csv` | se lee |
 | 50 000 renglones, el paso cambia ocho veces a lo largo del archivo | `reflectance/public/_large/oldhamite_enstatite_mixtures/` | se lee |
-| Comas ambiguas (`181,9123`) | `edge-cases/synthetic/abstract_ambiguous_commas.csv` | pregunta (R110 propone) |
+| Comas ambiguas (`181,9123`) | `edge-cases/synthetic/abstract_ambiguous_commas.csv` (un encabezado nombra dos columnas), `edge-cases/synthetic/abstract_ambiguous_commas_no_header.csv` (sin encabezado: nada lo distingue) | pregunta (R110 propone cuando hay encabezado) |
 | Espectros en renglones en vez de columnas | `raman/public/plants_spectra_in_rows.csv`, `uv-vis/public/_large/cspbbr3/` | pregunta si transponer (nuevo): 59 espectros con el nombre de su renglón; CsPbBr₃ ofrece los dos ejes de su encabezado (`250…700`, `e400…e550`) |
 | X escrita en el encabezado (`*START`, `*STEP`, `*COUNT`), cuentas de cuatro en cuatro | `xrd/public/rigaku_miniflex_CdO_In2O3.asc` | pregunta si reconstruir X (nuevo): 4001 cuentas, 10–90°, el último renglón con una sola cuenta |
 | Una X por serie, en mallas distintas | `reflectance/public/drs_CuCHA_wavenumber_xy_pairs.txt` | pregunta si ponerlas sobre una X (nuevo): los dos últimos pares quedan un renglón desfasados de los seis primeros y se interpolan linealmente, nunca se extrapola |

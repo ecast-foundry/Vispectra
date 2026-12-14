@@ -52,6 +52,7 @@
 - **R99.** Resolutions are grouped by comma pattern, not by full canon.
 - **R110.** When the nearest non-empty line above an ambiguous block splits on commas into *k* names (no numbers), and exactly one resolution yields *k* columns, that resolution is the default instead of parity. `Channel,Counts` above `1,1022` proposes two columns. The block stays ambiguous: the user is still asked (R74); only the preselected answer changes.
 - **R111.** A comma followed by blanks separates columns. A decimal comma is followed by digits (R4), so `35, 39, 24, 30` is four columns and is not asked about. In `1,5, 2,3` the middle comma separates; the other two are still asked about, with `1.5` and `2.3` proposed (R97). One spaced comma in any row of a block fixes that comma for the whole block.
+- **R113.** When the parity reading (R97) of an ambiguous block leaves a single column, and reading every comma as a separator makes the first column whole numbers on a constant step against the line number (an x grid: `100`, `101`, `102`… or channels `1`, `2`, `3`…) while another column varies, that reading is the default. `100,8922` with no header proposes two columns, 100 and 8922: one value per line does not go up by the same whole step on every line. A column of decimal commas such as `0,5123` keeps parity (its whole part does not step). The block stays ambiguous: the user is still asked (R74); R110, when it applies, comes first.
 - **R70.** Do not guess silently.
 - **R71.** If notations are mixed → warn.
 - **R72.** Strict mode (abort) and permissive mode (parse, flag).
@@ -119,4 +120,5 @@
 | R96-R105 | New in v5.0. Literal canon, block disambiguation, abstract canon. |
 | R106-R109 | New in v5.6. Hard separators (`|`), automatic decimal assignment, and smart block filtering/padding in `main.js`. |
 | R110 | New. A header that names the columns proposes the default reading of an ambiguous block. |
+| R113 | New. An x grid of whole numbers proposes reading the commas as separators when parity would leave one column. |
 | R111-R112 | New. A comma followed by blanks is a separator; digits inside a word are text. Found with public instrument files (CHI potentiostat, Rigaku, Cary exports). |

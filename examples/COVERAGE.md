@@ -28,7 +28,7 @@ operation. `tests/examples/` runs most of them.
 | Empty last row of commas | `raman/public/minerals_grain_size_60_spectra.csv` | reads |
 | Cary 60: pairs of x/y, duplicated x | `uv-vis/instrument/cary60_pvdf_hfp_40pctgo_2025-05-13.csv` | reads |
 | 50 000 rows, the step changes eightfold along the file | `reflectance/public/_large/oldhamite_enstatite_mixtures/` | reads |
-| Ambiguous commas (`181,9123`) | `edge-cases/synthetic/abstract_ambiguous_commas.csv` | asks (R110 proposes) |
+| Ambiguous commas (`181,9123`) | `edge-cases/synthetic/abstract_ambiguous_commas.csv` (a header names two columns), `edge-cases/synthetic/abstract_ambiguous_commas_no_header.csv` (no header: nothing tells) | asks (R110 proposes when there is a header) |
 | Spectra in rows instead of columns | `raman/public/plants_spectra_in_rows.csv`, `uv-vis/public/_large/cspbbr3/` | asks to transpose (new): 59 spectra named by their row labels; CsPbBr₃ offers its two header axes (`250…700`, `e400…e550`) |
 | X written in the header (`*START`, `*STEP`, `*COUNT`), counts four per row | `xrd/public/rigaku_miniflex_CdO_In2O3.asc` | asks to rebuild X (new): 4001 counts, 10–90°, the last row holding one count |
 | One X per series, on different grids | `reflectance/public/drs_CuCHA_wavenumber_xy_pairs.txt` | asks to put them on one X (new): the last two pairs sit one row off the first six and are interpolated linearly, never extrapolated |

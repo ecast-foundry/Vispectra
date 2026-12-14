@@ -88,7 +88,7 @@ export function detectAmbiguities(blocks, lines) {
       continue;
     }
 
-    const resolutions = enumerateResolutions(structures, commaCount, hasHardSeparator, headerColumns(block, lines), forcedSep);
+    const resolutions = enumerateResolutions(structures, commaCount, hasHardSeparator, headerColumns(block, lines), forcedSep, startsWithXGrid(block, lines));
 
     let isGarbage = false;
     if (resolutions.length > 0) {
@@ -163,7 +163,35 @@ export function headerColumns(block, lines) {
   return null;
 }
 
-function enumerateResolutions(structures, commaCount, hasHardSeparator, namedColumns = null, forcedSep = []) {
+/**
+ * R113. Read with every comma as a separator, do the block's rows start
+ * with an x grid: whole numbers on a constant step (100, 101, 102… or
+ * channels 1, 2, 3…, with the step measured against the line number, so
+ * a sample with gaps still counts), with another column that varies?
+ * A file of one value per line does not go up by the same whole step on
+ * every line, so "100,8922" with no header is an x and a y.
+ */
+export function startsWithXGrid(block, lines) {
+  const rows = (block.instances || []).map((i) => ({
+    n: lines[i]?.index ?? i,
+    cells: String(lines[i]?.content ?? '').trim().split(',').map((c) => c.trim()),
+  }));
+  if (rows.length < 5) return false;
+  const width = rows[0].cells.length;
+  if (width < 2 || rows.some((r) => r.cells.length !== width || r.cells.some((c) => !/^[-+]?\d+$/.test(c)))) return false;
+  const x = rows.map((r) => Number(r.cells[0]));
+  const step = (x[1] - x[0]) / (rows[1].n - rows[0].n);
+  if (!Number.isFinite(step) || step === 0) return false;
+  for (let k = 1; k < rows.length; k++) {
+    if (Math.abs(x[k] - x[k - 1] - step * (rows[k].n - rows[k - 1].n)) > 1e-9) return false;
+  }
+  for (let c = 1; c < width; c++) {
+    if (rows.some((r) => r.cells[c] !== rows[0].cells[c])) return true;
+  }
+  return false;
+}
+
+function enumerateResolutions(structures, commaCount, hasHardSeparator, namedColumns = null, forcedSep = [], xGrid = false) {
   if (hasHardSeparator) {
     const allDec = Array.from({ length: commaCount }, (_, k) => (forcedSep[k] ? 'sep' : 'dec'));
     let columns = -1;
@@ -203,10 +231,14 @@ function enumerateResolutions(structures, commaCount, hasHardSeparator, namedCol
     resolutions[0].isDefault = true;
   } else if (resolutions.length > 1) {
     // R110: a header that names k columns proposes the reading with k
-    // columns; else parity (R97). Either way the user is still asked.
+    // columns; else R113: when parity (R97) would leave one column and
+    // the rows start with an x grid, every comma separates; else parity.
+    // Either way the user is still asked.
     const named = namedColumns ? resolutions.filter(r => r.columns === namedColumns) : [];
     const parity = resolutions.find(r => isParity(r.commas));
+    const allSep = resolutions.find(r => r.commas.every(c => c === 'sep'));
     if (named.length === 1) named[0].isDefault = true;
+    else if (xGrid && allSep && (!parity || parity.columns === 1)) allSep.isDefault = true;
     else if (parity) parity.isDefault = true;
     else resolutions[0].isDefault = true;
   }
