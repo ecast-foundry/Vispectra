@@ -18,13 +18,24 @@ export function slugify(text) {
     .toLowerCase().replace(/`/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'section';
 }
 
+/**
+ * An <img>. The guide's screenshots (img/<lang>/…, tools/docs/shots.mjs)
+ * have twice the pixels: given only as srcset 2x they show at their CSS
+ * size, sharp (with a src too, a 1x screen would take src at full size).
+ */
+function imgTag(url, alt, extra = '') {
+  const u = escapeHtml(url);
+  const at = /(^|\/)img\/[a-z]{2}\/[^/]+\.webp$/.test(url) ? `srcset="${u} 2x"` : `src="${u}"`;
+  return `<img ${at} alt="${alt}" loading="lazy"${extra}>`;
+}
+
 /** Inline markup of one line of text (already split from blocks). */
 export function inline(text, { link = (h) => h } = {}) {
   const codes = [];
   // Code spans first: their content is not markup.
   let s = String(text).replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return `\u0000${codes.length - 1}\u0000`; });
   s = escapeHtml(s);
-  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, src) => `<img src="${escapeHtml(link(src, 'image'))}" alt="${alt}" loading="lazy">`);
+  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, src) => imgTag(link(src, 'image'), alt));
   s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => {
     const to = link(href.replace(/&amp;/g, '&'), 'link');
     const ext = /^https?:/.test(to);
@@ -45,7 +56,7 @@ export function figure(text, { link = (h) => h } = {}) {
   const m = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)$/.exec(text.trim());
   if (!m) return null;
   const [, alt, src, caption] = m;
-  const img = `<img src="${escapeHtml(link(src, 'image'))}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async">`;
+  const img = imgTag(link(src, 'image'), escapeHtml(alt), ' decoding="async"');
   return `<figure class="doc-figure">${img}${caption ? `<figcaption>${inline(caption, { link })}</figcaption>` : ''}</figure>`;
 }
 

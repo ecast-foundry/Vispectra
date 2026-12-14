@@ -116,7 +116,7 @@ function qr() {
 const SCENES = ['app-empty', 'app-analysis', 'raman-analysis', 'kinetics-figure', 'figure-structures', 'tpl-article', 'tpl-poster30', 'guide'];
 function tour(lang) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vispectra-tour-'));
-  const W = 1000, H = 625, HOLD = 220, STEP = 7, FADES = 4;
+  const W = 1280, H = 800, HOLD = 220, STEP = 7, FADES = 4;
   try {
     const frames = SCENES.map((name, i) => {
       const src = path.join(ROOT, `docs/img/${lang}/${name}.webp`);
@@ -136,7 +136,7 @@ function tour(lang) {
       }
     });
     const out = path.join(OUT, `tour-${lang}.webp`);
-    execFileSync('magick', [...seq, '-loop', '0', '-quality', '82', '-define', 'webp:method=6', out]);
+    execFileSync('magick', [...seq, '-loop', '0', '-quality', '86', '-define', 'webp:method=6', out]);
     return out;
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }

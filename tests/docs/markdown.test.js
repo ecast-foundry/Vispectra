@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderMarkdown, inline, slugify, stripSwitch } from '../../src/docs/markdown.js';
+import { renderMarkdown, inline, figure, slugify, stripSwitch } from '../../src/docs/markdown.js';
 import { sectionsOf, buildIndex, search, fold, plainText } from '../../src/docs/search.js';
 
 test('headings get ids, repeated ones are numbered', () => {
@@ -74,4 +74,12 @@ test('an image alone with a caption is a figure', async () => {
   const { html } = renderMarkdown('![The figure tabs](img/a.webp "The **Notes** tab")\n\nText ![x](b.png) inline.', { link: (h) => `/r/${h}` });
   assert.match(html, /<figure class="doc-figure"><img src="\/r\/img\/a.webp" alt="The figure tabs"[^>]*><figcaption>The <strong>Notes<\/strong> tab<\/figcaption><\/figure>/);
   assert.match(html, /<p>Text <img src="\/r\/b.png" alt="x" loading="lazy"> inline.<\/p>/);
+});
+
+test('docs: the guide\'s screenshots are shown at their CSS size (srcset 2x); other pictures as they are', () => {
+  const shot = figure('![App](../img/pt/app-empty.webp "The app")');
+  assert.match(shot, /<img srcset="\.\.\/img\/pt\/app-empty\.webp 2x" alt="App"/);
+  assert.doesNotMatch(shot, / src=/);
+  assert.doesNotMatch(figure('![Logo](../assets/brand/logo.png)'), /srcset/);
+  assert.match(inline('![x](img/en/a.webp)'), /srcset="img\/en\/a\.webp 2x"/);
 });

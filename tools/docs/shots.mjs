@@ -27,6 +27,9 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i === -1 ? d : args[i + 1]; };
 const LANGS = opt('lang') ? [opt('lang')] : ['en', 'es', 'pt'];
 const ONLY = opt('only', '');
+// Pictures at twice the pixels: the guide shows them at their CSS size
+// (srcset 2x), sharp on any screen and when zoomed.
+const DPR = 2;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ── A static server for the repository (hidden files left out) ──
@@ -103,7 +106,7 @@ const PAGE_HELPERS = `
 `;
 
 async function open({ lang, w = 1440, h = 900, theme = 'light', file = null, url = 'index.html' }) {
-  await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+  await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: DPR, mobile: false });
   await send('Page.navigate', { url: BASE + url });
   await sleep(1200);
   await evaluate(`localStorage.clear(); indexedDB.deleteDatabase('vispectra'); localStorage.setItem('vispectra.lang','${lang}'); localStorage.setItem('vispectra.theme','${theme}')`);
@@ -136,7 +139,7 @@ async function shoot(name, lang, selector = null, pad = 0) {
     clip = { x: Math.max(0, r.x - pad), y: Math.max(0, r.y - pad), width: r.w + 2 * pad, height: r.h + 2 * pad, scale: 1 };
   }
   // Without an element: the window as it is seen.
-  const shot = await send('Page.captureScreenshot', { format: 'webp', quality: 82, ...(clip ? { clip, captureBeyondViewport: true } : {}) });
+  const shot = await send('Page.captureScreenshot', { format: 'webp', quality: 90, ...(clip ? { clip, captureBeyondViewport: true } : {}) });
   const dir = path.join(OUT, lang);
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${name}.webp`);
@@ -161,8 +164,9 @@ const STRUCTURES_YAML = `annotations:
     colors: element
     items:
       - {smiles: 'CN(C)C1=CC2=C(C=C1)N=C3C=CC(=[N+](C)C)C=C3S2', name: 'MB^{+}'}
-      - {smiles: '[OH]', name: '\\textbf{•OH}'}
-  - {type: curve, space: frame, p1: [0.585, 0.31], p2: [0.47, 0.27], bend: -0.45, barb: full, color: '#d97706', width: 1.4}
+  # The radical's one electron goes to the sulfur (C–S⁺=C): a half head.
+  - {type: text, space: frame, p1: [0.64, 0.19], text: '\\textbf{•OH}', size: 14}
+  - {type: curve, space: frame, p1: [0.640, 0.168], p2: [0.516, 0.160], bend: -0.42, barb: half, color: '#d97706', width: 1.4}
 `;
 const applyYaml = (yaml) => `(async () => {
   await __mode(1); await __figTab('more');

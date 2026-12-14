@@ -82,7 +82,7 @@ electrón), como en los mecanismos de reacción.
 El botón **Estructuras** crea una caja de moléculas y abre su panel: no hace
 falta apuntar en la gráfica.
 
-![Estructuras sobre un espectro](img/es/figure-structures.webp "Azul de metileno y el radical hidroxilo con colores por elemento, y una flecha curva del •OH al anillo.")
+![Estructuras sobre un espectro](img/es/figure-structures.webp "Azul de metileno con colores por elemento, el radical hidroxilo y una flecha de media punta (un electrón) del radical al azufre.")
 
 Cada molécula se da por su **SMILES** o su **InChI**, con un nombre opcional (el nombre
 admite el formato: `MB^{+}`, `\textbf{•OH}`). Para no tener que saber
@@ -168,7 +168,8 @@ imágenes incluidas (como URL `data:`, hasta 3 MB cada una). Por ejemplo:
 ```yaml
 annotations:
   - {type: vline, space: data, p1: [664, 0], labelAt: 0.55, labelRotate: -90, text: 'λ_(max) = {x} nm'}
-  - {type: curve, space: frame, p1: [0.58, 0.31], p2: [0.47, 0.27], bend: -0.45, barb: half}
+  - {type: text, space: frame, p1: [0.64, 0.19], text: '\textbf{•OH}', size: 14}
+  - {type: curve, space: frame, p1: [0.640, 0.168], p2: [0.516, 0.160], bend: -0.42, barb: half}
   - type: molecules
     space: frame
     p1: [0.03, 0.04]
@@ -177,7 +178,6 @@ annotations:
     colors: element
     items:
       - {smiles: 'CN(C)C1=CC2=C(C=C1)N=C3C=CC(=[N+](C)C)C=C3S2', name: 'MB^{+}'}
-      - {smiles: '[OH]', name: '\textbf{•OH}'}
       # Un InChI va en la misma clave:
       - {smiles: 'InChI=1S/C6H6O/c7-6-4-2-1-3-5-6/h1-5,7H', name: 'Fenol'}
 ```

@@ -82,7 +82,7 @@ reaction mechanisms.
 The **Structures** button makes a box of molecules and opens its panel: no
 need to aim at the plot.
 
-![Structures over a spectrum](img/en/figure-structures.webp "Methylene blue and the hydroxyl radical coloured by element, and a curved arrow from •OH to the ring.")
+![Structures over a spectrum](img/en/figure-structures.webp "Methylene blue coloured by element, the hydroxyl radical, and a half-headed arrow (one electron) from the radical to the sulfur.")
 
 Each molecule is given by its **SMILES** or its **InChI**, with an optional name (the name
 takes formatting: `MB^{+}`, `\textbf{•OH}`). So that you need not know
@@ -166,7 +166,8 @@ included (as `data:` URLs, up to 3 MB each). For example:
 ```yaml
 annotations:
   - {type: vline, space: data, p1: [664, 0], labelAt: 0.55, labelRotate: -90, text: 'λ_(max) = {x} nm'}
-  - {type: curve, space: frame, p1: [0.58, 0.31], p2: [0.47, 0.27], bend: -0.45, barb: half}
+  - {type: text, space: frame, p1: [0.64, 0.19], text: '\textbf{•OH}', size: 14}
+  - {type: curve, space: frame, p1: [0.640, 0.168], p2: [0.516, 0.160], bend: -0.42, barb: half}
   - type: molecules
     space: frame
     p1: [0.03, 0.04]
@@ -175,7 +176,6 @@ annotations:
     colors: element
     items:
       - {smiles: 'CN(C)C1=CC2=C(C=C1)N=C3C=CC(=[N+](C)C)C=C3S2', name: 'MB^{+}'}
-      - {smiles: '[OH]', name: '\textbf{•OH}'}
       # An InChI goes in the same key:
       - {smiles: 'InChI=1S/C6H6O/c7-6-4-2-1-3-5-6/h1-5,7H', name: 'Phenol'}
 ```
