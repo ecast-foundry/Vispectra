@@ -132,9 +132,9 @@ _duración aprox. 0:40_
 | 3 | The lamp step at 350 nm zoomed; correct.step removes it. | Corrige el salto de lámpara. |
 | 4 | Sg and baseline offset added (fast). | Suaviza y resta la línea base. |
 | 5 | Pseudo-first order on 600–700 nm; k ± error in the Results tab. | Pseudo-primer orden: k con su error. |
-| 6 | Figure mode: C/C₀ against time with the fit. | C/C₀ contra el tiempo, lista para la figura. |
+| 6 | Results: the ln(C₀/C) plot against t with its residuals; the model comparison table (AIC). | ln(C₀/C) contra t, sus residuos y el orden que mejor ajusta (AIC). |
 
-_duración aprox. 0:46_
+_duración aprox. 0:49_
 
 ### 9. Curva de calibración con LOD y LOQ
 
@@ -202,7 +202,7 @@ _duración aprox. 0:47_
 |---|---|---|
 | 1 | Title card. | Recetas |
 | 2 | The configuration panel: the YAML updates live as a step is added. | Todo lo que hiciste, en un YAML. |
-| 3 | Save as recipe: treatment only. | Guárdalo como receta: solo el tratamiento, o también la figura. |
+| 3 | Save as recipe: the .recipe.yaml (treatment, columns, axes and figure style). | Guárdalo como receta: el tratamiento y la figura, en un archivo. |
 | 4 | The recipe chip in the top bar; a new file opened: the recipe applies. | Ábrela con el siguiente archivo: se aplica sola. |
 | 5 | The YAML in a text window; copy. | Compártela: es solo texto. |
 

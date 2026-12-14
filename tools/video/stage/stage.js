@@ -146,7 +146,9 @@
       el.className = 'peek';
       el.style.width = `${sp.width}px`;
       el.innerHTML = `<div class="peek__bar"><i></i><span>${esc(sp.name)}</span>${sp.tag ? `<span class="peek__tag">${esc(sp.tag)}</span>` : ''}</div>
-        <div class="peek__body">${sp.lines.map((l) => `<div class="peek__ln peek__ln--${l.kind}${l.mark ? ' peek__ln--mark' : ''}"><b>${l.n ?? ''}</b><span>${esc(l.text)}</span></div>`).join('')}</div>`;
+        <div class="peek__body">${sp.table
+          ? `<table class="peek__table">${sp.table.map((r, k) => `<tr>${r.map((c) => (k ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`)).join('')}</tr>`).join('')}</table>`
+          : sp.lines.map((l) => `<div class="peek__ln peek__ln--${l.kind}${l.mark ? ' peek__ln--mark' : ''}"><b>${l.n ?? ''}</b><span>${esc(l.text)}</span></div>`).join('')}</div>`;
       box.appendChild(el);
       const w = el.offsetWidth, h = el.offsetHeight;
       const x = sp.x ?? (S.rec.appW - w) / 2, y = sp.y ?? Math.max(24, (S.rec.appH - h) / 2);
@@ -174,6 +176,23 @@
     });
   }
 
+  // ── Keys pressed ──
+  let keysShown = null;
+  function renderKeys(rt) {
+    const e = [...S.events].reverse().find((x) => x.type === 'keys' && rt >= x.t && rt <= x.t + 1.8);
+    const box = $('keys');
+    show(box, !!e);
+    if (!e) { keysShown = null; return; }
+    if (keysShown !== e) {
+      box.innerHTML = e.keys.map((k) => `<span class="key">${k}</span>`).join('<span class="key-plus">+</span>');
+      keysShown = e;
+    }
+    const a = out(seg(rt, e.t, e.t + 0.3)), z = 1 - seg(rt, e.t + 1.45, e.t + 1.8);
+    const press = 1 - 0.06 * Math.sin(Math.PI * seg(rt, e.t + 0.45, e.t + 0.75));
+    box.style.opacity = Math.min(a, z);
+    box.style.transform = `translate(-50%, -50%) scale(${(0.9 + 0.1 * a) * press})`;
+  }
+
   // ── Captions ──
   function captionEl(c) {
     const box = document.createElement('div');
@@ -181,7 +200,7 @@
       box.className = 'cap cap--chips';
       box.innerHTML = `<div class="chips">${c.text.split(' · ').map((x) => `<span class="chip">${x}</span>`).join('')}</div>`;
     } else {
-      box.className = 'cap';
+      box.className = c.top ? 'cap cap--top' : 'cap';
       box.innerHTML = `${c.step ? `<div class="cap__step">${c.step}</div>` : ''}<div class="cap__text"></div>`;
       box.querySelector('.cap__text').textContent = c.text;
     }
@@ -203,7 +222,7 @@
         chip.style.transform = `translateY(${(1 - p) * 18}px)`;
       });
     } else {
-      box.style.transform = `translateY(${(1 - a) * 28}px)`;
+      box.style.transform = `translateY(${(1 - a) * (c.top ? -28 : 28)}px)`;
     }
   }
 
@@ -242,6 +261,21 @@
     buildPeeks();
     camKeys = [];
     for (const c of S.camera) camKeys.push({ t: c.t, from: cameraAt(c.t), to: fit(c.rect) });
+    // A caption whose scene clicks under it (bottom left) goes to the top.
+    const toVideo = (t, q) => {
+      const st = cameraAt(t), { appW, appH } = S.rec;
+      const vw = st.vw, vh = vw * appH / appW, k = W / vw;
+      const left = Math.min(Math.max(st.cx - vw / 2, 0), appW - vw), top = Math.min(Math.max(st.cy - vh / 2, 0), appH - vh);
+      return { x: (q.x - left) * k, y: (q.y - top) * k };
+    };
+    for (const c of S.captions) {
+      if (c.kind === 'chips') { c.top = false; continue; }
+      const lines = Math.ceil(String(c.text).length / 44);
+      const zone = { right: 72 + 1240 + 40, top: 1080 - 64 - (90 + 56 * lines) - 40 };
+      c.top = !!S.events.some((e) => e.type === 'pulse' && e.t >= c.t0 && e.t <= c.t1
+        && [0, 0.6].some((d) => { const v = toVideo(e.t + d, e.at); return v.x < zone.right && v.y > zone.top; }));
+    }
+    window.__tops = S.captions.map((c) => c.top);
     return true;
   };
 
@@ -283,12 +317,14 @@
     const recOn = t >= T.recStart - 0.7 && t < T.endStart + 0.8;
     show($('appLayer'), recOn);
     show($('captions'), recOn);
+    show($('keyLayer'), recOn);
     if (recOn) {
       const rt = Math.min(S.rec.t1, Math.max(S.rec.t0, S.rec.t0 + (t - T.recStart)));
       await renderFrames(rt);
       placeApp(cameraAt(rt));
       renderOverlay(rt);
       renderCaption(rt);
+      renderKeys(rt);
     }
     // End card
     const endOn = t >= T.endStart;

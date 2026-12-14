@@ -132,9 +132,9 @@ _about 0:40_
 | 3 | The lamp step at 350 nm zoomed; correct.step removes it. | Correct the lamp step. |
 | 4 | Sg and baseline offset added (fast). | Smooth and subtract the baseline. |
 | 5 | Pseudo-first order on 600–700 nm; k ± error in the Results tab. | Pseudo-first order: k with its error. |
-| 6 | Figure mode: C/C₀ against time with the fit. | C/C₀ against time, ready for the figure. |
+| 6 | Results: the ln(C₀/C) plot against t with its residuals; the model comparison table (AIC). | ln(C₀/C) against t, its residuals, and the order that fits best (AIC). |
 
-_about 0:44_
+_about 0:48_
 
 ### 9. Calibration curve with LOD and LOQ
 
@@ -202,11 +202,11 @@ _about 0:46_
 |---|---|---|
 | 1 | Title card. | Recipes |
 | 2 | The configuration panel: the YAML updates live as a step is added. | Everything you did, in a YAML. |
-| 3 | Save as recipe: treatment only. | Save it as a recipe: the treatment only, or the figure too. |
+| 3 | Save as recipe: the .recipe.yaml (treatment, columns, axes and figure style). | Save it as a recipe: the treatment and the figure, in one file. |
 | 4 | The recipe chip in the top bar; a new file opened: the recipe applies. | Open the next file with it: it applies itself. |
 | 5 | The YAML in a text window; copy. | Share it: it's just text. |
 
-_about 0:39_
+_about 0:40_
 
 ### 14. Install Vispectra on your phone and computer
 

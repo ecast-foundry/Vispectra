@@ -68,7 +68,17 @@ async function record() {
     await b.evaluate(`localStorage.clear(); localStorage.setItem('vispectra.lang', '${lang}'); localStorage.setItem('vispectra.theme', 'light')`);
     await b.send('Page.reload', { ignoreCache: true });
     await sleep(2500);
-    await b.evaluate('window.confirm = () => true; 1');
+    // Help cards only when a take rests the pointer on purpose (hover): a
+    // control focused by a click would otherwise show its card.
+    await b.evaluate(`window.confirm = () => true;
+      const st = document.createElement('style'); st.textContent = 'html[data-vid-quiet] .help-card { visibility: hidden !important; }';
+      document.head.append(st); document.documentElement.dataset.vidQuiet = ''; 1`);
+    // Exports land in the output folder, not in the user's Downloads.
+    await b.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: path.join(OUT, 'downloads') });
+    // The results' Copy button writes to the clipboard.
+    await b.send('Browser.grantPermissions', { origin: server.base.replace(/\/$/, ''), permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
+    // What the take needs before the first frame (a file open, a recipe…).
+    if (take.setup) { await take.setup(director(b, [], [])); await sleep(800); }
 
     const camera_ = (async () => {
       while (filming) {
@@ -112,8 +122,11 @@ const CURSOR_START = { x: APP.w * 0.6, y: APP.h * 0.55 };
 
 /** What a take can do (`v`). Pointer and raw-file windows are events for the stage. */
 function director(b, camera, events) {
+  // An element below the fold is scrolled into view first (its panel, as a person would).
   const rectOf = (sel) => b.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null;
-    const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })()`);
+    let r = e.getBoundingClientRect();
+    if (r.bottom > innerHeight || r.top < 0) { e.scrollIntoView({ block: r.height > innerHeight * 0.8 ? 'start' : 'center', behavior: 'instant' }); r = e.getBoundingClientRect(); }
+    return { x: r.left, y: r.top, w: r.width, h: r.height }; })()`);
   const L = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x[lang] : x);
   const gap = (k) => ({ es: `⋮  ${k.toLocaleString('es')} líneas más`, en: `⋮  ${k.toLocaleString('en')} more lines`, pt: `⋮  mais ${k.toLocaleString('pt-BR')} linhas` }[lang]);
   let pos = { ...CURSOR_START };
@@ -132,10 +145,21 @@ function director(b, camera, events) {
     events.push({ t: now(), type: 'pulse', at: { x, y } });
     // The click itself on the element: synthetic mouse events get lost
     // while the page is being photographed; the stage draws the pulse.
-    await b.evaluate(`document.querySelector(${JSON.stringify(sel)})?.click()`);
+    // (An SVG element has no click(): a click event, then.)
+    await b.evaluate(`(() => { document.documentElement.dataset.vidQuiet = ''; const e = document.querySelector(${JSON.stringify(sel)});
+      if (!e) return 0; if (typeof e.click === 'function') e.click(); else e.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); return 1; })()`);
   }
   return {
     wait: (ms) => sleep(ms),
+    L, // the text of the take's language
+    root: ROOT,
+    downloads: path.join(OUT, 'downloads'),
+    /** Gives the file at the absolute path `abs` to the file input `sel`. */
+    async setFileFromPath(sel, abs) {
+      const doc = await b.send('DOM.getDocument', { depth: 0 });
+      const q = await b.send('DOM.querySelector', { nodeId: doc.root.nodeId, selector: sel });
+      await b.send('DOM.setFileInputFiles', { nodeId: q.nodeId, files: [abs] });
+    },
     moveTo,
     click,
     async focus(sel) {
@@ -191,6 +215,150 @@ function director(b, camera, events) {
       while (Date.now() - t0 < 20000 && (await b.evaluate(`!!document.querySelector('dialog[open]')`))) await sleep(150);
       await sleep(900);
     },
+    /** The camera on several elements at once (their union). */
+    async focusAll(sels, pad = 8) {
+      const rs = (await Promise.all(sels.map(rectOf))).filter(Boolean);
+      if (!rs.length) return;
+      const x0 = Math.min(...rs.map((r) => r.x)) - pad, y0 = Math.min(...rs.map((r) => r.y)) - pad;
+      const x1 = Math.max(...rs.map((r) => r.x + r.w)) + pad, y1 = Math.max(...rs.map((r) => r.y + r.h)) + pad;
+      camera.push({ t: now(), rect: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } });
+    },
+    /** The pointer rests on `sel` (the app's help cards open on pointerover). */
+    async hover(sel) {
+      const r = await rectOf(sel);
+      if (!r) throw new Error(`hover: ${sel} not found`);
+      // Nothing else holds the card: no focused control (its card would win), none open.
+      await b.evaluate(`document.activeElement?.blur(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`);
+      const x = r.x + r.w / 2, y = r.y + r.h / 2;
+      await moveTo(x, y);
+      // The browser's own pointer goes there too: left on the last control
+      // clicked, it would hand that control the card at the next layout.
+      await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+      await b.evaluate(`delete document.documentElement.dataset.vidQuiet;
+        document.querySelector(${JSON.stringify(sel)})?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))`);
+    },
+    /** Types `value` into the field `sel` (an input), as a person would: click, value, change. */
+    async type(sel, value) {
+      await click(sel);
+      await sleep(250);
+      await b.evaluate(`(() => { const i = document.querySelector(${JSON.stringify(sel)}); i.focus(); i.value = ${JSON.stringify(String(value))};
+        i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true }));
+        i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); i.blur(); })()`);
+    },
+    /** Types `text` into the focused field (or `sel`, focused first), one character at a time. */
+    async typeText(sel, text, { cps = 16, enter = false, clear = false } = {}) {
+      const S = JSON.stringify(sel || '');
+      await b.evaluate(`(() => { const i = ${sel ? `document.querySelector(${S})` : 'document.activeElement'}; i.focus();
+        if (${clear}) { i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); } return 1; })()`);
+      // A number field cannot hold "0." on the way to "0.25": its value is set whole each time.
+      const numeric = await b.evaluate(`document.activeElement?.type === 'number'`);
+      if (numeric) {
+        const base = await b.evaluate('document.activeElement.value');
+        let typed = '';
+        for (const ch of text) {
+          typed += ch;
+          await b.evaluate(`(() => { const i = document.activeElement; i.value = ${JSON.stringify(base + typed)}; i.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
+          await sleep(1000 / cps);
+        }
+        if (enter) await b.evaluate(`(() => { const i = document.activeElement; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+          i.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()`);
+        return;
+      }
+      for (const ch of text) {
+        // (A number field has no caret to place: the character goes at the end.)
+        await b.evaluate(`(() => { const i = document.activeElement; const n = i.value.length;
+          let at = n, end = n; try { at = i.selectionStart ?? n; end = i.selectionEnd ?? n; } catch { /* type=number */ }
+          if (at === null) { at = n; end = n; }
+          i.value = i.value.slice(0, at) + ${JSON.stringify(ch)} + i.value.slice(end);
+          try { i.setSelectionRange(at + 1, at + 1); } catch { /* type=number */ }
+          i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true })); return 1; })()`);
+        await sleep(1000 / cps);
+      }
+      if (enter) await b.evaluate(`(() => { const i = document.activeElement; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+        i.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()`);
+    },
+    /** Presses a button without taking the focus from the field being typed in (a toolbar). */
+    async press(sel) {
+      const r = await rectOf(sel);
+      if (!r) throw new Error(`press: ${sel} not found`);
+      const x = r.x + r.w / 2, y = r.y + r.h / 2;
+      await moveTo(x, y, 450);
+      events.push({ t: now(), type: 'pulse', at: { x, y } });
+      await b.evaluate(`document.querySelector(${JSON.stringify(sel)}).click(); 1`);
+    },
+    /** Drags `sel` by (dx, dy) app pixels with pointer events, in steps the camera sees. */
+    async drag(sel, dx, dy, ms = 1400, from = null) {
+      const r = await rectOf(sel);
+      if (!r) throw new Error(`drag: ${sel} not found`);
+      const x0 = from ? from.x : r.x + r.w / 2, y0 = from ? from.y : r.y + r.h / 2;
+      await moveTo(x0, y0);
+      events.push({ t: now(), type: 'pulse', at: { x: x0, y: y0 } });
+      const S = JSON.stringify(sel);
+      const fire = (type, x, y) => b.evaluate(`(() => { const e = document.querySelector(${S}); e.dispatchEvent(new PointerEvent(${JSON.stringify(type)},
+        { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'mouse', isPrimary: true, button: 0, clientX: ${x}, clientY: ${y}, buttons: ${type === 'pointerup' ? 0 : 1} })); return 1; })()`);
+      await fire('pointerdown', x0, y0);
+      events.push({ t: now(), type: 'move', from: { x: x0, y: y0 }, to: { x: x0 + dx, y: y0 + dy }, dur: ms / 1000 });
+      const n = Math.max(6, Math.round(ms / 90)), t0 = Date.now();
+      for (let k = 1; k <= n; k++) {
+        const f = k / n, e = f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2;
+        await fire('pointermove', x0 + dx * e, y0 + dy * e);
+        const wait = t0 + (ms * k) / n - Date.now();
+        if (wait > 0) await sleep(wait);
+      }
+      pos = { x: x0 + dx, y: y0 + dy };
+      await fire('pointerup', pos.x, pos.y);
+    },
+    /** Clicks the path `sel` at a fraction `frac` of its length (a curve, where it is). */
+    async clickPath(sel, frac = 0.5, hit = sel) {
+      const at = await b.evaluate(`(() => { const p = document.querySelector(${JSON.stringify(sel)}); if (!p) return null;
+        const L = p.getTotalLength(), q = p.getPointAtLength(L * ${frac}), m = p.getScreenCTM();
+        return { x: m.a * q.x + m.c * q.y + m.e, y: m.b * q.x + m.d * q.y + m.f }; })()`);
+      if (!at) throw new Error(`clickPath: ${sel} not found`);
+      await moveTo(at.x, at.y);
+      await sleep(250);
+      events.push({ t: now(), type: 'pulse', at });
+      await b.evaluate(`document.querySelector(${JSON.stringify(hit)}).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: ${at.x}, clientY: ${at.y} })); 1`);
+    },
+    /** Keys shown on screen (drawn by the stage) and pressed in the page. */
+    async keys(labels, { key, ctrl = false, shift = false } = {}) {
+      events.push({ t: now(), type: 'keys', keys: labels });
+      await sleep(500);
+      await b.evaluate(`(document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(key)}, ctrlKey: ${ctrl}, metaKey: false, shiftKey: ${shift}, bubbles: true, cancelable: true }))`);
+    },
+    /** Gives `file` to the file input `sel` (as its picker would). */
+    async setFile(sel, file) {
+      const doc = await b.send('DOM.getDocument', { depth: -1, pierce: false });
+      const q = await b.send('DOM.querySelector', { nodeId: doc.root.nodeId, selector: sel });
+      if (!q.nodeId) throw new Error(`setFile: ${sel} not found`);
+      await b.send('DOM.setFileInputFiles', { nodeId: q.nodeId, files: [path.join(ROOT, file)] });
+    },
+    /** Opens a file as the file picker would (no window falling in). */
+    async open(file) {
+      const doc = await b.send('DOM.getDocument', { depth: 0 });
+      const q = await b.send('DOM.querySelector', { nodeId: doc.root.nodeId, selector: '#entradaArchivos' });
+      await b.send('DOM.setFileInputFiles', { nodeId: q.nodeId, files: (Array.isArray(file) ? file : [file]).map((f) => path.join(ROOT, f)) });
+      await sleep(2500);
+    },
+    /** What was copied, shown as pasted in a spreadsheet (a window drawn by the stage). */
+    async pasted(name, { width = 900, rows = 12 } = {}) {
+      const text = await b.evaluate('navigator.clipboard.readText()');
+      const table = text.trim().split(/\r?\n/).slice(0, rows).map((l) => l.split('\t').slice(0, 8));
+      events.push({ t: now(), type: 'peek', spec: { name: L(name), tag: '', lines: [], table, width, chips: [] } });
+      const h = 41 + 22 + table.length * 30;
+      camera.push({ t: now(), rect: { x: (APP.w - width) / 2, y: Math.max(24, (APP.h - h) / 2), w: width, h } });
+      await sleep(550);
+    },
+    /** Sets the <select> `sel` to `value`, as a person would (pointer, click, change). */
+    async choose(sel, value) {
+      const r = await rectOf(sel);
+      if (!r) throw new Error(`choose: ${sel} not found`);
+      await moveTo(r.x + r.w * 0.7, r.y + r.h / 2);
+      events.push({ t: now(), type: 'pulse', at: { ...pos } });
+      const ok = await b.evaluate(`(() => { const s = document.querySelector(${JSON.stringify(sel)});
+        if (![...s.options].some((o) => o.value === ${JSON.stringify(value)})) return false;
+        s.value = ${JSON.stringify(value)}; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+      if (!ok) throw new Error(`choose: ${sel} has no option ${value}`);
+    },
     /** Choose, in the <select> `sel`, the first option whose text matches `pattern` (a RegExp source). */
     async pick(sel, pattern) {
       const r = await rectOf(sel);
@@ -208,8 +376,11 @@ function director(b, camera, events) {
 
 // ── 2. Compose ──
 async function compose(log) {
-  fs.rmSync(COMP, { recursive: true, force: true });
-  fs.mkdirSync(COMP, { recursive: true });
+  // (--tops only reports where the captions go: it leaves the frames alone.)
+  if (!process.argv.includes('--tops')) {
+    fs.rmSync(COMP, { recursive: true, force: true });
+    fs.mkdirSync(COMP, { recursive: true });
+  }
   const identEnd = 4.4, titleStart = 3.9, titleEnd = titleStart + 3.8;
   const recStart = titleEnd - 0.6;
   const recLen = log.t1 - log.t0;
@@ -235,6 +406,7 @@ async function compose(log) {
     await b.send('Page.navigate', { url: `${server.base}tools/video/stage/stage.html` });
     await sleep(1200);
     await b.evaluate(`setup(${JSON.stringify(spec)})`);
+    if (process.argv.includes('--tops')) { console.log('  captions at the top:', await b.evaluate('JSON.stringify(window.__tops)')); b.close(); server.close(); process.exit(0); }
     const t0 = Date.now();
     for (let i = 0; i < count; i++) {
       await b.evaluate(`render(${i / FPS})`);
