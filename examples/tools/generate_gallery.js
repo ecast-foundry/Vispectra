@@ -363,6 +363,26 @@ console.log(`Writing examples/<technique>/synthetic/`);
 }
 
 // ============================================================
+// 9b. UV-Vis calibration — methylene blue standards (0.25–5 mg/L) and
+//     two samples in one file: the Beer–Lambert slope at 664 nm
+//     (ε ≈ 74 000 L mol⁻¹ cm⁻¹, 319.85 g/mol: 0.232 A per mg/L in 1 cm),
+//     a small blank offset and noise, for LOD/LOQ.
+// ============================================================
+{
+  const r = rng(664);
+  const x = range(400, 800, 1);
+  const shape = (v) => (1.45 * gauss(v, 664, 42) + 0.62 * gauss(v, 612, 60)) / 1.45;
+  const conc = [0.25, 0.5, 1, 2, 3, 4, 5];
+  const samples = { sample_A: 1.5, sample_B: 3.6 };
+  const all = [...conc, ...Object.values(samples)];
+  const cols = all.map((c) => {
+    const blank = 0.012 + 0.002 * r.normal();
+    return x.map((v) => 0.232 * c * shape(v) + blank + 0.0015 * r.normal());
+  });
+  write('uvvis_calibration_MB_standards.csv', table(['Wavelength (nm)', ...conc.map((c) => `std_${c}`), ...Object.keys(samples)], x, cols, { fx: (v) => v.toFixed(0), fy: (v) => v.toFixed(5) }));
+}
+
+// ============================================================
 // 10. Heavy — a Raman line scan across a calcite | quartz boundary:
 //     240 positions × 2048 pixels (~490 000 values). Optional.
 // ============================================================

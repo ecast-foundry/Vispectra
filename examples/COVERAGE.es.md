@@ -96,7 +96,7 @@ Cuando se cita un resultado, se obtuvo con ese archivo y esa operación.
 | `series.isosbestic` | — | `uvvis_kinetics_MB_photobleaching.csv` | **buscar**: una serie UV-Vis in situ A → B en un solo archivo |
 | `kinetics.conversion` | `uv-vis/public/mb_kinetics_one_file_per_time/` con **Lote…**, patrón `*_{time:min}min.txt` | `uvvis_kinetics_MB_photobleaching.csv` | 20 % degradado a los 30 min |
 | `kinetics.langmuir_hinshelwood` | — | — | **buscar**: velocidades iniciales a varias concentraciones de partida |
-| `calibration.linear`, `quadratic`, `weighted`, `inverse`, `figures_of_merit` | — | — | **buscar**: espectros UV-Vis de estándares con la concentración en el archivo o en los nombres. `edge-cases/public/nanoruler_calibration_points.txt` es una curva publicada (puntos con error), no espectros |
+| `calibration.linear`, `quadratic`, `weighted`, `inverse`, `figures_of_merit` | — | `uvvis_calibration_MB_standards.csv` (7 patrones, 0.25–5 mg/L, concentraciones escritas en «Datos de cada espectro»; dos muestras) | pendiente 0.245 L/mg, muestras 1.504 y 3.603 mg/L (verdaderas 1.5 y 3.6). **buscar**: patrones medidos con la concentración en el archivo o en los nombres. `edge-cases/public/nanoruler_calibration_points.txt` es una curva publicada (puntos con error), no espectros |
 | `calibration.cls` | `reflectance/public/_large/oldhamite_enstatite_mixtures/` (13 mezclas de fracción conocida) | — | |
 
 ## Funciones de la app

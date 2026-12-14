@@ -88,6 +88,24 @@ test('gallery: without a header nothing tells "181,9123" apart either — the co
   assert.equal(r.ambiguities.blocks[0].resolutions[0].columns, 2);
 });
 
+test('gallery: methylene blue standards give the Beer–Lambert slope, and the samples their concentration', async () => {
+  const { columns } = await open('uvvis_calibration_MB_standards.csv');
+  assert.equal(columns.length, 10);
+  // Concentrations as typed in «Data of each spectrum» (column → mg/L); 8 and 9 are the samples.
+  const conc = { 1: 0.25, 2: 0.5, 3: 1, 4: 2, 5: 3, 6: 4, 7: 5 };
+  const full = applyPipelineDetailed(columns, 0, [1, 2, 3, 4, 5, 6, 7, 8, 9], [{ type: 'calibration.linear' }, { type: 'calibration.inverse' }], {
+    series: { times: {}, conc, labels: {}, timeUnit: 'min', concUnit: 'mg/L' },
+  });
+  assert.deepEqual(errors(full), []);
+  const line = full.results[0].result.values;
+  // 0.232 A per mg/L at 664 nm, plus the 612 nm band's tail under the maximum: 0.244.
+  assert.ok(Math.abs(line.slope.value - 0.244) < 0.003, `slope ${line.slope.value}`);
+  assert.equal(line.n, 7);
+  const [a, b] = full.results[1].result.values.unknowns;
+  assert.ok(Math.abs(a.c.value - 1.5) < 0.02 && a.ci_low < 1.5 && 1.5 < a.ci_high, `sample A ${a.c.value}`);
+  assert.ok(Math.abs(b.c.value - 3.6) < 0.02 && b.ci_low < 3.6 && 3.6 < b.ci_high, `sample B ${b.c.value}`);
+});
+
 test('recipe UV-Vis kinetics: columns by pattern, times from the header, first-order fit, focus on the band', async () => {
   const { cols, y, full, data, recipe, file } = await run('uvvis_cinetica_fotodegradacion.yaml', 'uvvis_kinetics_MB_photobleaching.csv');
   assert.equal(cols.questions.length, 0);

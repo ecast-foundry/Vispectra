@@ -96,7 +96,7 @@ operation. `tests/examples/` runs most of them.
 | `series.isosbestic` | — | `uvvis_kinetics_MB_photobleaching.csv` | **seek**: an in situ UV-Vis series A → B in one file |
 | `kinetics.conversion` | `uv-vis/public/mb_kinetics_one_file_per_time/` via **Batch…**, pattern `*_{time:min}min.txt` | `uvvis_kinetics_MB_photobleaching.csv` | 20 % degraded at 30 min |
 | `kinetics.langmuir_hinshelwood` | — | — | **seek**: initial rates at several starting concentrations |
-| `calibration.linear`, `quadratic`, `weighted`, `inverse`, `figures_of_merit` | — | — | **seek**: UV-Vis spectra of standards with the concentration in the file or in the names. `edge-cases/public/nanoruler_calibration_points.txt` is a published curve (points with errors), not spectra |
+| `calibration.linear`, `quadratic`, `weighted`, `inverse`, `figures_of_merit` | — | `uvvis_calibration_MB_standards.csv` (7 standards, 0.25–5 mg/L, concentrations typed in «Data of each spectrum»; two samples) | slope 0.245 L/mg, samples 1.504 and 3.603 mg/L (true 1.5 and 3.6). **seek**: measured standards with the concentration in the file or in the names. `edge-cases/public/nanoruler_calibration_points.txt` is a published curve (points with errors), not spectra |
 | `calibration.cls` | `reflectance/public/_large/oldhamite_enstatite_mixtures/` (13 mixtures with known fractions) | — | |
 
 ## App features
