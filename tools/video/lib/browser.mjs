@@ -44,12 +44,12 @@ const CANDIDATES = [process.env.VISPECTRA_CHROME, '/usr/bin/chromium-browser', '
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'].filter(Boolean);
 
 /** A headless Chromium and its first page: { send, evaluate, on, errors, close }. */
-export async function launch({ flags = [] } = {}) {
+export async function launch({ flags = [], env = {} } = {}) {
   const chromePath = CANDIDATES.find((p) => fs.existsSync(p));
   if (!chromePath) throw new Error('Chromium or Chrome not found: set VISPECTRA_CHROME.');
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'vispectra-video-'));
   const chrome = spawn(chromePath, ['--headless=new', '--hide-scrollbars', '--force-color-profile=srgb', '--font-render-hinting=none',
-    ...flags, `--user-data-dir=${profile}`, '--remote-debugging-port=0', '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: 'ignore' });
+    ...flags, `--user-data-dir=${profile}`, '--remote-debugging-port=0', '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: 'ignore', env: { ...process.env, ...env } });
   let port;
   for (let i = 0; i < 150 && !port; i++) {
     await sleep(100);

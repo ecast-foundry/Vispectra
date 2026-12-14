@@ -23,7 +23,7 @@
   const out = (x) => 1 - Math.pow(1 - x, 3);
   const easeIn = (x) => x * x * x;
   const show = (el, on) => { el.hidden = !on; };
-  let S, camKeys = [], capIndex = -2, peeks = [];
+  let S, camKeys = [], capIndex = -2, peeks = [], notes = [];
   const loaded = { appA: '', appB: '' };
 
   const svgText = async (url) => (await (await fetch(url)).text()).replace(/<\?xml[^>]*>/, '').replace(/<!DOCTYPE[^>]*>/, '');
@@ -176,6 +176,53 @@
     });
   }
 
+  // ── Notes on the app: an outline and a label, in video px (they do not grow with the camera) ──
+  function buildNotes() {
+    notes = [];
+    const box = $('notes');
+    box.replaceChildren();
+    const esc = (x) => String(x).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
+    S.events.forEach((e, i) => {
+      if (e.type !== 'note') return;
+      const end = S.events.slice(i + 1).find((n) => n.type === 'notes-clear');
+      const el = document.createElement('div');
+      el.className = 'anno';
+      el.innerHTML = `<div class="anno__box"></div><div class="anno__lead"></div><div class="anno__label">${esc(e.text)}</div>`;
+      el.hidden = true;
+      box.appendChild(el);
+      notes.push({ ...e, until: end ? end.t : Infinity, el });
+    });
+  }
+  function renderNotes(rt) {
+    const st = cameraAt(rt), { appW, appH } = S.rec;
+    const vw = st.vw, vh = vw * appH / appW, k = W / vw;
+    const left = Math.min(Math.max(st.cx - vw / 2, 0), appW - vw), top = Math.min(Math.max(st.cy - vh / 2, 0), appH - vh);
+    for (const n of notes) {
+      const on = rt >= n.t && rt < n.until + 0.35;
+      show(n.el, on);
+      if (!on) continue;
+      const a = out(seg(rt, n.t, n.t + 0.5)) * (1 - seg(rt, n.until, n.until + 0.35));
+      const x = (n.rect.x - left) * k, y = (n.rect.y - top) * k, w = n.rect.w * k, h = n.rect.h * k;
+      const bx = n.el.querySelector('.anno__box');
+      Object.assign(bx.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+      bx.style.clipPath = `inset(0 ${100 - 100 * inOut(seg(rt, n.t, n.t + 0.55))}% 0 0)`;
+      const lab = n.el.querySelector('.anno__label'), lead = n.el.querySelector('.anno__lead');
+      const lw = lab.offsetWidth, lh = lab.offsetHeight, gap = 46;
+      let lx, ly, l;
+      if (n.side === 'left') { lx = x - gap - lw; ly = y + h / 2 - lh / 2; l = { x: lx + lw, y: y + h / 2, w: gap, h: 3 }; }
+      else if (n.side === 'above') { lx = x + w / 2 - lw / 2; ly = y - gap - lh; l = { x: x + w / 2 - 1.5, y: ly + lh, w: 3, h: gap }; }
+      else if (n.side === 'below') { lx = x + w / 2 - lw / 2; ly = y + h + gap; l = { x: x + w / 2 - 1.5, y: y + h, w: 3, h: gap }; }
+      else { lx = x + w + gap; ly = y + h / 2 - lh / 2; l = { x: x + w, y: y + h / 2, w: gap, h: 3 }; }
+      // Kept inside the frame.
+      lx = Math.min(Math.max(24, lx), W - 24 - lw); ly = Math.min(Math.max(24, ly), 1080 - 24 - lh);
+      const p = out(seg(rt, n.t + 0.3, n.t + 0.75));
+      lab.style.left = `${lx}px`; lab.style.top = `${ly}px`;
+      lab.style.opacity = p; lab.style.transform = `scale(${0.92 + 0.08 * p})`;
+      Object.assign(lead.style, { left: `${l.x}px`, top: `${l.y}px`, width: `${l.w}px`, height: `${l.h}px`, opacity: p });
+      n.el.style.opacity = a;
+    }
+  }
+
   // ── Keys pressed ──
   let keysShown = null;
   function renderKeys(rt) {
@@ -202,7 +249,11 @@
     } else {
       box.className = c.top ? 'cap cap--top' : 'cap';
       box.innerHTML = `${c.step ? `<div class="cap__step">${c.step}</div>` : ''}<div class="cap__text"></div>`;
-      box.querySelector('.cap__text').textContent = c.text;
+      // ⋮ is not in Archivo (a fallback draws it as ':'): three dots, drawn.
+      const esc = (x) => String(x).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
+      box.querySelector('.cap__text').innerHTML = esc(c.text).replace(/⋮/g, '<span class="vdots"><i></i><i></i><i></i></span>');
+      // The second line: what it is for.
+      if (c.sub) box.insertAdjacentHTML('beforeend', `<div class="cap__sub">${esc(c.sub)}</div>`);
     }
     return box;
   }
@@ -223,6 +274,8 @@
       });
     } else {
       box.style.transform = `translateY(${(1 - a) * (c.top ? -28 : 28)}px)`;
+      const sub = box.querySelector('.cap__sub');
+      if (sub) { const p = out(seg(rt, c.t0 + 0.45, c.t0 + 1.0)); sub.style.opacity = p; sub.style.transform = `translateY(${(1 - p) * 10}px)`; }
     }
   }
 
@@ -259,8 +312,10 @@
     // The app layer must be laid out to measure the raw-file windows.
     $('appLayer').hidden = false;
     buildPeeks();
+    buildNotes();
     camKeys = [];
     for (const c of S.camera) camKeys.push({ t: c.t, from: cameraAt(c.t), to: fit(c.rect) });
+    window.Drawn.setup(S, $('draw'));
     // A caption whose scene clicks under it (bottom left) goes to the top.
     const toVideo = (t, q) => {
       const st = cameraAt(t), { appW, appH } = S.rec;
@@ -270,7 +325,7 @@
     };
     for (const c of S.captions) {
       if (c.kind === 'chips') { c.top = false; continue; }
-      const lines = Math.ceil(String(c.text).length / 44);
+      const lines = Math.ceil(String(c.text).length / 44) + (c.sub ? Math.ceil(String(c.sub).length / 62) * 0.75 : 0);
       const zone = { right: 72 + 1240 + 40, top: 1080 - 64 - (90 + 56 * lines) - 40 };
       c.top = !!S.events.some((e) => e.type === 'pulse' && e.t >= c.t0 && e.t <= c.t1
         && [0, 0.6].some((d) => { const v = toVideo(e.t + d, e.at); return v.x < zone.right && v.y > zone.top; }));
@@ -279,6 +334,14 @@
     return true;
   };
 
+  // ── The thumbnail of a voiced video: its title card alone, whole ──
+  window.thumbnail = async () => {
+    const T = S.times;
+    S.times = { identEnd: -1, titleStart: 0, titleEnd: 4, recStart: 1e9, endStart: 1e9, total: 4 };
+    await window.render(3.3);
+    S.times = T;
+    return true;
+  };
   // ── One frame ──
   window.render = async (t) => {
     const T = S.times;
@@ -318,14 +381,20 @@
     show($('appLayer'), recOn);
     show($('captions'), recOn);
     show($('keyLayer'), recOn);
+    show($('notes'), recOn);
     if (recOn) {
       const rt = Math.min(S.rec.t1, Math.max(S.rec.t0, S.rec.t0 + (t - T.recStart)));
       await renderFrames(rt);
       placeApp(cameraAt(rt));
       renderOverlay(rt);
+      renderNotes(rt);
       renderCaption(rt);
       renderKeys(rt);
-    }
+      // Drawn scenes (phone, downloads…) over the app.
+      const cover = window.Drawn.render(rt);
+      show($('draw'), cover > 0);
+      $('draw').style.opacity = cover;
+    } else show($('draw'), false);
     // End card
     const endOn = t >= T.endStart;
     show($('end'), endOn);
