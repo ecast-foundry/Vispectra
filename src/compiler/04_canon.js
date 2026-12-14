@@ -4,6 +4,10 @@
 
 import { lex } from './02_lexer.js';
 
+// Rows of numbers with a cell missing that the body may cross (see below).
+const BRIDGE = 2;
+const NUMERIC_ROW = /^[\s\d.,;eE+\-"']*$/;
+
 export function buildCanon(ir, lines, centralBlock) {
   const diagnostics = [];
 
@@ -22,11 +26,38 @@ export function buildCanon(ir, lines, centralBlock) {
     return samplePatterns.has(patternOf(struct));
   };
 
+  // A row of numbers only, with a cell missing ("403.5\t0.70\t",
+  // "400;;0.2"), has a shape no sampled row had. It does not end the
+  // body when the data goes on right after it: the body bridges up to
+  // BRIDGE such rows, and main.js reads them by their own block or, if
+  // none fits, keeps them as a row of nulls (and in looseRows). A line
+  // with words ("Sample 2") always ends the body.
+  const numbersOnly = (i) => NUMERIC_ROW.test(lines[i].content) && lexLine(i) !== '';
+  const bridge = (from, step) => {
+    for (let k = 1; k <= BRIDGE; k++) {
+      const j = from + step * k;
+      if (j < 0 || j >= lines.length) return 0;
+      if (matchesSample(j)) return k;
+      if (!numbersOnly(j)) return 0;
+    }
+    return 0;
+  };
+
   let start = centralBlock.start;
   let end = centralBlock.end;
 
-  while (start > 0 && matchesSample(start - 1)) start--;
-  while (end < lines.length && matchesSample(end)) end++;
+  for (;;) {
+    if (start > 0 && matchesSample(start - 1)) { start--; continue; }
+    const k = start > 0 && numbersOnly(start - 1) ? bridge(start, -1) : 0;
+    if (!k) break;
+    start -= k;
+  }
+  for (;;) {
+    if (end < lines.length && matchesSample(end)) { end++; continue; }
+    const k = end < lines.length && numbersOnly(end) ? bridge(end - 1, 1) : 0;
+    if (!k) break;
+    end += k;
+  }
 
   const bodyRows = [];
   for (let i = start; i < end; i++) {

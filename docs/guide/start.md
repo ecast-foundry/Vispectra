@@ -15,6 +15,10 @@ Excel (`.xlsx`) all work. There is no need to name the format: Vispectra
 works out separators, decimals and headers. Above the plot you see what it
 read, for example "62 columns · 1201 rows · file.csv".
 
+From an Excel workbook the first sheet with numbers is read (if others have
+numbers too, it tells you which). The old Excel (`.xls`, 97–2003) is not:
+save it as `.xlsx` or `.csv`.
+
 When something is truly ambiguous, it **asks** instead of guessing. The
 usual case is a comma that could be a decimal mark or a separator:
 
@@ -112,9 +116,12 @@ it is kept on the device; nothing is sent anywhere).
 - **Safari** (iPhone, iPad): Share → **Add to Home Screen**. On a Mac:
   File → *Add to Dock*.
 
-On phones without Google services (some Meizu, Huawei, Honor…), Chrome
-may stay on "Installing…" without finishing. Cancel it and use **Brave**
-or **Firefox**, or Chrome's *Add to home screen* → *Create shortcut*. If
+Chrome can take **several minutes** on "Installing…", above all on
+phones without Google services (some Meizu, Huawei, Honor…). Wait: it
+does finish, and if you repeat it you will end up with several copies of
+the app (remove the extra ones by holding the icon → *Uninstall*).
+**Brave** and **Firefox** install it in seconds. Chrome's *Add to home
+screen* → *Create shortcut* also works. If
 no icon appears, allow the browser to create home-screen shortcuts
 (Settings → Apps → the browser → Permissions).
 

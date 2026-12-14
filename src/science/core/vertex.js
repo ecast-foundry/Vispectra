@@ -11,8 +11,14 @@ import { lstsq, covarianceFromJacobian } from './linalg/qr.js';
 /**
  * Least-squares parabola over the contiguous cap y ≥ y[i] − frac·prominence
  * (at least one neighbour on each side). Returns { x, se } or null.
+ *
+ * The error comes from the residuals of the fit. A cap of three points
+ * (a sharp band, coarsely sampled) is fitted exactly and has none: then
+ * `sigma`, the noise of y measured on the whole spectrum (noiseSigma),
+ * is propagated instead, when given (ADR-0112). Widening the cap down
+ * the flanks would give residuals too, but biases the vertex 2–4×.
  */
-export function capVertex(x, y, i, prominence, frac = 0.1) {
+export function capVertex(x, y, i, prominence, frac = 0.1, sigma = NaN) {
   const level = y[i] - frac * prominence;
   let a = i, b = i;
   while (a > 0 && y[a - 1] >= level) a--;
@@ -35,13 +41,19 @@ export function capVertex(x, y, i, prominence, frac = 0.1) {
   const xv = cx + sx * uv;
   if (!(xv >= x[a] && xv <= x[b])) return null;
   let se = null;
+  let s2 = NaN;
   if (m > 3) {
     let ssr = 0;
     for (let k = 0; k < m; k++) {
       const u = J[k * 3 + 1];
       ssr += (t[k] - (c[0] + c1 * u + c2 * u * u)) ** 2;
     }
-    const C = covarianceFromJacobian(J, m, 3, ssr / (m - 3));
+    s2 = ssr / (m - 3);
+  } else if (Number.isFinite(sigma) && sigma >= 0) {
+    s2 = sigma * sigma;
+  }
+  if (Number.isFinite(s2)) {
+    const C = covarianceFromJacobian(J, m, 3, s2);
     // ∂uv/∂c1 = −1/(2c2), ∂uv/∂c2 = c1/(2c2²)
     const g1 = -1 / (2 * c2), g2 = c1 / (2 * c2 * c2);
     const v = g1 * g1 * C[4] + g2 * g2 * C[8] + 2 * g1 * g2 * C[5];

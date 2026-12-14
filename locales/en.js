@@ -4,6 +4,11 @@ export default {
 
   status_waiting: "Waiting for files...",
   status_processing: "Processing...",
+  'read_error.READ_XLS_LEGACY': "{name}: an old Excel file (.xls, 97–2003). Open it in Excel or LibreOffice and save it as .xlsx or .csv",
+  'read_error.READ_XLSX_EMPTY': "{name}: no sheet of the workbook has numbers",
+  'read_error.READ_ZIP_BROKEN': "{name}: the Excel workbook is damaged or incomplete and could not be opened",
+  'read_error.READ_BINARY': "{name}: not a text file (an image, a PDF, a .zip, an instrument's own format?). Export the data as CSV, TXT, JCAMP-DX or Excel (.xlsx)",
+  xlsx_other_sheets: "{name}: sheet \"{sheet}\" was read. These have numbers too: {others}. To read another one, move it first in the workbook or save it as CSV",
   status_files_ready: "{n} file(s) ready",
   status_loaded: "{cols} columns · {rows} rows · {name}",
   status_loaded_detail: "Status: {status}\nColumns: {cols} (from {from})\nRows: {rows} (failed: {failed})",

@@ -46,7 +46,8 @@ without internet.
 <img src="assets/readme/qr.svg" width="120" align="right" alt="QR code of the app">
 
 Scan the code, then menu ⋮ → **Install app**: its own icon, its own
-window, offline. If Chrome stays on "Installing…", use Brave or Firefox
+window, offline. Chrome can take several minutes: wait,
+don't repeat it; Brave and Firefox take seconds
 ([why](https://ecast-foundry.github.io/Vispectra/docs.html#/start/install-it-as-an-app)).
 
 </td>

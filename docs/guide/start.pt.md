@@ -15,6 +15,10 @@ página. Servem `.csv`, `.txt`, `.tsv`, `.dat`, `.asc`, `.xy`, JCAMP-DX
 Vispectra deduz separadores, decimais e cabeçalhos. Acima do gráfico você vê
 o que ele leu, por exemplo «62 colunas · 1201 linhas · arquivo.csv».
 
+De uma pasta do Excel é lida a primeira planilha com números (se outras
+também têm, ele diz quais). O Excel antigo (`.xls`, 97–2003) não: salve
+como `.xlsx` ou `.csv`.
+
 Se algo for realmente ambíguo, ele **pergunta** em vez de adivinhar. O caso
 típico é uma vírgula que pode ser decimal ou separador:
 
@@ -115,9 +119,12 @@ visita fica guardado no dispositivo; nada é enviado a lugar nenhum).
 - **Safari** (iPhone, iPad): Compartilhar → **Adicionar à Tela de Início**.
   No Mac: Arquivo → *Adicionar ao Dock*.
 
-Em celulares sem os serviços do Google (alguns Meizu, Huawei, Honor…), o
-Chrome pode ficar em "Instalando…" sem terminar. Cancele e use o **Brave**
-ou o **Firefox**, ou no Chrome *Adicionar à tela inicial* → *Criar atalho*.
+O Chrome pode levar **vários minutos** em "Instalando…", sobretudo em
+celulares sem os serviços do Google (alguns Meizu, Huawei, Honor…).
+Espere: ele termina, e se você repetir ficarão várias cópias do app (as a
+mais saem segurando o ícone → *Desinstalar*). O **Brave** e o **Firefox**
+instalam em segundos. No Chrome também serve *Adicionar à tela inicial* →
+*Criar atalho*.
 Se o ícone não aparecer, permita que o navegador crie atalhos na tela
 inicial (Configurações → Apps → o navegador → Permissões).
 

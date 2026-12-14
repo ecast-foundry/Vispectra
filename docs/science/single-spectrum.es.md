@@ -47,7 +47,12 @@ fijarlas.
   sobre un fondo curvo, corrige la línea base primero. La posición
   se refina más allá del paso de la malla con una parábola de mínimos
   cuadrados sobre la cima del pico (los puntos dentro del 10 % de su
-  prominencia) y se reporta **± su error estándar**. Los umbrales de distancia
+  prominencia) y se reporta **± su error estándar**, de los residuos del
+  ajuste. Una cima de solo tres puntos (una banda aguda en una malla gruesa)
+  se ajusta exacta y no tiene residuos: su error se propaga desde el ruido
+  medido en todo el espectro. Si la cima es plana, la posición es la del
+  punto de la malla, con la incertidumbre de la resolución: paso/√12 (GUM,
+  tipo B). Los umbrales de distancia
   y ancho van en unidades de x, así que también funcionan en mallas
   irregulares.
 - **Fase:** S2 · **Ref.** Documentación de SciPy `find_peaks`; Du, Kibbe &

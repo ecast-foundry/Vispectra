@@ -46,8 +46,8 @@ sem internet.
 <img src="assets/readme/qr.svg" width="120" align="right" alt="Código QR do app">
 
 Escaneie o código e depois menu ⋮ → **Instalar app**: ícone próprio,
-janela própria, sem internet. Se o Chrome ficar em "Instalando…", use o
-Brave ou o Firefox
+janela própria, sem internet. No Chrome pode levar vários minutos:
+espere e não repita; o Brave e o Firefox levam segundos
 ([por quê](https://ecast-foundry.github.io/Vispectra/docs.html#/start/instale-como-app)).
 
 </td>

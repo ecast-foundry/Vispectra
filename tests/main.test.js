@@ -133,3 +133,16 @@ test('compile: R109 keeps widest block, smaller is discarded', async () => {
     assert.equal(r.columns[2][i], i - 8);
   }
 });
+
+test('compile: an empty cell (tab or semicolon) loses that row only, not the rows above it', async () => {
+  for (const sep of ['\t', ';']) {
+    const content = ['nm' + sep + 'A0' + sep + 'A5', ...lines(200, (i) => [400 + i, (0.1 * i + 0.01).toFixed(3), i === 40 ? '' : (-0.05 * i - 0.01).toFixed(3)].join(sep))].join('\n');
+    const r = await compile(mockFile('gap.txt', content));
+    assert.equal(r.status, 'ok');
+    assert.equal(r.columns[0].length, 200, JSON.stringify(sep));
+    assert.equal(r.columns[0][0], 400);
+    assert.equal(r.columns[0][39], 439);
+    assert.equal(r.columns[0][41], 441);
+    assert.ok(r.columns.every((c) => c[40] === null), 'the short row is left empty, never shifted');
+  }
+});

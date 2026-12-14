@@ -15,6 +15,10 @@ Sirven `.csv`, `.txt`, `.tsv`, `.dat`, `.asc`, `.xy`, JCAMP-DX (`.jdx`,
 separadores, decimales y encabezados. Arriba de la gráfica verás qué leyó,
 por ejemplo «62 columnas · 1201 filas · archivo.csv».
 
+De un libro de Excel se lee la primera hoja con números (si otras también
+tienen, te dice cuáles). El Excel antiguo (`.xls`, 97–2003) no: guárdalo
+como `.xlsx` o `.csv`.
+
 Si algo es de verdad ambiguo, **te pregunta** en lugar de adivinar. El caso
 típico es una coma que puede ser decimal o separador:
 
@@ -116,10 +120,12 @@ visita se guarda en el dispositivo; no se envía nada a ningún lado).
 - **Safari** (iPhone, iPad): Compartir → **Agregar a inicio**. En Mac:
   Archivo → *Agregar al Dock*.
 
-En teléfonos sin servicios de Google (algunos Meizu, Huawei, Honor…),
-Chrome puede quedarse en "Instalando…" sin terminar. Cancélalo y usa
-**Brave** o **Firefox**, o en Chrome *Agregar a pantalla principal* →
-*Crear acceso directo*. Si no aparece el ícono, permite que el navegador
+Chrome puede tardar **varios minutos** en "Instalando…", sobre todo en
+teléfonos sin servicios de Google (algunos Meizu, Huawei, Honor…). Espera:
+sí termina, y si lo repites quedarán varias copias de la app (las de más
+se quitan dejando el dedo sobre el ícono → *Desinstalar*). **Brave** y
+**Firefox** la instalan en segundos. También sirve, en Chrome, *Agregar a
+pantalla principal* → *Crear acceso directo*. Si no aparece el ícono, permite que el navegador
 cree accesos directos en el escritorio (Ajustes → Apps → el navegador →
 Permisos).
 

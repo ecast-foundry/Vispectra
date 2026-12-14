@@ -73,6 +73,15 @@ test('runBatch (series): a degradation campaign, one file per time → k from th
   assert.deepEqual(progress.at(-1), [7, 7]);
 });
 
+test('runBatch: an empty file is reported as empty, and the rest go on', async () => {
+  const files = [...campaign().slice(0, 2), { name: 'MB_150min_r1.csv', size: 0, text: async () => '' }];
+  const out = await runBatch(files, { compile, mode: 'files' });
+  const bad = out.files.find((f) => f.name === 'MB_150min_r1.csv');
+  assert.equal(bad.status, 'failed');
+  assert.equal(bad.diagnostics[0].code, 'BATCH_EMPTY_FILE');
+  assert.equal(out.files.filter((f) => f.status !== 'failed').length, 2);
+});
+
 test('runBatch (files): every file processed alike; tidy rows carry the file-name metadata', async () => {
   const out = await runBatch(campaign(), {
     compile, mode: 'files', pattern: 'MB_{time:min}min_r{replicate}',

@@ -5,6 +5,11 @@ export default {
 
   status_waiting: "Aguardando arquivos...",
   status_processing: "Processando...",
+  'read_error.READ_XLS_LEGACY': "{name}: é um Excel antigo (.xls, 97–2003). Abra no Excel ou no LibreOffice e salve como .xlsx ou .csv",
+  'read_error.READ_XLSX_EMPTY': "{name}: nenhuma planilha da pasta tem números",
+  'read_error.READ_ZIP_BROKEN': "{name}: a pasta de trabalho do Excel está danificada ou incompleta e não pôde ser aberta",
+  'read_error.READ_BINARY': "{name}: não é um arquivo de texto (uma imagem, um PDF, um .zip, o formato próprio de um equipamento?). Exporte os dados como CSV, TXT, JCAMP-DX ou Excel (.xlsx)",
+  xlsx_other_sheets: "{name}: foi lida a planilha \"{sheet}\". Também têm números: {others}. Para ler outra, coloque-a primeiro na pasta ou salve como CSV",
   status_files_ready: "{n} arquivo(s) pronto(s)",
   status_loaded: "{cols} colunas · {rows} linhas · {name}",
   status_loaded_detail: "Estado: {status}\nColunas: {cols} (de {from})\nLinhas: {rows} (com falha: {failed})",

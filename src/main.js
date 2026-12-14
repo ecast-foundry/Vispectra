@@ -17,6 +17,7 @@ import { createColumns, inject } from './compiler/08_codegen.js';
 import { createLog } from './compiler/09_diagnostics.js';
 import { tokenize } from './compiler/tokenizer.js';
 import { isJcamp, parseJcamp, toTable } from './formats/jcamp.js';
+import { sheetToTable } from './formats/xlsx.js';
 import { initDesktop } from './desktop.js';
 
 const DEFAULT_MAX_FAILURE_RATIO = 0.20;
@@ -39,8 +40,20 @@ export async function compile(file, options = {}) {
   };
 
   // --- Phase 00 ---
-  const { text, diagnostics: d00 } = await readFile(file);
+  const { text, sheet, diagnostics: d00 } = await readFile(file);
   collect(d00, { phase: '00_reading', fileName: file.name });
+
+  // An Excel sheet says what each cell is: decoded, not inferred.
+  if (sheet) return compileSheet(sheet, log, diagnostics);
+
+  // Not a table of text (an old .xls, an image, an instrument's binary
+  // format…): the reading diagnostics say what it was.
+  if (text === null) {
+    return finalize({
+      status: 'failed', columns: null, segments: [], ambiguities: null,
+      body: { start: 0, end: 0 }, log, diagnostics,
+    });
+  }
 
   // JCAMP-DX is a published standard: decoded by it, not inferred.
   if (isJcamp(text)) return compileJcamp(text, collect, file, log, diagnostics);
@@ -245,6 +258,25 @@ export async function compile(file, options = {}) {
     // after it (a shorter last row of counts, k per row, falls outside).
     // { row, content }, row counted from the body start. At most 50.
     looseRows: looseRows(lines, body, lineToPlan),
+  });
+}
+
+/** An Excel sheet (formats/xlsx.js) as a compile result. */
+function compileSheet(sheet, log, diagnostics) {
+  const t = sheetToTable(sheet.rows);
+  if (!t) {
+    return finalize({ status: 'failed', columns: null, body: { start: 0, end: 0 }, log, diagnostics, format: 'xlsx' });
+  }
+  const rows = t.body.end - t.body.start;
+  return finalize({
+    status: 'ok',
+    columns: t.columns,
+    segments: [{ startRow: t.body.start, endRow: t.body.end, pattern: 'xlsx', resolution: [], canon: 'xlsx', isException: false }],
+    body: t.body, numColumns: t.columns.length,
+    failedRows: 0, totalRows: rows,
+    log, diagnostics,
+    preamble: t.preamble, firstRow: t.firstRow, rowLabels: t.rowLabels,
+    format: 'xlsx',
   });
 }
 

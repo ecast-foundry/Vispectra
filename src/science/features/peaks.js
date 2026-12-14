@@ -39,6 +39,12 @@ import { capVertex } from '../core/vertex.js';
 import { estimate, makeResult } from '../model/result.js';
 import { savgolArray } from '../signal/smooth/savgol.js';
 
+/** Standard uncertainty of a grid position: one local step, uniform (step/√12). */
+const gridSe = (x, i) => {
+  const step = Math.abs((x[Math.min(i + 1, x.length - 1)] - x[Math.max(i - 1, 0)]) / (i > 0 && i < x.length - 1 ? 2 : 1));
+  return Number.isFinite(step) && step > 0 ? step / Math.sqrt(12) : null;
+};
+
 // ── SciPy-equivalent kernels (on plain arrays, sample indices) ──
 
 /** scipy.signal._peak_finding_utils._local_maxima_1d */
@@ -177,6 +183,9 @@ export function findPeaks(s, p = {}) {
     diagnostics.push({ severity: 'info', code: 'SCI_PROMINENCE_FROM_NOISE', params: { k, sigma, threshold, floor_pct: floor * 100 } });
   }
 
+  // The noise of y: the error of a vertex fitted exactly through three points.
+  const noise = noiseSigma(y);
+
   let peaks = localMaxima(y);
   if (p.height !== undefined && p.height !== null) peaks = peaks.filter((i) => y[i] >= p.height);
   if (p.distance > 0) peaks = selectByDistance(x, y, peaks, p.distance);
@@ -199,7 +208,7 @@ export function findPeaks(s, p = {}) {
   const rows = peaks.map((i, k) => {
     const { prominence, leftBase, rightBase } = proms[k];
     const w = wid[k];
-    const v = capVertex(x, y, i, prominence);
+    const v = capVertex(x, y, i, prominence, 0.1, noise);
     const pos = v ? v.x : x[i];
     // Area above the chord joining the two bases (trapezoid rule).
     const xa = x[leftBase], ya = y[leftBase], xb = x[rightBase], yb = y[rightBase];
@@ -210,7 +219,10 @@ export function findPeaks(s, p = {}) {
     }
     return {
       x: pos,
-      x_se: v ? v.se : null,
+      // Without a vertex (a flat top: no parabola), the position is the
+      // grid point, known to the grid's resolution: a uniform spread
+      // over one step, step/√12 (GUM type B).
+      x_se: v?.se ?? gridSe(x, i),
       x_grid: x[i],
       energy_eV: energy(pos, s.xUnit),
       height: y[i],

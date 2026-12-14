@@ -108,7 +108,7 @@ export async function runBatch(files, opts) {
     }
     if (!result || result.status === 'failed' || result.status === 'needs_disambiguation' || !result.columns) {
       entry.status = 'failed';
-      const code = result?.status === 'needs_disambiguation' ? 'BATCH_AMBIGUOUS_FORMAT' : 'BATCH_COMPILE_FAILED';
+      const code = file.size === 0 ? 'BATCH_EMPTY_FILE' : result?.status === 'needs_disambiguation' ? 'BATCH_AMBIGUOUS_FORMAT' : 'BATCH_COMPILE_FAILED';
       const first = (result?.diagnostics || []).find((d) => d.severity === 'error');
       entry.diagnostics.push({ severity: 'error', code, params: { reason: first?.code || result?.status || 'no columns' } });
       continue;

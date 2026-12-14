@@ -90,3 +90,23 @@ test('canon: empty input returns empty canon', () => {
   assert.equal(result.canonLiteral, '');
   assert.deepEqual(result.blocks, []);
 });
+
+test('canon: a row of numbers with a cell missing does not end the body', () => {
+  const rows = (sep) => makeLines([
+    'nm' + sep + 'A0' + sep + 'A5',
+    ...Array.from({ length: 12 }, (_, i) => [400 + i, (0.1 * i + 0.01).toFixed(3), i === 3 ? '' : (-0.05 * i).toFixed(3)].join(sep)),
+  ]);
+  for (const sep of ['\t', ';']) {
+    const lines = rows(sep);
+    const ir = makeIR(lines.slice(6, 12).map((l) => lex(l.content).structure));
+    const result = buildCanon(ir, lines, { start: 6, end: 12 });
+    assert.deepEqual(result.body, { start: 1, end: 13 }, JSON.stringify(sep));
+  }
+});
+
+test('canon: a line with words still ends the body, even with a number in it', () => {
+  const lines = makeLines(['350.0,0.523', '351.0,0.510', 'Sample 2', '352.0,0.498', '353.0,0.490']);
+  const ir = makeIR(lines.slice(3).map((l) => lex(l.content).structure));
+  const result = buildCanon(ir, lines, { start: 3, end: 5 });
+  assert.deepEqual(result.body, { start: 3, end: 5 });
+});

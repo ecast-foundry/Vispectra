@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = '76afb977aacb';
+const VERSION = '6033589b3acc';
 const SHELL = [
   './',
   'index.html',
@@ -40,6 +40,7 @@ const SHELL = [
   'src/compiler/09_diagnostics.js',
   'src/compiler/tokenizer.js',
   'src/formats/jcamp.js',
+  'src/formats/xlsx.js',
   'src/desktop.js',
   'src/ui.js',
   'src/plot/index.js',

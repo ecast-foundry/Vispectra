@@ -1829,7 +1829,9 @@ button.btn-cite:hover:not(:disabled) { background: color-mix(in srgb, var(--c-on
 
 /* Batch dialog (src/ui/batchPanel.js) */
 .batch-dialog { max-width: 820px; }
-.batch-body { display: grid; gap: var(--s-2); }
+/* A column that scrolls as a whole: its tables keep their rows (a grid would squeeze them to one on a short screen). */
+.batch-body { display: flex; flex-direction: column; gap: var(--s-2); }
+.batch-body > * { flex-shrink: 0; }
 .batch-field { display: grid; gap: 4px; font-size: 0.85rem; font-weight: 600; }
 .batch-field input[type="text"] { font-family: monospace; padding: 4px 6px; }
 .batch-mode { border: 1px solid var(--c-border, #ddd); border-radius: var(--r-sm, 4px); font-size: 0.85rem; display: grid; gap: 4px; }

@@ -1,4 +1,4 @@
-import { t, setLanguage, getLanguage, translateDOM, availableLanguages } from './i18n.js';
+import { t, hasTranslation, setLanguage, getLanguage, translateDOM, availableLanguages } from './i18n.js';
 import { icon, installIconSprite } from './ui/icons.js';
 import { deduplicateColumns } from './services/columns.js';
 import { applyPipelineDetailed } from './services/pipeline.js';
@@ -1219,6 +1219,11 @@ export function initUI(procesarFn, graficarFn) {
 
       if (!result || result.status === 'failed') {
         const codes = (result?.diagnostics || []).filter((d) => d.severity === 'error').slice(0, 5).map((d) => d.code);
+        // Not a table at all (an old .xls, an image…): say what it was.
+        const why = codes.find((c) => hasTranslation(`read_error.${c}`));
+        // A file Vispectra does not read is no bug to report; a workbook
+        // it could not unpack may be.
+        if (why) return setStatus(`read_error.${why}`, { name }, { kind: why === 'READ_ZIP_BROKEN' ? 'error' : 'warn' });
         return setStatus('status_failed', { name }, {
           kind: 'error',
           detail: codes.length ? { key: 'status_failed', params: { name }, extra: `\n${codes.join('\n')}` } : null,
@@ -1285,6 +1290,14 @@ export function initUI(procesarFn, graficarFn) {
             params: { status: result.status, cols: finalColumns.length, from: result.columns.length, rows: result.totalRows, failed: result.failedRows },
           },
         });
+
+        // A workbook: which sheet was read, and the others with numbers.
+        const sheetDiag = result.diagnostics.find((d) => d.code === 'XLSX_SHEET');
+        if (sheetDiag?.params.others) {
+          setStatus('xlsx_other_sheets', { name, sheet: sheetDiag.params.sheet, others: sheetDiag.params.others }, { kind: 'warn' });
+        } else if (sheetDiag) {
+          setStatus('status_loaded', { name: `${name} › ${sheetDiag.params.sheet}`, cols: finalColumns.length, rows: result.totalRows }, { kind: 'ok' });
+        }
 
         if (layout?.note) setStatus('layout.loaded', { name, note: t(layout.note.key, layout.note.params) }, { kind: 'ok' });
 

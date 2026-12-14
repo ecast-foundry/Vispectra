@@ -45,7 +45,11 @@ them in the step to fix them.
   two bases: on a curved background correct the baseline first. The position
   is refined beyond the grid step with a least-squares parabola over the top
   of the peak (points within 10 % of its prominence), and is reported
-  **± its standard error**. Distance and width thresholds are in x units, so
+  **± its standard error**, from the residuals of the fit. A top of only
+  three points (a sharp band on a coarse grid) is fitted exactly and has no
+  residuals: its error is propagated from the noise measured on the whole
+  spectrum. When the top is flat, the position is the grid point's, with
+  the resolution's uncertainty: step/√12 (GUM, type B). Distance and width thresholds are in x units, so
   they also work on uneven grids.
 - **Phase:** S2 · **Ref.** SciPy `find_peaks` documentation; Du, Kibbe & Lin,
   *Bioinformatics* 22 (2006) 2059 (CWT variant).

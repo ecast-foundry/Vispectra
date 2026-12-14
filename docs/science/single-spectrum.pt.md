@@ -45,7 +45,11 @@ passo: escreva-as no passo para fixá-las.
   bases: sobre um fundo curvo, corrija a linha de base primeiro. A posição é
   refinada além do passo da malha com uma parábola de mínimos quadrados
   sobre o topo do pico (os pontos dentro de 10 % da sua proeminência) e é
-  reportada **± seu erro padrão**. Os limiares de distância e largura estão
+  reportada **± seu erro padrão**, dos resíduos do ajuste. Um topo de só
+  três pontos (uma banda aguda numa malha grossa) é ajustado exato e não tem
+  resíduos: seu erro é propagado a partir do ruído medido em todo o
+  espectro. Se o topo é plano, a posição é a do ponto da malha, com a
+  incerteza da resolução: passo/√12 (GUM, tipo B). Os limiares de distância e largura estão
   em unidades de x, então também funcionam em malhas irregulares.
 - **Fase:** S2 · **Ref.** Documentação do SciPy `find_peaks`; Du, Kibbe &
   Lin, *Bioinformatics* 22 (2006) 2059 (variante CWT).

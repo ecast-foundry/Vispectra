@@ -13,8 +13,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   methylene blue standards from 0.25 to 5 mg/L and two samples (1.5 and
   3.6 mg/L) in one file, for `calibration.*` (slope, LOD and LOQ, the
   samples with their interval).
+- Excel workbooks (`.xlsx`) are read: the first sheet with numbers, decoded
+  cell by cell (a number is a number, an empty cell a missing value, a
+  text in a data column too), with the header names and the label column.
+  The status line names the sheet, and the others with numbers if there
+  are any. No library: the ZIP is inflated by the browser. The batch takes
+  `.xlsx` too. The old `.xls` (97–2003) is not read, and says so.
+- Files in UTF-16 (with its BOM) and in Latin-1 / Windows-1252 (accents
+  and `µ` exported by older instruments) are decoded as such.
 
 ### Fixed
+
+- A `.xlsx` was accepted by the file picker but read as text: a ZIP's
+  bytes became 17 columns of noise, with no warning. Files that are not
+  text (an image, a PDF, a `.zip`, an instrument's binary format) now
+  stop with a message that says what they look like and how to export
+  the data.
+- One empty cell in a file separated by tabs or semicolons (`403.5\t0.70\t`,
+  `400;;0.2`) ended the data there: every row above it went to the
+  preamble without a word (101 rows of 1000 in a test file). The body now
+  crosses up to two such rows when the data goes on after them; the row
+  itself is kept as missing values, never shifted. A line with words
+  («Sample 2») still ends it.
+- Peaks without a standard error: a sharp band whose top has only three
+  points (the parabola fits them exactly) showed its position with no ±
+  (10 of the 18 quartz bands in the Raman example). Its error is now
+  propagated from the noise measured on the spectrum; positions do not
+  change. A flat top, on the grid, gets the resolution: step/√12.
+- Installing from Chrome: the guide, the READMEs and tutorial 11 said it
+  could stay on «Installing…» for good. It finishes, but can take several
+  minutes; now they say to wait and not repeat it (repeating leaves
+  several copies of the app), and that Brave and Firefox take seconds.
 
 - Commas that could be decimal or separators (`100,8922`) in a file with
   no header: the proposed reading was one column of decimals, so an x and
@@ -32,6 +61,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   field has the B / I / x² / x₂ toolbar: it now renders them, subscripts
   included. Axis titles typed by hand take subscripts too (`E_{g}`); a
   title that comes from the file's header still shows its `_` as is.
+- Batch: a file it could not read was reported with an internal word in
+  brackets («Not recognized as a data table (failed)»); now the sentence
+  alone, and an empty file says it is empty.
+- The Batch window on a short screen (810 px) squeezed its preview and
+  its summary to one row each: it now scrolls as a whole and both tables
+  keep their rows.
 
 ## [0.2.0] - 2026-12-13
 
