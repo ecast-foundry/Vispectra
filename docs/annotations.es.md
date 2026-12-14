@@ -1,6 +1,6 @@
 # Anotaciones
 
-> [English](annotations.md) · Español
+> [English](annotations.md) · Español · [Português](annotations.pt.md)
 
 En el modo **Gráfica**, la pestaña **Notas** agrega lo que se suele poner a
 mano en una figura: un texto, una flecha a un pico, una llave sobre una

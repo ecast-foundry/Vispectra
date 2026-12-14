@@ -3,8 +3,10 @@
 #   - By hand (Actions → Desktop → Run workflow): the files are left as
 #     the run's artifacts, to try them.
 #   - On a version tag (v0.2.0…): also a draft release with them, to
-#     review and publish by hand.
-# The tests run first; nothing is built if they fail.
+#     review and publish by hand. A tag with a hyphen (v0.3.0-beta) is
+#     marked as a pre-release.
+# The tests run first (the page's and the window's); nothing is built if
+# they fail.
 name: Desktop
 
 on:
@@ -27,8 +29,8 @@ jobs:
             bundles: deb,rpm,appimage
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Tests
@@ -42,9 +44,14 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
+      - name: Tests of the desktop side (Rust)
+        # The window embeds dist/ when it is compiled: staged first.
+        run: |
+          node tools/stage-desktop.mjs
+          cd src-tauri && cargo test --locked
       - name: Tauri command line
         run: npm install -g @tauri-apps/cli@^2
-      - uses: tauri-apps/tauri-action@v0
+      - uses: tauri-apps/tauri-action@v1
         id: tauri
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -55,8 +62,8 @@ jobs:
           releaseName: Vispectra ${{ github.ref_name }}
           releaseBody: Desktop app. Windows — the -setup.exe installer; Linux — .deb, .rpm or AppImage.
           releaseDraft: true
-          prerelease: true
-      - uses: actions/upload-artifact@v4
+          prerelease: ${{ contains(github.ref_name, '-') }}
+      - uses: actions/upload-artifact@v7
         with:
           name: vispectra-${{ runner.os }}
           path: |

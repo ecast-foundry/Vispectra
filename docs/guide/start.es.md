@@ -123,6 +123,10 @@ Chrome puede quedarse en "Instalando…" sin terminar. Cancélalo y usa
 cree accesos directos en el escritorio (Ajustes → Apps → el navegador →
 Permisos).
 
+También está la **app para computadora** (Windows y Linux), el mismo
+Vispectra en su propia ventana: ve las
+[versiones publicadas](https://github.com/ecast-foundry/Vispectra/releases).
+
 ## Comparte cómo lo hiciste
 
 Un archivo YAML guarda todo lo que hiciste: tratamiento, estilo y tamaño. Una

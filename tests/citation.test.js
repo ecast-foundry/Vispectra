@@ -35,7 +35,10 @@ test('citation: version DOI matches CITATION.cff', () => {
 });
 
 test('citation: conceptual DOI matches CITATION.cff identifiers', () => {
-  const conceptual = cff.identifiers.find((i) => i.type === 'doi' && i.value !== cff.doi);
+  // The one described as conceptual; until Zenodo archives a release, the
+  // version DOI may be the conceptual one too.
+  const conceptual = cff.identifiers.find((i) => i.type === 'doi' && /conceptual/i.test(i.description || ''))
+    || cff.identifiers.find((i) => i.type === 'doi' && i.value !== cff.doi);
   assert.ok(conceptual, 'CITATION.cff is missing a conceptual DOI under identifiers');
   assert.equal(
     CITATION.zenodoConceptual,

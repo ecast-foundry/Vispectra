@@ -1,6 +1,6 @@
 # Preprocessing
 
-> English · [Español](preprocessing.es.md)
+> English · [Español](preprocessing.es.md) · [Português](preprocessing.pt.md)
 
 Operations that take a spectrum and return a cleaner or re-expressed spectrum
 (`transform` kind, ADR-0104). They are applied before any analysis.

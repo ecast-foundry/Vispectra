@@ -1,239 +1,278 @@
-# Vispectra
+<p align="center">
+  <a href="https://ecast-foundry.github.io/Vispectra/"><img src="assets/readme/hero.svg" width="100%" alt="Vispectra: puntos de datos sueltos pasan por una rendija dorada y salen como un espectro limpio"></a>
+</p>
 
-> [English](README.md) · Español · 📅 Last synced: 2026-11-11
+<p align="center">
+  <b>Del archivo del equipo a la figura publicada.</b><br>
+  Cualquier exportación de espectroscopía, leída sin decirle el formato · tratada con métodos que puedes citar ·<br>
+  dibujada como figura de revista o como un cartel de 30 paneles. En tu navegador, sin internet: tus datos no salen de tu computadora.
+</p>
 
-**Úsalo ya:** <https://ecast-foundry.github.io/Vispectra/> (corre en tu navegador; tus archivos no salen de él). Guía: <https://ecast-foundry.github.io/Vispectra/docs.html>
+<p align="center">
+  <a href="https://ecast-foundry.github.io/Vispectra/"><img alt="Úsalo ya, en tu navegador" src="https://img.shields.io/badge/%E2%96%B6%20%C3%BAsalo%20ya-en%20tu%20navegador-E3B93A?style=for-the-badge&labelColor=14202B"></a>
+  <a href="https://github.com/ecast-foundry/Vispectra/releases/latest"><img alt="App de escritorio: Windows y Linux" src="https://img.shields.io/badge/app%20de%20escritorio-Windows%20%C2%B7%20Linux-F4F5F2?style=for-the-badge&labelColor=14202B"></a>
+</p>
 
-## Resumen
+<p align="center">
+  <a href="https://github.com/ecast-foundry/Vispectra/releases"><img alt="Versión" src="https://img.shields.io/github/v/release/ecast-foundry/Vispectra?include_prereleases&color=14202B"></a>
+  <a href="https://doi.org/10.5281/zenodo.23177822"><img alt="DOI" src="https://zenodo.org/badge/DOI/10.5281/zenodo.23177822.svg"></a>
+  <a href="LICENSE"><img alt="Licencia: AGPL-3.0" src="https://img.shields.io/badge/licencia-AGPL--3.0-14202B"></a>
+  <a href="https://github.com/ecast-foundry/Vispectra/actions/workflows/pages.yml"><img alt="Pruebas y sitio" src="https://github.com/ecast-foundry/Vispectra/actions/workflows/pages.yml/badge.svg"></a>
+</p>
 
-Vispectra es un compilador de formatos de archivo espectroscópicos (UV-Vis, XRD, XPS, Raman, IR). Está diseñado para ingerir salidas de instrumento heterogéneas y sin formato, y transformarlas en matrices numéricas estrictas.
+<p align="center"><a href="README.md">English</a> · Español · <a href="README.pt.md">Português</a></p>
 
-En lugar de depender de parsers codificados a mano para formatos propietarios específicos, Vispectra infiere la estructura gramatical del archivo a partir de una muestra estadística de su contenido. Opera completamente del lado del cliente dentro de un navegador web, garantizando cero telemetría, sin dependencias de backend y privacidad total de los datos.
+<p align="center">
+  <img src="assets/readme/tour-es.webp" width="100%" alt="Un recorrido por Vispectra: la app vacía, un archivo de cinética tratado paso a paso, picos de Raman, una figura de cinética, estructuras químicas sobre un espectro, una figura de artículo 2 × 2, un cartel de 30 paneles y la guía">
+</p>
 
-**Versión actual:** `v0.1.1-alpha` (2026-11-11). Ver el [CHANGELOG](CHANGELOG.md) para más detalles.
+## Empieza en diez segundos
 
-## Reportar un problema
+<table>
+<tr>
+<td width="33%" valign="top">
 
-¿Algo no funciona? Abre un reporte: <https://github.com/ecast-foundry/Vispectra/issues/new?template=bug_report.yml> (en la app: el ícono del bicho, o **Reportar este problema** junto a un error). No adjuntes datos que no puedas compartir.
+### 🌐 En el navegador
 
-## Antecedentes teóricos
+Abre **<https://ecast-foundry.github.io/Vispectra/>** y suelta un archivo.
+Nada que instalar, sin cuenta. Desde la primera visita funciona también
+sin internet.
 
-Leer un formato de archivo desconocido sin una especificación previa es equivalente a la **identificación de gramáticas a partir de presentaciones positivas**. En 1967, E. M. Gold demostró que este problema es formalmente imposible de resolver en el caso general usando solo ejemplos positivos.
+</td>
+<td width="33%" valign="top">
 
-Vispectra no intenta resolver el problema general. En su lugar, restringe el dominio a datos espectroscópicos y aplica **sesgos inductivos** (heurísticas) para hacer el problema tratable:
+### 📱 En tu teléfono
 
-1.  **Muestreo del bloque central:** Asume que los preámbulos y los residuos ocupan los extremos del archivo, mientras que el bloque central contiene los datos crudos.
-2.  **Canonicalización:** Extrae un contrato estructural (el *canon*) comparando las estructuras de las líneas.
-3.  **El separador duro (`|`):** Distingue separadores duros (punto y coma, espacios) de comas literales, lo que permite resolver formatos europeos y americanos sin adivinar.
+<img src="assets/readme/qr.svg" width="120" align="right" alt="Código QR de la app">
 
-Cuando el compilador no puede decidir sobre una estructura válida, falla de forma explícita emitiendo diagnósticos tipados en lugar de producir silenciosamente datos corruptos. Cuando la estructura es genuinamente ambigua, degrada a intervención del usuario mediante un modal interactivo. Cuando es inequívoca, se compromete con una resolución determinista: sin adivinación silenciosa.
+Escanea el código y luego menú ⋮ → **Instalar app**: su propio ícono, su
+propia ventana, sin internet. Si Chrome se queda en "Instalando…", usa
+Brave o Firefox
+([por qué](https://ecast-foundry.github.io/Vispectra/docs.html#/start/instálala-como-app)).
 
-## Arquitectura del sistema
+</td>
+<td width="33%" valign="top">
 
-Cuatro capas independientes:
+### 💻 En tu computadora
 
-**1. Compilador (`src/compiler/`)**
-Pipeline de funciones puras (00-09) que transforma texto en columnas numéricas limpias.
-- `00_reading`, `01_sampling`, `01b_trailing_comma`, `02_lexer`, `03_ir`,
-  `04_canon`, `04b_disambiguation`, `04c_block_canon`, `05_fixation`,
-  `06_parser`, `07_semantics`, `08_codegen`, `09_diagnostics`.
+La **app de escritorio** para Windows (instalador) y Linux (.deb, .rpm,
+AppImage), en [Releases](https://github.com/ecast-foundry/Vispectra/releases/latest).
+El mismo Vispectra en su propia ventana; guarda con el «Guardar como» de
+tu sistema.
 
-**2. Motor de visualización (`src/plot/`)**
-Renderizador híbrido SVG/Canvas.
-- `state.js` — estado centralizado del grafo
-- `axes.js` — generación de ticks + formateo de etiquetas (con soporte de super-exponente)
-- `renderer.js` — dibujo híbrido SVG/Canvas, marco, ticks, cuadrícula, leyenda
-- `downsampler.js` — algoritmo MinMaxLTTB para datasets masivos
-- `interaction.js` — crosshair al pasar el ratón, pin, zoom de caja, doble clic para reset
-- `index.js` — orquestador (drawPlot + panel de rango)
+</td>
+</tr>
+</table>
 
-**3. Servicios (`src/services/`)**
-Lógica pura que consume la UI.
-- `columns.js` — deduplicación consciente de nulos
-- `pipeline.js` — pipeline matemático (inmutable)
-- `export.js` — SVG/PNG/JPEG/PDF/CSV
-- `yaml.js` — parser/stringifier YAML minimalista (Vanilla JS)
-- `config.js` — lectores puros entre objetos de estado y parches YAML
+## Qué hace
 
-**4. Interfaz de usuario (`src/ui/` + `ui.js`)**
-Componentes DOM modulares.
-- `rolePanel.js` — selección de series Y, colores, estilos, grosores, etiquetas inline
-- `modes.js` — los dos modos de trabajo: Análisis (datos y tratamiento) y Gráfica (apariencia y exportación)
-- `sciencePanel.js` — tratamiento generado desde el registro de operaciones científicas: operaciones por etapa (preparar, limpiar, escalar, medir, serie), pasos en ese orden, unidades, vista previa, diagnósticos
-- `resultsPanel.js` — resultados de análisis en el inspector (valores ± error, tablas, mini gráficas, copia en TSV)
-- `axesPanel.js` — escala de eje, modo, formato, menores, invertir
-- `framePanel.js` — presets de canvas, dimensiones personalizadas, modos de marco
-- `configPanel.js` — guardar/cargar/aplicar YAML
-- `rangePanel.js` — límites de vista editables, desplazamiento por eje, undo/reset
-- `appearancePanel.js` — fuente, marco, ticks, cuadrícula, marco de leyenda, super-exponente
-- `disambiguationModal.js` / `columnsModal.js` — modales de decisión
+<table>
+<tr>
+<td width="46%"><img src="docs/img/es/question-commas.webp" alt="Vispectra pregunta si una coma es decimal o separador, mostrando una línea real del archivo"></td>
+<td>
 
-## Estructura del repositorio
+### Lee el archivo como lo escribió el equipo
 
-    Vispectra/
-    ├── src/
-    │   ├── compiler/       # Fases 00-09 (pipeline del compilador)
-    │   ├── formats/        # Estándares publicados, decodificados como tales (JCAMP-DX)
-    │   ├── plot/           # Motor de visualización (híbrido SVG/Canvas)
-    │   ├── services/       # Lógica pura (config, export, pipeline)
-    │   └── ui/             # Componentes DOM modulares
-    ├── tests/
-    │   ├── compiler/       # Tests unitarios de las fases del compilador
-    │   ├── services/       # Tests unitarios de la capa de servicios
-    │   └── main.test.js    # Tests de integración del orquestador
-    ├── examples/           # Qué cubre cada ejemplo: examples/COVERAGE.es.md
-    │   ├── uv-vis/         # Una carpeta por técnica (también reflectance, fluorescence,
-    │   │   ├── instrument/ #   raman, ftir, xrd, electrochemistry, nmr, mass-spec, edge-cases), cada una con:
-    │   │   ├── public/     #   archivos reales y sucios de conjuntos públicos (SOURCES.md)
-    │   │   └── synthetic/  #   espectros sintéticos densos (tools/generate_gallery.js)
-    │   └── recipes/        # Recetas de ejemplo (docs/recipes.es.md)
-    ├── docs/
-    │   ├── architecture.md
-    │   ├── rules.md
-    │   ├── processing_rules.md
-    │   ├── origen.md
-    │   └── ejemplos.md
-    ├── CHANGELOG.md
-    ├── ROADMAP.md
-    ├── README.md           # (versión en inglés)
-    ├── README.es.md        # (este archivo, español)
-    └── package.json
+CSV, TXT, DAT, ASC, XY, JCAMP-DX, Excel: comas decimales, preámbulos,
+metadatos, espectros en renglones, pares x/y en mallas distintas.
+Vispectra deduce la estructura del propio archivo, y cuando algo es de
+verdad ambiguo **pregunta**, mostrando una línea real. Nunca adivina en
+silencio.
 
-## Estado de implementación
+</td>
+</tr>
+<tr>
+<td>
 
-**Versión actual:** `v0.1.1-alpha` (2026-11-11)
+### Trata los datos con métodos que puedes citar
 
-**Modelo canónico:** Canon de dos niveles.
-- **Literal (por fila):** `n` (decimal con punto), `z` (entero), `v` (slot vacío), `|` (separador duro), `,` (coma literal).
-- **Abstracto (por bloque):** `n` / `z` / `i` / `v`, un símbolo por columna.
+Suavizado, líneas base (arPLS, AsLS, ModPoly, envolvente, dispersión
+λ⁻ⁿ), normalización, picos por prominencia, band gap (Tauc,
+Kubelka–Munk, Makuła), energía de Urbach, ajuste de bandas, cinética,
+puntos isosbésticos, SVD, calibración con LOD/LOQ. Los métodos se
+comprueban contra SciPy y pybaselines, y lo que se mide sale **± su
+error estándar**.
 
-**Estado:**
-- **Compilador:** Estable (00-09). Maneja archivos americanos, europeos, dispersos y de formato ancho con filtrado automático de basura y exclusión de columnas vacías. La notación mixta dentro de una misma fila parsea correctamente (e.g. `800,010376` junto a `8.915989893E-4`).
-- **Motor de visualización:** Listo para publicación. Híbrido SVG/Canvas, downsampling MinMaxLTTB, aislamiento por búsqueda binaria durante el zoom, invertir por eje (sin `flip`), opciones de marco/ticks/cuadrícula/marco de leyenda/Computer-Modern/super-exponente.
-- **Configuración (YAML v2):** Serialización completa del estado visual (columnas, marco, eje, grafo, series, vista). Round-trip fiel.
-- **UI:** Modular. Modales personalizados, bloqueo de grosor por serie, compactación de color/estilo con bloqueo, leyenda con valores en vivo al pasar el ratón, tooltip flotante de X.
-- **Tests:** 112 pasando (`npm test`), cubriendo fases del compilador, servicios y orquestador.
-- **Fixtures:** en `examples/<técnica>/`: exportaciones de equipos en `instrument/` (incluida una del Cary 60 con notación mixta), unos 40 archivos sucios de conjuntos públicos en `public/` (UV-Vis, fluorescencia, reflectancia, Raman, FTIR, DRX, electroquímica) y espectros sintéticos con semilla en `synthetic/`.
+</td>
+<td width="46%"><img src="docs/img/es/raman-analysis.webp" alt="Espectros Raman sin rayos cósmicos, con la línea base restada y los picos marcados, junto a la lista de pasos"></td>
+</tr>
+<tr>
+<td width="46%"><img src="docs/img/es/figure-structures.webp" alt="Una figura de UV-Vis con el azul de metileno y el radical hidroxilo dibujados encima y una flecha curva entre ellos"></td>
+<td>
 
-## Características principales
+### Hace la figura que pide la revista
 
-**Dos modos de trabajo:**
-- **📈 Análisis:** los datos a la izquierda (X, series Y, unidades), la gráfica al centro y el tratamiento a la derecha: operaciones agrupadas por etapa del trabajo (1 Preparar · 2 Limpiar · 3 Escalar · 4 Medir · 5 Serie), un clic para agregar. Cada paso se acomoda donde va su etapa, así el orden queda sensato; quien sabe puede reordenar, desactivar o cambiar cualquier paso.
-- **🎨 Gráfica:** lienzo y plantillas, ejes, apariencia, estilos de las series y exportación; la gráfica ocupa todo el ancho.
-- Clic en la gráfica para fijar un punto: *÷ Normalizar aquí* / *0 Cero aquí*, y la x queda lista para cualquier operación que la necesite.
+Plantillas de una o dos columnas, Computer Modern como en LaTeX, `E_{g}` y
+`cm^{-1}` escritos como en LaTeX, títulos que se editan con un clic.
+Flechas, llaves, líneas de referencia y **estructuras químicas desde SMILES
+o InChI**. SVG y PDF son vectoriales, con las fuentes incrustadas; PNG a
+los ppp que elijas.
 
-**Recetas (YAML para compartir):**
-- Una receta contiene solo lo que quieres compartir: el tratamiento, las columnas por nombre o patrón, un enfoque encontrado en los datos (alrededor del máximo, donde hay señal), qué resaltar y cómo exportar. Suéltala con tus archivos: se aplica al instante y queda activa para los siguientes. Con `export: {auto: true}`, varios archivos dan varias figuras.
-- Cuando un criterio no puede decidir (ninguna columna se llama así, picos demasiado separados, datos que no se parecen a lo que la receta espera), Vispectra pregunta con una respuesta propuesta. Ver [`docs/recipes.es.md`](docs/recipes.es.md) y `examples/recipes/`.
+</td>
+</tr>
+<tr>
+<td>
 
-**Parseo robusto:**
-- Formatos americano (`.` decimal, `,` separador) y europeo (`,` decimal, `;` separador).
-- JCAMP-DX se decodifica según el estándar, con ordenadas comprimidas (SQZ, DIF, DUP), y las unidades que declara se ofrecen en el panel de tratamiento (ADR-0113).
-- Las tablas que necesitan un paso más se reconocen y se propone una lectura: espectros en renglones, X declarada en el encabezado, pares x/y en mallas distintas.
-- Notación mixta dentro de una misma fila: `800,010376` (europeo) junto a `8.915989893E-4` (científico) parsea correctamente.
-- Filtrado automático de metadatos/encabezados.
-- Columnas faltantes rellenadas con `null` (nunca `0`).
-- Columnas vacías excluidas del plot y la leyenda automáticamente.
-- Detección heurística de X: una columna monótona con nombre de eje (Wavelength, Raman shift, 2θ, Freq…); si no, la primera columna monótona que no sea número de renglón (los números de renglón se reconocen aunque haya renglones vacíos).
-- Desambiguación interactiva cuando la estructura es genuinamente ambigua.
+### Arma el cartel, hasta 30 paneles
 
-**Visualización lista para publicación:**
-- **Escalas:** Linear y Log10 por eje.
-- **Ticks:** Auto (nice numbers), Conteo fijo, Paso exacto, Paso nice forzado; hacia adentro/afuera/adentro+afuera; espejados en arriba/derecha.
-- **Marco:** Caja completa alrededor del plot (estilo LaTeX), activada por defecto.
-- **Cuadrícula:** `none` / `major` / `both`.
-- **Fuente:** Computer Modern (vía KaTeX webfont), Times, o sans del sistema.
-- **Super-exponente:** `1.5e-3` renderizado como `1.5x10^-3`, ticks logarítmicos como `10^-2`, `10^-1`, `1`, `10`.
-- **Leyenda:** 6 posiciones (4 esquinas de caja + derecha + abajo), 3 estilos de marco (`none`, `thin`, `default`).
-- **Interacción hover:** Crosshair sigue al ratón; valores de sidebar y leyenda se actualizan en vivo; tooltip flotante `X = ...` sobre el plot.
-- **Pin (clic):** Congela crosshair, valores de sidebar, valores de leyenda y tooltip X. Clic de nuevo para soltar.
-- **Zoom de caja:** Arrastra sobre el plot para hacer zoom; doble clic para reset.
-- **Pantalla completa (⛶):** solo la gráfica, para recorrerla: arrastrar desplaza, la rueda acerca, Esc sale.
-- **Panel de rango:** Edición directa de min/max, desplazamiento determinista (Δ) por eje, undo por eje, reset por eje.
-- **Presets de marco:** 7 layouts + custom (200-3000px), 3 modos de redimensionado (stretch, extend, crop).
-- **Anotaciones:** texto, flechas, llaves, recuadros, líneas x = / y = e imágenes sobre la figura, ancladas a los datos o al marco ([docs/annotations.es.md](docs/annotations.es.md)).
-- **Mosaico:** varias figuras en una, paneles (a), (b)…, una leyenda compartida por muestra, exportado como un solo SVG/PNG/PDF ([docs/mosaic.es.md](docs/mosaic.es.md)).
-- **Muestras a través de las figuras:** un proyecto le da a cada muestra su color, marcador y línea en todos los archivos y técnicas; las series se vinculan por nombre, por nombre de archivo o a mano ([docs/samples.es.md](docs/samples.es.md)).
-- **Líneas de tendencia con estadística:** lineal, por el origen, polinomial, logarítmica, exponencial y de potencia; ecuación y R² en la figura con banda de confianza o de predicción; cada parámetro ± EE, IC y p; residuales, Durbin–Watson y una prueba de rachas que avisa cuando el modelo no sigue la forma.
-- **Tablas de mediciones:** estilo *solo puntos* y barras de error desde otra columna.
-- **Marcadores:** ○ □ △ ◇ ▽ ✕ + ☆ sobre las curvas, uno distinto por serie o elegido por serie, llenos o huecos; también en la leyenda.
-- **El análisis en la figura:** las marcas de picos y hombros y las curvas ajustadas quedan en la figura final y en la exportación, tal como se ven; 📌 en un paso lo quita.
-- **Un archivo nuevo empieza limpio:** tratamiento, columnas, ejes y título vuelven a lo de fábrica; el aspecto de la figura (plantilla, fuentes, marcadores, lienzo) se conserva, y una receta activa se sigue aplicando.
-- **Estilado por serie:** Color/estilo/grosor por serie; color y estilo se auto-compactan entre series activas no vacías; "Lock styles" opcional para congelar elecciones manuales; grosor por serie con slider maestro y toggle "Lock all".
-- **Rendimiento:** La búsqueda binaria aísla los puntos visibles durante el zoom; MinMaxLTTB hace downsampling de datasets >2,000 puntos preservando la forma de los picos; modo de exportación forzado a SVG para salida vectorial en archivos masivos.
+Paneles (a), (b), (c)… con una sola leyenda, un cartel alrededor (título,
+autores, notas, logo) y plantillas desde una figura de artículo 2 × 2
+hasta un cartel de 6 × 5. Una lámina por muestra en un lote, cada muestra
+con el mismo color en todas partes.
 
-**Calibración (planeada para v0.3.0):**
-- Ajustes lineales, cuadráticos y lineales por el cero.
-- LOD, LOQ, residuales, errores estándar por muestra.
-- Sin decisiones automáticas: Vispectra calcula y reporta; el usuario decide qué significan los datos.
+</td>
+<td width="46%"><img src="docs/img/es/tpl-poster30.webp" alt="Un cartel de 30 paneles hecho con cuatro archivos: DRX, DRS, Raman y fotocatálisis de tres muestras de TiO₂"></td>
+</tr>
+<tr>
+<td width="46%"><img src="docs/img/es/recipe-chip.webp" alt="La receta activa, en la barra superior"></td>
+<td>
 
-## Uso y despliegue
+### Recuerda cómo lo hiciste
 
-    git clone https://github.com/edgar-castillo-sci/Vispectra.git
-    cd Vispectra
-    npm run dev
+Un archivo YAML guarda todo el tratamiento, el estilo y el tamaño. Una
+**receta** se le pasa a un colega y se aplica a los siguientes archivos;
+una carpeta con un YAML arma y exporta sola una infografía completa.
 
-Abre la URL local, arrastra un archivo espectroscópico a la interfaz. Se soporta drag and drop.
+</td>
+</tr>
+</table>
 
-Hay archivos de ejemplo en `examples/`; [`examples/COVERAGE.es.md`](examples/COVERAGE.es.md) dice cuál ejercita cada herramienta. Para verificar el pipeline del compilador:
+**Técnicas:** UV-Vis, reflectancia difusa (DRS), fluorescencia y
+fotoluminiscencia, IR/FTIR, Raman, DRX, XPS, electroquímica (CV, EIS),
+RMN y espectros de masas exportados como tabla, y cualquier otra cosa que
+sean números en columnas. **Idiomas:** English, Español, Português.
 
-    npm test
+## Tus datos son tuyos
 
-La documentación completa vive en `docs/`:
-- [`docs/architecture.md`](docs/architecture.md) — fases del pipeline, contratos, decisiones de diseño
-- [`docs/rules.md`](docs/rules.md) — reglas del parser (R1–R112)
-- [`docs/processing_rules.md`](docs/processing_rules.md) — pipeline científico planeado
-- [`docs/origen.md`](docs/origen.md) — origen y motivación del proyecto
+- Todo corre en tu dispositivo: sin servidor, sin cuenta, **sin telemetría**.
+- Ninguna petición a otros sitios: fuentes, bibliotecas y ejemplos están en
+  este repositorio; la app funciona sin internet.
+- Nada se aplica sin tu clic: las sugerencias dicen por qué, y lo que se
+  decidió queda escrito.
 
-Versión en inglés: [`README.md`](README.md).
+## Apréndelo
 
-## Licencia y ciencia abierta
+La guía está dentro de la app (**Guía**, o `F1`) y en la web:
+[Primeros pasos](https://ecast-foundry.github.io/Vispectra/docs.html#/start) ·
+[Hacer la figura](https://ecast-foundry.github.io/Vispectra/docs.html#/figure) ·
+[Análisis de un espectro](https://ecast-foundry.github.io/Vispectra/docs.html#/single-spectrum) ·
+[Series y cinética](https://ecast-foundry.github.io/Vispectra/docs.html#/series-and-kinetics) ·
+[Calibración](https://ecast-foundry.github.io/Vispectra/docs.html#/calibration) ·
+[Infografía](https://ecast-foundry.github.io/Vispectra/docs.html#/infographic) ·
+[Recetas](https://ecast-foundry.github.io/Vispectra/docs.html#/recipes).
+Hay archivos reales de equipos para probar en [`examples/`](examples/)
+(qué cubre cada uno: [`examples/COVERAGE.es.md`](examples/COVERAGE.es.md)).
 
-Bajo la **GNU Affero General Public License v3.0 (AGPL-3.0)**. La AGPL-3.0 protege el núcleo científico de forks propietarios. Para integración comercial o propietaria, hay negociaciones de doble licenciamiento disponibles contactando al autor.
+## ¿Algo no funciona?
 
-## Referencias
+En la app, el ícono del bicho, o **Reportar este problema** junto a un
+error, abre un [formulario de GitHub](https://github.com/ecast-foundry/Vispectra/issues/new?template=bug_report.yml)
+ya rellenado. Nada se envía solo; no adjuntes datos que no puedas
+compartir.
 
-- Gold, E. M. (1967). *Language identification in the limit*. Information and Control, 10(5), 447-474. https://doi.org/10.1016/S0019-9958\(67\)91165-5
+## Por dentro
 
-## Citación
+<details>
+<summary><b>Cómo lee un archivo que nunca ha visto</b></summary>
 
-Si usas Vispectra en trabajo académico, por favor cita el **DOI
-específico de la versión que usaste** (identificador estable,
-reproducible) o el **DOI conceptual** (siempre apunta a la última
-versión archivada).
+Leer un formato desconocido sin su especificación es la **identificación
+de gramáticas a partir de presentaciones positivas**; E. M. Gold demostró
+en 1967 que no tiene solución general solo con ejemplos positivos.
+Vispectra restringe el dominio a datos espectroscópicos y aplica sesgos
+inductivos que lo vuelven tratable:
 
-**Esta versión (`v0.1.1-alpha`):**
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24153400.svg)](https://doi.org/10.5281/zenodo.24153400)
+1. **Muestreo del bloque central:** los preámbulos y residuos están en los
+   extremos del archivo; el bloque central tiene los datos.
+2. **Canonicalización:** se extrae un contrato estructural (el *canon*)
+   comparando la estructura de las líneas.
+3. **El separador duro (`|`):** distingue los separadores duros (punto y
+   coma, tabuladores, espacios) de las comas literales, lo que resuelve los
+   formatos europeo y americano sin adivinar.
 
-**DOI conceptual (siempre la última versión):**
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23177822.svg)](https://doi.org/10.5281/zenodo.23177822)
+Cuando no se puede decidir una estructura válida, el compilador falla de
+forma explícita con diagnósticos tipados en lugar de producir datos
+corruptos; cuando la estructura es de verdad ambigua, pregunta; cuando no
+lo es, se compromete con una lectura determinista.
 
-BibTeX para esta versión:
+</details>
 
-    @software{castillo_vispectra_v011,
-      author       = {Castillo, Edgar},
-      title        = {Vispectra: A compiler for spectroscopic file formats},
-      year         = {2026},
-      version      = {v0.1.1-alpha},
-      publisher    = {Zenodo},
-      doi          = {10.5281/zenodo.24153400},
-      url          = {https://github.com/edgar-castillo-sci/Vispectra}
-    }
+<details>
+<summary><b>Arquitectura</b></summary>
 
-BibTeX para la última versión (DOI conceptual):
+Módulos de JavaScript sin paso de compilación y sin dependencias en
+ejecución más allá de las bibliotecas incluidas en `assets/vendor/`.
 
-    @software{castillo_vispectra,
-      author       = {Castillo, Edgar},
-      title        = {Vispectra: A compiler for spectroscopic file formats},
-      year         = {2026},
-      publisher    = {Zenodo},
-      doi          = {10.5281/zenodo.23177822},
-      url          = {https://github.com/edgar-castillo-sci/Vispectra}
-    }
+| Capa | Carpeta | Qué hace |
+|---|---|---|
+| Compilador | `src/compiler/` | Fases puras 00–09: muestreo, léxico, canon, desambiguación, parser, diagnósticos |
+| Formatos | `src/formats/` | Estándares publicados decodificados como tales (JCAMP-DX, ADR-0113) |
+| Ciencia | `src/science/` | Pipeline tipado, núcleo numérico sin dependencias, cada operación (ADR-0101–0113) |
+| Gráfica | `src/plot/` | Dibujo híbrido SVG/Canvas, submuestreo MinMaxLTTB, anotaciones, texto con formato |
+| Servicios | `src/services/` | Lógica pura: recetas, YAML, exportación, mosaico, infografía, muestras |
+| Interfaz | `src/ui/`, `src/ui.js` | Los tres modos y sus paneles |
+| Escritorio | `src-tauri/`, `src/desktop.js` | Los mismos archivos en una ventana de Tauri: diálogo de guardar nativo, archivos soltados, enlaces externos |
+
+Las decisiones de diseño están en [`docs/adr/`](docs/adr/); las reglas del
+parser en [`docs/rules.md`](docs/rules.md); el pipeline en
+[`docs/architecture.md`](docs/architecture.md).
+
+</details>
+
+<details>
+<summary><b>Correrlo en local, probarlo, compilar la app de escritorio</b></summary>
+
+```sh
+git clone https://github.com/ecast-foundry/Vispectra.git
+cd Vispectra
+npm run dev          # sirve cualquier servidor estático: la app son archivos simples
+npm test             # más de 600 pruebas: compilador, ciencia (referencias doradas), servicios, lógica de la interfaz
+```
+
+La app de escritorio (Tauri 2; necesita Rust y, en Linux, WebKitGTK):
+
+```sh
+cargo install tauri-cli --version "^2" --locked
+cargo tauri build    # prepara dist/ (tools/stage-desktop.mjs) y lo empaqueta
+```
+
+En GitHub, `.github/workflows/desktop.yml` compila el instalador de Windows
+y los paquetes de Linux; una etiqueta de versión crea con ellos un
+borrador de publicación.
+
+</details>
+
+## Cítalo
+
+Si usas Vispectra en un trabajo académico, cita la versión que usaste
+(cada versión tiene su propio DOI en Zenodo) o el DOI conceptual, que
+siempre apunta a la última:
+[10.5281/zenodo.23177822](https://doi.org/10.5281/zenodo.23177822). La app
+te escribe la cita (**Citar**, arriba a la derecha).
+
+```bibtex
+@software{castillo_vispectra,
+  author    = {Castillo, Edgar},
+  title     = {Vispectra: A compiler for spectroscopic file formats},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.23177822},
+  url       = {https://github.com/ecast-foundry/Vispectra}
+}
+```
+
+## Licencia
+
+**GNU Affero General Public License v3.0** ([LICENSE](LICENSE)). La AGPL
+mantiene abierto el núcleo científico; para integraciones comerciales o
+propietarias se puede acordar una licencia dual con el autor. Las
+bibliotecas y fuentes de terceros conservan sus propias licencias
+([`assets/vendor/README.md`](assets/vendor/README.md)).
 
 ## Autor
 
-**Edgar Castillo**
-Investigador Independiente
-[ORCID: 0009-0006-4268-3323](https://orcid.org/0009-0006-4268-3323)
+**Edgar Castillo** · Investigador independiente ·
+[ORCID 0009-0006-4268-3323](https://orcid.org/0009-0006-4268-3323)
 
+Cambios: [CHANGELOG](CHANGELOG.md) · Planes: [ROADMAP](ROADMAP.md)
+
+<sub>Referencia: Gold, E. M. (1967). *Language identification in the limit*. Information and Control, 10(5), 447–474. <https://doi.org/10.1016/S0019-9958(67)91165-5></sub>

@@ -1,6 +1,6 @@
 # Mosaic: several figures as one
 
-> English · [Español](mosaic.es.md)
+> English · [Español](mosaic.es.md) · [Português](mosaic.pt.md)
 
 The layout of the [Infographic](infographic.md) tab: how the panels are
 placed, lettered and given one legend. Panels are added from *Figure*

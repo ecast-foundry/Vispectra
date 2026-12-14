@@ -1,6 +1,6 @@
 # Series y cinética
 
-> [English](series-and-kinetics.md) · Español
+> [English](series-and-kinetics.md) · Español · [Português](series-and-kinetics.pt.md)
 
 Operaciones sobre **muchos espectros a la vez**: series de tiempo de una
 degradación, series de concentración, réplicas, muestras contra controles

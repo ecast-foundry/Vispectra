@@ -23,8 +23,11 @@ export const DESKTOP_FILES = [
   // The poster and figure templates the app opens.
   'examples/infographic',
   // The guide links to these.
-  'README.md', 'README.es.md', 'ROADMAP.md', 'CHANGELOG.md', 'LICENSE', 'CITATION.cff',
+  'README.md', 'README.es.md', 'README.pt.md', 'ROADMAP.md', 'CHANGELOG.md', 'LICENSE', 'CITATION.cff',
 ];
+
+/** Inside those, what the app never loads (the README's pictures). */
+const LEFT_OUT = ['assets/readme'];
 
 /** Copies DESKTOP_FILES into `out` (emptied first); hidden files stay out. */
 export function stage(out = path.join(ROOT, 'dist'), root = ROOT) {
@@ -35,7 +38,7 @@ export function stage(out = path.join(ROOT, 'dist'), root = ROOT) {
     if (!existsSync(from)) throw new Error(`missing: ${item}`);
     cpSync(from, path.join(out, item), {
       recursive: true,
-      filter: (src) => !path.basename(src).startsWith('.'),
+      filter: (src) => !path.basename(src).startsWith('.') && !LEFT_OUT.includes(path.relative(root, src).split(path.sep).join('/')),
     });
   }
   return out;

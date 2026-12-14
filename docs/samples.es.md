@@ -1,6 +1,6 @@
 # Muestras y proyectos
 
-> [English](samples.md) · Español
+> [English](samples.md) · Español · [Português](samples.pt.md)
 
 Un **proyecto** guarda las muestras de un trabajo. Cada muestra tiene un
 identificador (como una `\label` de LaTeX), un nombre y un estilo: color,

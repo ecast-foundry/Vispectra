@@ -1,6 +1,6 @@
 # Series and kinetics
 
-> English · [Español](series-and-kinetics.es.md)
+> English · [Español](series-and-kinetics.es.md) · [Português](series-and-kinetics.pt.md)
 
 Operations on **many spectra at once**: time series of a degradation, a
 concentration series, replicates, samples against controls (`series` kind,

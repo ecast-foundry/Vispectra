@@ -1,0 +1,135 @@
+# Fazer a figura
+
+No modo **Gráfico**, os ajustes ficam em sete abas: **Tamanho**, **Texto**,
+**Eixos**, **Séries**, **Legenda**, **Notas** e **Mais**. Aparece uma de
+cada vez e **Exportar figura** fica sempre embaixo. O que você vê na tela é
+o que é exportado.
+
+![O modo Gráfico](../img/pt/figure-tabs.webp "Gráfico: as abas à esquerda, a figura no centro e, embaixo dela, a faixa dos eixos e a vista inicial.")
+
+## Edite na própria figura
+
+O mais rápido é fazer direto no gráfico:
+
+- **Título de um eixo ou da figura:** clique e escreva por cima. `Enter`
+  guarda, `Esc` cancela.
+- **Legenda:** arraste; ela se encaixa no canto mais próximo, ou fora, à
+  direita ou embaixo. Um clique sem arrastar abre a aba Legenda.
+- **Uma curva:** clique nela para mudar a cor, o tipo de linha e a espessura
+  ali mesmo.
+
+![Uma figura para revista](../img/pt/figure-direct.webp "A receita «figura de uma coluna» aplicada: tamanho de revista, Computer Modern, marcas para dentro nos quatro lados.")
+
+Tudo se desfaz com `Ctrl` + `Z`.
+
+## Tamanho
+
+**Para que é a figura?** Cada modelo define o tamanho e os textos:
+
+| Modelo | Tamanho | Texto | Curvas |
+|---|---|---|---|
+| Tela (16:10) | 800 × 500 px | 9–10,5 pt | 0,75 pt |
+| Revista: uma coluna | 8,5 × 6,5 cm | 7–8 pt | 1 pt |
+| Revista: duas colunas | 17,8 × 10 cm | 8–9 pt | 1 pt |
+| Apresentação (16:9) | 25,4 × 14,29 cm | 16–18 pt | 2,5 pt |
+
+A largura e a altura são escritas em **cm**, **in** ou **px** (a unidade
+escolhida é lembrada), com a equivalência nas outras e em pixels na
+resolução de exportação. **Proporção** ajusta a altura à largura (16:9, A4,
+1:1…).
+
+![A aba Tamanho](../img/pt/tab-size.webp "Tamanho: os modelos em cima; embaixo, largura, altura, unidade e proporção; no fim, o que acontece com os dados ao redimensionar.")
+
+**Deixar a vista preencher a janela** faz o gráfico ocupar todo o espaço na
+tela; continua sendo exportado no tamanho escolhido. Desligado (o normal), a
+figura guarda sua forma e o que você vê é o que exporta.
+**Redimensionamento** diz o que acontece com os dados ao mudar o tamanho:
+esticam, aparece mais faixa ou aparece menos.
+
+## Texto
+
+A **fonte** (Computer Modern como no LaTeX, Times ou sem serifa) e o
+**título**. O tamanho é definido por um só, o dos **números dos eixos**; os
+outros mantêm a proporção. Em **Ajustar cada tamanho** você pode mudá-los
+separadamente.
+
+![A aba Texto](../img/pt/tab-text.webp "Texto: a fonte, o título com sua barra de formatação e o tamanho dos números dos eixos.")
+
+### Formatação como no LaTeX
+
+O título, os títulos dos eixos, as notas e os nomes das estruturas entendem
+um pouco de LaTeX. A barra de botões sobre o campo escreve por você: **B**
+põe `\textbf{`, e ao clicar outra vez fecha com `}`; com texto selecionado,
+ela o envolve. O botão fica marcado enquanto o cursor está dentro.
+
+| Você escreve | Aparece |
+|---|---|
+| `TiO_2`, `cm^{-1}`, `E_{g}` | TiO₂, cm⁻¹, E_g (subscrito) |
+| `\textbf{Amostra A}`, `\textit{in situ}` | **Amostra A**, *in situ* |
+| `$E_g = h\nu$` | fórmula: letras em itálico, ν |
+| `\alpha`, `\Delta`, `\pm`, `\AA`, `\degree{}C`, `\rightarrow` | α, Δ, ±, Å, °C, → |
+| `\{`, `\_`, `\$`, `\\` | o caractere tal como é |
+
+![A barra de formatação e a tabela de símbolos](../img/pt/text-toolbar.webp "B, I, x², x₂ e $ escrevem as marcas; Ω… abre a tabela de letras gregas, operadores, unidades, setas e sinais de química. Ao passar o ponteiro, cada símbolo diz seu nome em LaTeX.")
+
+`Ctrl` + `B` e `Ctrl` + `I` também funcionam. No PDF, o negrito e o itálico
+saem com as fontes incorporadas.
+
+## Eixos
+
+Escolha o eixo com **X | Y** e ajuste seu título, escala (linear ou
+logarítmica), marcas principais (automáticas, um número fixo ou a cada certo
+passo), marcas pequenas entre elas, formato dos números e **Inverter** (útil
+no IV, de maior a menor). Embaixo, para os dois eixos: caixa ao redor, para
+onde apontam as marcas, marcas nos quatro lados, grade, expoentes como ×10ⁿ
+e espessura das linhas.
+
+![A aba Eixos](../img/pt/tab-axes.webp "Eixos: em cima, o eixo que está sendo editado (X ou Y) com seu título, escala e marcas; embaixo, a moldura, as marcas e a grade dos dois.")
+
+O título do Y vem da **grandeza** escolhida em Análise («Absorbância»).
+
+## Séries e legenda
+
+**Séries** tem a lista de séries (o que é desenhado, cor, linha, espessura)
+e os **marcadores**. **Legenda** a mostra ou oculta; o desenhinho da figura
+deixa você escolher onde com um clique, ou **Automática**, que a põe no
+canto mais livre.
+
+![A aba Séries](../img/pt/tab-series.webp "Séries: cada série com sua caixinha, cor e estilo; embaixo, os marcadores.")
+
+![A aba Legenda](../img/pt/tab-legend.webp "Legenda: onde fica (um clique no desenhinho), as entradas em coluna ou em linha e a moldura.")
+
+## Notas
+
+Texto, setas (retas ou curvas), chaves, retângulos, linhas de referência,
+imagens e estruturas químicas a partir de SMILES. Isso é explicado em
+[Anotações](annotations).
+
+## Mais
+
+As [receitas e a configuração](recipes) em YAML, as [amostras](samples) e a
+passagem para o [infográfico](infographic).
+
+![A aba Mais](../img/pt/tab-more.webp "Mais: receitas e configuração, e o que liga esta figura a outras.")
+
+## Faixa e vista inicial
+
+Dê zoom arrastando um retângulo sobre o gráfico (no tablet, com dois dedos);
+o clique duplo volta atrás. Embaixo do gráfico, os campos de X e Y fixam a
+faixa exata. Se quiser que o clique duplo volte **ao seu enquadramento** e
+não a todos os dados, ajuste o zoom como quer e clique em **Fixar esta vista
+como inicial**.
+
+## Exportar
+
+| Formato | Use para |
+|---|---|
+| **SVG** | Editar depois (Inkscape, Illustrator) ou publicar na web. Vetorial. |
+| **PDF** | Artigos e teses. Vetorial, com as fontes incorporadas (λ, µ, ⁻¹, negrito e itálico saem certos). |
+| **PNG** | Apresentações e documentos; aceita fundo transparente. |
+| **JPEG** | Onde só se aceita foto. |
+
+Em PNG e JPEG você escolhe a resolução em **dpi**; ela fica escrita no
+arquivo, assim é impresso no tamanho certo. Para uma revista, 300 dpi (600
+se houver linhas finas). O que só serve na tela (a cruz de leitura, as alças
+das notas, os avisos) nunca sai no arquivo.

@@ -1,6 +1,6 @@
 # Infographic: several figures, a poster, one export
 
-> English · [Español](infographic.es.md)
+> English · [Español](infographic.es.md) · [Português](infographic.pt.md)
 
 The **Infographic** tab puts several figures together as one, (a),
 (b), (c)…, for an article, and if wanted puts a poster around it: title,

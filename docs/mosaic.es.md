@@ -1,6 +1,6 @@
 # Mosaico: varias figuras en una
 
-> [English](mosaic.md) · Español
+> [English](mosaic.md) · Español · [Português](mosaic.pt.md)
 
 La distribución de la pestaña [Infografía](infographic.es.md): cómo se
 acomodan los paneles, sus letras y la leyenda única. Los paneles se

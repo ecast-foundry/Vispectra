@@ -1,6 +1,6 @@
 # Single-spectrum analysis
 
-> English · [Español](single-spectrum.es.md)
+> English · [Español](single-spectrum.es.md) · [Português](single-spectrum.pt.md)
 
 Operations that extract information from one spectrum (`analyze` kind,
 ADR-0104). They return a **result** (table, parameters with uncertainties,

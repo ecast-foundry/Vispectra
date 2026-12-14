@@ -1,0 +1,226 @@
+# Infográfico: vários gráficos, um pôster, uma exportação
+
+> [English](infographic.md) · [Español](infographic.es.md) · Português
+
+A aba **Infográfico** junta vários gráficos numa figura, (a), (b), (c)…,
+para um artigo, e se você quiser põe um pôster em volta: título, notas, logo
+e rodapé.
+
+## Modelos: comece com uma distribuição pronta
+
+Com a aba vazia, o centro mostra a galeria de modelos. Cada um abre **com o
+exemplo do repositório** (três TiO₂ vistos com DRX, DRS, Raman e
+fotocatálise), para ver como fica antes de pôr seus dados. **Abrir com o
+exemplo** carrega tudo; **Usar com meus painéis** aplica só a distribuição
+(colunas, letras, legenda, tamanho) aos painéis que você já tem.
+
+![A galeria de modelos](img/pt/tpl-gallery.webp "A galeria: um esboço de cada distribuição, seu nome e para que serve.")
+
+A galeria tem duas prateleiras: **Figuras para um artigo** e **Pôsteres**
+(de 4 a 30 painéis). Cada cartão diz quantos painéis leva.
+
+| Modelo | Para quê |
+| --- | --- |
+| **Figura de artigo, 2 × 2** | Quatro painéis com letras dentro e uma só legenda em cima. |
+| **Uma coluna** | Painéis largos e baixos, empilhados: a coluna de uma revista ou de um relatório. |
+| **Lado a lado** | Dois resultados para comparar, letras acima e a legenda embaixo. |
+| **Um em destaque** | O resultado principal em toda a largura e dois de apoio embaixo. |
+| **Faixa para slide** | Três painéis em fila e a legenda à direita: cabe em 16:9. |
+| **Pôster** | A figura com título, autores, notas, logo e rodapé. |
+| **Pôster vertical** (9) | Para um A0 em pé: o resultado principal em cima, em toda a largura, e oito painéis em duas colunas. |
+| **Pôster 3 × 3** (9) | As quatro técnicas e seus detalhes numa grade regular. |
+| **Pôster 4 × 3** (12) | Uma coluna por técnica: o resultado, uma ampliação e o sinal de partida. |
+| **Pôster por amostra, 4 × 4** (16) | Uma fileira por técnica: as amostras juntas e depois cada uma sozinha. |
+| **Pôster grande, 6 × 4** (24) | Cada técnica com sua comparação, seus detalhes e cada amostra. |
+| **Pôster completo, 6 × 5** (30) | Para o pôster que mostra tudo: picos de perto, sinais brutos e cada amostra. |
+
+**Muitos painéis não exigem muitos arquivos.** Os pôsteres grandes são
+montados com os mesmos quatro arquivos do exemplo vistos de várias formas:
+um pico de perto, uma amostra sozinha, todas sobrepostas, o sinal bruto
+antes do tratamento. Nos seus pôsteres é igual: um painel pode usar o mesmo
+arquivo que outro com outra ampliação, outras colunas ou outro tratamento
+(no YAML, dois painéis com o mesmo `file`).
+
+![Figura de artigo, 2 × 2](img/pt/tpl-article.webp "Figura de artigo, 2 × 2: DRX, DRS, Raman e fotocatálise, com uma só legenda em cima.")
+
+![Um em destaque](img/pt/tpl-feature.webp "Um em destaque: a fotocatálise em toda a largura; DRX e Raman embaixo.")
+
+![Lado a lado](img/pt/tpl-pair.webp "Lado a lado: dois painéis e a legenda embaixo.")
+
+![Faixa para slide](img/pt/tpl-strip.webp "Faixa para slide: três painéis em fila, a legenda à direita.")
+
+![Uma coluna](img/pt/tpl-column.webp "Uma coluna: painéis empilhados para a coluna de uma revista.")
+
+![Pôster](img/pt/tpl-poster.webp "Pôster: título, subtítulo, autores, notas, logo e rodapé em volta da figura. Os textos são mudados em Pôster, à esquerda.")
+
+![Pôster 4 × 3](img/pt/tpl-poster12.webp "Pôster 4 × 3: em cima os quatro resultados; embaixo, uma ampliação e o sinal de partida de cada técnica.")
+
+![Pôster por amostra, 4 × 4](img/pt/tpl-poster16.webp "Pôster por amostra, 4 × 4: cada fileira é uma técnica, com as três amostras juntas e depois cada uma sozinha.")
+
+![Pôster completo, 6 × 5](img/pt/tpl-poster30.webp "Pôster completo, 6 × 5: trinta painéis de quatro arquivos, rotulados de (a) a (ad).")
+
+## Com seus próprios gráficos
+
+1. Em **Gráfico**, abra um arquivo e deixe o gráfico como você quer:
+   tratamento, eixos, amostras, [anotações](annotations.pt.md).
+2. **Adicionar ao infográfico** (na aba **Mais**). O gráfico vira um painel
+   tal como é exportado, junto com seu arquivo e sua receita.
+3. Repita com outros arquivos e passe para a aba **Infográfico**. No centro
+   está o infográfico tal como será exportado, e ele muda a cada ajuste.
+
+![A aba Infográfico com um modelo aberto](img/pt/info-editor.webp "À esquerda, Painéis, Layout, Pôster e Exportar; no centro, o infográfico tal como é exportado.")
+
+À esquerda:
+
+| Seção | O que faz |
+| --- | --- |
+| **Painéis** | subir, descer, **Numa linha só para ele**, **Editar** (abre seu arquivo em Gráfico como estava; ali **Atualizar o painel**) e remover; **Redesenhar painéis** desenha todos de novo a partir dos seus arquivos, por exemplo depois de mudar a cor de uma amostra |
+| **Layout** | colunas, letras, posição das letras, legenda (a de cada painel ou uma só), espaçamento ([mosaico](mosaic.pt.md)) |
+| **Pôster** | título, subtítulo, autores, notas (uma por linha), rodapé, cor, logo |
+| **Exportar** | nome, formato, dpi e largura de impressão (PNG/JPEG); **YAML** e **Pasta (.zip)** |
+
+**A pasta (.zip)** traz o YAML, os arquivos de dados e o logo.
+Descompacte-a e arraste para o Vispectra: o infográfico se monta e se
+exporta sozinho. Assim se compartilha ou se automatiza. Os painéis e seus
+arquivos ficam guardados no navegador entre sessões.
+
+Nos textos vale a formatação como no LaTeX: `E_{g}`, `cm^{-1}`,
+`\textbf{…}`, `\alpha` (ver [Fazer a figura](guide/figure.pt.md)).
+
+## Lotes: o mesmo infográfico para cada amostra
+
+«Mesma amostra, técnicas diferentes», para muitas amostras. O infográfico
+que você montou serve de **modelo**: cada painel é uma técnica, com sua
+receita.
+
+1. Nomeie seus arquivos `{amostra}_{técnica}`: `TiO2-SG_xrd.csv`,
+   `TiO2-SG_raman.csv`, `P25_xrd.csv`… (o padrão é mudado em *Nomes*; use
+   os campos de [metadados do nome](science/batch-and-automation.pt.md)).
+2. Em **Lote**, escolha os arquivos de todas as amostras. Cada painel toma
+   sua técnica do nome do seu arquivo, ou você a escolhe. Uma tabela mostra
+   que arquivo existe para cada amostra e técnica.
+3. **Executar o lote** baixa um só `.zip` com:
+   - **uma folha por amostra**: cada painel desenhado de novo a partir do
+     arquivo dessa amostra, com a mesma receita (tratamento, eixos,
+     enquadramento, anotações);
+   - **uma folha de comparação**: em cada painel, todas as amostras juntas
+     (suas curvas numa só tabela, interpoladas no x da primeira), com a
+     receita do painel. Se a receita empilha (`series.stack`), ficam
+     empilhadas;
+   - `datos/comparacion_<técnica>.csv`: as tabelas da comparação.
+
+As amostras que não estão no [projeto](samples.pt.md) são adicionadas com
+uma cor e um marcador próprios, então cada amostra aparece igual na sua
+folha e na comparação. No pôster, `{sample}` vira o nome da amostra:
+`title: '{sample}: ficha de caracterização'`. Se faltar uma técnica a uma
+amostra, sua folha sai sem esse painel e a mensagem diz isso. **YAML do
+lote** guarda tudo isso para repetir (abaixo).
+
+Exemplo: [`examples/batch/`](../examples/batch/).
+
+## A automação: uma pasta e um YAML
+
+Uma pasta com seus arquivos de dados e **um YAML** que diz o que fazer com
+cada um. Ao abri-la (arraste a pasta para a janela, ou selecione todos os
+seus arquivos), o Vispectra carrega as amostras, abre cada arquivo com sua
+receita, organiza os painéis, exporta o que o YAML pedir e deixa tudo
+aberto na aba Infográfico para continuar editando. O YAML é escrito pelo
+app (botão **YAML**), ou à mão.
+
+Exemplo completo: [`examples/infographic/`](../examples/infographic/)
+(três TiO₂ vistos com DRX, Tauc, Raman e fotocatálise).
+
+### O YAML
+
+```yaml
+vispectra: infographic
+infographic: {name: Figura 3, description: …, author: …}
+
+# As amostras, como num projeto (samples.pt.md)
+project: Fotocatalisadores
+legend: sample
+samples:
+  TiO2-SG: {name: TiO₂ sol-gel, color: '#2b6cb0', marker: circle}
+
+# O que todos os painéis compartilham (qualquer seção de uma receita)
+style:
+  frame: {width: 560, height: 400}
+  graph: {fontFamily: cm, legendFrame: none}
+
+mosaic: {columns: 2, gap: 18, letters: '(a)', letter_position: inside, legend: top}
+
+panels:
+  - file: '^xrd'            # o arquivo: expressão regular sobre seu nome
+    span: 1                 # colunas que ocupa (opcional)
+    recipe:                 # uma receita (recipes.pt.md), sobre `style`
+      data: {x_unit: deg2theta, y_quantity: intensity}
+      pipeline: [{type: baseline.asls}, {type: normalize.max}, {type: series.stack}]
+      axis: {y: {label: 'Intensidade (u. a.)', format: none}}
+      focus: {x: [20, 80]}
+      annotations:
+        - {type: text, space: data, p1: [25.3, 3.3], text: '(101)', align: middle}
+
+export:
+  - {name: Figura_3, format: pdf}
+  - {name: poster, format: pdf, poster: true}          # vetorial: gráfica
+  - {name: poster, format: png, poster: true, width_cm: 60, dpi: 300}
+
+poster:
+  title: Um título que diga o resultado
+  subtitle: …
+  authors: …
+  logo: 'logo'              # um arquivo da pasta (PNG, JPG ou SVG)
+  accent: '#1f4e79'
+  notes: ['Uma ideia por nota.', 'E_{g} e cm^{-1} se escrevem assim.']
+  footer: 'Texto simples: aqui os _ ficam como estão.'
+```
+
+- **`style`** é combinado com a receita de cada painel, chave por chave: o
+  do painel vence. Assim o tamanho, a fonte e os eixos são definidos uma
+  vez.
+- **`file`** é procurado entre os arquivos abertos (sem diferenciar
+  maiúsculas); cada arquivo serve a um só painel. Se faltar algum, nada é
+  exportado e a mensagem diz qual.
+- **`export`** de cada painel é ignorado: exporta-se o infográfico.
+- **Para imprimir:** o PDF é vetorial, é impresso nítido em qualquer
+  tamanho. Um PNG ou JPEG é feito para um tamanho: `width_cm` (largura de
+  impressão) e `dpi` (300 se não for dito). Sem `width_cm`, é o tamanho da
+  figura (1 px = 1/96 de polegada). Os dpi ficam escritos no arquivo. O
+  navegador não desenha mais de ~120 milhões de pixels; se for pedido mais,
+  ele baixa os dpi e avisa.
+- **Texto:** a formatação como no LaTeX (`E_{g}`, `cm^{-1}`, `\textbf{…}`,
+  `\alpha`) vale em anotações, notas, título e eixos; nos eixos e nos nomes
+  de séries, `_` só desce dentro de `$…$` (os nomes de arquivo usam `_`). O
+  rodapé é texto simples.
+
+### Um lote no YAML
+
+```yaml
+batch:
+  pattern: '{sample}_{technique}'   # entre aspas: começa com {
+  sheets: true                      # uma folha por amostra
+  comparison: true                  # e a de comparação
+panels:
+  - technique: xrd                  # no lugar de file:
+    recipe: {…}
+export:
+  - {name: ficha, format: pdf, poster: true}   # ficha_<amostra>.pdf, ficha_comparacion.pdf
+poster:
+  title: '{sample}: ficha de caracterização'
+```
+
+Ao abrir a pasta, o lote é feito sozinho e deixa a primeira folha na aba
+Infográfico.
+
+### Ferramentas que ajudam
+
+| Para | Use |
+| --- | --- |
+| Várias amostras numa DRX ou num Raman | `series.stack` e o formato de eixo *Sem números* |
+| Mostrar o gráfico de Tauc | `optical.tauc` (mede o Eg) e depois `optical.tauc_plot` (o desenha) |
+| Marcar picos, regiões, valores | [anotações](annotations.pt.md) no YAML |
+| Pontos com barras de erro | `series: {1: {style: points, errorColumn: 4}}` |
+
+Código: `src/services/infographic.js` (leitura do YAML; puro), a aba em
+`src/ui/infographicPanel.js`, `runInfographic` em `src/ui.js`, o pôster em
+`composeMosaic` (`src/services/mosaic.js`).

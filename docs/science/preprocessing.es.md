@@ -1,6 +1,6 @@
 # Preprocesamiento
 
-> [English](preprocessing.md) · Español
+> [English](preprocessing.md) · Español · [Português](preprocessing.pt.md)
 
 Operaciones que reciben un espectro y devuelven un espectro más limpio o
 expresado de otra forma (tipo `transform`, ADR-0104). Se aplican antes de

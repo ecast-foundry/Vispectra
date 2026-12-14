@@ -1,6 +1,6 @@
 # Samples and projects
 
-> English · [Español](samples.es.md)
+> English · [Español](samples.es.md) · [Português](samples.pt.md)
 
 A **project** holds the samples of a work. Each sample has an id (like a
 LaTeX `\label`), a name and a style: colour, marker and line. A series

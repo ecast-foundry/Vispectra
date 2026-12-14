@@ -1,6 +1,6 @@
 # Batch processing and automation
 
-> English · [Español](batch-and-automation.es.md)
+> English · [Español](batch-and-automation.es.md) · [Português](batch-and-automation.pt.md)
 
 Applying one reproducible treatment to many files, letting Vispectra
 *suggest* parameters, and (later) producing publication figures

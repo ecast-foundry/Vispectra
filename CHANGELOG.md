@@ -7,11 +7,90 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Focus: phase S1 of the scientific module (`src/science/`): numerical core,
-data model, typed pipeline, and the preprocessing toolset, validated
-against SciPy and pybaselines.
+## [0.2.0] - 2026-12-13
+
+From a file reader to the whole path, file → treatment → figure → poster,
+wherever you are: on the web, installed on a phone, or as a desktop app,
+in English, Spanish and Portuguese.
+
+**Highlights**
+
+- The scientific module: preprocessing, single-spectrum analysis, band
+  fitting, series and photocatalytic kinetics, calibration, batches, with
+  standard errors and golden tests against SciPy and pybaselines.
+- Figures for journals (templates, editing on the figure, notes, chemical
+  structures) and posters of up to 30 panels.
+- Published at <https://ecast-foundry.github.io/Vispectra/>, installable
+  and offline; a desktop app for Windows and Linux.
+- Reading every file as the instrument wrote it: JCAMP-DX by the standard,
+  tables that need one more step, real public examples by technique.
 
 ### Added
+
+**Everywhere: the web, a phone, a computer**
+- Published on GitHub Pages; every push to `main` runs the tests and
+  publishes only if they pass (`.github/workflows/pages.yml`).
+- Installable as an app (manifest, maskable icons) and usable offline: a
+  service worker keeps the app on the first visit, network first so a new
+  version is never mixed with an old one (`sw.js`, list written by
+  `tools/preload.mjs`).
+- Desktop app (Tauri 2, `src-tauri/`): the same files in a window of its
+  own; saving goes through the system's "Save as" (the page never picks a
+  path); dropped files are taken by the window and the page may read those
+  only; links to other sites open in the system's browser; a strict
+  content policy. Windows installer and Linux packages built on GitHub
+  (`.github/workflows/desktop.yml`), with the Rust tests.
+- Faster first load: every module asked for at once (modulepreload lists
+  kept by `tools/preload.mjs`), PDF libraries deferred, a quiet splash
+  instead of a half-built page.
+- "Take it to your phone": a QR of the published app.
+
+**Languages**
+- Português (Brasil): the interface, the scientific module and the whole
+  guide, with its own screenshots. The guide's pages exist in English,
+  Spanish and Portuguese (`*.pt.md`), checked by
+  `tests/docs/translations.test.js`.
+
+**Reporting a problem**
+- A bug icon in the top bar and *Report this problem* beside any error open
+  a prefilled GitHub issue form (EN/ES/PT): version, browser, language,
+  mode, the message. Nothing is sent by itself.
+
+**Structures and pictures from other programs**
+- Chemical structures from SMILES or InChI (the IUPAC InChI library,
+  vendored, loaded only when an InChI is written), a catalogue of about 60
+  common molecules, reactions, colours by element.
+- Paste (`Ctrl` + `V`) or drop a picture or an SVG on the figure; an SVG is
+  exported as vectors, cleaned of scripts and outside links.
+- Notes: curved arrows for mechanisms (full or half head), braces,
+  reference lines with labels that turn along them.
+
+**The figure and the poster**
+- Editing on the figure: titles typed over, the legend dragged, a curve
+  clicked for its colour, line and width; the settings in seven tabs.
+- Text formatted as in LaTeX with a toolbar and a symbol table.
+- Infographic templates in two shelves, figures for an article and posters
+  of 9 to 30 panels, each opened with the repository's example.
+- Help cards when the pointer rests on a control; undo and redo of the
+  whole work; keyboard shortcuts (`?` lists them); the illustrated guide
+  inside the app (`F1`).
+- The top bar measures itself: icons only, then a second row; never two
+  things on top of each other. Side panels never scroll sideways: they
+  grow.
+
+**Fixed (since the notes below)**
+- A series kept with only some of its keys was drawn without a colour (and
+  stopped the PDF export): its defaults now fill what is missing.
+- The formula font no longer comes from a CDN: no request to any other
+  site.
+- Files are kept byte for byte on every system (`.gitattributes`): a
+  Windows checkout changed line endings.
+
+**Earlier in this cycle**
+
+Phase S1 of the scientific module (`src/science/`): numerical core, data
+model, typed pipeline, and the preprocessing toolset, validated against
+SciPy and pybaselines.
 
 **Scientific module (engine)**
 - Numerical core without dependencies: banded Cholesky, Householder QR,

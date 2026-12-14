@@ -1,6 +1,6 @@
 # Procesamiento por lotes y automatización
 
-> [English](batch-and-automation.md) · Español
+> [English](batch-and-automation.md) · Español · [Português](batch-and-automation.pt.md)
 
 Aplicar un mismo tratamiento reproducible a muchos archivos, dejar que
 Vispectra *sugiera* parámetros y, más adelante, producir figuras para

@@ -5,7 +5,7 @@
 // Takes the screenshots the guide shows, from the app itself, so they
 // can be made again whenever the interface changes:
 //
-//   node tools/docs/shots.mjs                 every scene, English and Spanish
+//   node tools/docs/shots.mjs                 every scene, English, Spanish and Portuguese
 //   node tools/docs/shots.mjs --lang es       one language
 //   node tools/docs/shots.mjs --only tpl-     scenes whose name starts so
 //
@@ -25,7 +25,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const OUT = path.join(ROOT, 'docs/img');
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i === -1 ? d : args[i + 1]; };
-const LANGS = opt('lang') ? [opt('lang')] : ['en', 'es'];
+const LANGS = opt('lang') ? [opt('lang')] : ['en', 'es', 'pt'];
 const ONLY = opt('only', '');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

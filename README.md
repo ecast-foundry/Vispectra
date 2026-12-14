@@ -1,238 +1,271 @@
-# Vispectra
+<p align="center">
+  <a href="https://ecast-foundry.github.io/Vispectra/"><img src="assets/readme/hero.svg" width="100%" alt="Vispectra: loose data points pass through a gold slit and come out as a clean spectrum"></a>
+</p>
 
-> English · [Español](README.es.md)
+<p align="center">
+  <b>From the instrument's file to the published figure.</b><br>
+  Any spectroscopy export, read without telling it the format · treated with methods you can cite ·<br>
+  drawn as a journal figure or a 30-panel poster. In your browser, offline: your data never leave your computer.
+</p>
 
-**Use it now:** <https://ecast-foundry.github.io/Vispectra/> (runs in your browser; your files never leave it). Guide: <https://ecast-foundry.github.io/Vispectra/docs.html>
+<p align="center">
+  <a href="https://ecast-foundry.github.io/Vispectra/"><img alt="Use it now, in your browser" src="https://img.shields.io/badge/%E2%96%B6%20use%20it%20now-in%20your%20browser-E3B93A?style=for-the-badge&labelColor=14202B"></a>
+  <a href="https://github.com/ecast-foundry/Vispectra/releases/latest"><img alt="Desktop app: Windows and Linux" src="https://img.shields.io/badge/desktop%20app-Windows%20%C2%B7%20Linux-F4F5F2?style=for-the-badge&labelColor=14202B"></a>
+</p>
 
-## Abstract
-Vispectra is a compiler for spectroscopic file formats (UV-Vis, XRD, XPS, Raman, IR). It is designed to ingest heterogeneous, unformatted instrument outputs and transform them into strict numerical matrices.
+<p align="center">
+  <a href="https://github.com/ecast-foundry/Vispectra/releases"><img alt="Release" src="https://img.shields.io/github/v/release/ecast-foundry/Vispectra?include_prereleases&color=14202B"></a>
+  <a href="https://doi.org/10.5281/zenodo.23177822"><img alt="DOI" src="https://zenodo.org/badge/DOI/10.5281/zenodo.23177822.svg"></a>
+  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-14202B"></a>
+  <a href="https://github.com/ecast-foundry/Vispectra/actions/workflows/pages.yml"><img alt="Tests and site" src="https://github.com/ecast-foundry/Vispectra/actions/workflows/pages.yml/badge.svg"></a>
+</p>
 
-Rather than relying on hardcoded parsers for specific proprietary formats, Vispectra infers the grammatical structure of the file from a statistical sample of its contents. It operates entirely client-side within a web browser, ensuring zero telemetry, no backend dependencies, and complete data privacy.
+<p align="center">English · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a></p>
 
-**Current version:** `v0.1.1-alpha` (2026-11-11). See the [CHANGELOG](CHANGELOG.md) for details.
+<p align="center">
+  <img src="assets/readme/tour-en.webp" width="100%" alt="A walk through Vispectra: the empty app, a kinetics file treated step by step, Raman peaks found, a kinetics figure, chemical structures on a spectrum, a 2 × 2 article figure, a 30-panel poster and the guide">
+</p>
 
-## Reporting a problem
+## Start in ten seconds
 
-Something not working? Open an issue: <https://github.com/ecast-foundry/Vispectra/issues/new?template=bug_report.yml> (in the app: the bug icon, or **Report this problem** next to an error). Do not attach data you may not share.
+<table>
+<tr>
+<td width="33%" valign="top">
 
-## Theoretical Background
+### 🌐 In the browser
 
-Reading an unknown file format without prior specification is equivalent to the **identification of grammars from positive presentations**. In 1967, E. M. Gold demonstrated that this problem is formally impossible to solve in the general case using only positive examples.
+Open **<https://ecast-foundry.github.io/Vispectra/>** and drop a file on it.
+Nothing to install, no account. After the first visit it also works
+without internet.
 
-Vispectra does not attempt to solve the general problem. Instead, it restricts the domain to spectroscopic data and applies **inductive biases** (heuristics) to make the problem tractable:
+</td>
+<td width="33%" valign="top">
 
-1.  **Central Block Sampling:** It assumes that preambles and residues occupy the extremes of the file, while the central block contains the raw data.
-2.  **Canonicalization:** It extracts a structural contract (the *canon*) by comparing line structures.
-3.  **The Hard Separator (`|`):** It distinguishes hard separators (semicolons, spaces) from literal commas, allowing it to resolve European and American formats without guessing.
+### 📱 On your phone
 
-When the compiler cannot decide on a valid structure, it fails explicitly by emitting typed diagnostics rather than silently producing corrupt data. When the structure is genuinely ambiguous, it degrades to user intervention via an interactive modal. When it is unambiguous, it commits to a deterministic resolution: no silent guessing.
+<img src="assets/readme/qr.svg" width="120" align="right" alt="QR code of the app">
 
-## System Architecture
+Scan the code, then menu ⋮ → **Install app**: its own icon, its own
+window, offline. If Chrome stays on "Installing…", use Brave or Firefox
+([why](https://ecast-foundry.github.io/Vispectra/docs.html#/start/install-it-as-an-app)).
 
-Four independent layers:
+</td>
+<td width="33%" valign="top">
 
-**1. Compiler (`src/compiler/`)**
-Pipeline of pure functions (00-09) that transforms text into clean numerical columns.
-- `00_reading`, `01_sampling`, `01b_trailing_comma`, `02_lexer`, `03_ir`,
-  `04_canon`, `04b_disambiguation`, `04c_block_canon`, `05_fixation`,
-  `06_parser`, `07_semantics`, `08_codegen`, `09_diagnostics`.
+### 💻 On your computer
 
-**2. Visualization Engine (`src/plot/`)**
-Hybrid SVG/Canvas renderer.
-- `state.js` — centralized graph state
-- `axes.js` — tick generation + label formatting (with super-exponent support)
-- `renderer.js` — hybrid SVG/Canvas drawing, frame, ticks, grid, legend
-- `downsampler.js` — MinMaxLTTB algorithm for massive datasets
-- `interaction.js` — hover crosshair, pin, box zoom, dblclick reset
-- `index.js` — orchestrator (drawPlot + range panel)
+The **desktop app** for Windows (installer) and Linux (.deb, .rpm,
+AppImage), from [Releases](https://github.com/ecast-foundry/Vispectra/releases/latest).
+The same Vispectra in a window of its own; it saves with your system's
+"Save as".
 
-**3. Services (`src/services/`)**
-Pure logic the UI consumes.
-- `columns.js` — null-aware deduplication
-- `pipeline.js` — math pipeline (immutable)
-- `export.js` — SVG/PNG/JPEG/PDF/CSV
-- `yaml.js` — minimal YAML parser/stringifier (Vanilla JS)
-- `config.js` — pure readers between state objects and YAML patches
+</td>
+</tr>
+</table>
 
-**4. User Interface (`src/ui/` + `ui.js`)**
-Modular DOM components.
-- `rolePanel.js` — Y-series selection, colors, styles, widths, inline labels
-- `modes.js` — the two work modes: Analysis (data and treatment) and Figure (look and export)
-- `sciencePanel.js` — treatment built from the scientific operation registry: operations by stage (prepare, clean, scale, measure, series), steps kept in that order, units, preview, diagnostics
-- `resultsPanel.js` — analysis results in the inspector (values ± error, tables, mini plots, TSV copy)
-- `axesPanel.js` — axis scale, mode, format, minors, invert
-- `framePanel.js` — canvas presets, custom dimensions, frame modes
-- `configPanel.js` — YAML save/load/apply
-- `rangePanel.js` — editable view limits, per-axis shift/undo/reset
-- `appearancePanel.js` — font, frame, ticks, grid, legend frame, super-exponent
-- `disambiguationModal.js` / `columnsModal.js` — decision modals
+## What it does
 
-## Repository Structure
+<table>
+<tr>
+<td width="46%"><img src="docs/img/en/question-commas.webp" alt="Vispectra asks whether a comma is a decimal point or a separator, showing a real line of the file"></td>
+<td>
 
-    Vispectra/
-    ├── src/
-    │   ├── compiler/       # Phases 00-09 (compiler pipeline)
-    │   ├── formats/        # Published standards decoded as such (JCAMP-DX)
-    │   ├── plot/           # Visualization engine (hybrid SVG/Canvas)
-    │   ├── services/       # Pure logic (config, export, pipeline)
-    │   └── ui/             # Modular DOM components
-    ├── tests/
-    │   ├── compiler/       # Unit tests for the compiler phases
-    │   ├── services/       # Unit tests for the services layer
-    │   └── main.test.js    # Integration tests for the orchestrator
-    ├── examples/           # Map of what each example covers: examples/COVERAGE.md
-    │   ├── uv-vis/         # One folder per technique (also reflectance, fluorescence,
-    │   │   ├── instrument/ #   raman, ftir, xrd, electrochemistry, nmr, mass-spec, edge-cases), each with:
-    │   │   ├── public/     #   messy real files from public datasets (SOURCES.md)
-    │   │   └── synthetic/  #   dense synthetic spectra (tools/generate_gallery.js)
-    │   └── recipes/        # Example recipes (docs/recipes.md)
-    ├── docs/
-    │   ├── architecture.md
-    │   ├── rules.md
-    │   ├── processing_rules.md
-    │   ├── origen.md
-    │   └── ejemplos.md
-    ├── CHANGELOG.md
-    ├── ROADMAP.md
-    ├── README.md           # (this file, English)
-    ├── README.es.md        # Spanish translation
-    └── package.json
+### Reads the file as the instrument wrote it
 
-## Implementation Status
+CSV, TXT, DAT, ASC, XY, JCAMP-DX, Excel: decimal commas, preambles,
+metadata, spectra in rows, x/y pairs on different grids. Vispectra infers
+the structure from the file itself, and when something is truly ambiguous
+it **asks**, showing a real line. It never guesses in silence.
 
-**Current Version:** `v0.1.1-alpha` (2026-11-11)
+</td>
+</tr>
+<tr>
+<td>
 
-**Canonical model:** Two-level canon.
-- **Literal (per row):** `n` (dot-decimal), `z` (integer), `v` (empty slot), `|` (hard separator), `,` (literal comma).
-- **Abstract (per block):** `n` / `z` / `i` / `v`, one symbol per column.
+### Treats the data with methods you can cite
 
-**Status:**
-- **Compiler:** Stable (00-09). Handles American, European, sparse, and wide-format files with automatic garbage filtering and empty-column exclusion. Mixed notation within a single row parses correctly (e.g. `800,010376` alongside `8.915989893E-4`).
-- **Visualization Engine:** Publication-ready. Hybrid SVG/Canvas, MinMaxLTTB downsampling, binary-search zoom isolation, per-axis invert (no `flip`), frame/ticks/grid/legend-frame/Computer-Modern/super-exponent options.
-- **Configuration (YAML v2):** Full visual state serialization (columns, frame, axis, graph, series, view). Round-trip faithful.
-- **UI:** Modular. Custom modals, per-series width lock, color/style compaction with lock, hover legend with live values, floating X tooltip.
-- **Tests:** 112 passing (`npm test`), covering compiler phases, services, and orchestrator integration.
-- **Fixtures:** in `examples/<technique>/`: instrument exports in `instrument/` (including a Cary 60 export with mixed notation), about 40 messy files from public datasets in `public/` (UV-Vis, fluorescence, reflectance, Raman, FTIR, XRD, electrochemistry), and seeded synthetic spectra in `synthetic/`.
+Smoothing, baselines (arPLS, AsLS, ModPoly, rubber band, λ⁻ⁿ scattering),
+normalisation, peaks with prominence, band gap (Tauc, Kubelka–Munk,
+Makuła), Urbach energy, band fitting, kinetics, isosbestic points, SVD,
+calibration with LOD/LOQ. The methods are checked against SciPy and
+pybaselines, and what is measured comes **± its standard error**.
 
-## Key Features
+</td>
+<td width="46%"><img src="docs/img/en/raman-analysis.webp" alt="Raman spectra with cosmic rays removed, baseline subtracted and peaks marked, with the list of steps"></td>
+</tr>
+<tr>
+<td width="46%"><img src="docs/img/en/figure-structures.webp" alt="A UV-Vis figure with methylene blue and the hydroxyl radical drawn on it and a curved arrow between them"></td>
+<td>
 
-**Two work modes:**
-- **📈 Analysis:** data on the left (X, Y series, units), plot in the center, treatment on the right: operations grouped by stage of the work (1 Prepare · 2 Clean · 3 Scale · 4 Measure · 5 Series), one click to add. Each step goes where its stage belongs, so the order stays sensible; experts can still reorder, disable or change any step.
-- **🎨 Figure:** frame and templates, axes, appearance, series styles and export; the plot takes the whole width.
-- Click the plot to pin a point: *÷ Normalize here* / *0 Zero here*, and the x is ready for any operation that needs one.
+### Makes the figure the journal asks for
 
-**Recipes (shareable YAML):**
-- A recipe holds only what you want to share: the treatment, columns by name or pattern, a focus found on the data (around the maximum, where the signal is), what to highlight, and how to export. Drop it with your files: it applies at once and stays active for the next files. With `export: {auto: true}`, several files become several figures.
-- When a criterion cannot decide (no column called like that, peaks too far apart, data that does not look like what the recipe expects), Vispectra asks, with a proposed answer. See [`docs/recipes.md`](docs/recipes.md) and `examples/recipes/`.
+One- or two-column templates, Computer Modern like LaTeX, `E_{g}` and
+`cm^{-1}` written as in LaTeX, edit titles by clicking on them. Arrows,
+braces, reference lines and **chemical structures from SMILES or InChI**.
+SVG and PDF are vector, with the fonts embedded; PNG at the dpi you choose.
 
-**Robust Parsing:**
-- American (`.` decimal, `,` separator) and European (`,` decimal, `;` separator) formats.
-- JCAMP-DX is decoded by the standard, compressed ordinates (SQZ, DIF, DUP) included, with the units it declares offered in the treatment panel (ADR-0113).
-- Tables that need one more step are recognized and a reading is proposed: spectra in rows, X declared in the header, x/y pairs on different grids.
-- Mixed notation within a single row: `800,010376` (european) alongside `8.915989893E-4` (scientific) parses correctly.
-- Automatic metadata/header filtering.
-- Missing columns padded with `null` (never `0`).
-- Empty columns excluded from plot and legend automatically.
-- Heuristic X detection: a monotonic column with an x-like name (Wavelength, Raman shift, 2θ, Freq…), else the first monotonic column that is not a row number (row numbers are recognized even with empty rows).
-- Interactive disambiguation when structure is truly ambiguous.
+</td>
+</tr>
+<tr>
+<td>
 
-**Publication-Ready Visualization:**
-- **Scales:** Linear and Log10 per axis.
-- **Ticks:** Auto (nice numbers), Fixed Count, Exact Step, Forced Nice Step; inward/outward/in+out; mirrored on top/right.
-- **Frame:** Full box around the plot (LaTeX-style), on by default.
-- **Grid:** `none` / `major` / `both`.
-- **Font:** Computer Modern (via KaTeX webfont), Times, or system sans.
-- **Super-exponent:** `1.5e-3` rendered as `1.5x10^-3`, log ticks as `10^-2`, `10^-1`, `1`, `10`.
-- **Legend:** 6 positions (4 box corners + right + bottom), 3 frame styles (`none`, `thin`, `default`).
-- **Hover interaction:** Crosshair follows mouse; sidebar and legend values update live; floating `X = ...` tooltip over the plot.
-- **Pin (click):** Freezes crosshair, sidebar values, legend values, and X tooltip. Click again to release.
-- **Box zoom:** Drag on the plot to zoom; double-click to reset.
-- **Full screen (⛶):** only the plot, to explore it: drag pans, the wheel zooms, Esc exits.
-- **Range panel:** Direct min/max editing, deterministic shift (Δ) per axis, per-axis undo, per-axis reset.
-- **Frame presets:** 7 layouts + custom (200-3000px), 3 resize modes (stretch, extend, crop).
-- **Annotations:** text, arrows, braces, boxes, x = / y = lines and pictures on the figure, anchored to the data or the frame ([docs/annotations.md](docs/annotations.md)).
-- **Mosaic:** several figures as one, panels (a), (b)…, one shared legend by sample, exported as one SVG/PNG/PDF ([docs/mosaic.md](docs/mosaic.md)).
-- **Infographic:** its own tab: figures as panels (a), (b)…, editable again from their files, a poster around them (title, notes, logo), one export; saved as a YAML or a folder (.zip) that rebuilds itself when opened ([docs/infographic.md](docs/infographic.md), example in [`examples/infographic/`](examples/infographic/)).
-- **Batches of figures:** the infographic as a template, one sheet per sample from files named `{sample}_{technique}`, plus a comparison of every sample per technique, in one .zip; same colours for each sample everywhere ([docs/infographic.md](docs/infographic.md#batches-the-same-infographic-for-every-sample), example in [`examples/batch/`](examples/batch/)).
-- **Samples across figures:** a project gives each sample its colour, marker and line in every file and technique; series are linked by name, file name or by hand ([docs/samples.md](docs/samples.md)).
-- **Trendlines with statistics:** linear, through the origin, polynomial, logarithmic, exponential, power; equation and R² on the figure with a confidence or prediction band; each parameter ± SE, CI and p; residuals, Durbin–Watson and a runs test that warns when the model misses the shape.
-- **Measured tables:** *points only* style and error bars from another column.
-- **Markers:** ○ □ △ ◇ ▽ ✕ + ☆ along the curves, one shape per series or chosen per series, filled or open; also in the legend.
-- **Analysis on the figure:** peak and shoulder marks and fitted curves stay on the final figure and in the export, exactly as seen; 📌 on a step takes it off.
-- **A new file starts clean:** treatment, columns, axes and title go back to the defaults; the look of the figure (template, fonts, markers, frame) stays, and an active recipe still applies.
-- **Series styling:** Per-series color/style/width; color and style auto-compact across active non-empty series; optional "Lock styles" to freeze manual choices; per-series width with master width slider and "Lock all" toggle.
-- **Performance:** Binary-search isolates visible points during zoom; MinMaxLTTB downsamples datasets >2,000 points while preserving peak shapes; force-SVG export mode for vector output on massive files.
+### Builds the poster, up to 30 panels
 
-**Calibration (Planned for v0.3.0):**
-- Linear, quadratic, and linear-through-zero fits.
-- LOD, LOQ, residuals, standard errors per sample.
-- No automatic decisions: Vispectra computes and reports; the user decides what the data means.
+Panels (a), (b), (c)… with one legend for all, a poster around them
+(title, authors, notes, logo) and templates from a 2 × 2 article figure to
+a 6 × 5 poster. One sheet per sample in a batch, each sample with the same
+colour everywhere.
 
-## Usage & Deployment
+</td>
+<td width="46%"><img src="docs/img/en/tpl-poster30.webp" alt="A 30-panel poster built from four files: XRD, DRS, Raman and photocatalysis of three TiO₂ samples"></td>
+</tr>
+<tr>
+<td width="46%"><img src="docs/img/en/recipe-chip.webp" alt="The active recipe shown in the top bar"></td>
+<td>
 
-    git clone https://github.com/edgar-castillo-sci/Vispectra.git
-    cd Vispectra
-    npm run dev
+### Remembers how you did it
 
-Open the local URL, drop a spectroscopic file into the interface. Drag and drop is supported.
+A YAML file keeps the whole treatment, the style and the size. A
+**recipe** goes to a colleague and applies to the next files; a folder
+with a YAML rebuilds and exports a whole infographic by itself.
 
-Sample files are available in `examples/`; [`examples/COVERAGE.md`](examples/COVERAGE.md) says which one exercises each tool. To verify the compiler pipeline:
+</td>
+</tr>
+</table>
 
-    npm test
+**Techniques:** UV-Vis, diffuse reflectance (DRS), fluorescence and
+photoluminescence, IR/FTIR, Raman, XRD, XPS, electrochemistry (CV, EIS),
+NMR and mass spectra exported as tables, and anything else that is
+numbers in columns. **Languages:** English, Español, Português.
 
-Full documentation lives in `docs/`:
-- [`docs/architecture.md`](docs/architecture.md) — pipeline phases, contracts, design decisions
-- [`docs/rules.md`](docs/rules.md) — parser rules (R1–R112)
-- [`docs/processing_rules.md`](docs/processing_rules.md) — planned scientific pipeline
-- [`docs/origen.md`](docs/origen.md) — project origin and motivation
+## Your data stay yours
 
-Spanish translation: [`README.es.md`](README.es.md).
+- Everything runs on your device: no server, no account, **no telemetry**.
+- No request to any other site: fonts, libraries and examples are in this
+  repository; the app works offline.
+- Nothing is applied without your click: suggestions say why, and what
+  was decided is written down.
 
-## License and Open Science
+## Learn it
 
-Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**. The AGPL-3.0 protects the scientific core from proprietary forks. For commercial or proprietary integration, dual-licensing negotiations are available by contacting the author.
+The guide is inside the app (**Guide**, or `F1`) and on the web:
+[Getting started](https://ecast-foundry.github.io/Vispectra/docs.html#/start) ·
+[Making the figure](https://ecast-foundry.github.io/Vispectra/docs.html#/figure) ·
+[Analysing one spectrum](https://ecast-foundry.github.io/Vispectra/docs.html#/single-spectrum) ·
+[Series and kinetics](https://ecast-foundry.github.io/Vispectra/docs.html#/series-and-kinetics) ·
+[Calibration](https://ecast-foundry.github.io/Vispectra/docs.html#/calibration) ·
+[Infographic](https://ecast-foundry.github.io/Vispectra/docs.html#/infographic) ·
+[Recipes](https://ecast-foundry.github.io/Vispectra/docs.html#/recipes).
+Real instrument files to try are in [`examples/`](examples/) (what each one
+covers: [`examples/COVERAGE.md`](examples/COVERAGE.md)).
 
-## References
+## Something not working?
 
-- Gold, E. M. (1967). *Language identification in the limit*. Information and Control, 10(5), 447-474. https://doi.org/10.1016/S0019-9958\(67\)91165-5
+In the app, the bug icon, or **Report this problem** next to an error,
+opens a prefilled [issue form](https://github.com/ecast-foundry/Vispectra/issues/new?template=bug_report.yml).
+Nothing is sent by itself; do not attach data you may not share.
 
-## Citation
+## Under the hood
 
-If you use Vispectra in academic work, please cite the **version-specific
-DOI for the release you used** (stable identifier, reproducible) or the
-**conceptual DOI** (always points to the latest archived version).
+<details>
+<summary><b>How it reads a file it has never seen</b></summary>
 
-**This release (`v0.1.1-alpha`):**
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24153400.svg)](https://doi.org/10.5281/zenodo.24153400)
+Reading an unknown file format without its specification is the
+**identification of grammars from positive presentations**; E. M. Gold
+showed in 1967 that it cannot be solved in general from positive examples
+alone. Vispectra restricts the domain to spectroscopic data and applies
+inductive biases that make it tractable:
 
-**Conceptual DOI (always latest):**
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23177822.svg)](https://doi.org/10.5281/zenodo.23177822)
+1. **Central block sampling:** preambles and residues sit at the extremes
+   of the file; the central block holds the data.
+2. **Canonicalization:** a structural contract (the *canon*) is extracted
+   by comparing line structures.
+3. **The hard separator (`|`):** hard separators (semicolons, tabs, spaces)
+   are told apart from literal commas, which resolves European and American
+   formats without guessing.
 
-BibTeX for this release:
+When no valid structure can be decided, the compiler fails explicitly with
+typed diagnostics instead of producing corrupt data; when the structure is
+genuinely ambiguous, it asks; when it is not, it commits to one
+deterministic reading.
 
-    @software{castillo_vispectra_v011,
-      author       = {Castillo, Edgar},
-      title        = {Vispectra: A compiler for spectroscopic file formats},
-      year         = {2026},
-      version      = {v0.1.1-alpha},
-      publisher    = {Zenodo},
-      doi          = {10.5281/zenodo.24153400},
-      url          = {https://github.com/edgar-castillo-sci/Vispectra}
-    }
+</details>
 
-BibTeX for the latest version (conceptual DOI):
+<details>
+<summary><b>Architecture</b></summary>
 
-    @software{castillo_vispectra,
-      author       = {Castillo, Edgar},
-      title        = {Vispectra: A compiler for spectroscopic file formats},
-      year         = {2026},
-      publisher    = {Zenodo},
-      doi          = {10.5281/zenodo.23177822},
-      url          = {https://github.com/edgar-castillo-sci/Vispectra}
-    }
+Vanilla JavaScript modules, no build step, no runtime dependencies beyond
+the vendored libraries in `assets/vendor/`.
+
+| Layer | Folder | What it does |
+|---|---|---|
+| Compiler | `src/compiler/` | Pure phases 00–09: sampling, lexer, canon, disambiguation, parser, diagnostics |
+| Formats | `src/formats/` | Published standards decoded as such (JCAMP-DX, ADR-0113) |
+| Science | `src/science/` | Typed pipeline, numerical core without dependencies, every operation (ADR-0101–0113) |
+| Plot | `src/plot/` | Hybrid SVG/Canvas renderer, MinMaxLTTB downsampling, annotations, rich text |
+| Services | `src/services/` | Pure logic: recipes, YAML, export, mosaic, infographic, samples |
+| UI | `src/ui/`, `src/ui.js` | The three modes and their panels |
+| Desktop | `src-tauri/`, `src/desktop.js` | The same files in a Tauri window: native save dialog, dropped files, external links |
+
+Design decisions are recorded in [`docs/adr/`](docs/adr/); the parser rules
+in [`docs/rules.md`](docs/rules.md); the pipeline in
+[`docs/architecture.md`](docs/architecture.md).
+
+</details>
+
+<details>
+<summary><b>Run it locally, test it, build the desktop app</b></summary>
+
+```sh
+git clone https://github.com/ecast-foundry/Vispectra.git
+cd Vispectra
+npm run dev          # any static server works: the app is plain files
+npm test             # 600+ tests: compiler, science (golden references), services, UI logic
+```
+
+The desktop app (Tauri 2; needs Rust and, on Linux, WebKitGTK):
+
+```sh
+cargo install tauri-cli --version "^2" --locked
+cargo tauri build    # stages dist/ (tools/stage-desktop.mjs) and packages it
+```
+
+On GitHub, `.github/workflows/desktop.yml` builds the Windows installer and
+the Linux packages; a version tag makes a draft release with them.
+
+</details>
+
+## Cite it
+
+If you use Vispectra in academic work, please cite the release you used
+(each release has its own DOI on Zenodo) or the conceptual DOI, which
+always points to the latest version:
+[10.5281/zenodo.23177822](https://doi.org/10.5281/zenodo.23177822). The
+app writes the citation for you (**Cite**, top right).
+
+```bibtex
+@software{castillo_vispectra,
+  author    = {Castillo, Edgar},
+  title     = {Vispectra: A compiler for spectroscopic file formats},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.23177822},
+  url       = {https://github.com/ecast-foundry/Vispectra}
+}
+```
+
+## License
+
+**GNU Affero General Public License v3.0** ([LICENSE](LICENSE)). The AGPL
+keeps the scientific core open; for commercial or proprietary integration,
+dual licensing can be arranged with the author. Third-party libraries and
+fonts keep their own licences ([`assets/vendor/README.md`](assets/vendor/README.md)).
 
 ## Author
 
-**Edgar Castillo**
-Independent Researcher
-[ORCID: 0009-0006-4268-3323](https://orcid.org/0009-0006-4268-3323)
+**Edgar Castillo** · Independent researcher ·
+[ORCID 0009-0006-4268-3323](https://orcid.org/0009-0006-4268-3323)
+
+Changes: [CHANGELOG](CHANGELOG.md) · Plans: [ROADMAP](ROADMAP.md)
+
+<sub>Reference: Gold, E. M. (1967). *Language identification in the limit*. Information and Control, 10(5), 447–474. <https://doi.org/10.1016/S0019-9958(67)91165-5></sub>

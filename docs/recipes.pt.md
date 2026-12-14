@@ -1,0 +1,205 @@
+# Receitas
+
+> [English](recipes.md) · [Español](recipes.es.md) · Português
+
+Uma receita é um YAML que contém só o que você quer compartilhar com um
+colega: *«esta suaviza com Savitzky–Golay, pega as colunas cujo nome começa
+com `t_`, enquadra a banda principal e atenua os espectros intermediários»*.
+Solte-a na página junto com seus dados, ou use **Receita…** na barra
+superior. É aplicada na hora e **fica ativa**: cada arquivo que você abrir
+depois também a recebe, até você desativá-la.
+
+O aviso na barra superior mostra a receita ativa. Clique nele para ver o
+que a receita fez neste arquivo e por quê, por exemplo *«Y: 61 colunas
+coincidem com ^t_»* ou *«Enquadramento: em volta do máximo em x = 664
+(440–770)»*.
+
+![A receita ativa](img/pt/recipe-chip.webp "O aviso da receita ativa, ao lado dos botões de arquivo. Um clique explica o que ela fez; o ✕ a desativa.")
+
+Implementação: `src/services/recipe.js` (puro, testado em
+`tests/services/recipe.test.js`); é aplicada a partir de `src/ui.js`; as
+perguntas são mostradas por `src/ui/askModal.js`. Exemplos em
+`examples/recipes/`, testados contra a galeria em
+`tests/examples/recipes.test.js`.
+
+## A configuração, ao vivo
+
+Em **Gráfico**, aba **Mais**, **Receitas e configuração (YAML)** mostra o
+YAML do que está na tela, e o vai mudando a cada ajuste (a marca **Ao
+vivo**). Em cima você escolhe se vê a **configuração completa** ou só o que
+iria numa **receita**. Se você escrever nele, ele deixa de seguir a tela até
+você **Aplicar** suas mudanças ou **Descartá-las**: assim se ajusta à mão o
+que não tem controle próprio.
+
+![A configuração ao vivo](img/pt/config-live.webp "Receitas e configuração: abrir, salvar como receita ou configuração completa, e o YAML do que está na tela, em dia.")
+
+## Receita ou configuração?
+
+| | Configuração salva (**Salvar configuração completa**) | Receita |
+|---|---|---|
+| Contém | todo o estado: todas as seções | só as seções que você escrever |
+| Colunas | por índice (`x: 0`) | por índice **ou por critério** (nome, padrão, forma) |
+| Zoom | fixo (`view`) | fixo, **ou encontrado nos dados** (`focus`) |
+| Aplica-se a | o arquivo na tela | o arquivo na tela **e os seguintes** |
+
+Um YAML é uma receita quando tem uma seção própria de receita (`recipe`,
+`focus`, `highlight`, `expect`, `export`, `labels`, `times`, `layout`),
+quando escolhe colunas por critério, ou quando lhe falta `frame`, `axis` ou
+`graph`. Um arquivo salvo com **Salvar configuração completa** é aplicado
+como antes.
+
+**Salvar como receita** escreve as unidades, o tratamento, os eixos, o
+estilo e a tela atuais, e a coluna X pelo seu nome. Deixa de fora os
+índices de coluna e o zoom deste arquivo.
+
+## Seções
+
+Todas são opcionais. Uma receita pode ser só um tratamento:
+
+```yaml
+pipeline:
+  - {type: smooth.savgol, window: 11, order: 2}
+  - {type: normalize.minmax}
+```
+
+### `recipe`: nome e descrição
+
+```yaml
+recipe:
+  name: Cinética UV-Vis
+  description: Aparece no relatório do aviso da barra superior.
+  author: Laboratório de fotocatálise
+```
+
+### `data`, `pipeline`, `axis`, `graph`, `frame`, `series`, `view`
+
+Funcionam igual a uma configuração salva (`docs/science/`, ADR-0110). Os
+ids das operações e seus parâmetros estão na paleta de tratamento e em
+`src/science/pipeline/builtins.js`.
+
+### `columns`: que colunas, por critério
+
+```yaml
+columns:
+  x: 'wavelength|comprimento|nm'     # regex sobre o nome, sem importar maiúsculas
+  # x: {match: "^Z'/", monotonic: false}   # um X não monótono (Nyquist)
+  # x: 2                                   # por índice, como numa configuração
+  # x: auto                                # por nome e forma
+  y: {match: '^t_', exclude: 'blank', drop_flat: true}
+  # y: all | first | [1, 2, 5]
+  # y: {min_range: 0.01}                   # fora as curvas mais planas que isto
+  # y: {match: '^pos_', top: 6, by: range} # as 6 mais intensas: max | range | area | mean | last
+```
+
+Os nomes vêm do cabeçalho do arquivo. Um arquivo sem cabeçalho não tem
+nomes, mas `auto` e `{monotonic: true}` continuam encontrando o X pela sua
+forma. As colunas de número de linha (1, 2, 3…, mesmo com lacunas), as
+constantes e as de sinalização nunca são oferecidas como Y.
+
+### `labels` e `times`
+
+```yaml
+labels: {replace: '^t_(\d+)s$', with: '$1 s'}   # legenda: t_30s → 30 s
+times: header                                    # cinética: t_30s, 15 min… → o tempo de cada série
+```
+
+Escreva os regex entre **aspas simples**: ali a barra invertida é literal.
+Entre aspas duplas é preciso escrevê-la duplicada.
+
+### `layout`: arquivos cuja tabela precisa de mais um passo
+
+Alguns arquivos são lidos bem mas não vêm como «X e uma coluna por
+espectro»: espectros em linhas, X declarado no cabeçalho (`*START`,
+`*STEP`) ou pares x/y em malhas diferentes. O Vispectra propõe uma leitura
+e pergunta.
+
+```yaml
+layout: apply    # usar a leitura proposta sem perguntar
+layout: keep     # deixar a tabela como foi lida
+```
+
+Sem `layout`, ele pergunta. Há um exemplo de cada forma em
+`examples/README.md`.
+
+### `focus`: onde olhar, decidido sobre os dados tratados
+
+```yaml
+focus:
+  x: [300, 600]                                 # uma janela fixa
+  # x: {around: max, width: 80, in: [250, 700]} # em volta do máximo (ou min, ou um número)
+  # x: {signal: 0.05}                           # onde alguma curva passa de 5 % do seu pico
+  y: auto                                       # ajustado ao visível (padrão)
+  # y: [0, 1]
+  # y: {from: 0, pad: 0.06}                     # começa em 0; 6 % de margem em cima
+```
+
+As janelas encontradas nos dados são ampliadas até números redondos, para
+que o eixo termine numa marca (441.6 → 440). `from` ancora o eixo: o ruído
+logo abaixo não o move, mas uma curva que realmente desce mais, sim.
+
+### `highlight`: o que se destaca
+
+```yaml
+highlight:
+  series: ends            # first | last | ends | um regex sobre os nomes | [índices]
+  # top: 3
+  # by: area              # as 3 mais intensas por max | range | area | mean | last
+  others: fade            # fade (cinza, finas, uma entrada de legenda) | hide | keep
+```
+
+As curvas destacadas são desenhadas sólidas com as primeiras cores da
+paleta. As outras compartilham uma entrada de legenda («59 outras séries»).
+
+### `expect`: para que a receita foi escrita
+
+```yaml
+expect:
+  x_range: [190, 1100]    # nm
+  min_series: 3
+```
+
+Se um arquivo não se encaixa, pergunta-se antes de aplicar qualquer coisa.
+Um arquivo não se encaixa quando a maior parte do seu x fica fora da faixa,
+ou quando cobre menos de um quinto dela. As respostas possíveis são
+*aplicar só o estilo*, *aplicar tudo mesmo assim* ou *não aplicar a receita
+a este arquivo*.
+
+### `export`
+
+```yaml
+export:
+  format: png             # svg | png | jpeg | pdf
+  width: 1200
+  height: 750
+  transparent: false
+  dpi: 600                # PNG/JPEG: resolução (300 se não for dito)
+  name: '{file}_{recipe}_{date}'
+  auto: true              # exporta cada arquivo assim que a receita é aplicada
+```
+
+**Resolução.** PNG e JPEG são desenhados em `dpi` do tamanho da figura
+(1 px = 1/96 de polegada: uma figura de 800 px mede 21,2 cm), com as fontes
+da figura dentro, e os dpi ficam escritos no arquivo para que o programa de
+impressão saiba o tamanho. No app: o seletor *dpi* ao lado do formato. Para
+imprimir, PDF e SVG são vetoriais e não precisam disso.
+
+Com `auto: true`, soltar a receita junto com vários arquivos dá uma figura
+por arquivo: cada um é aberto, tratado, enquadrado e exportado na sua vez.
+
+## Quando um critério não consegue decidir
+
+Nada é adivinhado em silêncio (ADR-0107). Cada escolha feita a partir de um
+critério fica escrita no relatório. Quando um critério não encontra nada, ou
+encontra várias colunas onde precisa de uma, o usuário é consultado com a
+resposta proposta já escolhida:
+
+| Situação | Pergunta | Proposta |
+|---|---|---|
+| O padrão de X não coincide com nenhuma coluna | *Qual é o X?* (só são oferecidas colunas monótonas) | a que se adivinha pelo nome e pela forma |
+| O padrão de X coincide com várias colunas monótonas | *Qual?* | a primeira |
+| O padrão de Y não coincide com nada | *Todas as colunas com dados, ou só a primeira?* | todas |
+| `around: max` e as curvas têm o pico mais afastado que a janela | *Uma janela para todas, ou a de uma curva?* | uma para todas |
+| `highlight` não coincide com nenhuma série | *Qual?* (ou a primeira e a última, ou nenhuma) | nenhuma |
+| `expect` não se encaixa | *Só estilo, tudo mesmo assim, ou pular?* | só estilo |
+
+Cancelar deixa o arquivo como foi aberto.

@@ -12,30 +12,29 @@ not the limit of the project.
 
 ## Current Status
 
-Last updated: 2026-11-12.
+Last updated: 2026-12-13.
 
-- **Current release:** `v0.1.1-alpha` (2026-11-11).
-- **Compiler:** stable (phases 00-09, including 01b). Handles American,
-  European, mixed-notation, sparse, and wide-format files with automatic
-  garbage filtering and empty-column exclusion.
-- **Visualization engine:** publication-ready. Hybrid SVG/Canvas,
-  MinMaxLTTB downsampling, binary-search zoom isolation, full styling
-  (frame, ticks, grid, legend frame, Computer Modern, super-exponent),
-  per-axis invert, per-series width control.
-- **Configuration:** YAML v2, round-trip faithful for the entire visual
-  state (columns, frame, axes, graph, series, view).
-- **Tests:** 112 passing (`npm test`), covering compiler phases, services,
-  and orchestrator integration.
-- **Fixtures:** 5 real-world UV-Vis files in `examples/`, including a
-  Cary 60 export with mixed notation that drove the recent R107/R16/R109
-  fixes.
-- **Documentation:** English + Spanish READMEs, `docs/architecture.md`,
-  `docs/rules.md` (R1-R109), `docs/examples.md`, `docs/processing_rules.md`,
-  `docs/origen.md`, `CHANGELOG.md`.
+- **Current release:** `v0.2.0` (2026-12-13).
+- **Where it runs:** on the web (<https://ecast-foundry.github.io/Vispectra/>),
+  installed as an app on phones and computers (offline), and as a desktop
+  app for Windows and Linux (Tauri).
+- **Compiler:** stable (phases 00-09). American, European, mixed-notation,
+  sparse and wide files; JCAMP-DX by the standard; tables that need one
+  more step (spectra in rows, X in the header, x/y pairs).
+- **Scientific module:** S1 preprocessing, S2 single-spectrum analysis and
+  band fitting, S3 series, photocatalytic kinetics, calibration and
+  batches, S4 publication templates and automatic layout; parameter
+  suggestions. Golden tests against SciPy and pybaselines.
+- **Figures and posters:** editing on the figure, notes, chemical
+  structures (SMILES, InChI), pictures from other programs as vectors,
+  mosaic, infographic and posters of up to 30 panels, batches per sample.
+- **Languages:** English, Spanish, Portuguese (interface and guide).
+- **Tests:** 600+ (`npm test`) and the desktop side's (`cargo test`).
 
-**In progress:** scientific pipeline (S1 preprocessing, S2
-single-spectrum analysis, S3 series, photocatalytic kinetics and
-calibration, S3d batch processing and parameter suggestions done). **S4:** publication templates and automatic legend/label layout done. **Not yet started:** multi-technique validation.
+**Next:** technique recipes and tutorials (XRD crystallite size, Raman
+I_D/I_G, fluorescence Stern–Volmer, cyclic voltammetry), "Share to
+Vispectra" and "Open with", interactive baseline anchors, multi-technique
+validation.
 
 ## How to read this roadmap
 
@@ -92,7 +91,7 @@ There are no dates. Milestones are completed when they are ready.
 **Validation:**
 - [x] Full pipeline tests (112 assertions)
 - [x] Five real UV-Vis fixtures (Cary 60, CNNi, L1Ref, FORTH, curvedata)
-- [ ] Unit tests for `01b_trailing_comma.js` (three policies:
+- [x] Unit tests for `01b_trailing_comma.js` (three policies:
       preserve / trim / none). Currently exercised indirectly via CNNi.csv.
 - [ ] Documented edge cases in `docs/examples.md` (7 cases done;
       more as real-world files expose them).
@@ -166,10 +165,11 @@ There are no dates. Milestones are completed when they are ready.
       assets/vendor/qrcode.js), copy and share the link, the same-network
       notice; `tools/serve-lan.py` serves it on the local network (hidden
       files left out) to try it on a phone.
-- [ ] Take Vispectra to a phone: a QR on the desktop opens it there, and it
-      installs (PWA: manifest + service worker, offline). Needs a public
-      HTTPS address (e.g. GitHub Pages). From a phone, the same QR and the
-      share sheet pass it to another phone.
+- [x] Take Vispectra to a phone: published on GitHub Pages; the QR opens
+      it there and it installs (manifest + service worker, offline). From
+      a phone, the same QR and the share sheet pass it to another phone.
+- [ ] "Share to Vispectra" (Android share target) and "Open with" (file
+      handlers, desktop file associations).
 - [ ] Desktop app (Tauri): optionally serve the app on the local network
       with a QR (same Wi-Fi), to use it on a phone without internet.
 - [x] Undo / redo of the whole work (Ctrl+Z, Ctrl+Shift+Z): treatment,
@@ -192,7 +192,9 @@ There are no dates. Milestones are completed when they are ready.
 - [x] No third-party requests: jsPDF and svg2pdf (`assets/vendor/`) and
       the PDF fonts (`assets/fonts/pdf/`, SIL OFL) are in the repository;
       PDF export works offline.
-- [ ] Desktop app (Windows first): package the page as an executable.
+- [x] Desktop app (Tauri 2): Windows installer and Linux packages built on
+      GitHub; native "Save as", dropped files, external links in the
+      system's browser (`src-tauri/`, `src/desktop.js`).
 
 **Area closure criteria:** done. Next visualization work belongs to Area 3
 (annotations, multi-spectrum overlays, publication templates) or Area 4
@@ -229,15 +231,15 @@ Operations are pure functions in `src/processor.js` (per
       `pipeline:` block)
 
 **Calibration (v0.3.0):**
-- [ ] Linear, quadratic, and linear-through-zero fits
-- [ ] LOD, LOQ, residuals, standard errors per sample
-- [ ] No automatic decisions: Vispectra computes and reports; the user
+- [x] Linear, quadratic, and linear-through-zero fits
+- [x] LOD, LOQ, residuals, standard errors per sample
+- [x] No automatic decisions: Vispectra computes and reports; the user
       decides what the data means
 
 **Batch processing (v0.3.0):**
-- [ ] Drop a folder + a `.yaml` config
-- [ ] Compile every file, apply the same treatment, unified export
-- [ ] Progress reporting for large batches
+- [x] Drop a folder + a `.yaml` config
+- [x] Compile every file, apply the same treatment, unified export
+- [x] Progress reporting for large batches
 
 **Area closure criteria:** a researcher can load a spectrum, apply smoothing
 + baseline + peak detection, and export the processed data with a
@@ -251,7 +253,7 @@ the core.
 
 **UV-Vis polished:**
 - [ ] UV-Vis validation ranges (190-1100 nm, absorbance 0-4)
-- [ ] Typical operations: baseline, smoothing, peak detection
+- [x] Typical operations: baseline, smoothing, peak detection
 - [ ] Validation with real instrument files from different brands
 - [ ] Documentation of UV-Vis-specific limitations
 
@@ -262,6 +264,21 @@ the core.
 - [ ] IR: specific ranges
 - [ ] XPS: specific ranges (binding energy)
 
+**Technique recipes and tutorials (v0.3.0):** each one a worked case in
+the guide, on a real file from `examples/`, with the recipe that does it.
+- [ ] XRD: crystallite size (Scherrer) and Williamson–Hall, from the FWHM
+      `peaks.find` already measures
+- [ ] Raman of carbons: I_D/I_G and La (Tuinstra–Koenig)
+- [ ] Fluorescence: Stern–Volmer (I₀/I against [Q]); integrated intensity
+      against temperature (Arrhenius)
+- [ ] Electrochemistry: CV peaks, ΔEp, Randles–Sevcik over scan rates; EIS
+      as a Nyquist plot
+- [ ] XPS: Shirley background, spin–orbit doublets with constraints, C 1s
+      calibration
+- [ ] UV-Vis titrations: Job plot, Benesi–Hildebrand
+- [ ] Photocatalysis: k compared between catalysts (bars with errors),
+      apparent quantum yield
+
 **Area closure criteria:** Vispectra handles UV-Vis completely and reliably,
 and at least two other techniques are parsed and visualized with the same
 architecture.
@@ -271,6 +288,7 @@ architecture.
 
 **Internationalization:**
 - [x] `locales/en.js` and `locales/es.js`
+- [x] `locales/pt.js` (Português do Brasil), interface and guide
 - [x] Language switcher in the UI
 - [ ] Complete diagnostic code coverage (R60-R109 codes exposed as i18n keys)
 - [x] Automatic browser language detection (and the choice is remembered)
@@ -283,6 +301,8 @@ architecture.
 **Documentation:**
 - [x] `README.md` (English)
 - [x] `README.es.md` (Spanish)
+- [x] `README.pt.md` (Portuguese)
+- [x] The guide inside the app (`docs.html`), illustrated, in EN/ES/PT
 - [x] `CHANGELOG.md`
 - [x] `docs/architecture.md`
 - [x] `docs/rules.md` (R1-R109)
@@ -297,8 +317,8 @@ architecture.
 - [x] First GitHub release (`v0.1.0-alpha`, 2026-11-09)
 - [x] Second GitHub release (`v0.1.1-alpha`, 2026-11-11)
 - [x] Zenodo conceptual DOI (`10.5281/zenodo.23177822`)
-- [ ] GitHub Release for `v0.1.1-alpha` (dispatches Zenodo webhook,
-      generates version-specific DOI)
+- [x] GitHub Release for `v0.1.1-alpha` (version DOI `10.5281/zenodo.24153400`)
+- [x] `v0.2.0` (2026-12-13): the first release with the desktop installers
 - [ ] Update Zenodo description to reflect the parser being operational
       (currently says "does not yet parse files")
 - [ ] Stable version `v1.0.0` published in Zenodo without embargo
@@ -316,8 +336,8 @@ follows [SemVer](https://semver.org/).
 | --- | --- | --- |
 | `v0.1.0-alpha` | Complete pipeline, simple UV-Vis parsed | **Released** 2026-11-09 |
 | `v0.1.1-alpha` | Parser robustness (R107, R16, R109), bilingüe README | **Released** 2026-11-11 |
-| `v0.2.0-alpha` | Scientific pipeline: Savitzky-Golay, interactive baseline, peak detection, YAML `pipeline:` block | planned |
-| `v0.3.0-alpha` | Calibration (fits, LOD/LOQ), batch processing | planned |
+| `v0.2.0` | Scientific module (S1–S4), calibration and batches, figures and posters, web + installable + desktop app, EN/ES/PT | **Released** 2026-12-13 |
+| `v0.3.0` | Technique recipes and tutorials, share to / open with, interactive baseline anchors | planned |
 | `v0.4.0-alpha` | Multi-technique validation (XRD, Raman, IR, XPS) | planned |
 | `v1.0.0` | Stable, public API, full docs, DOI per release | planned |
 

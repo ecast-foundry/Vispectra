@@ -1,6 +1,6 @@
 # Infografía: varias gráficas, un cartel, una exportación
 
-> [English](infographic.md) · Español
+> [English](infographic.md) · Español · [Português](infographic.pt.md)
 
 La pestaña **Infografía** junta varias gráficas en una figura, (a),
 (b), (c)…, para un artículo, y si quieres le pone un cartel alrededor:

@@ -118,6 +118,10 @@ or **Firefox**, or Chrome's *Add to home screen* → *Create shortcut*. If
 no icon appears, allow the browser to create home-screen shortcuts
 (Settings → Apps → the browser → Permissions).
 
+There is also the **desktop app** (Windows and Linux), the same Vispectra
+in a window of its own: see the
+[published versions](https://github.com/ecast-foundry/Vispectra/releases).
+
 ## Share how you did it
 
 A YAML file keeps everything you did: processing, style and size. A

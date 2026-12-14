@@ -1,6 +1,6 @@
 # Annotations
 
-> English · [Español](annotations.es.md)
+> English · [Español](annotations.es.md) · [Português](annotations.pt.md)
 
 In **Figure** mode, the **Notes** tab adds what is usually drawn by hand on
 a figure: a text, an arrow to a peak, a brace over a region, a shaded band,

@@ -1,6 +1,6 @@
 # Calibration
 
-> English · [Español](calibration.es.md)
+> English · [Español](calibration.es.md) · [Português](calibration.pt.md)
 
 Turning a signal (absorbance, area, derivative amplitude) into a
 concentration, and stating how well that can be done. Input: a series of

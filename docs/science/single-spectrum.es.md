@@ -1,6 +1,6 @@
 # Análisis de un espectro
 
-> [English](single-spectrum.md) · Español
+> [English](single-spectrum.md) · Español · [Português](single-spectrum.pt.md)
 
 Operaciones que extraen información de un solo espectro (tipo `analyze`,
 ADR-0104). Devuelven un **resultado** (tabla, parámetros con
