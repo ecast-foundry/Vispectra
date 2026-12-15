@@ -1,6 +1,6 @@
 [package]
 name = "vispectra"
-version = "0.2.0"
+version = "0.2.1"
 description = "Vispectra: spectroscopy files to publication figures, offline"
 authors = ["Edgar Castillo"]
 license = "AGPL-3.0-only"

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-14
+
 ### Added
 
 - A calibration example: `examples/uv-vis/synthetic/uvvis_calibration_MB_standards.csv`,
@@ -44,7 +46,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   could stay on «Installing…» for good. It finishes, but can take several
   minutes; now they say to wait and not repeat it (repeating leaves
   several copies of the app), and that Brave and Firefox take seconds.
-
 - Commas that could be decimal or separators (`100,8922`) in a file with
   no header: the proposed reading was one column of decimals, so an x and
   a y came out as a single column. Now, when the first numbers step by

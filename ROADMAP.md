@@ -12,9 +12,9 @@ not the limit of the project.
 
 ## Current Status
 
-Last updated: 2026-12-13.
+Last updated: 2026-12-14.
 
-- **Current release:** `v0.2.0` (2026-12-13).
+- **Current release:** `v0.2.1` (2026-12-14).
 - **Where it runs:** on the web (<https://ecast-foundry.github.io/Vispectra/>),
   installed as an app on phones and computers (offline), and as a desktop
   app for Windows and Linux (Tauri).
@@ -319,6 +319,7 @@ architecture.
 - [x] Zenodo conceptual DOI (`10.5281/zenodo.23177822`)
 - [x] GitHub Release for `v0.1.1-alpha` (version DOI `10.5281/zenodo.24153400`)
 - [x] `v0.2.0` (2026-12-13): the first release with the desktop installers
+- [x] `v0.2.1` (2026-12-14): Excel workbooks read; fixes (empty cells, peak errors)
 - [ ] Update Zenodo description to reflect the parser being operational
       (currently says "does not yet parse files")
 - [ ] Stable version `v1.0.0` published in Zenodo without embargo
@@ -337,6 +338,7 @@ follows [SemVer](https://semver.org/).
 | `v0.1.0-alpha` | Complete pipeline, simple UV-Vis parsed | **Released** 2026-11-09 |
 | `v0.1.1-alpha` | Parser robustness (R107, R16, R109), bilingüe README | **Released** 2026-11-11 |
 | `v0.2.0` | Scientific module (S1–S4), calibration and batches, figures and posters, web + installable + desktop app, EN/ES/PT | **Released** 2026-12-13 |
+| `v0.2.1` | Excel workbooks (.xlsx) read; empty cells no longer drop rows; every peak position with its error | **Released** 2026-12-14 |
 | `v0.3.0` | Technique recipes and tutorials, share to / open with, interactive baseline anchors | planned |
 | `v0.4.0-alpha` | Multi-technique validation (XRD, Raman, IR, XPS) | planned |
 | `v1.0.0` | Stable, public API, full docs, DOI per release | planned |
