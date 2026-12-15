@@ -22,7 +22,7 @@ const REPORT = T('Qué poner en tu artículo', 'What to write in your paper', 'O
 const RECAP = T('Para llevar', 'Take away', 'Para levar');
 const TRY = T('Los mismos datos están en el repositorio', 'The same data are in the repository', 'Os mesmos dados estão no repositório');
 
-export default [
+const CASES = [
   {
     id: 'c02-bandgap',
     order: 5,
@@ -459,3 +459,45 @@ export default [
     ],
   },
 ];
+
+// ── Credits, for the video descriptions ──
+// Every dataset with its full citation and licence (CC BY 4.0 asks for
+// both, and for saying the data were processed); the works cited on
+// screen. See examples/SOURCES.md.
+const CC_BY = 'CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)';
+const DATA = {
+  raditya: `Raditya, D. (2026). Raw UV-Vis Spectroscopy Data for Methylene Blue Degradation Using MOF/ZnO Composite Membranes. Mendeley Data. https://doi.org/10.17632/4d7mkzmbvh.1 · ${CC_BY}`,
+  tzanetopoulos: `Tzanetopoulos, E.; Gamelin, D. (2020). A Versatile Method for Synthesizing Colloidal Cr³⁺-Based Fluoride Nanocrystals: Near-IR-Emitting Cs₂NaCrF₆, Na₃CrF₆, and Yb³⁺-Doped Cs₂NaCrF₆ (data). Zenodo. https://doi.org/10.5281/zenodo.17346136 · ${CC_BY}`,
+  kuzhir: `Kuzhir, P.; Maltanava, H.; Belko, N. (2025). Diffuse reflectance spectra for titanium dioxide, graphitic carbon nitride, and their composites. Zenodo. https://doi.org/10.5281/zenodo.14608640 · ${CC_BY}`,
+  abdelsalam: `Abd El-salam, M. E. (2026). Experimental Electrochemical and Spectroscopic Dataset of Ni(OH)₂ material for Energy Storage Applications. Zenodo. https://doi.org/10.5281/zenodo.24040977 · ${CC_BY}`,
+  cary: T('Un archivo de un Cary 60 tal como lo exporta el equipo, incluido en el repositorio de Vispectra (examples/uv-vis/instrument).',
+    'A Cary 60 file as the instrument exports it, included in the Vispectra repository (examples/uv-vis/instrument).',
+    'Um arquivo de um Cary 60 como o equipamento o exporta, incluído no repositório do Vispectra (examples/uv-vis/instrument).'),
+  simCal: T('Datos simulados (Beer–Lambert con un blanco pequeño), en el repositorio de Vispectra: examples/uv-vis/synthetic.',
+    'Simulated data (Beer–Lambert with a small blank), in the Vispectra repository: examples/uv-vis/synthetic.',
+    'Dados simulados (Beer–Lambert com um branco pequeno), no repositório do Vispectra: examples/uv-vis/synthetic.'),
+  simBatch: T('Datos simulados, en el repositorio de Vispectra: examples/batch (examples/tools/generate_batch.mjs).',
+    'Simulated data, in the Vispectra repository: examples/batch (examples/tools/generate_batch.mjs).',
+    'Dados simulados, no repositório do Vispectra: examples/batch (examples/tools/generate_batch.mjs).'),
+};
+const REF = {
+  makula: 'Makuła, P.; Pacia, M.; Macyk, W. (2018). How To Correctly Determine the Band Gap Energy of Modified Semiconductor Photocatalysts Based on UV–Vis Spectra. J. Phys. Chem. Lett. 9, 6814–6817. https://doi.org/10.1021/acs.jpclett.8b02892',
+  baek: 'Baek, S.-J.; Park, A.; Ahn, Y.-J.; Choo, J. (2015). Baseline correction using asymmetrically reweighted penalized least squares smoothing. Analyst 140, 250–257. https://doi.org/10.1039/C4AN01061B',
+  burnham: 'Burnham, K. P.; Anderson, D. R. (2002). Model Selection and Multimodel Inference, 2nd ed. Springer. https://doi.org/10.1007/b97636',
+  currie: 'Currie, L. A. (1995). Nomenclature in evaluation of analytical methods including detection and quantification capabilities (IUPAC Recommendations 1995). Pure Appl. Chem. 67, 1699–1723. https://doi.org/10.1351/pac199567101699',
+  mandel: 'Mandel, J. (1964). The Statistical Analysis of Experimental Data. Wiley.',
+};
+const CREDITS = {
+  'c01-figura': { data: [DATA.cary] },
+  'c02-bandgap': { data: [DATA.kuzhir], refs: [REF.makula] },
+  'c03-raman': { data: [DATA.abdelsalam], refs: [REF.baek] },
+  'c04-cinetica': { data: [DATA.raditya], refs: [REF.burnham] },
+  'c05-calibracion': { data: [DATA.simCal], refs: [REF.currie, REF.mandel] },
+  'c06-temperatura': { data: [DATA.tzanetopoulos] },
+  'c07-catalizadores': { data: [DATA.simBatch] },
+  'c08-receta': { data: [DATA.kuzhir], refs: [REF.makula] },
+  'c09-quimica': { data: [DATA.raditya] },
+};
+for (const c of CASES) c.credits = CREDITS[c.id];
+
+export default CASES;

@@ -603,13 +603,30 @@ function encode() {
     const cues = at.flatMap((a) => cuesOf(a.clip, a.t));
     fs.writeFileSync(path.join(OUT, `${id}-${lang}.srt`), cues.map((c, k) => `${k + 1}\n${ts(c.t0)} --> ${ts(c.t1)}\n${c.text}\n`).join('\n'));
   }
-  const yt = [video.title[lang], '', video.description[lang], '', DESCRIPTION_FOOTER[lang], '', `# ${TAGS[lang].join(', ')}`, ''].join('\n');
-  fs.writeFileSync(path.join(OUT, 'youtube.txt'), yt);
+  writeDescription();
   console.log(`  ${path.relative(ROOT, webm)}  ${(fs.statSync(webm).size / 1048576).toFixed(1)} MB`);
+}
+
+/** The YouTube description: title, what the case is, its data and references (with licences), the links. */
+function writeDescription() {
+  const C = video.credits || {};
+  const txt = (x) => (typeof x === 'string' ? x : x[lang]);
+  const H = {
+    data: { es: 'Datos', en: 'Data', pt: 'Dados' }[lang],
+    processed: { es: 'Procesados con Vispectra para este video.', en: 'Processed with Vispectra for this video.', pt: 'Processados com o Vispectra para este vídeo.' }[lang],
+    refs: { es: 'Referencias', en: 'References', pt: 'Referências' }[lang],
+  };
+  const credits = [
+    ...(C.data?.length ? [`${H.data}:`, ...C.data.map((d) => `• ${txt(d)}`), ...(C.data.some((d) => typeof d === 'string') ? [H.processed] : []), ''] : []),
+    ...(C.refs?.length ? [`${H.refs}:`, ...C.refs.map((r) => `• ${txt(r)}`), ''] : []),
+  ];
+  const yt = [video.title[lang], '', video.description[lang], '', ...credits, DESCRIPTION_FOOTER[lang], '', `# ${TAGS[lang].join(', ')}`, ''].join('\n');
+  fs.writeFileSync(path.join(OUT, 'youtube.txt'), yt);
 }
 
 console.log(`${id} (${lang})`);
 fs.mkdirSync(OUT, { recursive: true });
+if (only === 'youtube') { writeDescription(); console.log(`  ${path.relative(ROOT, path.join(OUT, 'youtube.txt'))}`); process.exit(0); }
 const log = only === 'compose' || only === 'encode' ? JSON.parse(fs.readFileSync(path.join(OUT, 'recording.json'), 'utf8')) : await record();
 if (only !== 'record' && only !== 'encode') await compose(log);
 if (only !== 'record') encode();
