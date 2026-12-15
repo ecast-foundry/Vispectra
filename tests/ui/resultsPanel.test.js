@@ -42,3 +42,10 @@ test('adapter: analyses return results per column and leave the table unchanged'
   assert.equal(marks.length, 2);
   assert.equal(marks[0].values.filter((v) => v !== null).length, 2);
 });
+
+test('unitSymbol: a unit to a power takes its symbol; parentheses keep a compound unit whole', () => {
+  assert.equal(unitSymbol('(absorbance)⁻¹·min⁻¹'), 'A⁻¹·min⁻¹');
+  assert.equal(unitSymbol('absorbance·min⁻¹'), 'A·min⁻¹');
+  assert.equal(unitSymbol('(mg/L)⁻¹·min⁻¹'), '(mg/L)⁻¹·min⁻¹');
+  assert.equal(unitSymbol('min⁻¹'), 'min⁻¹');
+});

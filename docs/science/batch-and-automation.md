@@ -24,8 +24,8 @@ X/Y columns) on many files:
 - **Mode.** *Separate samples*: each file on its own. In a wide file, its
   columns can still form a series (`batch.wide_to_series` is the
   *Data of each spectrum* panel, with times read from the header).
-  *One series*: all files together, with time or concentration from the
-  names. Spectra on another x grid are interpolated onto the first file's grid,
+  *One series*: all files together, with time, concentration or
+  temperature from the names (`{temp:K}`). Spectra on another x grid are interpolated onto the first file's grid,
   and that is reported. The series can then be opened in the workbench.
 - **Output.** A tidy results table in long form (`file, sample, time,
   replicate, column, step, op, field, value, stderr, unit`), a diagnostics

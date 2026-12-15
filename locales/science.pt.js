@@ -501,6 +501,7 @@ export default {
   'sci.result.shift': 'Deslocamento total',
   'sci.result.label': 'Espectro',
   'sci.result.time': 'Tempo',
+  'sci.result.temp': 'Temperatura',
   'sci.result.spread_sigma': 'Dispersão (σ)',
   'sci.result.spectra': 'Espectros',
   'sci.result.lost_from': 'Perdido a partir de',

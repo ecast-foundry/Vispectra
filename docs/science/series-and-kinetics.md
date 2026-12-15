@@ -35,7 +35,9 @@ replicate, light on/off). That metadata drives the analyses below.
 - **Rate constants.** `k_app ± SE` from a nonlinear fit with C₀ free (same
   numbers as `scipy.optimize.curve_fit`, golden-tested), plus the linear form
   against the measured C₀. Every kinetics result also compares orders 0, 1
-  and 2 by AIC and warns when another order fits better (ΔAIC > 2).
+  and 2 by AIC and warns when another order fits better (ΔAIC > 2). Each
+  order has its units: first order, min⁻¹; zero order, signal (or
+  concentration) per minute; second order, per signal per minute (A⁻¹·min⁻¹).
 - **Isosbestic points.** Found from the largest difference spectrum. The
   position is the median crossing of the early spectra. A spectrum whose value
   there moves away from the first one by more than `k_sigma`·σ·√2 has lost the
@@ -97,7 +99,8 @@ Times are saved with the series in the YAML, and the unit as `data.time_unit`.
 - **What it is.** Locates a band's maximum (with sub-grid precision) and its
   area in every spectrum.
 - **What it does to your data.** Returns a table over time: λmax, A(λmax), area,
-  FWHM.
+  FWHM. When the spectra have no time but do have a temperature (a batch with
+  `{temp:K}`), the table and its plot go against temperature.
 - **Use it when.** Bands that **shift** during degradation. Example:
   Rhodamine B is N-de-ethylated stepwise under some conditions, and its
   maximum moves from ~554 nm towards ~498 nm. Reading A at 554 nm alone then

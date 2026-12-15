@@ -7,6 +7,9 @@
 // position in eV. A band that shifts during a degradation (e.g.
 // Rhodamine B de-ethylation, 554 → 498 nm) shows up here: reading A
 // at a fixed wavelength would mix species.
+//
+// Against what: the time of each spectrum when all have one, else its
+// temperature (a series read from names like …_300K), else its index.
 // ============================================================
 
 import { ScienceError } from '../core/errors.js';
@@ -41,9 +44,10 @@ export function trackMaximum(series, { range }) {
   const rows = series.Y.map((y, r) => {
     const b = bandAt(x, y, i0, i1);
     const meta = series.rows[r];
-    if (!b) return { label: meta.label ?? r + 1, time: meta.time ?? null, x: null, height: null, area: null };
+    const at = { label: meta.label ?? r + 1, time: Number.isFinite(meta.time) ? meta.time : null, ...(Number.isFinite(meta.temp) ? { temp: meta.temp } : {}) };
+    if (!b) return { ...at, x: null, height: null, area: null };
     if (b.atEdge) diagnostics.push({ severity: 'warn', code: 'SCI_MAXIMUM_AT_EDGE', params: { spectrum: meta.label ?? r + 1 } });
-    const row = { label: meta.label ?? r + 1, time: Number.isFinite(meta.time) ? meta.time : null, x: b.x, x_se: b.se, height: b.height, area: b.area };
+    const row = { ...at, x: b.x, x_se: b.se, height: b.height, area: b.area };
     if (spectral && series.xUnit !== 'eV') row.energy_eV = axisValue(b.x, series.xUnit, 'eV');
     return row;
   });
@@ -55,9 +59,11 @@ export function trackMaximum(series, { range }) {
   };
   const result = makeResult('table', values, { diagnostics });
   const tAxis = rows.every((r) => Number.isFinite(r.time));
+  const kAxis = !tAxis && rows.every((r) => Number.isFinite(r.temp));
+  if (!kAxis) rows.forEach((r) => { delete r.temp; });
   result.plot = {
-    x: rows.map((r, i) => (tAxis ? r.time : i + 1)), y: rows.map((r) => r.x),
-    xUnit: tAxis ? series.timeUnit || 'time' : 'index', yLabel: series.xUnit,
+    x: rows.map((r, i) => (tAxis ? r.time : kAxis ? r.temp : i + 1)), y: rows.map((r) => r.x),
+    xUnit: tAxis ? series.timeUnit || 'time' : kAxis ? series.tempUnit || 'K' : 'index', yLabel: series.xUnit,
   };
   return result;
 }

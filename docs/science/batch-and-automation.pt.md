@@ -25,8 +25,8 @@ unidades dos dados, colunas X/Y) a muitos arquivos:
 - **Modo.** *Amostras separadas*: cada arquivo por si. Num arquivo largo,
   suas colunas ainda podem formar uma série (`batch.wide_to_series` é o
   painel *Dados de cada espectro*, com tempos lidos do cabeçalho). *Uma
-  série*: todos os arquivos juntos, com tempo ou concentração tirados dos
-  nomes. Os espectros em outra malha de x são interpolados na do primeiro
+  série*: todos os arquivos juntos, com tempo, concentração ou
+  temperatura tirados dos nomes (`{temp:K}`). Os espectros em outra malha de x são interpolados na do primeiro
   arquivo, e isso é informado. Depois a série pode ser aberta na bancada.
 - **Saída.** Uma tabela de resultados organizada em formato longo (`file,
   sample, time, replicate, column, step, op, field, value, stderr, unit`),

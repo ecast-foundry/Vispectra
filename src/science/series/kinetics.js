@@ -33,6 +33,17 @@ import { requireTimes } from '../model/series.js';
 import { signalReader, edgeDiagnostic } from './signal.js';
 
 const rateUnit = (tu) => (tu ? `${tu}⁻¹` : null);
+/**
+ * The unit of k for each order: first order is per time; zero order is
+ * concentration per time; second order per concentration per time. The
+ * concentration is the calibration's (concUnit) or, without one, the
+ * signal itself (absorbance…). null when either is unknown.
+ */
+function modelRateUnit(model, tu, cu) {
+  if (model === 'first_order') return rateUnit(tu);
+  if (!tu || !cu) return null;
+  return model === 'zero_order' ? `${cu}·${tu}⁻¹` : `(${cu})⁻¹·${tu}⁻¹`;
+}
 
 /** Signal of every row, sorted by time: { t, s, labels, edge }. */
 export function kineticSignal(series, p, op) {
@@ -126,6 +137,8 @@ export function kineticsFit(series, p, model, op) {
   const F = fits[model], M = MODELS[model];
   const seK = F.cov ? Math.sqrt(F.cov[3]) : null;
   const unitC = p.calibration_slope ? 'concentration' : series.yQuantity;
+  const cu = p.calibration_slope ? series.concUnit || null : series.yQuantity && series.yQuantity !== 'unknown' ? series.yQuantity : null;
+  const kUnit = modelRateUnit(model, tu, cu);
   let halfSE = null;
   if (F.cov) {
     const [g0, g1] = M.dHalf(F.c0, F.k);
@@ -138,12 +151,12 @@ export function kineticsFit(series, p, model, op) {
   const lf = linfit(tt, ly);
 
   const values = {
-    k_app: estimate(F.k, { stderr: seK, unit: rateUnit(tu), method: 'nonlinear least squares' }),
+    k_app: estimate(F.k, { stderr: seK, unit: kUnit, method: 'nonlinear least squares' }),
     half_life: estimate(M.halfLife(F.c0, F.k), { stderr: halfSE, unit: tu, method: 'from k (delta method)' }),
     c0: estimate(F.c0, { stderr: F.cov ? Math.sqrt(F.cov[0]) : null, unit: unitC === 'concentration' ? null : unitC, method: 'fitted' }),
     c0_measured: c0,
     r2: F.r2,
-    k_app_linear: lf ? estimate(lf.a, { stderr: Math.sqrt(lf.varA), unit: rateUnit(tu), method: `linear: ${M.linLabel} vs t` }) : null,
+    k_app_linear: lf ? estimate(lf.a, { stderr: Math.sqrt(lf.varA), unit: kUnit, method: `linear: ${M.linLabel} vs t` }) : null,
     intercept_linear: lf ? estimate(lf.b, { stderr: Math.sqrt(lf.varB) }) : null,
     r2_linear: lf ? lf.r2 : null,
     points: tt.length,

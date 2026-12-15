@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Kinetics: k was labelled «min⁻¹» for every order. Only the first order
+  is per time; zero order is concentration per time (A·min⁻¹, or
+  mg/L·min⁻¹ with a calibration) and second order per concentration per
+  time (A⁻¹·min⁻¹), in the result and in its linear form.
+- A batch series by temperature (names like `…_300K`, pattern
+  `{temp:K}`): «Follow the band maximum» plotted it against the index.
+  The temperature now travels with the series (also when it is opened
+  in the workbench), and the band is followed against it, with a
+  Temperature column in its table. Columns empty in every row (no
+  times) are left out of result tables.
+
 ## [0.2.1] - 2026-12-14
 
 ### Added

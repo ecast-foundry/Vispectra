@@ -108,6 +108,12 @@ test('runBatch (series): without times, the series follows the temperature in th
   });
   const order = out.series.y.map((c) => out.series.labels[c]);
   assert.deepEqual(order, ['PL_4K.csv', 'PL_10K.csv', 'PL_50K.csv', 'PL_125K.csv', 'PL_300K.csv']);
+  // The band is followed against the temperature, which the series carries (to open it in the workbench too).
+  const track = out.series.results.find((r) => r.op === 'series.track_maximum').result;
+  assert.deepEqual(track.plot.x, [4, 10, 50, 125, 300]);
+  assert.equal(track.plot.xUnit, 'K');
+  assert.deepEqual(out.series.y.map((c) => out.series.temps[c]), [4, 10, 50, 125, 300]);
+  assert.equal(out.series.tempUnit, 'K');
 });
 
 test('runBatch (series): no numbers from the pattern → natural order of the names', async () => {

@@ -37,7 +37,9 @@ réplica, luz encendida/apagada). Esos metadatos guían los análisis de abajo.
   libre (mismos números que `scipy.optimize.curve_fit`, con prueba dorada),
   más la forma lineal contra la C₀ medida. Todo resultado de cinética compara
   además los órdenes 0, 1 y 2 por AIC y avisa cuando otro orden ajusta mejor
-  (ΔAIC > 2).
+  (ΔAIC > 2). Cada orden lleva sus unidades: orden 1, min⁻¹; orden 0,
+  señal (o concentración) por minuto; orden 2, por señal y por minuto
+  (A⁻¹·min⁻¹).
 - **Puntos isosbésticos.** Se buscan en el espectro de diferencia más grande.
   La posición es la mediana de los cruces de los primeros espectros. Un
   espectro cuyo valor ahí se aleja del primero más de `k_sigma`·σ·√2 perdió el
@@ -102,7 +104,8 @@ unidad como `data.time_unit`.
 - **Qué es.** Localiza el máximo de una banda (con precisión mejor que el paso
   de la malla) y su área en cada espectro.
 - **Qué le hace a tus datos.** Devuelve una tabla en el tiempo: λmax, A(λmax),
-  área, FWHM.
+  área, FWHM. Si los espectros no tienen tiempo pero sí temperatura (un lote
+  con `{temp:K}`), la tabla y su gráfica van contra la temperatura.
 - **Úsalo cuando.** Las bandas **se corren** durante la degradación. Ejemplo:
   en ciertas condiciones la rodamina B se N-des-etila por pasos y su máximo se
   mueve de ~554 nm hacia ~498 nm. Si solo lees A a 554 nm, estás midiendo una

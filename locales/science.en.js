@@ -509,6 +509,7 @@ export default {
   'sci.result.shift': 'Total shift',
   'sci.result.label': 'Spectrum',
   'sci.result.time': 'Time',
+  'sci.result.temp': 'Temperature',
   'sci.result.spread_sigma': 'Spread (σ)',
   'sci.result.spectra': 'Spectra',
   'sci.result.lost_from': 'Lost from',

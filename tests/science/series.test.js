@@ -190,3 +190,36 @@ test('optical.tauc_plot: x in eV, y = (F·E)^(1/n); optical.tauc before it still
   assert.ok(Math.abs(full.columns[1][0] - (1239.84 / 300 - 3)) < 1e-6, 'sqrt(F·E) = E − Eg');
   assert.ok(Math.abs(full.results[0].result.values.band_gap.value - 3) < 0.01);
 });
+
+test('kinetics: k carries the units of its order (per time; signal per time; per signal per time)', () => {
+  const times = [0, 10, 20, 30, 45, 60];
+  const s = dyeSeries(times, times.map((t) => 0.8 * Math.exp(-0.02 * t)));
+  const P = { signal: 'at_x', at: 664 };
+  assert.equal(kineticsFit(s, P, 'first_order', 'kinetics.pseudo_first_order').values.k_app.unit, 'min⁻¹');
+  assert.equal(kineticsFit(s, P, 'zero_order', 'kinetics.zero_order').values.k_app.unit, 'absorbance·min⁻¹');
+  const second = kineticsFit(s, P, 'second_order', 'kinetics.pseudo_second_order').values;
+  assert.equal(second.k_app.unit, '(absorbance)⁻¹·min⁻¹');
+  assert.equal(second.k_app_linear.unit, '(absorbance)⁻¹·min⁻¹');
+  // With a calibration, the concentration's unit.
+  const cal = createSeries({ ...s, concUnit: 'mg/L' });
+  const z = kineticsFit(cal, { ...P, calibration_slope: 0.2, calibration_intercept: 0 }, 'zero_order', 'kinetics.zero_order').values;
+  assert.equal(z.k_app.unit, 'mg/L·min⁻¹');
+});
+
+test('track_maximum: a series by temperature is tracked against it (time first, then temperature, then index)', () => {
+  const x = Array.from({ length: 101 }, (_, i) => 700 + i);
+  const band = (c) => x.map((v) => Math.exp(-(((v - c) / 12) ** 2)));
+  const Y = [band(760), band(770), band(780)];
+  const temps = createSeries({ x, Y, rows: [{ temp: 4 }, { temp: 150 }, { temp: 300 }], xUnit: 'nm', yQuantity: 'intensity', tempUnit: 'K' });
+  const r = runSeriesPipeline(temps, [{ type: 'series.track_maximum' }]).results[0].result;
+  assert.deepEqual(r.plot.x, [4, 150, 300]);
+  assert.equal(r.plot.xUnit, 'K');
+  assert.deepEqual(r.values.maxima.map((m) => m.temp), [4, 150, 300]);
+  // Times win over temperatures; with neither, the index.
+  const both = createSeries({ x, Y, rows: [{ time: 0, temp: 4 }, { time: 5, temp: 150 }, { time: 10, temp: 300 }], xUnit: 'nm', timeUnit: 'min' });
+  const rb = runSeriesPipeline(both, [{ type: 'series.track_maximum' }]).results[0].result;
+  assert.deepEqual(rb.plot.x, [0, 5, 10]);
+  assert.equal(rb.values.maxima[0].temp, undefined);
+  const none = runSeriesPipeline(createSeries({ x, Y, xUnit: 'nm' }), [{ type: 'series.track_maximum' }]).results[0].result;
+  assert.equal(none.plot.xUnit, 'index');
+});

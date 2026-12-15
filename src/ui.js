@@ -309,7 +309,7 @@ export function initUI(procesarFn, graficarFn) {
       };
     },
     // A series built from many files opens in the workbench like a file:
-    // one column per file, named after it, with its time / C.
+    // one column per file, named after it, with its time / C / T.
     onOpenSeries: (series, { name }) => {
       const cols = series.rawColumns;
       columnasGlobales = cols;
@@ -323,6 +323,8 @@ export function initUI(procesarFn, graficarFn) {
       prepararRolePanel(cols.length, currentOriginalIndices, true, onSelectionChange, cols, onSeriesToggle, currentNames);
       for (const [i, v] of Object.entries(series.times || {})) { if (state.seriesConfig[i]) state.seriesConfig[i].time = v; }
       for (const [i, v] of Object.entries(series.conc || {})) { if (state.seriesConfig[i]) state.seriesConfig[i].conc = v; }
+      for (const [i, v] of Object.entries(series.temps || {})) { if (state.seriesConfig[i]) state.seriesConfig[i].temp = v; }
+      if (series.tempUnit) state.science.tempUnit = series.tempUnit;
       state.science.timeUnit = series.timeUnit || state.science.timeUnit;
       setStatus('status_loaded', { name, cols: cols.length, rows: cols[0].length }, { kind: 'ok' });
       if (rolePanel) rolePanel.style.display = 'flex';

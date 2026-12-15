@@ -38,6 +38,8 @@ luz acesa/apagada). Esses metadados guiam as análises abaixo.
   referência), mais a forma linear contra a C₀ medida. Todo resultado de
   cinética compara também as ordens 0, 1 e 2 por AIC e avisa quando outra
   ordem ajusta melhor (ΔAIC > 2).
+  Cada ordem tem suas unidades: ordem 1, min⁻¹; ordem 0, sinal (ou
+  concentração) por minuto; ordem 2, por sinal e por minuto (A⁻¹·min⁻¹).
 - **Pontos isosbésticos.** São buscados no maior espectro de diferença. A
   posição é a mediana dos cruzamentos dos primeiros espectros. Um espectro
   cujo valor ali se afasta do primeiro mais de `k_sigma`·σ·√2 perdeu o
@@ -102,7 +104,8 @@ quais. Os tempos são guardados com as séries no YAML e a unidade como
 - **O que é.** Localiza o máximo de uma banda (com precisão melhor que o
   passo da malha) e sua área em cada espectro.
 - **O que faz com seus dados.** Devolve uma tabela no tempo: λmax, A(λmax),
-  área, FWHM.
+  área, FWHM. Se os espectros não têm tempo mas têm temperatura (um lote com
+  `{temp:K}`), a tabela e seu gráfico vão contra a temperatura.
 - **Use quando.** As bandas **se deslocam** durante a degradação. Exemplo:
   em certas condições a rodamina B é N-desetilada em etapas e seu máximo se
   move de ~554 nm para ~498 nm. Se você lê só A em 554 nm, está medindo uma

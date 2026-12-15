@@ -166,10 +166,11 @@ function runAsSeries(loaded, { pipeline, units, concUnit, out }) {
   const gridRows = first.table[first.pick.x].map(num).map((v, r) => [v, r]).filter(([v]) => Number.isFinite(v)).sort((a, b) => a[0] - b[0]);
   const grid = gridRows.map(([v]) => v);
   const columns = [grid];
-  const times = {}, conc = {}, labels = {};
+  const times = {}, conc = {}, temps = {}, labels = {};
   const diagnostics = [];
   // Time unit: the one written in the pattern ({time:min}); others converted.
   const timeUnit = loaded.map((l) => l.entry.units.time).find(Boolean) || 'min';
+  const tempUnit = loaded.map((l) => l.entry.units.temp).find(Boolean) || 'K';
   let resampled = 0;
   for (const { entry, table, pick } of loaded) {
     const fx = table[pick.x].map(num);
@@ -193,6 +194,7 @@ function runAsSeries(loaded, { pipeline, units, concUnit, out }) {
       labels[c] = pick.y.length > 1 ? `${entry.name} · ${yi}` : entry.name;
       if (Number.isFinite(entry.meta.time)) times[c] = convertTime(entry.meta.time, entry.units.time || timeUnit, timeUnit);
       if (Number.isFinite(entry.meta.conc)) conc[c] = entry.meta.conc;
+      if (Number.isFinite(entry.meta.temp)) temps[c] = entry.meta.temp;
       entry.seriesColumns = [...(entry.seriesColumns || []), c];
     }
   }
@@ -207,7 +209,7 @@ function runAsSeries(loaded, { pipeline, units, concUnit, out }) {
     || ((a, b) => String(labels[a]).localeCompare(String(labels[b]), undefined, { numeric: true }));
   yIdx.sort(order);
   const r = applyPipelineDetailed(columns, 0, yIdx, pipeline, {
-    ...units, series: { times, conc, labels, timeUnit, concUnit },
+    ...units, series: { times, conc, temps, labels, timeUnit, concUnit, tempUnit },
   });
   diagnostics.push(...r.diagnostics);
   for (const res of r.results) {
@@ -219,7 +221,7 @@ function runAsSeries(loaded, { pipeline, units, concUnit, out }) {
     }
   }
   // rawColumns: the combined table before the pipeline (to open it in the app).
-  return { rawColumns: columns, columns: r.columns, labels, times, conc, timeUnit, concUnit, results: r.results, diagnostics, x: 0, y: yIdx, units: r.units };
+  return { rawColumns: columns, columns: r.columns, labels, times, conc, temps, timeUnit, concUnit, tempUnit, results: r.results, diagnostics, x: 0, y: yIdx, units: r.units };
 }
 
 /** CSV text from rows of objects (columns = union of keys, in first-seen order). */

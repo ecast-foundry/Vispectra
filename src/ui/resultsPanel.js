@@ -33,7 +33,22 @@ const SYMBOL = {
 };
 export function unitSymbol(unit) {
   if (!unit || unit === 'unknown') return '';
-  return String(unit).split(/([·/])/).map((p) => SYMBOL[p] ?? (p === 'unknown' ? '' : p)).join('');
+  // A unit to a power ("(absorbance)⁻¹") takes its symbol too: A⁻¹.
+  const one = (p) => {
+    const m = /^\((.+)\)(⁻?[¹²³])$/.exec(p);
+    if (m) { const inner = unitSymbol(m[1]); return /[·/]/.test(inner) ? `(${inner})${m[2]}` : `${inner}${m[2]}`; }
+    return SYMBOL[p] ?? (p === 'unknown' ? '' : p);
+  };
+  // Parentheses hold a unit whole ("(mg/L)⁻¹"): split only outside them.
+  const parts = [];
+  let depth = 0, cur = '';
+  for (const ch of String(unit)) {
+    if (ch === '(') depth++;
+    if (ch === ')') depth--;
+    if (depth === 0 && (ch === '·' || ch === '/')) { parts.push(cur, ch); cur = ''; } else cur += ch;
+  }
+  parts.push(cur);
+  return parts.map((p) => (p === '·' || p === '/' ? p : one(p))).join('');
 }
 
 const isEstimate = (v) => v && typeof v === 'object' && 'value' in v && 'stderr' in v;
@@ -119,6 +134,9 @@ function keyValues(values) {
 function table(rows) {
   const cols = [];
   rows.forEach((r) => Object.keys(r).forEach((k) => { if (!cols.includes(k) && !k.endsWith('_se') && !TABLE_SKIP.has(k)) cols.push(k); }));
+  // A column empty in every row (no times in a temperature series) is left out.
+  const filled = (c) => rows.some((r) => r[c] !== null && r[c] !== undefined && r[c] !== '');
+  cols.splice(0, cols.length, ...cols.filter(filled));
   const tbl = el('table', 'sci-table');
   const head = el('tr');
   cols.forEach((c) => head.append(el('th', null, label(c))));

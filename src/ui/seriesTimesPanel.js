@@ -45,14 +45,15 @@ const isNum = (v) => v !== undefined && v !== null && v !== '' && Number.isFinit
 
 /** Metadata of the series for the pipeline adapter. */
 export function seriesOptions(yIndices, labelOf) {
-  const times = {}, conc = {}, labels = {};
+  const times = {}, conc = {}, temps = {}, labels = {};
   for (const i of yIndices) {
     const c = state.seriesConfig?.[i] || {};
     if (isNum(c.time)) times[i] = Number(c.time);
     if (isNum(c.conc)) conc[i] = Number(c.conc);
+    if (isNum(c.temp)) temps[i] = Number(c.temp); // read from file names by a batch
     labels[i] = labelOf(i);
   }
-  return { times, conc, labels, timeUnit: state.science?.timeUnit || 'min', concUnit: state.science?.concUnit || 'mg/L' };
+  return { times, conc, temps, labels, timeUnit: state.science?.timeUnit || 'min', concUnit: state.science?.concUnit || 'mg/L', tempUnit: state.science?.tempUnit || 'K' };
 }
 
 /**

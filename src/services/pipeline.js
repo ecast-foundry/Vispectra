@@ -35,7 +35,8 @@
 //     points, SVD, kinetics…) take all selected columns at once as one
 //     series: rows where x is a number, sorted by x; times come from
 //     options.series.times[column], concentrations (calibration
-//     standards) from options.series.conc[column]. Results carry column: null. A step
+//     standards) from options.series.conc[column], temperatures from
+//     options.series.temps[column] (unit options.series.tempUnit). Results carry column: null. A step
 //     that returns a new series (difference spectra) writes its rows
 //     back into the table.
 //
@@ -248,9 +249,10 @@ function runSeriesStep(table, xIndex, yIndices, op, stepIndex, units, opts, { re
         column: c, label: labels[c] ?? `Col ${c}`,
         ...(hasTime(c) ? { time: Number(times[c]) } : {}),
         ...(conc !== undefined && conc !== null && conc !== '' && Number.isFinite(Number(conc)) ? { conc: Number(conc) } : {}),
+        ...(Number.isFinite(opts.temps?.[c]) ? { temp: opts.temps[c] } : {}),
       };
     }),
-    xUnit: units.xUnit, yQuantity: units.yQuantity, timeUnit: opts.timeUnit || 'min', concUnit: opts.concUnit || null,
+    xUnit: units.xUnit, yQuantity: units.yQuantity, timeUnit: opts.timeUnit || 'min', concUnit: opts.concUnit || null, tempUnit: opts.tempUnit || null,
   });
   const r = runSeriesPipeline(series, [op]);
   r.diagnostics.forEach((d) => {
