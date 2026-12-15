@@ -17,6 +17,5 @@ __pycache__/
 examples/raman/synthetic/heavy_*.csv
 examples/*/public/_large/
 
-# Video tool: recordings and the voice cache
-/tools/video/out/
-/tools/video/.cache/
+# Video tool: kept locally, not in the repository
+/tools/video/
