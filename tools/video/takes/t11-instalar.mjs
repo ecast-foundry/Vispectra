@@ -59,12 +59,12 @@ export default {
     async (v) => {
       await v.draw('releases', {
         kicker: v.L(T('Descargas', 'Downloads', 'Downloads')),
-        title: 'Vispectra 0.2.0',
+        title: 'Vispectra 0.2.1',
         rows: [
-          ['Windows', 'Vispectra_0.2.0_x64-setup.exe', '10.1 MB'],
-          ['Debian · Ubuntu', 'Vispectra_0.2.0_amd64.deb', '11.0 MB'],
-          ['Fedora', 'Vispectra-0.2.0-1.x86_64.rpm', '11.0 MB'],
-          ['Linux', 'Vispectra_0.2.0_amd64.AppImage', '89.5 MB'],
+          ['Windows', 'Vispectra_0.2.1_x64-setup.exe', '19.4 MB'],
+          ['Debian · Ubuntu', 'Vispectra_0.2.1_amd64.deb', '20.2 MB'],
+          ['Fedora', 'Vispectra-0.2.1-1.x86_64.rpm', '20.2 MB'],
+          ['Linux', 'Vispectra_0.2.1_amd64.AppImage', '98.6 MB'],
         ],
       });
       await v.wait(7600);

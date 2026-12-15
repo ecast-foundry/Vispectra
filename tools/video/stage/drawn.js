@@ -379,7 +379,10 @@ window.Drawn = (() => {
     const flip = !!s.flipX; // IR: high wavenumbers on the left
     const mx = (x) => X0 + ((flip ? hi - x : x - lo) / (hi - lo)) * (X1 - X0);
     const my = (y) => Y1 - y * (Y1 - Y0);
-    const d = s.curve.map((p, i) => `${i ? 'L' : 'M'}${mx(p[0]).toFixed(1)},${my(p[1]).toFixed(1)}`).join('');
+    const pathOf = (c) => c.map((p, i) => `${i ? 'L' : 'M'}${mx(p[0]).toFixed(1)},${my(p[1]).toFixed(1)}`).join('');
+    const d = pathOf(s.curve);
+    // More curves (a series): drawn under the main one, fainter.
+    const more = (s.curves || []).map((c, i) => `<path class="hk__curve hk__curve--more" style="opacity:${(0.25 + 0.6 * (i + 1) / ((s.curves.length || 1) + 1)).toFixed(2)}" d="${pathOf(c)}" pathLength="1"/>`).join('');
     const ticks = (s.xticks || []).map((x) => `<g><line x1="${mx(x)}" y1="${Y1 + 8}" x2="${mx(x)}" y2="${Y1 + 20}"/><text x="${mx(x)}" y="${Y1 + 54}">${esc(x)}</text></g>`).join('');
     const marks = (s.marks || []).map((m) => {
       const yTop = my(Math.max(...s.curve.filter((p) => Math.abs(p[0] - m.x) <= (hi - lo) / 120).map((p) => p[1]), 0));
@@ -390,19 +393,229 @@ window.Drawn = (() => {
       <svg class="hk__plot" viewBox="0 0 1920 1080" width="1920" height="1080">
         <line class="hk__axis" x1="${X0}" y1="${Y1 + 8}" x2="${X1}" y2="${Y1 + 8}"/><g class="hk__ticks">${ticks}</g>
         <text class="hk__xlab" x="${(X0 + X1) / 2}" y="${Y1 + 104}">${esc(s.xlabel || '')}</text>
-        <path class="hk__curve" d="${d}" pathLength="1"/>${marks}</svg></div>`);
+        ${more}<path class="hk__curve" d="${d}" pathLength="1"/>${marks}</svg>${s.source ? `<div class="hk__src">${esc(s.source)}</div>` : ''}</div>`);
     return { el, render(u) {
       fade(el.querySelector('.hk__kicker'), 0.1, 0.6, u, 14);
       fade(el.querySelector('.hk__q'), 0.3, 0.9, u, 24);
       fade(el.querySelector('.hk__sub'), 0.8, 1.4, u, 14);
-      const c = el.querySelector('.hk__curve');
-      c.style.strokeDasharray = 1; c.style.strokeDashoffset = 1 - inOut(seg(u, 0.2, 2.2));
+      [...el.querySelectorAll('.hk__curve')].forEach((c) => { c.style.strokeDasharray = 1; c.style.strokeDashoffset = 1 - inOut(seg(u, 0.2, 2.2)); });
+      const src = el.querySelector('.hk__src'); if (src) fade(src, 1.6, 2.2, u, 8);
       el.querySelector('.hk__axis').style.opacity = out(seg(u, 0, 0.6));
       el.querySelector('.hk__ticks').style.opacity = el.querySelector('.hk__xlab').style.opacity = out(seg(u, 0.4, 1.0));
       [...el.querySelectorAll('.hk__mark')].forEach((m, i) => {
         const p = out(seg(u, 2.0 + 0.22 * i, 2.5 + 0.22 * i));
         m.style.opacity = p; m.style.transform = `translateY(${(1 - p) * -16}px)`;
       });
+    } };
+  };
+  // ── The cases: comparisons, trends and the words for the paper ──
+  // bars:   one value per method (or choice), with its ± as a whisker, on a zoomed axis
+  //         [lo, hi]: how far apart the choices are next to how small each ± looks.
+  //         spec: kicker, title, sub, unit, range [lo, hi], ticks, digits, bars: [{ label, value, err, tone: bad|good|plain, tag }],
+  //         spread: { a, b, label } (a bracket between two bars), foot.
+  // trend:  points (with error bars) against a variable, one or two panels side by side.
+  //         spec: kicker, title, panels: [{ xlabel, ylabel, points: [[x, y, err]], xr, yr, xticks, yticks, tone }], foot.
+  // report: the sentence for the paper, typed in; the numbers in gold ([[…]] in the text).
+  //         spec: kicker, title, paras: ['…[[2.96 ± 0.04 eV]]…'], note.
+  const fmt = (v, d) => (Number.isFinite(v) ? v.toFixed(d) : '—');
+  BUILD.bars = (s) => {
+    const X0 = 560, X1 = 1540, top = 330, rowH = Math.min(150, 440 / Math.max(1, s.bars.length));
+    const [lo, hi] = s.range;
+    const mx = (v) => X0 + ((v - lo) / (hi - lo)) * (X1 - X0);
+    const d = s.digits ?? 2;
+    const rows = s.bars.map((b, i) => {
+      const y = top + i * rowH + rowH / 2;
+      const err = Number.isFinite(b.err) && b.err > 0 ? `<g class="br__err"><line x1="${mx(b.value - b.err)}" y1="${y}" x2="${mx(b.value + b.err)}" y2="${y}"/>
+        <line x1="${mx(b.value - b.err)}" y1="${y - 16}" x2="${mx(b.value - b.err)}" y2="${y + 16}"/><line x1="${mx(b.value + b.err)}" y1="${y - 16}" x2="${mx(b.value + b.err)}" y2="${y + 16}"/></g>` : '';
+      return `<g class="br__row br__row--${b.tone || 'plain'}" data-v="${mx(b.value)}">
+        <text class="br__label" x="${X0 - 36}" y="${y + 12}">${esc(b.label)}</text>
+        ${b.tag ? `<text class="br__tag" x="${X0 - 36}" y="${y + 46}">${esc(b.tag)}</text>` : ''}
+        <rect class="br__bar" x="${X0}" y="${y - rowH * 0.28}" height="${rowH * 0.56}" width="${mx(b.value) - X0}" rx="8"/>
+        ${err}<text class="br__val" x="${mx(b.value + (Number.isFinite(b.err) ? b.err : 0)) + 24}" y="${y + 13}">${esc(fmt(b.value, d))}${Number.isFinite(b.err) && b.err > 0 ? ` ± ${esc(fmt(b.err, b.errDigits ?? d))}` : ''}${s.unit ? ` ${esc(s.unit)}` : ''}</text></g>`;
+    }).join('');
+    const yb = top + rowH * s.bars.length;
+    const ticks = (s.ticks || []).map((t) => `<g><line x1="${mx(t)}" y1="${top - 14}" x2="${mx(t)}" y2="${yb + 8}"/><text x="${mx(t)}" y="${top - 26}">${esc(fmt(t, s.tickDigits ?? d))}</text></g>`).join('');
+    // The spread: a bracket on the axis under the bars, from the lowest value to the highest.
+    let spread = '';
+    if (s.spread) {
+      const xa_ = mx(Math.min(s.bars[s.spread.a].value, s.bars[s.spread.b].value)), xb_ = mx(Math.max(s.bars[s.spread.a].value, s.bars[s.spread.b].value));
+      spread = `<g class="br__spread"><path d="M${xa_} ${yb + 14} V${yb + 40} H${xb_} V${yb + 14}" pathLength="1"/>
+        <text x="${(xa_ + xb_) / 2}" y="${yb + 88}">${esc(s.spread.label)}</text></g>`;
+    }
+    const el = node(`<div class="br"><div class="hk__kicker">${esc(s.kicker)}</div><div class="br__title">${esc(s.title)}</div>
+      ${s.sub ? `<div class="br__sub">${esc(s.sub)}</div>` : ''}
+      <svg class="hk__plot" viewBox="0 0 1920 1080" width="1920" height="1080"><g class="br__ticks">${ticks}</g>${rows}${spread}</svg>
+      ${s.foot ? `<div class="br__foot">${esc(s.foot)}</div>` : ''}</div>`);
+    return { el, render(u) {
+      fade(el.querySelector('.hk__kicker'), 0.1, 0.6, u, 14);
+      fade(el.querySelector('.br__title'), 0.25, 0.85, u, 20);
+      const sub = el.querySelector('.br__sub'); if (sub) fade(sub, 0.6, 1.2, u, 12);
+      el.querySelector('.br__ticks').style.opacity = out(seg(u, 0.6, 1.2));
+      const rows_ = [...el.querySelectorAll('.br__row')];
+      rows_.forEach((r, i) => {
+        const a = 1.0 + 0.55 * i, p = inOut(seg(u, a, a + 0.8));
+        r.style.opacity = out(seg(u, a - 0.2, a + 0.2));
+        const bar = r.querySelector('.br__bar'), w = Number(r.dataset.v) - X0;
+        bar.setAttribute('width', Math.max(0, w * p));
+        const e = r.querySelector('.br__err'); if (e) e.style.opacity = out(seg(u, a + 0.7, a + 1.0));
+        r.querySelector('.br__val').style.opacity = out(seg(u, a + 0.6, a + 1.0));
+      });
+      const sp = el.querySelector('.br__spread');
+      if (sp) {
+        const a = 1.0 + 0.55 * rows_.length + 0.6;
+        const path = sp.querySelector('path'); path.style.strokeDasharray = 1; path.style.strokeDashoffset = 1 - inOut(seg(u, a, a + 0.8));
+        sp.querySelector('text').style.opacity = out(seg(u, a + 0.6, a + 1.0));
+      }
+      const f = el.querySelector('.br__foot'); if (f) fade(f, 1.0 + 0.55 * rows_.length + 1.4, 1.0 + 0.55 * rows_.length + 2.0, u, 14);
+    } };
+  };
+  BUILD.trend = (s) => {
+    const n = s.panels.length, W = n === 1 ? 1500 : 760, gapX = 120, X00 = n === 1 ? 250 : 150, Y0 = 340, Y1 = 790;
+    const panels = s.panels.map((pn, k) => {
+      const x0 = X00 + k * (W + gapX), x1 = x0 + W - 80;
+      const [xa, xb] = pn.xr, [ya, yb] = pn.yr;
+      const mx = (v) => x0 + ((v - xa) / (xb - xa)) * (x1 - x0), my = (v) => Y1 - ((v - ya) / (yb - ya)) * (Y1 - Y0);
+      const pts = pn.points.map(([x, y, e], i) => `<g class="tr__pt" data-i="${i}">${Number.isFinite(e) && e > 0 ? `<line x1="${mx(x)}" y1="${my(y - e)}" x2="${mx(x)}" y2="${my(y + e)}"/>` : ''}<circle cx="${mx(x)}" cy="${my(y)}" r="9"/></g>`).join('');
+      const line = pn.points.map(([x, y], i) => `${i ? 'L' : 'M'}${mx(x).toFixed(1)},${my(y).toFixed(1)}`).join('');
+      const xt = (pn.xticks || []).map((t) => `<g><line x1="${mx(t)}" y1="${Y1 + 8}" x2="${mx(t)}" y2="${Y1 + 18}"/><text x="${mx(t)}" y="${Y1 + 50}">${esc(t)}</text></g>`).join('');
+      const yt = (pn.yticks || []).map((t) => `<g><line x1="${x0 - 18}" y1="${my(t)}" x2="${x0 - 8}" y2="${my(t)}"/><text class="tr__yt" x="${x0 - 28}" y="${my(t) + 8}">${esc(t)}</text></g>`).join('');
+      return `<g class="tr__panel tr__panel--${pn.tone || 'gold'}"><line class="hk__axis" x1="${x0 - 8}" y1="${Y1 + 8}" x2="${x1}" y2="${Y1 + 8}"/><line class="hk__axis" x1="${x0 - 8}" y1="${Y0 - 20}" x2="${x0 - 8}" y2="${Y1 + 8}"/>
+        <g class="hk__ticks">${xt}${yt}</g><text class="hk__xlab" x="${(x0 + x1) / 2}" y="${Y1 + 92}">${esc(pn.xlabel)}</text>
+        <text class="tr__ylab" x="${x0 - 8}" y="${Y0 - 44}">${esc(pn.ylabel)}</text>
+        <path class="tr__line" d="${line}" pathLength="1"/>${pts}</g>`;
+    }).join('');
+    const el = node(`<div class="br"><div class="hk__kicker">${esc(s.kicker)}</div><div class="br__title">${esc(s.title)}</div>
+      <svg class="hk__plot" viewBox="0 0 1920 1080" width="1920" height="1080">${panels}</svg>${s.foot ? `<div class="br__foot">${esc(s.foot)}</div>` : ''}</div>`);
+    return { el, render(u) {
+      fade(el.querySelector('.hk__kicker'), 0.1, 0.6, u, 14);
+      fade(el.querySelector('.br__title'), 0.25, 0.85, u, 20);
+      [...el.querySelectorAll('.tr__panel')].forEach((pn, k) => {
+        const a = 0.8 + 1.2 * k;
+        pn.querySelectorAll('.hk__axis, .hk__ticks, .hk__xlab, .tr__ylab').forEach((q) => { q.style.opacity = out(seg(u, a, a + 0.5)); });
+        const pts = [...pn.querySelectorAll('.tr__pt')];
+        pts.forEach((p, i) => { const b = a + 0.4 + (1.6 * i) / Math.max(1, pts.length); const q = out(seg(u, b, b + 0.3)); p.style.opacity = q; });
+        const l = pn.querySelector('.tr__line'); l.style.strokeDasharray = 1; l.style.strokeDashoffset = 1 - inOut(seg(u, a + 0.4, a + 2.0));
+      });
+      const f = el.querySelector('.br__foot'); if (f) fade(f, 0.8 + 1.2 * s.panels.length + 1.0, 0.8 + 1.2 * s.panels.length + 1.6, u, 14);
+    } };
+  };
+  BUILD.report = (s) => {
+    // [[…]] marks a number: gold. The text is typed in, a few dozen characters a second.
+    const parts = s.paras.map((p) => p.split(/(\[\[.*?\]\])/).filter(Boolean).map((t) => (t.startsWith('[[') ? { t: t.slice(2, -2), hi: true } : { t, hi: false })));
+    const total = parts.flat().reduce((n, q) => n + q.t.length, 0);
+    const el = node(`<div class="rp"><div class="hk__kicker">${esc(s.kicker)}</div><div class="br__title">${esc(s.title)}</div>
+      <div class="rp__paper">${parts.map((p) => `<p>${p.map((q) => `<span class="${q.hi ? 'rp__hi' : ''}" data-t="${esc(q.t)}"></span>`).join('')}</p>`).join('')}<span class="rp__caret"></span></div>
+      ${s.note ? `<div class="br__foot">${esc(s.note)}</div>` : ''}</div>`);
+    const spans = [...el.querySelectorAll('.rp__paper span[data-t]')];
+    const CPS = s.cps ?? 45;
+    return { el, render(u) {
+      fade(el.querySelector('.hk__kicker'), 0.1, 0.6, u, 14);
+      fade(el.querySelector('.br__title'), 0.25, 0.85, u, 20);
+      fade(el.querySelector('.rp__paper'), 0.6, 1.1, u, 24);
+      let left = Math.max(0, Math.floor((u - 1.2) * CPS));
+      let last = null;
+      for (const sp of spans) {
+        const t = sp.dataset.t, k = Math.min(t.length, left);
+        sp.textContent = t.slice(0, k); left -= k;
+        if (k > 0) last = sp;
+      }
+      const caret = el.querySelector('.rp__caret');
+      caret.style.opacity = (u - 1.2) * CPS < total ? 1 : (Math.floor(u * 2) % 2 ? 0.9 : 0);
+      if (last) last.after(caret);
+      const f = el.querySelector('.br__foot'); if (f) fade(f, 1.2 + total / CPS + 0.4, 1.2 + total / CPS + 1.0, u, 14);
+    } };
+  };
+
+  // plot:   a chart that tells a step of the reasoning: curves and dots, straight lines (fits),
+  //         marks on the x axis and spans, each appearing at its own time (at, s).
+  //         spec: kicker, title, xr, yr, xticks, yticks, xlabel, ylabel, digits,
+  //         series: [{ pts, kind: line|dots, tone: gold|chalk|red|muted, at, label, lx, ly }],
+  //         marks: [{ x, label, tone, at }], spans: [{ a, b, tone, label, at }], foot, footAt.
+  BUILD.plot = (s) => {
+    const X0 = 230, X1 = 1700, Y0 = 330, Y1 = 790;
+    const [xa, xb] = s.xr, [ya, yb] = s.yr;
+    const mx = (v) => X0 + ((v - xa) / (xb - xa)) * (X1 - X0), my = (v) => Y1 - ((v - ya) / (yb - ya)) * (Y1 - Y0);
+    const clipY = (v) => Math.min(Y1 + 6, Math.max(Y0 - 30, v));
+    const xt = (s.xticks || []).map((t) => `<g><line x1="${mx(t)}" y1="${Y1 + 8}" x2="${mx(t)}" y2="${Y1 + 20}"/><text x="${mx(t)}" y="${Y1 + 54}">${esc(t)}</text></g>`).join('');
+    const yt = (s.yticks || []).map((t) => `<g><line x1="${X0 - 20}" y1="${my(t)}" x2="${X0 - 8}" y2="${my(t)}"/><text class="tr__yt" x="${X0 - 30}" y="${my(t) + 8}">${esc(t)}</text></g>`).join('');
+    const spans = (s.spans || []).map((sp) => `<g class="pl__span pl__span--${sp.tone || 'gold'}" data-at="${sp.at ?? 0}"><rect x="${mx(sp.a)}" y="${Y0 - 20}" width="${mx(sp.b) - mx(sp.a)}" height="${Y1 - Y0 + 28}"/>
+      ${sp.label ? `<text x="${(mx(sp.a) + mx(sp.b)) / 2}" y="${Y0 - 34}">${esc(sp.label)}</text>` : ''}</g>`).join('');
+    const series = (s.series || []).map((sr) => {
+      const pts = sr.pts.filter(([x, y]) => x >= xa && x <= xb && Number.isFinite(y));
+      const body = sr.kind === 'dots'
+        ? pts.map(([x, y]) => `<circle cx="${mx(x)}" cy="${clipY(my(y))}" r="${sr.r ?? 8}"/>`).join('')
+        : `<path d="${pts.map(([x, y], i) => `${i ? 'L' : 'M'}${mx(x).toFixed(1)},${clipY(my(y)).toFixed(1)}`).join('')}"${sr.dash ? '' : ' pathLength="1"'}/>`;
+      const lab = sr.label ? `<text class="pl__lab" x="${mx(sr.lx ?? pts.at(-1)[0])}" y="${my(sr.ly ?? pts.at(-1)[1]) - 18}">${esc(sr.label)}</text>` : '';
+      return `<g class="pl__s pl__s--${sr.kind || 'line'} pl__s--${sr.tone || 'gold'}${sr.dash ? ' pl__s--dash' : ''}" data-at="${sr.at ?? 0}" style="--w:${sr.width ?? 4}">${body}${lab}</g>`;
+    }).join('');
+    const marks = (s.marks || []).map((m) => `<g class="pl__mark pl__mark--${m.tone || 'gold'}" data-at="${m.at ?? 0}"><circle cx="${mx(m.x)}" cy="${Y1 + 8}" r="11"/>
+      <line x1="${mx(m.x)}" y1="${Y1 + 8}" x2="${mx(m.x)}" y2="${Y1 - (m.h ?? 70)}"/><text x="${mx(m.x) + (m.dx ?? 0)}" y="${Y1 - (m.h ?? 70) - 16}">${esc(m.label)}</text></g>`).join('');
+    const el = node(`<div class="br"><div class="hk__kicker">${esc(s.kicker)}</div><div class="br__title">${esc(s.title)}</div>
+      <svg class="hk__plot" viewBox="0 0 1920 1080" width="1920" height="1080"><g class="pl__frame">
+        <line class="hk__axis" x1="${X0 - 8}" y1="${Y1 + 8}" x2="${X1}" y2="${Y1 + 8}"/><line class="hk__axis" x1="${X0 - 8}" y1="${Y0 - 20}" x2="${X0 - 8}" y2="${Y1 + 8}"/>
+        <g class="hk__ticks">${xt}${yt}</g><text class="hk__xlab" x="${(X0 + X1) / 2}" y="${Y1 + 96}">${esc(s.xlabel || '')}</text>
+        <text class="tr__ylab" x="${X0 - 8}" y="${Y0 - 50}">${esc(s.ylabel || '')}</text></g>${spans}${series}${marks}</svg>
+      ${s.foot ? `<div class="br__foot pl__foot">${esc(s.foot)}</div>` : ''}</div>`);
+    return { el, render(u) {
+      fade(el.querySelector('.hk__kicker'), 0.1, 0.6, u, 14);
+      fade(el.querySelector('.br__title'), 0.25, 0.85, u, 20);
+      el.querySelector('.pl__frame').style.opacity = out(seg(u, 0.4, 1.0));
+      el.querySelectorAll('.pl__span').forEach((g) => { const a = Number(g.dataset.at); g.style.opacity = out(seg(u, a, a + 0.5)); });
+      el.querySelectorAll('.pl__s').forEach((g) => {
+        const a = Number(g.dataset.at);
+        const path = g.querySelector('path');
+        if (path) { if (!g.classList.contains('pl__s--dash')) path.style.strokeDasharray = 1; if (!g.classList.contains('pl__s--dash')) path.style.strokeDashoffset = 1 - inOut(seg(u, a, a + 1.2)); g.style.opacity = g.classList.contains('pl__s--dash') ? out(seg(u, a, a + 0.6)) : out(seg(u, a, a + 0.15)); }
+        else { const c = [...g.querySelectorAll('circle')]; c.forEach((q, i) => { q.style.opacity = out(seg(u, a + (0.8 * i) / c.length, a + (0.8 * i) / c.length + 0.2)); }); g.style.opacity = 1; }
+        const lab = g.querySelector('.pl__lab'); if (lab) lab.style.opacity = out(seg(u, a + 0.9, a + 1.3));
+      });
+      el.querySelectorAll('.pl__mark').forEach((g) => { const a = Number(g.dataset.at); const q = out(seg(u, a, a + 0.5)); g.style.opacity = q; g.style.transform = `translateY(${(1 - q) * 16}px)`; });
+      const f = el.querySelector('.pl__foot'); if (f) fade(f, s.footAt ?? 3, (s.footAt ?? 3) + 0.6, u, 14);
+    } };
+  };
+
+  // page:   a journal page at its real scale (a column of 8.5 cm): figure `a` (made for the
+  //         screen, `a.cm` wide) shrinks into the first column, figure `b` (made at the
+  //         column's size) fills the second; each with callouts [{ text, tone, y }] (y: 0–1
+  //         down the figure). spec: kicker, title, a: { src, aspect, cm, label, notes },
+  //         b: { src, aspect, label, notes }, foot.
+  BUILD.page = (s) => {
+    const PX = 62;                                  // px per cm on the frame
+    const P0 = 300, top = 300;                       // the page's left edge and top
+    const col = 8.5 * PX, c1 = P0 + 1.75 * PX, c2 = P0 + 10.75 * PX, W = 21 * PX;
+    const lines = (x, y0, y1) => Array.from({ length: Math.max(0, Math.floor((y1 - y0) / 17)) }, (_, i) =>
+      `<rect class="pg__ln" x="${x}" y="${y0 + i * 17}" width="${col * (i % 7 === 6 ? 0.6 : 1)}" height="7" rx="2"/>`).join('');
+    const ha = col / s.a.aspect, hb = col / s.b.aspect;
+    const fy = top + 150;                            // where the figures sit on the page
+    const note = (n, x, y, h, side) => `<g class="pg__note pg__note--${n.tone || 'red'}" data-at="${n.at ?? 0}">
+      <line x1="${side < 0 ? x - 8 : x + col + 8}" y1="${y + n.y * h}" x2="${side < 0 ? x - 124 : x + col + 124}" y2="${y + n.y * h}"/>
+      <text x="${side < 0 ? x - 134 : x + col + 134}" y="${y + n.y * h + 11}" text-anchor="${side < 0 ? 'end' : 'start'}">${esc(n.text)}</text></g>`;
+    const el = node(`<div class="br pg"><div class="hk__kicker">${esc(s.kicker)}</div><div class="br__title">${esc(s.title)}</div>
+      <div class="pg__paper" style="left:${P0}px;top:${top}px;width:${W}px"></div>
+      <svg class="hk__plot" viewBox="0 0 1920 1080" width="1920" height="1080">
+        <g class="pg__text">${lines(c1, top + 60, fy - 30)}${lines(c1, fy + ha + 44, top + 530)}${lines(c2, top + 60, fy - 30)}${lines(c2, fy + hb + 44, top + 530)}</g>
+        <text class="pg__cap pg__cap--a" x="${c1}" y="${fy + ha + 30}">${esc(s.a.label)}</text>
+        <text class="pg__cap pg__cap--b" x="${c2}" y="${fy + hb + 30}">${esc(s.b.label)}</text>
+        ${(s.a.notes || []).map((n) => note(n, c1, fy, ha, -1)).join('')}${(s.b.notes || []).map((n) => note(n, c2, fy, hb, 1)).join('')}
+      </svg>
+      <img class="pg__fig pg__fig--a" src="${s.a.src}" alt=""><img class="pg__fig pg__fig--b" src="${s.b.src}" alt="">
+      ${s.foot ? `<div class="br__foot">${esc(s.foot)}</div>` : ''}</div>`);
+    const A = el.querySelector('.pg__fig--a'), B = el.querySelector('.pg__fig--b');
+    // Figure a starts as the screen shows it (its own width, centred) and shrinks into column 1.
+    const big = Math.min(1500, s.a.cm * PX * 1.0), bigH = big / s.a.aspect;
+    return { el, render(u) {
+      fade(el.querySelector('.hk__kicker'), 0.1, 0.6, u, 14);
+      fade(el.querySelector('.br__title'), 0.25, 0.85, u, 20);
+      const paper = out(seg(u, 1.6, 2.4));
+      el.querySelector('.pg__paper').style.opacity = paper;
+      el.querySelector('.pg__text').style.opacity = paper;
+      const k = inOut(seg(u, 1.8, 3.2));
+      const w = big + (col - big) * k, x = (960 - big / 2) + (c1 - (960 - big / 2)) * k, y = (300 + (560 - bigH) / 2) + (fy - (300 + (560 - bigH) / 2)) * k;
+      Object.assign(A.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, opacity: out(seg(u, 0.4, 1.0)) });
+      Object.assign(B.style, { left: `${c2}px`, top: `${fy}px`, width: `${col}px`, opacity: out(seg(u, 5.6, 6.3)), transform: `translateY(${(1 - out(seg(u, 5.6, 6.3))) * 24}px)` });
+      el.querySelector('.pg__cap--a').style.opacity = out(seg(u, 3.2, 3.7));
+      el.querySelector('.pg__cap--b').style.opacity = out(seg(u, 6.2, 6.7));
+      el.querySelectorAll('.pg__note').forEach((n) => { const a = Number(n.dataset.at); const q = out(seg(u, a, a + 0.5)); n.style.opacity = q; });
+      const f = el.querySelector('.br__foot'); if (f) fade(f, 8.6, 9.2, u, 14);
     } };
   };
   BUILD.recap = (s) => {

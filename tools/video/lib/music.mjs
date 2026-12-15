@@ -1,8 +1,8 @@
 // ============================================================
 // VIDEO — THE TUTORIALS' MUSIC AND CLICKS
 // ============================================================
-// The silent tutorials have no voice; a quiet instrumental bed (one
-// track for all of them, made once with ElevenLabs Music and kept in
+// The silent tutorials have no voice; an instrumental bed (one track
+// for all of them, made once with ElevenLabs Music and kept in
 // out/_audio/) and a soft tick on each click. The prompt is here so
 // the track can be made again; its hash names the file, so a changed
 // prompt makes a new one.
@@ -12,10 +12,16 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const PROMPT = 'Calm, warm instrumental background music for a short science software tutorial. Soft felt piano with gentle arpeggios, '
-  + 'mellow synth pads, light plucked marimba accents, a subtle steady pulse around 92 BPM, no drums kit, no vocals. '
-  + 'Curious and focused, quietly optimistic, unobtrusive, even dynamics throughout, no big build-ups or drops, clean modern production.';
-const LENGTH_S = 150;
+// Jazzy lo-fi hip hop: harmonically rich (extended chords, reharmonized
+// turnarounds), a real groove, a clean mix that sounds good on its own.
+const PROMPT = 'Jazzy lo-fi hip hop instrumental, around 84 BPM, laid-back swung boom-bap groove: warm round kick, '
+  + 'crisp dusty snare with ghost notes, loose swung hi-hats. Warm Rhodes electric piano voicing lush extended chords '
+  + '(major 9ths, minor 11ths, dominant 13ths with altered tensions), smooth reharmonized ii-V-I turnarounds and '
+  + 'tritone substitutions, chromatic passing chords. A melodic electric bass with tasteful fills and slides, '
+  + 'occasional muted jazz guitar licks and a soft vibraphone countermelody. Subtle vinyl crackle and tape warmth. '
+  + 'Musically sophisticated and groovy, inviting and focused, clean punchy modern mix with full low end, '
+  + 'steady energy as background for a science tutorial video, no vocals, no vocal chops, no spoken words.';
+const LENGTH_S = 240;
 
 /** The bed (mp3) in `dir`, made once. */
 export function musicFor(dir) {

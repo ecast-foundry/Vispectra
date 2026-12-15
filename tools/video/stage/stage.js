@@ -295,6 +295,8 @@
     tl.querySelector('.tile__sym').textContent = spec.title.sym;
     tl.querySelector('.kicker').textContent = spec.title.kicker;
     tl.querySelector('.headline').textContent = spec.title.text;
+    // A case's title is a sentence: smaller, and the rule goes under it.
+    tl.querySelector('.headline').classList.toggle('headline--long', spec.title.text.length > 22);
     // A quiet spectrum along the bottom of the title card.
     const bands = [[0.10, 0.25, 0.03], [0.22, 0.45, 0.035], [0.70, 0.45, 0.05], [0.80, 1, 0.035]];
     let d = '';
@@ -327,8 +329,15 @@
       if (c.kind === 'chips') { c.top = false; continue; }
       const lines = Math.ceil(String(c.text).length / 44) + (c.sub ? Math.ceil(String(c.sub).length / 62) * 0.75 : 0);
       const zone = { right: 72 + 1240 + 40, top: 1080 - 64 - (90 + 56 * lines) - 40 };
-      c.top = !!S.events.some((e) => e.type === 'pulse' && e.t >= c.t0 && e.t <= c.t1
-        && [0, 0.6].some((d) => { const v = toVideo(e.t + d, e.at); return v.x < zone.right && v.y > zone.top; }));
+      const under = (v) => v.x < zone.right && v.y > zone.top;
+      c.top = !!S.events.some((e) => e.t >= c.t0 && e.t <= c.t1 && (
+        // a click under it,
+        (e.type === 'pulse' && [0, 0.6].some((d) => under(toVideo(e.t + d, e.at))))
+        // or a note on something under it (once the camera has settled there).
+        || (e.type === 'note' && e.rect && (() => {
+          const a = toVideo(e.t + 1.2, { x: e.rect.x, y: e.rect.y + e.rect.h }), b = toVideo(e.t + 1.2, { x: e.rect.x + Math.min(e.rect.w, 300), y: e.rect.y + e.rect.h });
+          return under(a) || under(b);
+        })())));
     }
     window.__tops = S.captions.map((c) => c.top);
     return true;
@@ -372,7 +381,9 @@
       const h = out(seg(t, t0 + 0.45, t0 + 1.15));
       tl.querySelector('.headline').style.opacity = h;
       tl.querySelector('.headline').style.transform = `translateY(${(1 - h) * 34}px)`;
-      tl.querySelector('.rule').style.transform = `scaleX(${out(seg(t, t0 + 0.8, t0 + 1.5))})`;
+      const hl = tl.querySelector('.headline'), rule = tl.querySelector('.rule');
+      rule.style.top = `${Math.max(596, hl.offsetTop + hl.offsetHeight + 34)}px`;
+      rule.style.transform = `scaleX(${out(seg(t, t0 + 0.8, t0 + 1.5))})`;
       tl.querySelector('.brand').style.opacity = out(seg(t, t0 + 1.0, t0 + 1.6));
       $('titleCurve').style.strokeDashoffset = 1 - inOut(seg(t, T.titleStart, T.titleEnd - 0.4));
     }

@@ -262,7 +262,7 @@ export default [
   },
   {
     id: 't11-instalar',
-    order: 14,
+    order: 13, // Tutorial 10: the last of the case series
     title: T('Instalar Vispectra en el teléfono y en la computadora', 'Install Vispectra on your phone and computer', 'Instalar o Vispectra no celular e no computador'),
     description: T(
       'Vispectra se instala como app desde el navegador y funciona sin internet; también hay app de escritorio para Windows y Linux.',

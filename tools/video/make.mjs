@@ -35,6 +35,7 @@ import v1 from './scripts/v1-vispectra.mjs';
 import v2 from './scripts/v2-ejemplos.mjs';
 import v3 from './scripts/v3-lote.mjs';
 import tutorials from './scripts/tutorials.mjs';
+import cases from './scripts/cases.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(DIR, '../..');
@@ -43,8 +44,9 @@ const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i === -1 ? d : 
 const id = args[0];
 const lang = opt('lang', 'es');
 const only = opt('only', '');
-const video = [v1, v2, v3, ...tutorials].find((v) => v.id === id);
-if (!video) { console.error(`No video "${id}". Ids: ${[v1, v2, v3, ...tutorials].map((v) => v.id).join(', ')}`); process.exit(1); }
+const ALL = [v1, v2, v3, ...cases, ...tutorials];
+const video = ALL.find((v) => v.id === id);
+if (!video) { console.error(`No video "${id}". Ids: ${ALL.map((v) => v.id).join(', ')}`); process.exit(1); }
 const take = (await import(`./takes/${id}.mjs`)).default;
 
 const OUT = path.join(DIR, 'out', `${id}-${lang}`);
@@ -137,7 +139,9 @@ async function record() {
       events.push({ t: now(), type: 'notes-clear' });
       if (s.drawn) continue;
       const k = numbered.indexOf(i);
-      captions.push({ t0, t1: now(), text, sub, kind: take.chips?.includes(i) ? 'chips' : 'caption', step: k >= 0 ? `${pad2(k + 1)} / ${pad2(numbered.length)}` : '' });
+      // A case names its chapter (the question, the trap, the right way…); a tutorial numbers its steps.
+      const step = s.chapter ? s.chapter[lang] : k >= 0 ? `${pad2(k + 1)} / ${pad2(numbered.length)}` : '';
+      captions.push({ t0, t1: now(), text, sub, kind: take.chips?.includes(i) ? 'chips' : 'caption', step });
     }
     tEnd = now();
     await sleep(900);
@@ -230,7 +234,11 @@ function director(b, camera, events) {
       camera.push({ t: now(), rect });
     },
     async peek(file, { head = 0, tail = 0, lines = null, mark = [], chips = [], tag = '', width = 780 } = {}) {
-      const all = fs.readFileSync(path.join(ROOT, file), 'latin1').split(/\r\n|\r|\n/);
+      // UTF-8 when it is (YAML, most CSV); else Latin-1, as old instruments write.
+      const bytes = fs.readFileSync(path.join(ROOT, file));
+      let text;
+      try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { text = bytes.toString('latin1'); }
+      const all = text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/);
       if (all.at(-1) === '') all.pop();
       const N = all.length;
       const ranges = lines || [[1, head], ...(tail ? [[N - tail + 1, N]] : [])];
@@ -405,6 +413,14 @@ function director(b, camera, events) {
     /** A drawn scene (stage/drawn.js) from now on; null: the app again. */
     async draw(kind, spec = {}) { events.push({ t: now(), type: 'draw', kind, spec }); },
     /** A picture of the app at another size (a phone: 390 × 844, 3×), to OUT/<name>.png; then back to the recording's size. */
+    /** A picture of one element (as the screen shows it, at the recording's dpr), as OUT/<name>.png → /_out/<name>.png. */
+    async capture(name, sel) {
+      const r = await rectOf(sel);
+      if (!r) throw new Error(`capture: ${sel} not found`);
+      const { data } = await b.send('Page.captureScreenshot', { format: 'png', clip: { x: r.x, y: r.y, width: r.w, height: r.h, scale: 1 } });
+      fs.writeFileSync(path.join(OUT, `${name}.png`), Buffer.from(data, 'base64'));
+      return { w: r.w, h: r.h, src: `/_out/${name}.png` };
+    },
     async snapshot(name, { w = APP.w, h = APP.h, dpr = APP.dpr, mobile = false } = {}) {
       await b.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: dpr, mobile });
       await sleep(1500);
@@ -566,10 +582,10 @@ function encode() {
     const bed = musicFor(AUDIO), tick = clickFor(AUDIO);
     const T = total.toFixed(3);
     const ticks = clicks.length
-      ? `[2:a]volume=0.32,asplit=${clicks.length}${clicks.map((_, k) => `[c${k}]`).join('')};`
+      ? `[2:a]volume=0.5,asplit=${clicks.length}${clicks.map((_, k) => `[c${k}]`).join('')};`
         + clicks.map((c, k) => `[c${k}]adelay=${Math.round(c * 1000)}:all=1[d${k}]`).join(';') + ';'
       : '';
-    const mix = `[1:a]aresample=48000,atrim=0:${T},asetpts=N/SR/TB,loudnorm=I=-21:TP=-3:LRA=7,afade=t=in:d=1.5,afade=t=out:st=${(total - 3).toFixed(3)}:d=3[m];`
+    const mix = `[1:a]aresample=48000,atrim=0:${T},asetpts=N/SR/TB,loudnorm=I=-16:TP=-1.5:LRA=7,afade=t=in:d=1.5,afade=t=out:st=${(total - 3).toFixed(3)}:d=3[m];`
       + ticks + `[m]${clicks.map((_, k) => `[d${k}]`).join('')}amix=inputs=${clicks.length + 1}:normalize=0:duration=first,apad,atrim=0:${T},alimiter=limit=0.89[aout]`;
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(COMP, '%06d.jpg'), '-stream_loop', '-1', '-i', bed, '-i', tick,
       '-filter_complex', mix, '-map', '0:v', '-map', '[aout]', ...vp9, '-c:a', 'libopus', '-b:a', '128k', '-ar', '48000', '-t', T, webm]);
