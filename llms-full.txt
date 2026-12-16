@@ -14,6 +14,7 @@ CSV, TSV, TXT, DAT, ASC, XY, PRN, Excel (.xlsx), JCAMP-DX, Galactic SPC, Thermo 
 
 - Treatments: smoothing, baselines (arPLS, AsLS, airPLS, polynomial, rubber band, scattering), normalisation, unit conversions (%T ↔ absorbance, Kubelka–Munk…).
 - Analyses with standard errors: peaks, areas, band gap (Tauc, Kubelka–Munk, absorption onset), Urbach energy, band deconvolution, kinetics (zero, pseudo-first and second order, Langmuir–Hinshelwood), calibration with LOD/LOQ, isosbestic points, SVD.
+- By technique: XRD d-spacings (Bragg), crystallite size (Scherrer, instrument width removed), size and strain (Williamson–Hall), anatase/rutile fractions of TiO₂, Kα₂ removal; ratio of two bands (Raman I_D/I_G with the crystallite size La, A260/A280).
 - Figures: journal sizes, LaTeX-like text (`E_{g}`, `cm^{-1}`), annotations, chemical structures from SMILES or InChI, stacked panels over one X with a Y axis each, log axes; SVG and PDF in vector, PNG/JPEG at a chosen dpi.
 - Infographics and posters of up to 30 panels, and batches (one sheet per sample).
 - Sharing: **Configuration → Package for sharing** makes one .zip with the data, the full recipe (`vispectra.yaml`, each file's SHA-256) and the figure. Uploaded to Zenodo, the link `https://ecast-foundry.github.io/Vispectra/#doi=10.5281/zenodo.N` (or its QR) opens the deposit, downloads the recipe and the data after asking, checks them and makes the same figure.
@@ -125,6 +126,7 @@ axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
 ## Science: methods and when to use them
 
 - [Single spectrum](docs/science/single-spectrum.md): peaks, areas, band gap, Urbach, deconvolution.
+- [XRD and Raman](docs/science/techniques.md): d-spacing, crystallite size (Scherrer), size and strain (Williamson–Hall), anatase/rutile fractions, Kα₂ removal, band ratios (I_D/I_G and La).
 - [Preprocessing](docs/science/preprocessing.md): smoothing, baselines, normalisation, conversions; what each can distort.
 - [Series and kinetics](docs/science/series-and-kinetics.md): kinetic models, isosbestic points, SVD.
 - [Calibration](docs/science/calibration.md): linear and weighted fits, LOD/LOQ, inverse prediction.
@@ -144,6 +146,8 @@ axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
 - [solo_tratamiento.yaml](examples/recipes/solo_tratamiento.yaml): Only a treatment (no style), to apply to any figure.
 - [uvvis_cinetica_fotodegradacion.yaml](examples/recipes/uvvis_cinetica_fotodegradacion.yaml): UV-Vis photodegradation kinetics: lamp step corrected, smoothing, baseline, pseudo-first-order fit of the main band.
 - [xrd_patron.yaml](examples/recipes/xrd_patron.yaml): XRD pattern: background (amorphous halo) removed with arPLS, peaks marked.
+- [xrd_tio2.yaml](examples/recipes/xrd_tio2.yaml): XRD of TiO₂: anatase/rutile fractions (Zhang & Banfield), crystallite size (Scherrer) and d-spacings.
+- [raman_carbon.yaml](examples/recipes/raman_carbon.yaml): Raman of a carbon: D and G fitted together, A_D/A_G and the crystallite size La (Cançado).
 - [Infographic example](examples/infographic/infografia_TiO2.yaml): three TiO₂ samples by XRD, Tauc, Raman and photocatalysis, in one YAML.
 - [Batch example](examples/batch/lote_TiO2.yaml): one sheet per sample and a comparison sheet.
 
@@ -1126,6 +1130,15 @@ Blurs the spectrum with the slit function (FWHM = spectral bandwidth) to compare
 - `bandwidth` (number, required): Spectral bandwidth (x)
 - `shape` (`triangular` \| `gaussian`, default `"triangular"`): Line shape
 
+### `correct.kalpha2`: Remove Kα₂ (Ka)
+
+Removes the Kα₂ doublet of the tube (Rachinger), leaving Kα₁ alone: needed before widths or positions at high angles. Subtract the background first.
+
+- `anode` (`Cu` \| `Co` \| `Mo` \| `Cr` \| `Fe` \| `Ag`, default `"Cu"`): The tube’s metal: sets λ of Kα₁ (Cu 1.5406 Å). A wavelength written below wins.
+- `ratio` (number, default `0.5`, ≥ 0, ≤ 1): 0.5 for most tubes (Cu: 0.497).
+
+Needs x in deg2theta (set under `data:`).
+
 ## Analyses (they measure; the curve stays as it is)
 
 ### `noise.estimate`: Noise estimate (Ns)
@@ -1240,6 +1253,76 @@ TD-DFT energies and oscillator strengths → band spectrum to overlay on your da
 - `scale` (`fit` \| `epsilon`, default `"fit"`): Scale
 
 Needs x in nm or eV or cm-1 (set under `data:`).
+
+### `xrd.d_spacing`: d-spacing (Bragg) (Bg)
+
+d = λ / (2 sin θ) for each reflection, with its error, and q = 4π sin θ / λ.
+
+- `anode` (`Cu` \| `Co` \| `Mo` \| `Cr` \| `Fe` \| `Ag`, default `"Cu"`): The tube’s metal: sets λ of Kα₁ (Cu 1.5406 Å). A wavelength written below wins.
+- `wavelength` (number): Only for a source not in the list (a synchrotron): λ in ångström.
+- `peaks` (numbers): The 2θ of the reflections to measure; empty: those found by prominence.
+- `range` (range): Range
+- `prominence` (number): Empty = k·σ of the noise (see “Prominence in σ”).
+- `prominence_sigma` (number, default `10`): Used when no prominence is given. 10σ keeps noise maxima out.
+
+Needs x in deg2theta (set under `data:`).
+
+### `xrd.scherrer`: Crystallite size (Scherrer) (Sr)
+
+D = Kλ / (β cos θ) for each reflection, fitted (pseudo-Voigt) for its width; the instrument’s width removed if you give it. A lower bound when there is strain.
+
+- `anode` (`Cu` \| `Co` \| `Mo` \| `Cr` \| `Fe` \| `Ag`, default `"Cu"`): The tube’s metal: sets λ of Kα₁ (Cu 1.5406 Å). A wavelength written below wins.
+- `wavelength` (number): Only for a source not in the list (a synchrotron): λ in ångström.
+- `k` (number, default `0.9`, ≥ 0.5, ≤ 2): 0.9 is usual for FWHM; 0.94 for spherical cubic crystals; 1 for the integral breadth.
+- `instrument_fwhm` (number, ≥ 0): The width of a standard without size broadening (LaB₆, Si) at these angles. Without it the size comes out too small.
+- `correction` (`gaussian` \| `lorentzian` \| `none`, default `"gaussian"`): Gaussian: β² = βₒ² − βᵢ². Lorentzian: β = βₒ − βᵢ.
+- `window` (number): How far each side of a reflection is fitted, in degrees 2θ.
+- `peaks` (numbers): The 2θ of the reflections to measure; empty: those found by prominence.
+- `range` (range): Range
+- `prominence` (number): Empty = k·σ of the noise (see “Prominence in σ”).
+- `prominence_sigma` (number, default `10`): Used when no prominence is given. 10σ keeps noise maxima out.
+
+Needs x in deg2theta (set under `data:`).
+
+### `xrd.williamson_hall`: Size and strain (Williamson–Hall) (Wi)
+
+β cos θ against 4 sin θ over all reflections: the size from the intercept, the microstrain from the slope. Needs three reflections or more.
+
+- `anode` (`Cu` \| `Co` \| `Mo` \| `Cr` \| `Fe` \| `Ag`, default `"Cu"`): The tube’s metal: sets λ of Kα₁ (Cu 1.5406 Å). A wavelength written below wins.
+- `wavelength` (number): Only for a source not in the list (a synchrotron): λ in ångström.
+- `k` (number, default `0.9`, ≥ 0.5, ≤ 2): 0.9 is usual for FWHM; 0.94 for spherical cubic crystals; 1 for the integral breadth.
+- `instrument_fwhm` (number, ≥ 0): The width of a standard without size broadening (LaB₆, Si) at these angles. Without it the size comes out too small.
+- `correction` (`gaussian` \| `lorentzian` \| `none`, default `"gaussian"`): Gaussian: β² = βₒ² − βᵢ². Lorentzian: β = βₒ − βᵢ.
+- `window` (number): How far each side of a reflection is fitted, in degrees 2θ.
+- `peaks` (numbers): The 2θ of the reflections to measure; empty: those found by prominence.
+- `range` (range): Range
+- `prominence` (number): Empty = k·σ of the noise (see “Prominence in σ”).
+- `prominence_sigma` (number, default `10`): Used when no prominence is given. 10σ keeps noise maxima out.
+
+Needs x in deg2theta (set under `data:`).
+
+### `xrd.anatase_rutile`: Anatase / rutile (TiO₂) (Ph)
+
+Weight fractions of TiO₂ phases from anatase (101) and rutile (110), fitted together: Zhang & Banfield (areas) or Spurr–Myers (heights). Brookite (121) optional.
+
+- `anode` (`Cu` \| `Co` \| `Mo` \| `Cr` \| `Fe` \| `Ag`, default `"Cu"`): The tube’s metal: sets λ of Kα₁ (Cu 1.5406 Å). A wavelength written below wins.
+- `wavelength` (number): Only for a source not in the list (a synchrotron): λ in ångström.
+- `method` (`zhang_banfield` \| `spurr_myers`, default `"zhang_banfield"`): Method
+- `brookite` (boolean, default `false`): Fits brookite (121) at d = 2.90 Å too (Zhang & Banfield).
+- `window` (number, default `1.2`): How far each side of a reflection is fitted, in degrees 2θ.
+
+Needs x in deg2theta (set under `data:`).
+
+### `peaks.ratio`: Ratio of two bands (Ra)
+
+Band A over band B, by height or area above a line, with its error: I_D/I_G of carbons (and La with the laser wavelength), A260/A280, two IR bands.
+
+- `band_a` (range, required): The range of the band on top (D: 1250–1450 cm⁻¹).
+- `band_b` (range, required): The range of the band below (G: 1500–1650 cm⁻¹).
+- `measure` (`height` \| `area` \| `bands`, default `"height"`): Height or area above a line in each range; or both bands fitted together (“Fitted bands”), as papers on carbons do.
+- `baseline` (`linear` \| `none`, default `"linear"`): Baseline
+- `profile` (`pseudo_voigt` \| `lorentzian` \| `gaussian`, default `"pseudo_voigt"`): Band profile
+- `laser_nm` (number): With it, for carbons by area: crystallite size La (Cançado 2006).
 
 ## Series (they work across several curves: kinetics, calibration, SVD…)
 
@@ -2357,6 +2440,130 @@ them in the step to fix them.
 - **Watch out.** Over-narrowing creates side lobes that look like false
   bands. It is an exploratory tool, not a quantitative one.
 - **Phase:** S4 · **Ref.** Kauppinen et al., *Appl. Spectrosc.* 35 (1981) 271.
+
+---
+
+<!-- https://ecast-foundry.github.io/Vispectra/docs/science/techniques.md -->
+
+# XRD and Raman: what each technique reports
+
+> English · [Español](techniques.es.md) · [Português](techniques.pt.md)
+
+The general analyses (peaks, areas, fits) work on any spectrum. This page is
+for the numbers a diffractogram or a Raman spectrum is read for: d-spacings,
+crystallite sizes, strain, phase fractions, band ratios. Each one comes with
+its standard error and the method that gave it, and goes into **Copy
+summary**.
+
+Ready-made recipes: [`xrd_tio2.yaml`](../../examples/recipes/xrd_tio2.yaml)
+(TiO₂: phases, sizes, d-spacings) and
+[`raman_carbon.yaml`](../../examples/recipes/raman_carbon.yaml) (D and G
+bands of a carbon).
+
+## X-ray diffraction
+
+All of them need x in 2θ (`data: {x_unit: deg2theta}`) and the tube's anode
+(`anode: Cu` by default; `wavelength` in Å for anything else, such as a
+synchrotron).
+
+### `correct.kalpha2` — Remove Kα₂
+
+- **What it is.** A laboratory tube gives two close lines, Kα₁ and Kα₂ (half
+  as strong). Every reflection is a doublet, split more at high angles.
+  Rachinger's method takes Kα₂ out point by point:
+  I₁(2θ) = I(2θ) − R·I₁(2θ₁), where Kα₁ at 2θ₁ diffracts Kα₂ at 2θ.
+- **Use it when.** Before measuring widths (Scherrer, Williamson–Hall) or
+  positions above ~ 40°, unless the instrument already removed it (many
+  export "Kα₁ only"; a monochromator removes it at the source).
+- **Watch out.** Subtract the background first: on a background the method
+  leaves a small step. `ratio` is 0.5 for most tubes.
+- **Ref.** Rachinger, *J. Sci. Instrum.* 25 (1948) 254.
+
+### `xrd.d_spacing` — d-spacing (Bragg)
+
+- **What it is.** d = λ / (2 sin θ) for each reflection, with
+  SE(d) = d·cot θ·SE(θ), and q = 4π sin θ / λ.
+- **What to give.** Nothing: the reflections are found by prominence. Or the
+  2θ you want, in `peaks`.
+- **Check.** Si (111) at 28.443° with Cu gives 3.1356 Å (a = 5.4310 Å).
+
+### `xrd.scherrer` — Crystallite size (Scherrer)
+
+- **What it is.** D = Kλ / (β cos θ). Each reflection is fitted (a
+  pseudo-Voigt and a straight background; neighbours inside the window are
+  fitted with it), so its width comes with an error, and so does D.
+- **What to give.** `instrument_fwhm`: the width of a standard without size
+  broadening (LaB₆, Si) at those angles. Without it every size is a lower
+  bound, and Vispectra says so. `correction`: Gaussian (β² = βₒ² − βᵢ², the
+  usual) or Lorentzian (β = βₒ − βᵢ). `k`: 0.9 by default.
+- **Watch out.** Scherrer gives a volume-weighted mean size of coherent
+  domains, not particle size (TEM). Strain also broadens peaks: if sizes
+  disagree between reflections, use Williamson–Hall. Above ~ 100 nm the
+  broadening is too small to measure.
+- **Reports.** Per reflection: 2θ, d, FWHM, β, D ± SE; the mean size with the
+  spread between reflections.
+- **Ref.** Scherrer (1918); Langford & Wilson, *J. Appl. Cryst.* 11 (1978) 102.
+
+### `xrd.williamson_hall` — Size and strain (Williamson–Hall)
+
+- **What it is.** β cos θ = Kλ/D + 4ε sin θ, a straight line over all
+  reflections: the size from the intercept, the microstrain ε from the
+  slope. The plot (β cos θ against 4 sin θ) is in the results.
+- **Use it when.** Three reflections or more, of one phase, not overlapped.
+- **Watch out.** A low R² means anisotropic broadening or overlapped peaks:
+  the strain is then not to be trusted (Vispectra warns). An intercept at or
+  below zero gives no size.
+- **Ref.** Williamson & Hall, *Acta Metall.* 1 (1953) 22.
+
+### `xrd.anatase_rutile` — Anatase / rutile (TiO₂)
+
+- **What it is.** The weight fractions of the TiO₂ phases from anatase (101)
+  (25.3° with Cu) and rutile (110) (27.4°), fitted together; brookite (121)
+  too with `brookite: true`.
+  - `zhang_banfield` (default), integrated areas:
+    W_R = A_R / (0.886 A_A + A_R) (with brookite, k_B = 2.721).
+  - `spurr_myers`, heights: f_A = 1 / (1 + 1.26 I_R / I_A).
+- **Watch out.** Brookite (121) overlaps anatase (101): with brookite present
+  and not fitted, anatase comes out too high. The positions are computed for
+  the anode; if a phase is found far from where it should be, Vispectra
+  warns (anode, zero shift, or the phase is not there). The fractions treat
+  the two areas as independent, so their error is a little optimistic.
+- **Check.** Degussa (Evonik) P25 is reported at roughly 80 % anatase /
+  20 % rutile (70–85 % anatase depending on the source and the method).
+- **Ref.** Spurr & Myers, *Anal. Chem.* 29 (1957) 760; Zhang & Banfield,
+  *J. Phys. Chem. B* 104 (2000) 3481.
+
+## Raman (and any two bands)
+
+### `peaks.ratio` — Ratio of two bands
+
+- **What it is.** Band A over band B, each in its range (`band_a`,
+  `band_b`), by height or area above the straight line joining the ends of
+  its range (or above zero). SE from the noise, by the delta method.
+- **Use it when.** I_D/I_G of carbons; A260/A280 of nucleic acids; two IR
+  bands; any ratio that a paper reports.
+- **Three ways to measure.** `height` (the maximum above the line),
+  `area` (the area above the line, inside each range) and `bands` (both
+  bands fitted together, a profile each and a straight background; their
+  areas). For carbons use `bands`: the D and G bands are Lorentzian and
+  their tails reach far beyond any range. On
+  [`raman_carbon_DG_532nm.csv`](../../examples/raman/synthetic/raman_carbon_DG_532nm.csv)
+  (made with La = 20 nm): heights give 0.61, areas in ranges 0.86, fitted
+  areas 0.960 ± 0.004, that is La = 20.0 ± 0.1 nm.
+- **Carbons.** With `laser_nm` and areas (`bands`), the in-plane
+  crystallite size La = 2.4×10⁻¹⁰ · λ⁴ · (A_D/A_G)⁻¹ nm (Cançado et al.,
+  2006).
+- **Watch out.** Valid for nanocrystalline graphite (La above ~ 10 nm). In
+  more disordered carbon the D band weakens again (Ferrari & Robertson's
+  amorphisation trajectory), so a low ratio can mean either very ordered or
+  very disordered: look at the G position and widths too. The ratio depends
+  on the laser wavelength: report it.
+- **Ref.** Cançado et al., *Appl. Phys. Lett.* 88 (2006) 163106; Ferrari &
+  Robertson, *Phys. Rev. B* 61 (2000) 14095.
+
+For TiO₂ by Raman, the anatase Eg mode near 144 cm⁻¹ is measured with
+`peaks.find` (position) or `fit.deconvolve` (position and width): it shifts
+and broadens as crystallites get smaller or oxygen vacancies appear.
 
 ---
 
@@ -3512,4 +3719,67 @@ axis:
 focus:
   x: [25, 60]
   y: {from: 0}
+```
+
+## xrd_tio2.yaml
+
+```yaml
+# DRX de TiO₂ en polvo: fases (anatasa/rutilo), tamaño de cristalito y distancias d.
+# Ejemplo: examples/batch/P25_xrd.csv (sintético: anatasa 21 nm + rutilo 30 nm, Cu Kα1, sin ensanchamiento instrumental).
+# En ese archivo da rutilo 24.3 ± 0.6 % (Zhang y Banfield; el valor con que se hizo: 24.1 %) y anatasa ~21 nm.
+recipe:
+  name: DRX — TiO2, fases y tamaño de cristalito
+  description: Resta el fondo, calcula anatasa/rutilo (Zhang y Banfield), el tamaño por Scherrer en (101) y (200) de la anatasa, y d de cada reflexión.
+
+expect:
+  x_range: [10, 80]         # 2θ (°)
+
+data:
+  x_unit: deg2theta
+  y_quantity: intensity
+
+pipeline:
+  - {type: baseline.arpls, lambda: 1000000}
+  # Si tu equipo no quitó Kα₂ (no tiene monocromador ni exporta «solo Kα₁»):
+  # - {type: correct.kalpha2, anode: Cu}
+  - {type: xrd.anatase_rutile, anode: Cu}
+  # Escribe el FWHM de tu estándar (LaB₆ o Si) en instrument_fwhm; sin él, los tamaños son mínimos.
+  - {type: xrd.scherrer, anode: Cu, peaks: [25.3, 48.05]}
+  - {type: xrd.d_spacing, anode: Cu}
+
+axis:
+  x: {label: '2θ (°)'}
+  y: {label: 'Intensidad (u. a.)', format: none}
+
+focus:
+  x: [20, 70]
+  y: {from: 0}
+```
+
+## raman_carbon.yaml
+
+```yaml
+# Raman de un carbono: bandas D y G, su cociente y el tamaño de cristalito La.
+# Ejemplo: examples/raman/synthetic/raman_carbon_DG_532nm.csv (sintético, hecho con La = 20 nm a 532 nm).
+# En ese archivo da A_D/A_G = 0.960 ± 0.004 y La = 20.0 ± 0.1 nm.
+recipe:
+  name: Raman — carbono, D/G y La
+  description: Ajusta D y G juntas (lorentzianas y un fondo recto), da A_D/A_G y La por Cançado (2006).
+
+expect:
+  x_range: [800, 3500]      # cm⁻¹: un barrido de primer y segundo orden
+
+data:
+  x_unit: cm-1
+  y_quantity: intensity
+
+pipeline:
+  - {type: peaks.ratio, band_a: [1150, 1480], band_b: [1480, 1750], measure: bands, profile: lorentzian, laser_nm: 532}
+
+axis:
+  x: {label: 'Desplazamiento Raman (cm^{-1})'}
+  y: {label: 'Intensidad (cuentas)'}
+
+focus:
+  x: [1000, 1900]
 ```

@@ -1,0 +1,23 @@
+# Raman de un carbono: bandas D y G, su cociente y el tamaño de cristalito La.
+# Ejemplo: examples/raman/synthetic/raman_carbon_DG_532nm.csv (sintético, hecho con La = 20 nm a 532 nm).
+# En ese archivo da A_D/A_G = 0.960 ± 0.004 y La = 20.0 ± 0.1 nm.
+recipe:
+  name: Raman — carbono, D/G y La
+  description: Ajusta D y G juntas (lorentzianas y un fondo recto), da A_D/A_G y La por Cançado (2006).
+
+expect:
+  x_range: [800, 3500]      # cm⁻¹: un barrido de primer y segundo orden
+
+data:
+  x_unit: cm-1
+  y_quantity: intensity
+
+pipeline:
+  - {type: peaks.ratio, band_a: [1150, 1480], band_b: [1480, 1750], measure: bands, profile: lorentzian, laser_nm: 532}
+
+axis:
+  x: {label: 'Desplazamiento Raman (cm^{-1})'}
+  y: {label: 'Intensidad (cuentas)'}
+
+focus:
+  x: [1000, 1900]

@@ -229,6 +229,15 @@ Blurs the spectrum with the slit function (FWHM = spectral bandwidth) to compare
 - `bandwidth` (number, required): Spectral bandwidth (x)
 - `shape` (`triangular` \| `gaussian`, default `"triangular"`): Line shape
 
+### `correct.kalpha2`: Remove Kα₂ (Ka)
+
+Removes the Kα₂ doublet of the tube (Rachinger), leaving Kα₁ alone: needed before widths or positions at high angles. Subtract the background first.
+
+- `anode` (`Cu` \| `Co` \| `Mo` \| `Cr` \| `Fe` \| `Ag`, default `"Cu"`): The tube’s metal: sets λ of Kα₁ (Cu 1.5406 Å). A wavelength written below wins.
+- `ratio` (number, default `0.5`, ≥ 0, ≤ 1): 0.5 for most tubes (Cu: 0.497).
+
+Needs x in deg2theta (set under `data:`).
+
 ## Analyses (they measure; the curve stays as it is)
 
 ### `noise.estimate`: Noise estimate (Ns)
@@ -343,6 +352,76 @@ TD-DFT energies and oscillator strengths → band spectrum to overlay on your da
 - `scale` (`fit` \| `epsilon`, default `"fit"`): Scale
 
 Needs x in nm or eV or cm-1 (set under `data:`).
+
+### `xrd.d_spacing`: d-spacing (Bragg) (Bg)
+
+d = λ / (2 sin θ) for each reflection, with its error, and q = 4π sin θ / λ.
+
+- `anode` (`Cu` \| `Co` \| `Mo` \| `Cr` \| `Fe` \| `Ag`, default `"Cu"`): The tube’s metal: sets λ of Kα₁ (Cu 1.5406 Å). A wavelength written below wins.
+- `wavelength` (number): Only for a source not in the list (a synchrotron): λ in ångström.
+- `peaks` (numbers): The 2θ of the reflections to measure; empty: those found by prominence.
+- `range` (range): Range
+- `prominence` (number): Empty = k·σ of the noise (see “Prominence in σ”).
+- `prominence_sigma` (number, default `10`): Used when no prominence is given. 10σ keeps noise maxima out.
+
+Needs x in deg2theta (set under `data:`).
+
+### `xrd.scherrer`: Crystallite size (Scherrer) (Sr)
+
+D = Kλ / (β cos θ) for each reflection, fitted (pseudo-Voigt) for its width; the instrument’s width removed if you give it. A lower bound when there is strain.
+
+- `anode` (`Cu` \| `Co` \| `Mo` \| `Cr` \| `Fe` \| `Ag`, default `"Cu"`): The tube’s metal: sets λ of Kα₁ (Cu 1.5406 Å). A wavelength written below wins.
+- `wavelength` (number): Only for a source not in the list (a synchrotron): λ in ångström.
+- `k` (number, default `0.9`, ≥ 0.5, ≤ 2): 0.9 is usual for FWHM; 0.94 for spherical cubic crystals; 1 for the integral breadth.
+- `instrument_fwhm` (number, ≥ 0): The width of a standard without size broadening (LaB₆, Si) at these angles. Without it the size comes out too small.
+- `correction` (`gaussian` \| `lorentzian` \| `none`, default `"gaussian"`): Gaussian: β² = βₒ² − βᵢ². Lorentzian: β = βₒ − βᵢ.
+- `window` (number): How far each side of a reflection is fitted, in degrees 2θ.
+- `peaks` (numbers): The 2θ of the reflections to measure; empty: those found by prominence.
+- `range` (range): Range
+- `prominence` (number): Empty = k·σ of the noise (see “Prominence in σ”).
+- `prominence_sigma` (number, default `10`): Used when no prominence is given. 10σ keeps noise maxima out.
+
+Needs x in deg2theta (set under `data:`).
+
+### `xrd.williamson_hall`: Size and strain (Williamson–Hall) (Wi)
+
+β cos θ against 4 sin θ over all reflections: the size from the intercept, the microstrain from the slope. Needs three reflections or more.
+
+- `anode` (`Cu` \| `Co` \| `Mo` \| `Cr` \| `Fe` \| `Ag`, default `"Cu"`): The tube’s metal: sets λ of Kα₁ (Cu 1.5406 Å). A wavelength written below wins.
+- `wavelength` (number): Only for a source not in the list (a synchrotron): λ in ångström.
+- `k` (number, default `0.9`, ≥ 0.5, ≤ 2): 0.9 is usual for FWHM; 0.94 for spherical cubic crystals; 1 for the integral breadth.
+- `instrument_fwhm` (number, ≥ 0): The width of a standard without size broadening (LaB₆, Si) at these angles. Without it the size comes out too small.
+- `correction` (`gaussian` \| `lorentzian` \| `none`, default `"gaussian"`): Gaussian: β² = βₒ² − βᵢ². Lorentzian: β = βₒ − βᵢ.
+- `window` (number): How far each side of a reflection is fitted, in degrees 2θ.
+- `peaks` (numbers): The 2θ of the reflections to measure; empty: those found by prominence.
+- `range` (range): Range
+- `prominence` (number): Empty = k·σ of the noise (see “Prominence in σ”).
+- `prominence_sigma` (number, default `10`): Used when no prominence is given. 10σ keeps noise maxima out.
+
+Needs x in deg2theta (set under `data:`).
+
+### `xrd.anatase_rutile`: Anatase / rutile (TiO₂) (Ph)
+
+Weight fractions of TiO₂ phases from anatase (101) and rutile (110), fitted together: Zhang & Banfield (areas) or Spurr–Myers (heights). Brookite (121) optional.
+
+- `anode` (`Cu` \| `Co` \| `Mo` \| `Cr` \| `Fe` \| `Ag`, default `"Cu"`): The tube’s metal: sets λ of Kα₁ (Cu 1.5406 Å). A wavelength written below wins.
+- `wavelength` (number): Only for a source not in the list (a synchrotron): λ in ångström.
+- `method` (`zhang_banfield` \| `spurr_myers`, default `"zhang_banfield"`): Method
+- `brookite` (boolean, default `false`): Fits brookite (121) at d = 2.90 Å too (Zhang & Banfield).
+- `window` (number, default `1.2`): How far each side of a reflection is fitted, in degrees 2θ.
+
+Needs x in deg2theta (set under `data:`).
+
+### `peaks.ratio`: Ratio of two bands (Ra)
+
+Band A over band B, by height or area above a line, with its error: I_D/I_G of carbons (and La with the laser wavelength), A260/A280, two IR bands.
+
+- `band_a` (range, required): The range of the band on top (D: 1250–1450 cm⁻¹).
+- `band_b` (range, required): The range of the band below (G: 1500–1650 cm⁻¹).
+- `measure` (`height` \| `area` \| `bands`, default `"height"`): Height or area above a line in each range; or both bands fitted together (“Fitted bands”), as papers on carbons do.
+- `baseline` (`linear` \| `none`, default `"linear"`): Baseline
+- `profile` (`pseudo_voigt` \| `lorentzian` \| `gaussian`, default `"pseudo_voigt"`): Band profile
+- `laser_nm` (number): With it, for carbons by area: crystallite size La (Cançado 2006).
 
 ## Series (they work across several curves: kinetics, calibration, SVD…)
 

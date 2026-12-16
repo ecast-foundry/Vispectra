@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = '5d2e805b4238';
+const VERSION = '5aa9601690eb';
 const SHELL = [
   './',
   'index.html',
@@ -131,6 +131,7 @@ const SHELL = [
   'src/science/pipeline/builtins.js',
   'src/science/pipeline/builtins_s2.js',
   'src/science/pipeline/builtins_s3.js',
+  'src/science/pipeline/builtins_tech.js',
   'src/science/model/spectrum.js',
   'src/science/pipeline/runner.js',
   'src/science/model/series.js',
@@ -188,6 +189,8 @@ const SHELL = [
   'src/science/series/arithmetic.js',
   'src/science/series/kinetics.js',
   'src/science/series/calibration.js',
+  'src/science/xrd/xrd.js',
+  'src/science/features/ratio.js',
   'src/science/core/stats.js',
   'src/science/core/constants.js',
   'src/science/core/linalg/qr.js',

@@ -1,0 +1,30 @@
+# DRX de TiO₂ en polvo: fases (anatasa/rutilo), tamaño de cristalito y distancias d.
+# Ejemplo: examples/batch/P25_xrd.csv (sintético: anatasa 21 nm + rutilo 30 nm, Cu Kα1, sin ensanchamiento instrumental).
+# En ese archivo da rutilo 24.3 ± 0.6 % (Zhang y Banfield; el valor con que se hizo: 24.1 %) y anatasa ~21 nm.
+recipe:
+  name: DRX — TiO2, fases y tamaño de cristalito
+  description: Resta el fondo, calcula anatasa/rutilo (Zhang y Banfield), el tamaño por Scherrer en (101) y (200) de la anatasa, y d de cada reflexión.
+
+expect:
+  x_range: [10, 80]         # 2θ (°)
+
+data:
+  x_unit: deg2theta
+  y_quantity: intensity
+
+pipeline:
+  - {type: baseline.arpls, lambda: 1000000}
+  # Si tu equipo no quitó Kα₂ (no tiene monocromador ni exporta «solo Kα₁»):
+  # - {type: correct.kalpha2, anode: Cu}
+  - {type: xrd.anatase_rutile, anode: Cu}
+  # Escribe el FWHM de tu estándar (LaB₆ o Si) en instrument_fwhm; sin él, los tamaños son mínimos.
+  - {type: xrd.scherrer, anode: Cu, peaks: [25.3, 48.05]}
+  - {type: xrd.d_spacing, anode: Cu}
+
+axis:
+  x: {label: '2θ (°)'}
+  y: {label: 'Intensidad (u. a.)', format: none}
+
+focus:
+  x: [20, 70]
+  y: {from: 0}

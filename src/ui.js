@@ -340,7 +340,7 @@ export function initUI(procesarFn, graficarFn) {
       file: currentFileName,
       shape: t('summary_shape', { cols: columnasGlobales.length, rows: columnasGlobales[0]?.length || 0 }),
       recipeName: activeRecipe ? recipeName(activeRecipe) : '',
-      x: currentNames?.[xIndex] || `${t('col_prefix')} ${xIndex}`,
+      x: Number.isInteger(xIndex) ? (currentNames?.[xIndex] || `${t('col_prefix')} ${xIndex}`) : '',
       series: yIndices.map(seriesLabel),
       units: { xUnit: state.science.xUnit, yQuantity: state.science.yQuantity },
       outUnits: full.units,

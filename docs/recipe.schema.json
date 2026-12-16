@@ -3531,6 +3531,368 @@
             "pure"
           ],
           "additionalProperties": false
+        },
+        {
+          "title": "Ka — Remove Kα₂",
+          "description": "Removes the Kα₂ doublet of the tube (Rachinger), leaving Kα₁ alone: needed before widths or positions at high angles. Subtract the background first.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "correct.kalpha2"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "anode": {
+              "enum": [
+                "Cu",
+                "Co",
+                "Mo",
+                "Cr",
+                "Fe",
+                "Ag"
+              ],
+              "default": "Cu"
+            },
+            "ratio": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.5
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Bg — d-spacing (Bragg)",
+          "description": "d = λ / (2 sin θ) for each reflection, with its error, and q = 4π sin θ / λ.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "xrd.d_spacing"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "anode": {
+              "enum": [
+                "Cu",
+                "Co",
+                "Mo",
+                "Cr",
+                "Fe",
+                "Ag"
+              ],
+              "default": "Cu"
+            },
+            "wavelength": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "peaks": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "prominence": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "prominence_sigma": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 10
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Sr — Crystallite size (Scherrer)",
+          "description": "D = Kλ / (β cos θ) for each reflection, fitted (pseudo-Voigt) for its width; the instrument’s width removed if you give it. A lower bound when there is strain.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "xrd.scherrer"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "anode": {
+              "enum": [
+                "Cu",
+                "Co",
+                "Mo",
+                "Cr",
+                "Fe",
+                "Ag"
+              ],
+              "default": "Cu"
+            },
+            "wavelength": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "k": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 2,
+              "default": 0.9
+            },
+            "instrument_fwhm": {
+              "type": "number",
+              "minimum": 0
+            },
+            "correction": {
+              "enum": [
+                "gaussian",
+                "lorentzian",
+                "none"
+              ],
+              "default": "gaussian"
+            },
+            "window": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "peaks": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "prominence": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "prominence_sigma": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 10
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Wi — Size and strain (Williamson–Hall)",
+          "description": "β cos θ against 4 sin θ over all reflections: the size from the intercept, the microstrain from the slope. Needs three reflections or more.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "xrd.williamson_hall"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "anode": {
+              "enum": [
+                "Cu",
+                "Co",
+                "Mo",
+                "Cr",
+                "Fe",
+                "Ag"
+              ],
+              "default": "Cu"
+            },
+            "wavelength": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "k": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 2,
+              "default": 0.9
+            },
+            "instrument_fwhm": {
+              "type": "number",
+              "minimum": 0
+            },
+            "correction": {
+              "enum": [
+                "gaussian",
+                "lorentzian",
+                "none"
+              ],
+              "default": "gaussian"
+            },
+            "window": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "peaks": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "prominence": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "prominence_sigma": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 10
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Ph — Anatase / rutile (TiO₂)",
+          "description": "Weight fractions of TiO₂ phases from anatase (101) and rutile (110), fitted together: Zhang & Banfield (areas) or Spurr–Myers (heights). Brookite (121) optional.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "xrd.anatase_rutile"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "anode": {
+              "enum": [
+                "Cu",
+                "Co",
+                "Mo",
+                "Cr",
+                "Fe",
+                "Ag"
+              ],
+              "default": "Cu"
+            },
+            "wavelength": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "method": {
+              "enum": [
+                "zhang_banfield",
+                "spurr_myers"
+              ],
+              "default": "zhang_banfield"
+            },
+            "brookite": {
+              "type": "boolean",
+              "default": false
+            },
+            "window": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 1.2
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Ra — Ratio of two bands",
+          "description": "Band A over band B, by height or area above a line, with its error: I_D/I_G of carbons (and La with the laser wavelength), A260/A280, two IR bands.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "peaks.ratio"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "band_a": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "band_b": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "measure": {
+              "enum": [
+                "height",
+                "area",
+                "bands"
+              ],
+              "default": "height"
+            },
+            "baseline": {
+              "enum": [
+                "linear",
+                "none"
+              ],
+              "default": "linear"
+            },
+            "profile": {
+              "enum": [
+                "pseudo_voigt",
+                "lorentzian",
+                "gaussian"
+              ],
+              "default": "pseudo_voigt"
+            },
+            "laser_nm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "type",
+            "band_a",
+            "band_b"
+          ],
+          "additionalProperties": false
         }
       ]
     }

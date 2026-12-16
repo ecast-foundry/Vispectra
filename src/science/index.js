@@ -7,6 +7,7 @@
 import './pipeline/builtins.js';
 import './pipeline/builtins_s2.js';
 import './pipeline/builtins_s3.js';
+import './pipeline/builtins_tech.js';
 
 export { createSpectrum, withY, withXY, toSourceColumn, toSourceXColumn, X_UNITS, Y_QUANTITIES } from './model/spectrum.js';
 export { runPipeline, runSeriesPipeline, validatePipeline } from './pipeline/runner.js';

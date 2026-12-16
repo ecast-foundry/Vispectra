@@ -159,6 +159,8 @@ export const EXAMPLES = {
   'solo_tratamiento.yaml': 'Only a treatment (no style), to apply to any figure.',
   'uvvis_cinetica_fotodegradacion.yaml': 'UV-Vis photodegradation kinetics: lamp step corrected, smoothing, baseline, pseudo-first-order fit of the main band.',
   'xrd_patron.yaml': 'XRD pattern: background (amorphous halo) removed with arPLS, peaks marked.',
+  'xrd_tio2.yaml': 'XRD of TiO₂: anatase/rutile fractions (Zhang & Banfield), crystallite size (Scherrer) and d-spacings.',
+  'raman_carbon.yaml': 'Raman of a carbon: D and G fitted together, A_D/A_G and the crystallite size La (Cançado).',
 };
 
 // ── llms.txt ──
@@ -203,6 +205,7 @@ CSV, TSV, TXT, DAT, ASC, XY, PRN, Excel (.xlsx), JCAMP-DX, Galactic SPC, Thermo 
 
 - Treatments: smoothing, baselines (arPLS, AsLS, airPLS, polynomial, rubber band, scattering), normalisation, unit conversions (%T ↔ absorbance, Kubelka–Munk…).
 - Analyses with standard errors: peaks, areas, band gap (Tauc, Kubelka–Munk, absorption onset), Urbach energy, band deconvolution, kinetics (zero, pseudo-first and second order, Langmuir–Hinshelwood), calibration with LOD/LOQ, isosbestic points, SVD.
+- By technique: XRD d-spacings (Bragg), crystallite size (Scherrer, instrument width removed), size and strain (Williamson–Hall), anatase/rutile fractions of TiO₂, Kα₂ removal; ratio of two bands (Raman I_D/I_G with the crystallite size La, A260/A280).
 - Figures: journal sizes, LaTeX-like text (\`E_{g}\`, \`cm^{-1}\`), annotations, chemical structures from SMILES or InChI, stacked panels over one X with a Y axis each, log axes; SVG and PDF in vector, PNG/JPEG at a chosen dpi.
 - Infographics and posters of up to 30 panels, and batches (one sheet per sample).
 - Sharing: **Configuration → Package for sharing** makes one .zip with the data, the full recipe (\`vispectra.yaml\`, each file's SHA-256) and the figure. Uploaded to Zenodo, the link \`${SITE}#doi=10.5281/zenodo.N\` (or its QR) opens the deposit, downloads the recipe and the data after asking, checks them and makes the same figure.
@@ -314,6 +317,7 @@ axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
 ## Science: methods and when to use them
 
 - [Single spectrum](docs/science/single-spectrum.md): peaks, areas, band gap, Urbach, deconvolution.
+- [XRD and Raman](docs/science/techniques.md): d-spacing, crystallite size (Scherrer), size and strain (Williamson–Hall), anatase/rutile fractions, Kα₂ removal, band ratios (I_D/I_G and La).
 - [Preprocessing](docs/science/preprocessing.md): smoothing, baselines, normalisation, conversions; what each can distort.
 - [Series and kinetics](docs/science/series-and-kinetics.md): kinetic models, isosbestic points, SVD.
 - [Calibration](docs/science/calibration.md): linear and weighted fits, LOD/LOQ, inverse prediction.
@@ -336,7 +340,7 @@ ${examples.join('\n')}
 export const FULL = [
   'docs/guide/start.md', 'docs/recipes.md', 'docs/recipe-keys.md', 'docs/operations.md', 'docs/guide/figure.md',
   'docs/infographic.md', 'docs/annotations.md', 'docs/samples.md',
-  'docs/science/single-spectrum.md', 'docs/science/preprocessing.md', 'docs/science/series-and-kinetics.md',
+  'docs/science/single-spectrum.md', 'docs/science/techniques.md', 'docs/science/preprocessing.md', 'docs/science/series-and-kinetics.md',
   'docs/science/calibration.md', 'docs/science/batch-and-automation.md',
 ];
 

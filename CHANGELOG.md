@@ -26,6 +26,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   diffuse reflectance, photodegradation kinetics) that a test validates and
   that were run on the example data. `docs/recipe-keys.md` lists every key
   of a recipe with its values, generated from the schema.
+- **XRD and Raman, what each technique reports** (new guide page, *XRD
+  and Raman*). `xrd.d_spacing` (Bragg), `xrd.scherrer` (crystallite size
+  per reflection, each fitted, the instrument's width removed),
+  `xrd.williamson_hall` (size and strain, weighted by each reflection's
+  error), `xrd.anatase_rutile` (TiO₂ phases: Zhang & Banfield or
+  Spurr–Myers, brookite optional), `correct.kalpha2` (Rachinger) and
+  `peaks.ratio` (two bands by height, area, or fitted together; with the
+  laser wavelength, the crystallite size La of a carbon). Checked against
+  Si (111) and against synthetic data made with known values: the
+  example TiO₂ give 12.0, 8.0 and 20.8 nm (made with 12, 8 and 21) and
+  24.3 ± 0.6 % rutile (made with 24.1 %); the example carbon gives
+  La = 20.0 ± 0.1 nm (made with 20). Two recipes, `xrd_tio2.yaml` and
+  `raman_carbon.yaml`, and a synthetic carbon spectrum.
 - **Copy summary.** Results → **Copy summary** (or **.md** to save it)
   gives the whole analysis as Markdown: the file and its units, the steps
   in order with their parameters, every result with its standard error and

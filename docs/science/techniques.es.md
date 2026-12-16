@@ -1,0 +1,121 @@
+# XRD y Raman: lo que reporta cada técnica
+
+> [English](techniques.md) · Español · [Português](techniques.pt.md)
+
+Los análisis generales (picos, áreas, ajustes) sirven para cualquier
+espectro. Esta página es para los números por los que se lee un
+difractograma o un espectro Raman: distancias d, tamaños de cristalito,
+deformación, fracciones de fase, cocientes de bandas. Cada uno sale con su
+error estándar y el método que lo dio, y entra en **Copiar resumen**.
+
+Recetas listas: [`xrd_tio2.yaml`](../../examples/recipes/xrd_tio2.yaml)
+(TiO₂: fases, tamaños, distancias d) y
+[`raman_carbon.yaml`](../../examples/recipes/raman_carbon.yaml) (bandas D y
+G de un carbono).
+
+## Difracción de rayos X
+
+Todas necesitan x en 2θ (`data: {x_unit: deg2theta}`) y el ánodo del tubo
+(`anode: Cu` por omisión; `wavelength` en Å para cualquier otra fuente, como
+un sincrotrón).
+
+### `correct.kalpha2` — Quitar Kα₂
+
+- **Qué es.** Un tubo de laboratorio da dos líneas cercanas, Kα₁ y Kα₂ (la
+  mitad de intensa). Cada reflexión es un doblete, más separado a ángulos
+  altos. El método de Rachinger quita Kα₂ punto por punto:
+  I₁(2θ) = I(2θ) − R·I₁(2θ₁), donde Kα₁ en 2θ₁ difracta Kα₂ en 2θ.
+- **Úsalo cuando.** Antes de medir anchos (Scherrer, Williamson–Hall) o
+  posiciones arriba de ~ 40°, salvo que el equipo ya lo haya quitado (muchos
+  exportan «solo Kα₁»; un monocromador lo quita en la fuente).
+- **Cuidado.** Resta antes el fondo: sobre un fondo el método deja un
+  escalón pequeño. `ratio` es 0.5 en la mayoría de los tubos.
+- **Ref.** Rachinger, *J. Sci. Instrum.* 25 (1948) 254.
+
+### `xrd.d_spacing` — Distancia d (Bragg)
+
+- **Qué es.** d = λ / (2 sen θ) de cada reflexión, con
+  SE(d) = d·cot θ·SE(θ), y q = 4π sen θ / λ.
+- **Qué dar.** Nada: las reflexiones se encuentran por prominencia. O los 2θ
+  que quieras, en `peaks`.
+- **Comprobación.** Si (111) en 28.443° con Cu da 3.1356 Å (a = 5.4310 Å).
+
+### `xrd.scherrer` — Tamaño de cristalito (Scherrer)
+
+- **Qué es.** D = Kλ / (β cos θ). Cada reflexión se ajusta (pseudo-Voigt y
+  un fondo recto; las vecinas dentro de la ventana se ajustan con ella), así
+  que su ancho sale con error, y D también.
+- **Qué dar.** `instrument_fwhm`: el ancho de un estándar sin
+  ensanchamiento por tamaño (LaB₆, Si) a esos ángulos. Sin él cada tamaño es
+  un mínimo, y Vispectra lo dice. `correction`: gaussiana
+  (β² = βₒ² − βᵢ², la usual) o lorentziana (β = βₒ − βᵢ). `k`: 0.9 por
+  omisión.
+- **Cuidado.** Scherrer da un tamaño medio en volumen de dominios
+  coherentes, no el tamaño de partícula (TEM). La deformación también
+  ensancha: si los tamaños no coinciden entre reflexiones, usa
+  Williamson–Hall. Arriba de ~ 100 nm el ensanchamiento es demasiado chico
+  para medirlo.
+- **Reporta.** Por reflexión: 2θ, d, FWHM, β, D ± SE; el tamaño medio con la
+  dispersión entre reflexiones.
+- **Ref.** Scherrer (1918); Langford y Wilson, *J. Appl. Cryst.* 11 (1978) 102.
+
+### `xrd.williamson_hall` — Tamaño y deformación (Williamson–Hall)
+
+- **Qué es.** β cos θ = Kλ/D + 4ε sen θ, una recta con todas las
+  reflexiones: el tamaño sale de la ordenada y la microdeformación ε de la
+  pendiente. La gráfica (β cos θ contra 4 sen θ) está en los resultados.
+- **Úsalo cuando.** Tres reflexiones o más, de una fase, sin encimarse.
+- **Cuidado.** Una R² baja indica ensanchamiento anisótropo o picos
+  encimados: entonces la deformación no es confiable (Vispectra avisa). Una
+  ordenada en cero o abajo no da tamaño.
+- **Ref.** Williamson y Hall, *Acta Metall.* 1 (1953) 22.
+
+### `xrd.anatase_rutile` — Anatasa / rutilo (TiO₂)
+
+- **Qué es.** Las fracciones en peso de las fases del TiO₂ a partir de
+  anatasa (101) (25.3° con Cu) y rutilo (110) (27.4°), ajustadas juntas;
+  también brookita (121) con `brookite: true`.
+  - `zhang_banfield` (por omisión), áreas integradas:
+    W_R = A_R / (0.886 A_A + A_R) (con brookita, k_B = 2.721).
+  - `spurr_myers`, alturas: f_A = 1 / (1 + 1.26 I_R / I_A).
+- **Cuidado.** Brookita (121) se encima con anatasa (101): si hay brookita
+  y no se ajusta, la anatasa sale de más. Las posiciones se calculan para el
+  ánodo; si una fase aparece lejos de donde debe, Vispectra avisa (ánodo,
+  corrimiento del cero, o la fase no está). Las fracciones tratan las dos
+  áreas como independientes, así que su error es un poco optimista.
+- **Comprobación.** El P25 de Degussa (Evonik) se reporta en cerca de 80 %
+  anatasa / 20 % rutilo (70–85 % de anatasa según la fuente y el método).
+- **Ref.** Spurr y Myers, *Anal. Chem.* 29 (1957) 760; Zhang y Banfield,
+  *J. Phys. Chem. B* 104 (2000) 3481.
+
+## Raman (y cualquier par de bandas)
+
+### `peaks.ratio` — Cociente de dos bandas
+
+- **Qué es.** La banda A entre la banda B, cada una en su rango (`band_a`,
+  `band_b`), por altura o área sobre la recta que une los extremos de su
+  rango (o sobre cero). El error sale del ruido, por el método delta.
+- **Úsalo cuando.** I_D/I_G de carbonos; A260/A280 de ácidos nucleicos; dos
+  bandas de IR; cualquier cociente que reporte un artículo.
+- **Tres formas de medir.** `height` (el máximo sobre la recta), `area` (el
+  área sobre la recta, dentro de cada rango) y `bands` (las dos bandas
+  ajustadas juntas, un perfil cada una y un fondo recto; sus áreas). Para
+  carbonos usa `bands`: las bandas D y G son lorentzianas y sus colas
+  llegan mucho más allá de cualquier rango. En
+  [`raman_carbon_DG_532nm.csv`](../../examples/raman/synthetic/raman_carbon_DG_532nm.csv)
+  (hecho con La = 20 nm): las alturas dan 0.61, las áreas en rangos 0.86,
+  las áreas ajustadas 0.960 ± 0.004, es decir La = 20.0 ± 0.1 nm.
+- **Carbonos.** Con `laser_nm` y áreas (`bands`), el tamaño de cristalito
+  en el plano La = 2.4×10⁻¹⁰ · λ⁴ · (A_D/A_G)⁻¹ nm (Cançado et al., 2006).
+- **Cuidado.** Vale para grafito nanocristalino (La arriba de ~ 10 nm). En
+  carbono más desordenado la banda D vuelve a bajar (la trayectoria de
+  amorfización de Ferrari y Robertson), así que un cociente bajo puede
+  significar muy ordenado o muy desordenado: mira también la posición de G y
+  los anchos. El cociente depende de la longitud de onda del láser:
+  repórtala.
+- **Ref.** Cançado et al., *Appl. Phys. Lett.* 88 (2006) 163106; Ferrari y
+  Robertson, *Phys. Rev. B* 61 (2000) 14095.
+
+Para TiO₂ por Raman, el modo Eg de la anatasa cerca de 144 cm⁻¹ se mide con
+`peaks.find` (posición) o `fit.deconvolve` (posición y ancho): se corre y se
+ensancha cuando los cristalitos se achican o aparecen vacancias de oxígeno.
