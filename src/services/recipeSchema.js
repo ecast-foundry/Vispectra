@@ -166,6 +166,12 @@ export const RECIPE_SECTIONS_SPEC = {
 
 /** Every section: the figure and data ones and the recipe's own. */
 export const RECIPE_SPEC = { ...CONFIG_SECTIONS, ...RECIPE_SECTIONS_SPEC };
+// The keys that change for some files: each value is a part of a recipe.
+RECIPE_SPEC.per_file = {
+  type: 'map',
+  desc: 'The keys that change for some files: a pattern on the file\'s name (* any characters, ? one) and the part of the recipe that applies to them, over the rest.',
+  values: { ref: '#', desc: 'A part of a recipe.' },
+};
 
 // ── Suggestions ──
 
@@ -291,6 +297,11 @@ function check(node, value, path, out) {
       checkPipeline(value, path, out);
       return;
     default:
+      // A part of a recipe (per_file): checked as one, without per_file inside.
+      if (node.ref === '#') {
+        const { per_file: _pf, ...props } = RECIPE_SPEC;
+        check({ type: 'object', props }, value, path, out);
+      }
   }
 }
 
@@ -356,6 +367,7 @@ export function validateRecipe(config) {
 function toJson(node) {
   const desc = node.desc ? { description: node.desc } : {};
   let s;
+  if (node.ref) return { $ref: node.ref, ...desc };
   if (node.anyOf) s = { anyOf: node.anyOf.map(toJson) };
   else if (node.type === 'null') s = { type: 'null' };
   else if (node.type === 'string') {

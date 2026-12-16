@@ -422,9 +422,15 @@ Rules that do not bend:
 - [ ] Desktop downloads through Rust (the window's CSP connects to no
       site, and a test keeps it so): https only, size limit, also Drive
       and OneDrive links.
-- [ ] A folder or archive with several data files, each with its own
-      recipe (`muestra1.csv` + `muestra1.yaml`): paired by name and run,
-      one figure each; with one recipe for all, the same recipe on each.
+- [x] Many files, a few recipes (`services/route.js`, `ui/routePanel.js`):
+      by name, pattern, content (X range vs `expect`) or the only recipe;
+      a question otherwise; open each, export all in a `.zip`;
+      `per_file:` for exceptions.
+- [ ] A poster that names its panels' recipes by file
+      (`recipe: xrd.yaml`): the recipe owns the data, the poster the look
+      (`style` wins, and the report says where), `override:` last.
+- [ ] Routing by more of the content: the number of columns, the header
+      words (2θ, cm⁻¹, nm), Y kind (counts, absorbance), as weights.
 
 **3. Packing a work for Zenodo (or any cloud):**
 - [ ] "Package for sharing": one `.zip` with the data files as they were

@@ -41,6 +41,9 @@
 //              check them: a name, or {name, size, sha256, url}, or
 //              {match: "*.csv", count: 40}
 //   source:    where those data live: {doi: 10.5281/zenodo.…} or {url}
+//   per_file:  the few keys that change for some files, by pattern on the
+//              file's name: {'muestra_07*': {focus: {x: [10, 40]}}}
+//              (services/route.js configForFile)
 // What each key accepts, and the check of a whole recipe, are in
 // services/recipeSchema.js.
 //
@@ -56,7 +59,7 @@ import { configToStatePatch } from './config.js';
 import { columnProfile, isUninformative, isMonotonic, guessXColumn } from './columns.js';
 
 /** Sections that only a recipe has (a saved config never writes them). */
-const RECIPE_SECTIONS = ['recipe', 'focus', 'highlight', 'expect', 'export', 'labels', 'times', 'layout', 'files', 'source'];
+const RECIPE_SECTIONS = ['recipe', 'focus', 'highlight', 'expect', 'export', 'labels', 'times', 'layout', 'files', 'source', 'per_file'];
 export const METRICS = ['max', 'range', 'area', 'mean', 'last'];
 const FADE_COLOR = '#b9b9b9';
 

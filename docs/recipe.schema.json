@@ -1449,6 +1449,14 @@
       "items": {
         "$ref": "#/$defs/step"
       }
+    },
+    "per_file": {
+      "description": "The keys that change for some files: a pattern on the file's name (* any characters, ? one) and the part of the recipe that applies to them, over the rest.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#",
+        "description": "A part of a recipe."
+      }
     }
   },
   "additionalProperties": false,

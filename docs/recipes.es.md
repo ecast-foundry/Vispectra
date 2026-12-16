@@ -234,6 +234,39 @@ comprimido se toman solo esos (el resto se deja fuera y se dice). `.rar` y
 más 2000 archivos y 512 MB descomprimidos (los comprimidos hechos para
 explotar al abrirse no se abren).
 
+## Muchos archivos, pocas recetas
+
+Cincuenta archivos no necesitan cincuenta recetas: una por tipo de
+medición, cada una diciendo qué archivos le tocan con `files:` (un patrón
+los toma todos). Abre la carpeta, o su `.zip`, con sus recetas, y cada
+archivo va a su receta:
+
+1. la receta que lo **nombra**;
+2. la receta cuyo **patrón** lo toma (`*_drx.csv`); si son dos, la más
+   específica (más caracteres fijos);
+3. su **contenido**, cuando su nombre no dice nada (archivos sin
+   encabezado, `datos1.txt`): la receta cuyo `expect: {x_range}` le
+   queda;
+4. la única receta que hay.
+
+Lo que nada de esto decide se pregunta, con la mejor opción ya elegida.
+Un panel sobre la gráfica muestra cada receta con sus archivos (y cómo se
+asignaron); un archivo se abre con su receta, y **Exportar todas** da un
+`.zip` con una figura por archivo, con su nombre.
+
+```yaml
+recipe: {name: DRX}
+files: [{match: '*_drx.*'}]
+expect: {x_range: [5, 90]}          # también toma archivos sin encabezado en 2θ
+axis: {x: {label: '2θ (°)'}}
+per_file:                           # lo que cambia en algunos archivos
+  'muestra_07*': {focus: {x: [10, 40]}}
+```
+
+`per_file` toma patrones sobre el nombre del archivo; sus claves van sobre
+el resto de la receta, en orden. Un patrón que empieza con `*` va entre
+comillas.
+
 ## Revisar una receta
 
 Lo que una receta dice y Vispectra no puede seguir se omite y se dice en el

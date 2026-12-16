@@ -228,6 +228,38 @@ archive (the rest is left out and said). `.rar` and `.7z` are not read:
 unpack them, or pack them again as `.zip`. At most 2000 files and 512 MB
 unpacked (archives built to explode are not opened).
 
+## Many files, a few recipes
+
+Fifty files do not need fifty recipes: one per kind of measurement, each
+saying which files it serves with `files:` (a pattern takes them all).
+Open the folder, or its `.zip`, with its recipes, and each file goes to
+its recipe:
+
+1. a recipe that **names** it;
+2. a recipe whose **pattern** takes it (`*_xrd.csv`); with two, the more
+   specific one (more fixed characters);
+3. its **content**, when its name says nothing (headerless files,
+   `data1.txt`): the recipe whose `expect: {x_range}` it fits;
+4. the only recipe there is.
+
+What none of these settles is asked, with the best guess chosen. A panel
+over the plot lists each recipe with its files (and how they were
+assigned); a file opens with its recipe, and **Export all** gives one
+`.zip` with a figure per file, named after it.
+
+```yaml
+recipe: {name: XRD}
+files: [{match: '*_xrd.*'}]
+expect: {x_range: [5, 90]}          # also takes headerless files in 2θ
+axis: {x: {label: '2θ (°)'}}
+per_file:                           # what changes for some files
+  'sample_07*': {focus: {x: [10, 40]}}
+```
+
+`per_file` takes patterns on the file's name; their keys go over the rest
+of the recipe, in order. A pattern that starts with `*` is written in
+quotes.
+
 ## Checking a recipe
 
 What a recipe says that Vispectra cannot follow is left out and said in the

@@ -235,6 +235,37 @@ são lidos: descompacte-os ou compacte de novo como `.zip`. No máximo 2000
 arquivos e 512 MB descompactados (compactados feitos para explodir ao
 abrir não são abertos).
 
+## Muitos arquivos, poucas receitas
+
+Cinquenta arquivos não precisam de cinquenta receitas: uma por tipo de
+medida, cada uma dizendo quais arquivos lhe cabem com `files:` (um padrão
+pega todos). Abra a pasta, ou seu `.zip`, com suas receitas, e cada
+arquivo vai para sua receita:
+
+1. a receita que o **nomeia**;
+2. a receita cujo **padrão** o pega (`*_drx.csv`); se forem duas, a mais
+   específica (mais caracteres fixos);
+3. seu **conteúdo**, quando o nome não diz nada (arquivos sem cabeçalho,
+   `dados1.txt`): a receita cujo `expect: {x_range}` lhe serve;
+4. a única receita que há.
+
+O que nada disso decide é perguntado, com a melhor opção já escolhida. Um
+painel sobre o gráfico mostra cada receita com seus arquivos (e como
+foram atribuídos); um arquivo abre com sua receita, e **Exportar todas**
+dá um `.zip` com uma figura por arquivo, com seu nome.
+
+```yaml
+recipe: {name: DRX}
+files: [{match: '*_drx.*'}]
+expect: {x_range: [5, 90]}          # também pega arquivos sem cabeçalho em 2θ
+axis: {x: {label: '2θ (°)'}}
+per_file:                           # o que muda em alguns arquivos
+  'amostra_07*': {focus: {x: [10, 40]}}
+```
+
+`per_file` pega padrões sobre o nome do arquivo; suas chaves vão sobre o
+resto da receita, em ordem. Um padrão que começa com `*` vai entre aspas.
+
 ## Conferir uma receita
 
 O que uma receita diz e o Vispectra não consegue seguir é omitido e dito no

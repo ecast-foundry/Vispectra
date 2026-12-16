@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = '7c5cc90d2433';
+const VERSION = 'ecfe2942e529';
 const SHELL = [
   './',
   'index.html',
@@ -69,6 +69,9 @@ const SHELL = [
   'src/ui/axesPanel.js',
   'src/ui/stackPanel.js',
   'src/ui/waitPanel.js',
+  'src/ui/routePanel.js',
+  'src/services/route.js',
+  'src/services/zip.js',
   'src/services/archive.js',
   'src/services/expected.js',
   'src/services/remote.js',
@@ -82,6 +85,7 @@ const SHELL = [
   'src/services/infographicTemplates.js',
   'src/ui/tryCasesPanel.js',
   'src/ui/annotationsPanel.js',
+  'src/util/dom.js',
   'src/services/samples.js',
   'src/services/infographic.js',
   'src/services/mosaic.js',
@@ -104,7 +108,6 @@ const SHELL = [
   'src/plot/renderer.js',
   'src/plot/sizes.js',
   'src/plot/stack.js',
-  'src/util/dom.js',
   'src/plot/interaction.js',
   'src/plot/annotationEditor.js',
   'locales/en.js',
@@ -137,7 +140,6 @@ const SHELL = [
   'src/ui/controls.js',
   'src/plot/ticks.js',
   'src/plot/legendLayout.js',
-  'src/services/zip.js',
   'src/services/sheets.js',
   'src/services/tryCases.js',
   'src/plot/annotations.js',

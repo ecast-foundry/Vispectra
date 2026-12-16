@@ -20,6 +20,9 @@ import { detectLayouts, applyLayout, layoutQuestion, layoutChoice, layoutNames }
 import { initAxesPanel } from './ui/axesPanel.js';
 import { updateStackHint, updateLogHint } from './ui/stackPanel.js';
 import { renderWait, describeFiles, orderedFiles, matchExpected } from './ui/waitPanel.js';
+import { renderRoutes } from './ui/routePanel.js';
+import { routeFiles, configForFile } from './services/route.js';
+import { makeZip } from './services/zip.js';
 import { archiveKind, unpack } from './services/archive.js';
 import { isExpectedName } from './services/expected.js';
 import { MAX_BYTES } from './services/archive.js';
@@ -34,6 +37,7 @@ import { initInfographicPanel, logoFromFile } from './ui/infographicPanel.js';
 import { TEMPLATE_EXAMPLE, templateConfig } from './services/infographicTemplates.js';
 import { initTryCases } from './ui/tryCasesPanel.js';
 import { initAnnotationsPanel, isPictureFile } from './ui/annotationsPanel.js';
+import { downloadBlob } from './util/dom.js';
 import { applySamples, isProjectConfig, projectFromConfig, completeProject, projectToConfig, emptyProject, newSample } from './services/samples.js';
 import { isInfographic, parseInfographic, assignFiles, panelRecipe } from './services/infographic.js';
 import { panelLetter } from './services/mosaic.js';
@@ -107,6 +111,11 @@ let activeRecipe = null;
 // A recipe that lists its data, waiting for them (ui/waitPanel.js):
 // { recipe, files: File[] } while some are missing.
 let waiting = null;
+// Many files and several recipes (ui/routePanel.js): { recipes, files,
+// routes, choices, current } while its panel is open.
+let routing = null;
+// While "Export all" runs: where each exported figure goes (a .zip).
+let exportSink = null;
 
 /**
  * A section header that opens and closes its body: a button with
@@ -907,7 +916,7 @@ export function initUI(procesarFn, graficarFn) {
     }
     const recipe = recipeFromConfig(config);
     // What the recipe says that Vispectra cannot follow: left out, and said.
-    activeRecipe = { recipe, source, notes: [], problems: validateRecipe(config) };
+    activeRecipe = { recipe, source, notes: [], problems: validateRecipe(config), config };
     renderRecipeChip();
     if (applyToCurrent) await applyRecipeToCurrent(activeRecipe);
     else { const patch = { ...recipe.patch }; delete patch.columnConfig; applyConfigPatch(patch); refreshPanels(); }
@@ -1257,6 +1266,100 @@ export function initUI(procesarFn, graficarFn) {
     if (ready) { archivos = ready; await runFiles(); }
   }
 
+  /** The recipe for one file: its per_file keys merged in (services/route.js). */
+  function recipeEntryForFile(entry, fileName) {
+    if (!entry?.config?.per_file) return entry;
+    return { ...entry, recipe: recipeFromConfig(configForFile(entry.config, fileName)), notes: [] };
+  }
+
+  /**
+   * Which recipe for each file (services/route.js): by name, by pattern,
+   * by content (each file read for its X range only when its name says
+   * nothing), or a question; the user's choices last.
+   */
+  async function routeAll() {
+    const r = routing;
+    const xOf = r.x || (r.x = new Map());
+    let routes = routeFiles(r.recipes, r.files.map((f) => ({ name: f.name, x: xOf.get(f.name) || null })));
+    const unread = routes.filter((x) => !x.recipe && !xOf.has(x.name));
+    for (const u of unread) {
+      const file = r.files.find((f) => f.name === u.name);
+      try {
+        const res = await onProcesar(file, {});
+        const col = (res?.columns || [])[0] || [];
+        const xs = col.map(Number).filter(Number.isFinite);
+        xOf.set(u.name, xs.length ? [Math.min(...xs), Math.max(...xs)] : null);
+      } catch { xOf.set(u.name, null); }
+    }
+    if (unread.length) routes = routeFiles(r.recipes, r.files.map((f) => ({ name: f.name, x: xOf.get(f.name) || null })));
+    for (const x of routes) {
+      if (r.choices.has(x.name)) { x.recipe = r.choices.get(x.name); x.by = x.recipe ? 'choice' : null; }
+    }
+    r.routes = routes;
+  }
+
+  function showRoutes(busy = '') {
+    if (!routing) { renderRoutes(null); return; }
+    renderRoutes({
+      recipes: routing.recipes, routes: routing.routes, current: routing.current, busy,
+      onOpen: (name) => openRouted(name),
+      onChoose: async (name, id) => { routing.choices.set(name, id); await routeAll(); showRoutes(); },
+      onExportAll: () => exportAllRouted(),
+      onClose: () => { routing = null; },
+    });
+  }
+
+  /** Opens a file with the recipe it was given (none: without a recipe). */
+  async function openRouted(name) {
+    const r = routing;
+    if (!r) return;
+    const file = r.files.find((f) => f.name === name);
+    const route = r.routes.find((x) => x.name === name);
+    if (!file) return;
+    const rec = r.recipes.find((x) => x.id === route?.recipe);
+    if (rec) await activateRecipeText(rec.text, rec.id, { applyToCurrent: false });
+    else deactivateRecipe();
+    archivos = [file];
+    r.current = name;
+    showRoutes();
+    freshFile = true;
+    await procesar();
+  }
+
+  /** Every file with its recipe, exported, in one .zip. */
+  async function exportAllRouted() {
+    const r = routing;
+    if (!r) return;
+    const todo = r.routes.filter((x) => x.recipe);
+    const out = [];
+    const used = new Set();
+    exportSink = (bytes, fileName) => {
+      // A figure without a name of its own takes its file's.
+      let n = /^vispectra_plot_\d+/.test(fileName) ? fileName.replace(/^vispectra_plot_\d+/, (r.current || 'figure').replace(/\.[^.]+$/, '')) : fileName;
+      for (let k = 2; used.has(n); k++) n = n.replace(/(\.[^.]+)$/, `_${k}$1`);
+      used.add(n);
+      out.push({ name: n, bytes });
+    };
+    try {
+      for (const [i, x] of todo.entries()) {
+        if (routing !== r) return;
+        showRoutes(t('routes_exporting', { i: i + 1, n: todo.length, name: x.name }));
+        await openRouted(x.name);
+        const rec = r.recipes.find((q) => q.id === x.recipe);
+        // A recipe that exports did it when it was applied.
+        if (!rec?.config?.export?.auto) await exportFigure();
+      }
+    } finally {
+      exportSink = null;
+    }
+    if (out.length) {
+      const zipName = 'vispectra_figures.zip';
+      downloadBlob(makeZip(out), zipName, 'application/zip');
+      setStatus('routes_exported', { n: out.length, zip: zipName }, { kind: 'ok' });
+    }
+    showRoutes();
+  }
+
   // The files taken: one figure, or one per file when the recipe exports.
   async function runFiles() {
     setStatus('status_files_ready', { n: archivos.length });
@@ -1287,6 +1390,46 @@ export function initUI(procesarFn, graficarFn) {
     if (!all.length) return;
     const yamls = all.filter((f) => /\.ya?ml$/i.test(f.name));
     let recipeArrived = false;
+    // Several recipes with data files: each file goes to its recipe.
+    {
+      const recipesHere = [];
+      for (const f of yamls) {
+        try {
+          const text = await f.text();
+          const config = parseYAML(text) || {};
+          if (isRecipe(config) && !isInfographic(config) && !isProjectConfig(config)) recipesHere.push({ f, text, config });
+        } catch { /* said when it is read below */ }
+      }
+      const data = all.filter((f) => !/\.ya?ml$/i.test(f.name));
+      if (recipesHere.length >= 2 && data.length) {
+        waiting = null;
+        renderWait(null);
+        routing = {
+          recipes: recipesHere.map(({ f, text, config }) => ({
+            id: f.name, name: config.recipe?.name || f.name.replace(/\.ya?ml$/i, ''), text, config,
+            files: expectedFiles(config.files), expect: config.expect || null,
+          })),
+          files: data, choices: new Map(), current: '',
+        };
+        setStatus('status_processing');
+        await routeAll();
+        showRoutes();
+        const first = routing.routes.find((x) => x.recipe);
+        if (first) await openRouted(first.name);
+        return;
+      }
+      // More files while the routes are open: they join them.
+      if (routing && !recipesHere.length && data.length) {
+        for (const f of data) {
+          routing.files = routing.files.filter((g) => g.name !== f.name);
+          routing.files.push(f);
+        }
+        await routeAll();
+        showRoutes();
+        return;
+      }
+      if (recipesHere.length) { routing = null; renderRoutes(null); }
+    }
     archivos = all.filter((f) => !/\.ya?ml$/i.test(f.name));
     pendingConfigPatch = null;
     // An infographic takes the whole folder.
@@ -1523,7 +1666,9 @@ export function initUI(procesarFn, graficarFn) {
         science.setDeclaredUnits(result.units);
         resetView();
         // The active recipe picks the columns before the panel is built.
-        const recipeColumns = activeRecipe ? await chooseColumns(activeRecipe.recipe) : null;
+        // per_file: the keys of the recipe that change for this file.
+        const fileRecipe = activeRecipe ? recipeEntryForFile(activeRecipe, name) : null;
+        const recipeColumns = fileRecipe ? await chooseColumns(fileRecipe.recipe) : null;
 
         setStatus('status_loaded', { name, cols: finalColumns.length, rows: result.totalRows }, {
           kind: result.status === 'ok' ? 'ok' : 'warn',
@@ -1550,7 +1695,10 @@ export function initUI(procesarFn, graficarFn) {
         mosaicPanel?.render();
         annotationsPanel?.render();
         fitPlot();
-        if (activeRecipe && recipeColumns) await finishRecipe(activeRecipe, recipeColumns);
+        if (fileRecipe && recipeColumns) {
+          await finishRecipe(fileRecipe, recipeColumns);
+          if (fileRecipe !== activeRecipe && activeRecipe) { activeRecipe.notes = fileRecipe.notes; renderRecipeChip(); }
+        }
         else if (toggleAutoPlot && toggleAutoPlot.checked) actualizarGrafico();
       }
     } catch (err) {
@@ -1611,7 +1759,7 @@ export function initUI(procesarFn, graficarFn) {
       const result = await withExportFigure(async (svg) => {
         setStatus('export_exporting');
         const transparent = !!(exportTransparent && exportTransparent.checked);
-        return exportarPlot(svg, selectFormat.value, { transparent, name: state.exportName, dpi: chosenDpi() });
+        return exportarPlot(svg, selectFormat.value, { transparent, name: state.exportName, dpi: chosenDpi(), ...(exportSink ? { sink: exportSink } : {}) });
       });
       const notice = exportNotice(result);
       if (notice) setStatus(notice.key, notice.params, { kind: notice.kind });

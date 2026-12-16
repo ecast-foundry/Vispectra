@@ -11,6 +11,14 @@
 // flow collections spanning several lines.
 // ============================================================
 
+// A key in quotes ('*_07*', "a: b") is read without them; the quotes
+// must match.
+const QUOTED_KEY = /^(["'])(.*)\1$/s;
+// A key written back in quotes when it would not read as plain: it starts
+// with a sign of YAML (*, &, !, ', ", {, [, #…) or holds ': ' or ' #'.
+const NEEDS_QUOTES = /^[\s*&!|>'"%@`#?{}[\],-]|: | #|\s$/;
+const keyText = (k) => (NEEDS_QUOTES.test(k) ? `'${String(k).replace(/'/g, "''")}'` : k);
+
 export function parseYAML(text) {
   const lines = [];
   text.split('\n').forEach((rawLine, i) => {
@@ -51,7 +59,7 @@ export function parseYAML(text) {
         // Inline object start
         const obj = {};
         const colonIdx = rest.indexOf(':');
-        const key = rest.slice(0, colonIdx).trim().replace(/^"|"$/g, '');
+        const key = rest.slice(0, colonIdx).trim().replace(QUOTED_KEY, '$2');
         const val = rest.slice(colonIdx + 1).trim();
 
         if (val === '') {
@@ -67,7 +75,7 @@ export function parseYAML(text) {
           const next = lines[pos];
           const nc = next.content.indexOf(':');
           if (nc === -1) break;
-          const nkey = next.content.slice(0, nc).trim().replace(/^"|"$/g, '');
+          const nkey = next.content.slice(0, nc).trim().replace(QUOTED_KEY, '$2');
           const nval = next.content.slice(nc + 1).trim();
           pos++;
           if (nval === '') {
@@ -95,7 +103,7 @@ export function parseYAML(text) {
       const colonIdx = line.content.indexOf(':');
       if (colonIdx === -1) throw new Error(`Line ${line.num}: expected 'key: value'`);
 
-      const key = line.content.slice(0, colonIdx).trim().replace(/^"|"$/g, '');
+      const key = line.content.slice(0, colonIdx).trim().replace(QUOTED_KEY, '$2');
       const val = line.content.slice(colonIdx + 1).trim();
       pos++;
 
@@ -161,7 +169,7 @@ function parseFlow(str) {
       else if (c === ':') { colon = i; break; }
     }
     if (colon === -1) throw new Error(`Expected 'key: value' in {${body}}`);
-    const key = item.slice(0, colon).trim().replace(/^["']|["']$/g, '');
+    const key = item.slice(0, colon).trim().replace(QUOTED_KEY, '$2');
     obj[key] = parseScalar(item.slice(colon + 1).trim());
   }
   return obj;
@@ -193,12 +201,12 @@ export function stringifyYAML(obj, indent = 0) {
 
   for (const [key, value] of Object.entries(obj)) {
     if (value === null || value === undefined) {
-      lines.push(`${pad}${key}: null`);
+      lines.push(`${pad}${keyText(key)}: null`);
     } else if (Array.isArray(value)) {
       if (value.length === 0) {
-        lines.push(`${pad}${key}: []`);
+        lines.push(`${pad}${keyText(key)}: []`);
       } else {
-        lines.push(`${pad}${key}:`);
+        lines.push(`${pad}${keyText(key)}:`);
         for (const item of value) {
           if (item !== null && typeof item === 'object') {
             const sub = stringifyYAML(item, indent + 2).split('\n');
@@ -212,13 +220,13 @@ export function stringifyYAML(obj, indent = 0) {
     } else if (typeof value === 'object') {
       const sub = stringifyYAML(value, indent + 1);
       if (sub === '') {
-        lines.push(`${pad}${key}: {}`);
+        lines.push(`${pad}${keyText(key)}: {}`);
       } else {
-        lines.push(`${pad}${key}:`);
+        lines.push(`${pad}${keyText(key)}:`);
         lines.push(sub);
       }
     } else {
-      lines.push(`${pad}${key}: ${formatScalar(value)}`);
+      lines.push(`${pad}${keyText(key)}: ${formatScalar(value)}`);
     }
   }
 

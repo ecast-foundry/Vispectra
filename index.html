@@ -71,6 +71,9 @@
     <link rel="modulepreload" href="src/ui/axesPanel.js">
     <link rel="modulepreload" href="src/ui/stackPanel.js">
     <link rel="modulepreload" href="src/ui/waitPanel.js">
+    <link rel="modulepreload" href="src/ui/routePanel.js">
+    <link rel="modulepreload" href="src/services/route.js">
+    <link rel="modulepreload" href="src/services/zip.js">
     <link rel="modulepreload" href="src/services/archive.js">
     <link rel="modulepreload" href="src/services/expected.js">
     <link rel="modulepreload" href="src/services/remote.js">
@@ -84,6 +87,7 @@
     <link rel="modulepreload" href="src/services/infographicTemplates.js">
     <link rel="modulepreload" href="src/ui/tryCasesPanel.js">
     <link rel="modulepreload" href="src/ui/annotationsPanel.js">
+    <link rel="modulepreload" href="src/util/dom.js">
     <link rel="modulepreload" href="src/services/samples.js">
     <link rel="modulepreload" href="src/services/infographic.js">
     <link rel="modulepreload" href="src/services/mosaic.js">
@@ -106,7 +110,6 @@
     <link rel="modulepreload" href="src/plot/renderer.js">
     <link rel="modulepreload" href="src/plot/sizes.js">
     <link rel="modulepreload" href="src/plot/stack.js">
-    <link rel="modulepreload" href="src/util/dom.js">
     <link rel="modulepreload" href="src/plot/interaction.js">
     <link rel="modulepreload" href="src/plot/annotationEditor.js">
     <link rel="modulepreload" href="locales/en.js">
@@ -139,7 +142,6 @@
     <link rel="modulepreload" href="src/ui/controls.js">
     <link rel="modulepreload" href="src/plot/ticks.js">
     <link rel="modulepreload" href="src/plot/legendLayout.js">
-    <link rel="modulepreload" href="src/services/zip.js">
     <link rel="modulepreload" href="src/services/sheets.js">
     <link rel="modulepreload" href="src/services/tryCases.js">
     <link rel="modulepreload" href="src/plot/annotations.js">
@@ -480,6 +482,8 @@
     <div id="infoStage" class="info-stage" data-mode="infographic"></div>
     <!-- A recipe waiting for its data (src/ui/waitPanel.js) -->
     <div id="recipeWait" class="wait" role="status" aria-live="polite" hidden></div>
+    <!-- Many files, a few recipes: which for each (src/ui/routePanel.js) -->
+    <div id="recipeRoutes" class="wait routes" hidden></div>
     <!-- Several quantities on one X: an offer to stack them (src/ui/stackPanel.js) -->
     <div id="stackHint" class="stack-hint" role="status" data-needs-data hidden></div>
     <!-- An X spread over decades: an offer of a log scale (src/ui/stackPanel.js) -->

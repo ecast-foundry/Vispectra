@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Many files and a few recipes (one per kind of measurement): each file
+  goes to its recipe by name, by pattern (the most specific), by content
+  (its X range against the recipe's `expect`, for headerless files and
+  names that say nothing) or by the only recipe; what is not settled is
+  asked. A panel lists them, opens each with its recipe, and exports all
+  in one `.zip`. `per_file:` in a recipe: the keys that change for some
+  files.
 
 - **A recipe waits for its data:** with `files:`, a panel over the plot
   lists them ("waiting for its data, 1 of 2"), ticks each one as it
@@ -67,6 +74,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - A short axis shows at least three numbers when three fit.
+
+### Fixed
+
+- A YAML key in quotes (`'*_07*': …`) is read without its quotes, and is
+  written back in quotes when it needs them.
+
 
 ## [0.2.3] - 2026-12-16
 
