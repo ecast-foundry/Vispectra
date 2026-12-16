@@ -1,10 +1,11 @@
 import { generateTicks, formatLabelParts } from './axes.js';
 import { sizesPx } from './sizes.js';
-import { InkGrid, placeLegend, legendBox, placeLabels, labelDecimals, legendGrid, legendSlots } from './layout.js';
+import { InkGrid, placeLegend, placeLabels, labelDecimals } from './layout.js';
 import { state } from './state.js';
 import { t } from '../i18n.js';
 import { downsampleMinMaxLTTB } from './downsampler.js';
-import { setSvgRichText } from './richText.js';
+import { setSvgRichText, plainRichText } from './richText.js';
+import { resolveLegend, layoutLegend, isOutside } from './legendLayout.js';
 import { drawAnnotations } from './annotations.js';
 import { markerFor, markerIndices, markerPath, LINE_SHAPES, MARKER_SHAPES } from './markers.js';
 import { SVG_NS } from '../util/dom.js';
@@ -46,11 +47,22 @@ function seriesConf(index) {
   };
 }
 
+// Width of a label as drawn (its marks left out); an estimate without a canvas.
+let measureCtx = null;
+function textWidth(text, sizePx, fontStack, weight = '') {
+  const plain = plainRichText(String(text ?? ''));
+  try {
+    measureCtx ||= document.createElement('canvas').getContext('2d');
+    measureCtx.font = `${weight} ${sizePx}px ${fontStack}`.trim();
+    return measureCtx.measureText(plain).width;
+  } catch { return plain.length * sizePx * 0.55; }
+}
+
 export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, baseHeight, yIndices) {
   const plotWidth = baseWidth - margin.left - margin.right;
   const plotHeight = baseHeight - margin.top - margin.bottom;
 
-  const legendCfg = state.graphConfig.legend;
+  const legendCfg = resolveLegend(state.graphConfig.legend);
   const showLegend = legendCfg.show && ySeries.length > 0;
 
   // Legend entries: one per series, except curves that share a
@@ -106,29 +118,20 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   const shapeStroke = (w) => Math.max(0.8, Math.min(2, w || 1));
   const shapeFill = (shape, color) => (LINE_SHAPES.has(shape) ? 'none' : graph.markerFill === 'open' ? '#ffffff' : color);
 
-  // ── Extra space for legend ──
-  let extraW = 0, extraH = 0;
-  let legendMeta = null;
-  if (showLegend) {
-    if (legendCfg.position === 'right') {
-      const ROW_H = 22 * kG, COL_W = 170 * kG;
-      const itemsPerCol = Math.max(1, Math.floor(plotHeight / ROW_H));
-      // Up to two columns; more series than that: the short form (legendSlots).
-      const n = legendEntries.length;
-      const slots = legendSlots(n, n <= 2 * itemsPerCol ? n : itemsPerCol);
-      const numCols = Math.ceil(slots.length / itemsPerCol);
-      extraW = 30 * kG + numCols * COL_W;
-      legendMeta = { itemsPerCol, numCols, ROW_H, COL_W, slots };
-    } else if (legendCfg.position === 'bottom') {
-      const ROW_H = 22 * kG, ITEM_W = 170 * kG;
-      const itemsPerRow = Math.max(1, Math.floor(plotWidth / ITEM_W));
-      // Up to three rows; more series than that: the short form.
-      const slots = legendSlots(legendEntries.length, 3 * itemsPerRow);
-      const numRows = Math.ceil(slots.length / itemsPerRow);
-      extraH = 30 * kG + numRows * ROW_H;
-      legendMeta = { itemsPerRow, numRows, ROW_H, ITEM_W, slots };
-    }
-  }
+  // ── Extra space for a legend outside the plot (plot/legendLayout.js) ──
+  const legendLabels = legendEntries.map((e) => e.label);
+  const legendArgs = () => ({
+    n: legendEntries.length,
+    widths: legendLabels.map((l) => textWidth(l, SZ.legend, fontStack)),
+    moreWidth: textWidth(t('legend_more', { n: 99 }), SZ.legend, fontStack, 'italic'),
+    titleWidth: legendCfg.title ? textWidth(legendCfg.title, SZ.legend, fontStack, 'bold') : 0,
+    opts: legendCfg, k: kG,
+    plot: { left: margin.left, top: margin.top, width: plotWidth, height: plotHeight },
+    base: { width: baseWidth, height: baseHeight },
+  });
+  const outsideLegend = showLegend && isOutside(legendCfg.position) ? layoutLegend(legendArgs()) : null;
+  const extraW = outsideLegend?.extraW || 0;
+  const extraH = outsideLegend?.extraH || 0;
 
   const totalWidth = baseWidth + extraW;
   const totalHeight = baseHeight + extraH;
@@ -713,7 +716,14 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   // ── Legend ──
   if (showLegend) {
     const legendGroup = document.createElementNS(SVG_NS, 'g');
-    const labels = legendEntries.map((e) => e.label);
+    const labels = legendLabels;
+    // Where each entry goes (plot/legendLayout.js); 'auto' looks for the
+    // box that covers the least drawn data (plot/layout.js).
+    const L = outsideLegend || layoutLegend({
+      ...legendArgs(),
+      place: (w, h) => placeLegend(inkGrid(), plotRect, w, h, { pad: (legendCfg.gap ?? 10) * kG }),
+    });
+    const symMid = L.symbol / 2;
 
     // k: legend entry; its series (for the line style) is legendEntries[k].j
     const drawItem = (group, x, y, k) => {
@@ -729,13 +739,13 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
 
       if (conf.style === 'markers') {
         const c = document.createElementNS(SVG_NS, 'circle');
-        c.setAttribute('cx', x + 12.5 * kG); c.setAttribute('cy', y);
+        c.setAttribute('cx', x + symMid); c.setAttribute('cy', y);
         c.setAttribute('r', markerR(conf.width));
         c.setAttribute('fill', 'none'); c.setAttribute('stroke', conf.color); c.setAttribute('stroke-width', MARKER_W);
         group.appendChild(c);
       } else if (conf.style === 'points' && shapeOf[index]) {
         const m = document.createElementNS(SVG_NS, 'path');
-        m.setAttribute('d', markerPath(shapeOf[index], x + 12.5 * kG, y, shapeR(conf.width)));
+        m.setAttribute('d', markerPath(shapeOf[index], x + symMid, y, shapeR(conf.width)));
         m.setAttribute('fill', shapeFill(shapeOf[index], conf.color));
         m.setAttribute('stroke', conf.color);
         m.setAttribute('stroke-width', shapeStroke(conf.width));
@@ -743,14 +753,14 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
       } else {
         const line = document.createElementNS(SVG_NS, 'line');
         line.setAttribute('x1', x); line.setAttribute('y1', y);
-        line.setAttribute('x2', x + 25 * kG); line.setAttribute('y2', y);
+        line.setAttribute('x2', x + L.symbol); line.setAttribute('y2', y);
         line.setAttribute('stroke', conf.color); line.setAttribute('stroke-width', conf.width);
         line.setAttribute('stroke-dasharray', dashArray);
         group.appendChild(line);
         const shape = shapeOf[index];
         if (shape) {
           const m = document.createElementNS(SVG_NS, 'path');
-          m.setAttribute('d', markerPath(shape, x + 12.5 * kG, y, shapeR(conf.width)));
+          m.setAttribute('d', markerPath(shape, x + symMid, y, shapeR(conf.width)));
           m.setAttribute('fill', shapeFill(shape, conf.color));
           m.setAttribute('stroke', conf.color);
           m.setAttribute('stroke-width', shapeStroke(conf.width));
@@ -759,10 +769,10 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
       }
 
       const text = document.createElementNS(SVG_NS, 'text');
-      text.setAttribute('x', x + 30 * kG); text.setAttribute('y', y + 4 * kG);
+      text.setAttribute('x', x + L.textX); text.setAttribute('y', y + 4 * kG);
       text.setAttribute('font-size', `${SZ.legend}px`);
       text.setAttribute('font-family', fontStack);
-      text.setAttribute('fill', '#222');
+      text.setAttribute('fill', legendCfg.textColor);
       // Live values on hover only for single curves, not for groups.
       if (!legendEntries[k].grouped) {
         text.setAttribute('data-legend-col', String(origIdx));
@@ -775,7 +785,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
     // The row that stands for the series left out of a long legend.
     const drawMore = (group, x, y, count) => {
       const dots = document.createElementNS(SVG_NS, 'text');
-      dots.setAttribute('x', x + 12.5 * kG); dots.setAttribute('y', y + 4 * kG);
+      dots.setAttribute('x', x + symMid); dots.setAttribute('y', y + 4 * kG);
       dots.setAttribute('text-anchor', 'middle');
       dots.setAttribute('font-size', `${SZ.legend}px`);
       dots.setAttribute('font-family', fontStack);
@@ -783,7 +793,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
       dots.textContent = '⋮';
       group.appendChild(dots);
       const text = document.createElementNS(SVG_NS, 'text');
-      text.setAttribute('x', x + 30 * kG); text.setAttribute('y', y + 4 * kG);
+      text.setAttribute('x', x + L.textX); text.setAttribute('y', y + 4 * kG);
       text.setAttribute('font-size', `${SZ.legend}px`);
       text.setAttribute('font-family', fontStack);
       text.setAttribute('font-style', 'italic');
@@ -793,109 +803,46 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
     };
     const drawSlot = (group, x, y, slot) => (typeof slot === 'number' ? drawItem(group, x, y, slot) : drawMore(group, x, y, slot.more));
 
-    const drawLegendRect = (group, boxX, boxY, boxWidth, boxHeight) => {
+    const drawLegendRect = (group, { x, y, w, h }) => {
       const rect = document.createElementNS(SVG_NS, 'rect');
-      rect.setAttribute('x', boxX); rect.setAttribute('y', boxY);
-      rect.setAttribute('width', boxWidth); rect.setAttribute('height', boxHeight);
+      rect.setAttribute('x', x); rect.setAttribute('y', y);
+      rect.setAttribute('width', w); rect.setAttribute('height', h);
       // Square, as the axes frame; the line is the axes' own (thin: 60 %).
+      rect.setAttribute('fill', legendCfg.background);
+      rect.setAttribute('fill-opacity', String(legendCfg.opacity ?? (legendFrame === 'none' ? 0.8 : 0.92)));
       if (legendFrame === 'none') {
-        rect.setAttribute('fill', 'rgba(255, 255, 255, 0.8)');
         rect.setAttribute('stroke', 'none');
-      } else if (legendFrame === 'thin') {
-        rect.setAttribute('fill', 'rgba(255, 255, 255, 0.92)');
-        rect.setAttribute('stroke', '#000');
-        rect.setAttribute('stroke-width', String(Math.max(0.4, SZ.axis * 0.6)));
       } else {
-        rect.setAttribute('fill', 'rgba(255, 255, 255, 0.92)');
         rect.setAttribute('stroke', '#000');
-        rect.setAttribute('stroke-width', AXIS_W);
+        rect.setAttribute('stroke-width', legendFrame === 'thin' ? String(Math.max(0.4, SZ.axis * 0.6)) : AXIS_W);
       }
       group.appendChild(rect);
     };
 
-    const pos = legendCfg.position;
-
-    if (pos === 'right' && legendMeta) {
-      const sepX = baseWidth + 12 * kG;
+    if (L.separator) {
       const sep = document.createElementNS(SVG_NS, 'line');
-      sep.setAttribute('x1', sepX); sep.setAttribute('y1', margin.top);
-      sep.setAttribute('x2', sepX); sep.setAttribute('y2', baseHeight - margin.bottom);
+      sep.setAttribute('x1', L.separator.x1); sep.setAttribute('y1', L.separator.y1);
+      sep.setAttribute('x2', L.separator.x2); sep.setAttribute('y2', L.separator.y2);
       sep.setAttribute('stroke', '#ddd'); sep.setAttribute('stroke-width', '1');
       sep.setAttribute('stroke-dasharray', '4 4');
       svg.appendChild(sep);
-
-      const { itemsPerCol, ROW_H, COL_W, slots } = legendMeta;
-      const startX = baseWidth + 30 * kG;
-      slots.forEach((slot, j) => {
-        const col = Math.floor(j / itemsPerCol);
-        const row = j % itemsPerCol;
-        drawSlot(legendGroup, startX + col * COL_W, margin.top + row * ROW_H + 15 * kG, slot);
-      });
-    } else if (pos === 'bottom' && legendMeta) {
-      const sepY = baseHeight + 12 * kG;
-      const sep = document.createElementNS(SVG_NS, 'line');
-      sep.setAttribute('x1', margin.left); sep.setAttribute('y1', sepY);
-      sep.setAttribute('x2', baseWidth - margin.right); sep.setAttribute('y2', sepY);
-      sep.setAttribute('stroke', '#ddd'); sep.setAttribute('stroke-width', '1');
-      sep.setAttribute('stroke-dasharray', '4 4');
-      svg.appendChild(sep);
-
-      const { itemsPerRow, ROW_H, ITEM_W, slots } = legendMeta;
-      const startY = baseHeight + 30 * kG;
-      slots.forEach((slot, j) => {
-        const row = Math.floor(j / itemsPerRow);
-        const col = j % itemsPerRow;
-        drawSlot(legendGroup, margin.left + col * ITEM_W, startY + row * ROW_H, slot);
-      });
-    } else {
-      const itemHeight = 20 * kG;
-      const padding = 10 * kG;
-      const n = legendEntries.length;
-      const width = (texts) => Math.max(120, Math.max(...texts.map((s) => s.length)) * 7 + 60) * kG;
-      // A row fits the plot only so many times; past 10 series, two
-      // columns, then the short form (plot/layout.js legendGrid).
-      const rowsFit = Math.floor((plotHeight - 2 * padding - 10 * kG) / itemHeight);
-      const oneRow = Math.floor((plotWidth - 2 * padding - 20 * kG) / width(labels));
-      const layout = (legendCfg.layout || 'vertical') === 'horizontal' && n <= oneRow ? 'horizontal' : 'vertical';
-      const grid = layout === 'horizontal'
-        ? { columns: n, rows: 1, slots: legendSlots(n, n) }
-        : legendGrid(n, { rowsFit, twoColumns: 2 * width(labels) <= 0.6 * plotWidth });
-      const shown = grid.slots.map((sl) => (typeof sl === 'number' ? labels[sl] : t('legend_more', { n: sl.more }) + '   '));
-      const maxLabelWidth = width(shown);
-
-      let boxWidth, boxHeight;
-      if (layout === 'horizontal') {
-        boxWidth = n * maxLabelWidth + 20 * kG;
-        boxHeight = itemHeight + 10 * kG;
-      } else {
-        boxWidth = grid.columns * maxLabelWidth;
-        boxHeight = grid.rows * itemHeight + 10 * kG;
-      }
-
-      let boxX = 0, boxY = 0;
-      // 'auto': the position whose box covers the least drawn data
-      // (curves traced segment by segment, markers, plot/layout.js).
-      const box = pos === 'auto'
-        ? placeLegend(inkGrid(), plotRect, boxWidth, boxHeight, { pad: padding })
-        : legendBox(pos, plotRect, boxWidth, boxHeight, padding);
-      boxX = box.x; boxY = box.y;
-      legendRect = { x: boxX, y: boxY, w: boxWidth, h: boxHeight };
-
-      drawLegendRect(legendGroup, boxX, boxY, boxWidth, boxHeight);
-
-      grid.slots.forEach((slot, j) => {
-        let x, y;
-        if (layout === 'horizontal') {
-          x = boxX + 10 * kG + j * maxLabelWidth;
-          y = boxY + 15 * kG;
-        } else {
-          // Column by column: the order reads down, then across.
-          x = boxX + 10 * kG + Math.floor(j / grid.rows) * maxLabelWidth;
-          y = boxY + 15 * kG + (j % grid.rows) * itemHeight;
-        }
-        drawSlot(legendGroup, x, y, slot);
-      });
     }
+    if (L.box) {
+      drawLegendRect(legendGroup, L.box);
+      // Inside the plot, labels of marked points keep clear of it.
+      if (!outsideLegend) legendRect = { ...L.box };
+    }
+    if (L.title) {
+      const title = document.createElementNS(SVG_NS, 'text');
+      title.setAttribute('x', L.title.x); title.setAttribute('y', L.title.y + 4 * kG);
+      title.setAttribute('font-size', `${SZ.legend}px`);
+      title.setAttribute('font-family', fontStack);
+      title.setAttribute('font-weight', 'bold');
+      title.setAttribute('fill', legendCfg.textColor);
+      setSvgRichText(title, legendCfg.title);
+      legendGroup.appendChild(title);
+    }
+    for (const it of L.items) drawSlot(legendGroup, it.x, it.y, it.slot);
 
     legendGroup.dataset.edit = 'legend';
     svg.appendChild(legendGroup);

@@ -4,7 +4,9 @@
 //   #figText        font, title, text size (one base size, or each)
 //   #figAxesStyle   frame, ticks, grid, exponents, line width (both axes)
 //   #figSeriesStyle markers, labels of peaks
-//   #figLegend      show, where (a sketch of the figure), entries, frame
+//   #figLegend      show, where (a sketch of the figure), entries, frame;
+//                   more: columns, order, title, alignment and room
+//                   outside, background, margins, colours (plot/legendLayout.js)
 // Every change writes state.graphConfig and calls onUpdate().
 // ============================================================
 import { state } from '../plot/state.js';
@@ -12,6 +14,7 @@ import { t } from '../i18n.js';
 import { resolveSizes, scaleTextSizes } from '../plot/sizes.js';
 import { clamp } from '../util/text.js';
 import { segmented, setSeg, onSeg, switchRow, field, group } from './controls.js';
+import { resolveLegend, isOutside, LEGEND_DEFAULTS } from '../plot/legendLayout.js';
 
 const TEXT_SIZES = [['tick', 'size_tick'], ['label', 'size_label'], ['title', 'size_title'], ['legend', 'size_legend']];
 const LINE_SIZES = [['axis', 'size_axis', 0.25], ['tickLength', 'size_tick_length', 0.5]];
@@ -78,6 +81,33 @@ export function initAppearancePanel(onUpdate) {
     </fieldset>
     ${segmented({ name: 'ap-legend-layout', label: t('appearance_layout'), options: [['vertical', t('appearance_layout_vertical')], ['horizontal', t('appearance_layout_horizontal')]] })}
     ${segmented({ name: 'ap-legend-frame', label: t('style_legend_frame'), options: [['none', t('style_legend_frame_none')], ['thin', t('style_legend_frame_thin')], ['default', t('style_legend_frame_default')]] })}
+    <details class="fig-more" id="ap-legend-more"><summary>${t('legend_more_options')}</summary>
+      <div class="fig-more__stack">
+        ${field({ label: t('legend_title_text'), forId: 'ap-lg-title', control: `<input type="text" data-tex id="ap-lg-title" placeholder="${t('legend_title_placeholder')}">` })}
+        <div class="field-pair">
+          ${field({ label: t('legend_columns'), forId: 'ap-lg-columns', control: `<input type="number" id="ap-lg-columns" min="0" max="12" step="1" placeholder="${t('legend_auto')}" title="${t('legend_columns_hint')}">` })}
+          ${field({ label: t('legend_spacing'), forId: 'ap-lg-spacing', control: '<div class="num-unit"><input type="number" id="ap-lg-spacing" min="0.5" max="3" step="0.1" inputmode="decimal"><span>×</span></div>' })}
+        </div>
+        ${switchRow({ id: 'ap-lg-reverse', label: t('legend_reverse') })}
+        <div class="fig-sub" id="ap-lg-outside">
+          ${segmented({ name: 'ap-lg-align', label: t('legend_align'), options: [['start', ''], ['center', ''], ['end', '']] })}
+          ${switchRow({ id: 'ap-lg-separator', label: t('legend_separator') })}
+          ${switchRow({ id: 'ap-lg-box', label: t('legend_box_outside') })}
+        </div>
+        <div class="field-pair">
+          ${field({ label: t('legend_gap'), forId: 'ap-lg-gap', control: `<div class="num-unit"><input type="number" id="ap-lg-gap" min="0" max="200" step="1" placeholder="${t('legend_auto')}"><span>px</span></div>` })}
+          ${field({ label: t('legend_padding'), forId: 'ap-lg-padding', control: '<div class="num-unit"><input type="number" id="ap-lg-padding" min="0" max="60" step="1"><span>px</span></div>' })}
+          ${field({ label: t('legend_symbol'), forId: 'ap-lg-symbol', control: '<div class="num-unit"><input type="number" id="ap-lg-symbol" min="0" max="80" step="1"><span>px</span></div>' })}
+          ${field({ label: t('legend_column_width'), forId: 'ap-lg-colw', control: `<div class="num-unit"><input type="number" id="ap-lg-colw" min="0" max="600" step="5" placeholder="${t('legend_auto')}"><span>px</span></div>` })}
+        </div>
+        <div class="field-pair">
+          ${field({ label: t('legend_background'), forId: 'ap-lg-bg', control: '<input type="color" id="ap-lg-bg" class="ap-color">' })}
+          ${field({ label: t('legend_opacity'), forId: 'ap-lg-opacity', control: `<div class="num-unit"><input type="number" id="ap-lg-opacity" min="0" max="100" step="5" placeholder="${t('legend_auto')}"><span>%</span></div>` })}
+          ${field({ label: t('legend_text_color'), forId: 'ap-lg-color', control: '<input type="color" id="ap-lg-color" class="ap-color">' })}
+        </div>
+        <button type="button" class="btn-secondary" id="ap-lg-reset">${t('legend_reset')}</button>
+      </div>
+    </details>
   `);
 
   const $ = (id) => document.getElementById(id);
@@ -115,6 +145,28 @@ export function initAppearancePanel(onUpdate) {
     const isCorner = CORNERS.includes(c.legend.position);
     boxLegend.querySelectorAll('input[name="ap-legend-layout"]').forEach((r) => { r.disabled = !isCorner; });
     boxLegend.classList.toggle('is-legend-off', c.legend.show !== true);
+
+    // The finer settings (plot/legendLayout.js); outside-only ones shown when outside.
+    const L = resolveLegend(c.legend);
+    const keep = (el, v) => { if (document.activeElement !== el) el.value = v; };
+    keep($('ap-lg-title'), L.title);
+    keep($('ap-lg-columns'), L.columns ? String(L.columns) : '');
+    keep($('ap-lg-spacing'), fmt(L.spacing));
+    $('ap-lg-reverse').checked = L.reverse;
+    const out = isOutside(L.position);
+    $('ap-lg-outside').hidden = !out;
+    const sides = L.position === 'right' ? ['top', 'middle', 'bottom'] : ['left', 'center', 'right'];
+    boxLegend.querySelectorAll('input[name="ap-lg-align"]').forEach((r, i) => { r.nextElementSibling.textContent = t(`legend_align_${sides[i]}`); });
+    setSeg(boxLegend, 'ap-lg-align', L.align);
+    $('ap-lg-separator').checked = L.separator;
+    $('ap-lg-box').checked = L.boxOutside;
+    keep($('ap-lg-gap'), L.gap === null ? '' : fmt(L.gap));
+    keep($('ap-lg-padding'), fmt(L.padding));
+    keep($('ap-lg-symbol'), fmt(L.symbolLength));
+    keep($('ap-lg-colw'), L.columnWidth ? fmt(L.columnWidth) : '');
+    keep($('ap-lg-bg'), L.background);
+    keep($('ap-lg-opacity'), L.opacity === null ? '' : String(Math.round(L.opacity * 100)));
+    keep($('ap-lg-color'), L.textColor);
   };
 
   const update = (fn) => (arg) => { fn(arg); syncUI(); onUpdate(); };
@@ -137,6 +189,29 @@ export function initAppearancePanel(onUpdate) {
   onSeg(boxLegend, 'ap-legend-pos', update((v) => { g().legend.position = v; g().legend.show = true; }));
   onSeg(boxLegend, 'ap-legend-layout', update((v) => { g().legend.layout = v; }));
   onSeg(boxLegend, 'ap-legend-frame', update((v) => { g().legendFrame = v; }));
+
+  // ── Legend: the finer settings ──
+  const lg = () => g().legend;
+  // '' in a number field: back to automatic (null) or to the default.
+  const numOr = (el, empty) => (el.value.trim() === '' ? empty : Number(el.value));
+  $('ap-lg-title').addEventListener('input', (e) => { lg().title = e.target.value; onUpdate(); });
+  $('ap-lg-columns').addEventListener('change', update((e) => { lg().columns = clamp(Math.round(numOr(e.target, 0)) || 0, 0, 12); }));
+  $('ap-lg-spacing').addEventListener('change', update((e) => { lg().spacing = clamp(numOr(e.target, 1) || 1, 0.5, 3); }));
+  $('ap-lg-reverse').addEventListener('change', update((e) => { lg().reverse = e.target.checked; }));
+  onSeg(boxLegend, 'ap-lg-align', update((v) => { lg().align = v; }));
+  $('ap-lg-separator').addEventListener('change', update((e) => { lg().separator = e.target.checked; }));
+  $('ap-lg-box').addEventListener('change', update((e) => { lg().boxOutside = e.target.checked; }));
+  $('ap-lg-gap').addEventListener('change', update((e) => { const v = numOr(e.target, null); lg().gap = v === null || !Number.isFinite(v) ? null : clamp(v, 0, 200); }));
+  $('ap-lg-padding').addEventListener('change', update((e) => { lg().padding = clamp(numOr(e.target, 10), 0, 60); }));
+  $('ap-lg-symbol').addEventListener('change', update((e) => { lg().symbolLength = clamp(numOr(e.target, 25), 0, 80); }));
+  $('ap-lg-colw').addEventListener('change', update((e) => { lg().columnWidth = clamp(numOr(e.target, 0) || 0, 0, 600); }));
+  $('ap-lg-bg').addEventListener('input', (e) => { lg().background = e.target.value; onUpdate(); });
+  $('ap-lg-opacity').addEventListener('change', update((e) => { const v = numOr(e.target, null); lg().opacity = v === null || !Number.isFinite(v) ? null : clamp(v, 0, 100) / 100; }));
+  $('ap-lg-color').addEventListener('input', (e) => { lg().textColor = e.target.value; onUpdate(); });
+  $('ap-lg-reset').addEventListener('click', update(() => {
+    const { show, position, layout } = lg();
+    g().legend = { ...LEGEND_DEFAULTS, show, position, layout };
+  }));
 
   // Sizes in pt; a manual change leaves the publication template.
   const setSizes = (sizes) => {

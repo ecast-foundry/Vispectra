@@ -1,5 +1,6 @@
 import { parseYAML, stringifyYAML } from './yaml.js';
 import { resolveSizes } from '../plot/sizes.js';
+import { legendDiff } from '../plot/legendLayout.js';
 import {
   X_UNITS, Y_QUANTITIES, FRAME_MODES, AXIS_SCALES, AXIS_MODES, AXIS_FORMATS, FONT_FAMILIES, TICK_DIRECTIONS,
   GRIDS, LEGEND_FRAMES, LEGEND_POSITIONS, LEGEND_LAYOUTS, TEMPLATES, MARKERS, MARKER_FILLS, MARKER_COUNT,
@@ -36,11 +37,8 @@ export function stateToConfig(state) {
       useSuperExponent:  state.graphConfig.useSuperExponent,
       // The title and the legend: part of the figure, so of its YAML.
       title:             state.graphConfig.title || '',
-      legend: {
-        show:     state.graphConfig.legend?.show === true,
-        position: state.graphConfig.legend?.position ?? 'auto',
-        layout:   state.graphConfig.legend?.layout ?? 'vertical',
-      },
+      // show, position, layout always; the finer settings when not the default.
+      legend: legendDiff({ ...state.graphConfig.legend, show: state.graphConfig.legend?.show === true }),
       // S4: publication template and sizes in pt (explicit, so the YAML
       // reproduces the figure even if a template changes later).
       template:          state.graphConfig.template ?? 'screen',
@@ -136,11 +134,12 @@ export function configToStatePatch(config) {
     if (typeof g.useSuperExponent === 'boolean')                 gc.useSuperExponent = g.useSuperExponent;
     if (typeof g.title === 'string')                             gc.title            = g.title.slice(0, 500);
     if (g.legend && typeof g.legend === 'object') {
-      gc.legend = {
+      gc.legend = legendDiff({
+        ...g.legend,
         show:     g.legend.show === true,
         position: LEGEND_POSITIONS.includes(g.legend.position) ? g.legend.position : 'auto',
         layout:   LEGEND_LAYOUTS.includes(g.legend.layout) ? g.legend.layout : 'vertical',
-      };
+      });
     }
     if (TEMPLATES.includes(g.template))                          gc.template         = g.template;
     if (g.sizes && typeof g.sizes === 'object')                  gc.sizes            = resolveSizes(g.sizes);

@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The legend, in finer detail (Figure → Legend → More options): columns,
+  last curve first, a title, alignment beside or below the plot, distance
+  from it, the dashed line and a box outside, background colour and
+  opacity, inner margin, row height, line sample length, text colour,
+  column width. All in the figure's YAML and in recipes. A legend beside
+  or below the plot now takes the width of its names, not a fixed
+  column.
+
 - Recipes are checked: what a recipe says and Vispectra cannot follow is
   listed in its report, with where it is and what was probably meant
   (`graph.fontFamly` → `fontFamily`, `Sg` → `smooth.savgol`); the rest

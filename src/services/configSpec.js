@@ -13,6 +13,7 @@
 
 import { X_UNITS, Y_QUANTITIES } from '../science/index.js';
 import { TEMPLATE_IDS, DEFAULT_SIZES, SIZE_LIMITS } from '../plot/sizes.js';
+import { LEGEND_ALIGNS } from '../plot/legendLayout.js';
 
 export const FRAME_MODES = ['stretch', 'extend', 'crop'];
 export const AXIS_SCALES = ['linear', 'log10'];
@@ -85,8 +86,22 @@ export const CONFIG_SECTIONS = {
         type: 'object', desc: 'The legend.',
         props: {
           show: bool('Show the legend.'),
-          position: oneOf(LEGEND_POSITIONS, 'Where the legend goes.'),
+          position: oneOf(LEGEND_POSITIONS, 'Where the legend goes: a corner of the plot, auto (where it covers the least data), or outside (right, bottom).'),
           layout: oneOf(LEGEND_LAYOUTS, 'Entries one under another, or side by side.'),
+          columns: int('Columns (0: as many as fit). Outside at the bottom: entries per row.', { min: 0, max: 12 }),
+          reverse: bool('The last curve first.'),
+          title: str('A title over the entries (TeX-like markup).', { maxLength: 200 }),
+          align: oneOf(LEGEND_ALIGNS, 'Outside: at the top, the middle or the bottom of the side; at the left, the centre or the right below.'),
+          gap: nullable(num('Distance from the plot (px; null: 10 inside, 30 outside).', { min: 0, max: 200 })),
+          separator: bool('Outside: the dashed line between the plot and the legend.'),
+          boxOutside: bool('Outside: a box around the legend, as inside.'),
+          background: str('Colour behind the entries (#rrggbb).', { pattern: '^#[0-9a-fA-F]{6}$' }),
+          opacity: nullable(num('Opacity of the background, 0–1 (null: 0.8 without a frame, else 0.92).', { min: 0, max: 1 })),
+          padding: num('Inner margin (px), left and right; half of it above and below.', { min: 0, max: 60 }),
+          spacing: num('Row height, × the usual.', { min: 0.5, max: 3 }),
+          symbolLength: num('Length of the line sample (px).', { min: 0, max: 80 }),
+          textColor: str('Colour of the names (#rrggbb).', { pattern: '^#[0-9a-fA-F]{6}$' }),
+          columnWidth: num('Width of each column (px; 0: the longest name).', { min: 0, max: 600 }),
         },
       },
       template: oneOf(TEMPLATES, 'A publication template (sizes for a journal column, a slide…).'),

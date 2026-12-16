@@ -144,7 +144,7 @@ export const RECIPE_SECTIONS_SPEC = {
       anyOf: [str('A file name.'), {
         type: 'object', desc: 'A file, or a group of files by pattern.',
         props: {
-          name: str('Its name.'),
+          name: str('Its name; it may carry its folder (drs/blanco.csv).'),
           size: int('Its size in bytes.', { min: 0 }),
           sha256: str('Its SHA-256 in hex: all 64 digits, or the first 16 or more.', { pattern: SHA256_PATTERN, format: 'sha256' }),
           url: str('Where to download it (https).', { pattern: HTTPS_PATTERN, format: 'https' }),

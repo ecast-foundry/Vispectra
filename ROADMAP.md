@@ -10,6 +10,13 @@ services.
 The compiler core is technique-agnostic. UV-Vis is the first implementation,
 not the limit of the project.
 
+From the columns on, the same tool treats the data with documented
+operations, makes the figures and posters, and reports the results with
+their uncertainties. **Everything it does can be written as a recipe**, so
+a work can be repeated, shared with its data (a DOI, a QR) and checked;
+and so a person, a batch or an AI assistant can drive it the same way. The
+assistant decides what to do; the numbers are always Vispectra's.
+
 ## Current Status
 
 Last updated: 2026-12-16.
@@ -184,6 +191,10 @@ There are no dates. Milestones are completed when they are ready.
       installed web app.
 - [x] Ctrl+K: find an operation by its number, symbol or name (three
       languages, accents ignored) and the app's actions.
+- [ ] The web app does not say there is a desktop app: an entry (in About
+      or the top bar, not shown inside the desktop app) that links to the
+      latest release and says what it adds (double click and "Open with",
+      native save, works without a browser); today only the README says it.
 - [ ] Desktop app (Tauri): optionally serve the app on the local network
       with a QR (same Wi-Fi), to use it on a phone without internet.
 - [x] Undo / redo of the whole work (Ctrl+Z, Ctrl+Shift+Z): treatment,
@@ -456,10 +467,98 @@ Rules that do not bend:
 - [ ] One executable for Windows and Linux (Deno or Bun), optionally
       installed with the desktop app.
 
-**7. Finer settings:**
-- [ ] An inventory, with the author, of the analysis and figure settings
-      still missing; each added first to `configSpec.js` or to an
-      operation's parameters, then to the interface.
+**7. Finer settings:** each added first to `configSpec.js` (or to an
+operation's parameters), then to the interface under "More options"; the
+defaults draw what was drawn before.
+- [x] The legend (`src/plot/legendLayout.js`, pure geometry): columns,
+      reverse order, title, alignment outside, distance from the plot,
+      separator and box outside, background colour and opacity, inner
+      margin, row height, line sample, text colour, column width. Outside
+      it takes the width of its names (it was a fixed 170 px column).
+- [ ] The axes frame: colour, which sides, the plot's background.
+- [ ] Shapes and notes: rounded corners, text inside a shape, a background
+      or halo behind a text, rotation of any text.
+- [ ] The rest, as they are found: grid colour and line, curve opacity,
+      marker size, title alignment…
+- [ ] **Axis numbers that never overlap (rigour, not taste).** Today the
+      step is a round number near range/6, chosen without measuring the
+      labels or the axis length, and nothing checks that two numbers do
+      not touch (`src/plot/axes.js`); the axis ends get a label when the
+      nearest tick is 0.6 steps away, also without measuring. To do:
+  - choose the ticks knowing each label's width and the axis length, as
+    the extended Wilkinson algorithm does (Talbot, Lin, Hanrahan 2010:
+    simplicity, coverage, density and legibility, with a minimum space
+    between labels); fewer labels instead of crowded ones;
+  - never rotate numbers to make them fit;
+  - **the corner where X and Y meet always says its values**: either the
+    axis starts on a labelled round number ("loose" limits, extended to the
+    next tick) or its own start is labelled ("tight" limits); the X and Y
+    numbers at the corner must not touch each other;
+  - checked at the size the figure is exported at, not only on screen;
+  - per axis, in "More options": limits (data, loose, fixed), at most N
+    labels, minimum space between labels (pt), decimals, a common factor
+    in the title (×10³) to shorten the numbers, distance of the numbers
+    from the axis;
+  - when fixed settings would make numbers overlap, Vispectra says so
+    instead of drawing them on top of each other.
+  Sources: Talbot, Lin & Hanrahan, *An Extension of Wilkinson's Algorithm
+  for Positioning Tick Labels on Axes* (IEEE TVCG 2010); Nature's figure
+  guide (labels must not overlap each other or the data); 3–5 labelled
+  ticks on a small figure, more on a large one.
+- [ ] **A review of figure design practice** (Cleveland, Tufte, Wilke's
+      *Fundamentals of Data Visualization*, journals' figure guides)
+      turned into a checklist of what Vispectra must allow, and checked
+      against the settings it has.
+
+**8. Keeping doors open (decided now, built later):** what has to be right
+early so that later work is not ad hoc.
+- [ ] **A format version in every recipe** (`vispectra: 1`), so the format
+      can change and old recipes still read.
+- [ ] **Folders:** `files:` names may carry their folder
+      (`drs/blanco.csv`); a dropped folder keeps its relative paths (today
+      they are flattened and sorted by name). Matching by path, then by
+      name, then by SHA-256.
+- [ ] **More than one recipe per work:** a project file (the same
+      `vispectra.yaml`, another kind) that says which recipe goes with
+      which files (`{use: drs.yaml, files: ["drs/*.csv"]}`), for a deposit
+      with blanks and samples, or DRS and XRD together. Today a batch
+      applies one treatment to every file.
+- [ ] **One bundle for what goes in and what comes out:** the same zip
+      service packs the data and recipe (for Zenodo) and the results
+      (figures, tables, the report, the recipe, the files' SHA-256). Today
+      a batch gives separate downloads.
+- [ ] **The report:** one model of a work (files and their SHA-256,
+      Vispectra's version and DOI, the recipe, each step with its
+      parameters, results with uncertainties, warnings, the figures, the
+      references of the methods), written as HTML/PDF for people,
+      Markdown for an assistant ("Copy summary") and JSON for programs.
+      One model, so the three never disagree.
+- [ ] **Saying it can be used with AI:** a guide page ("Vispectra with an
+      AI assistant"), `llms.txt`, and a line in the READMEs, once the
+      links exist (not promised before it works).
+
+**9. Security layers:**
+- [x] A recipe is data, never code; what it cannot follow is left out and
+      said (schema check).
+- [x] SVG pictures cleaned (no scripts, links out or foreign HTML); files
+      read by readers that stand damaged input.
+- [ ] Regular expressions written in a recipe (`columns`, `labels`,
+      `highlight`) run in the browser: a hostile one could freeze the tab.
+      Limit their length and nesting, or run the matching in a worker
+      with a time limit, before recipes arrive by link.
+- [ ] A link never runs an export or a download by itself: `export.auto`
+      and `#data=` ask first; https only; size and file-count limits.
+- [ ] Archives: limits to the unpacked size and to the number of files
+      (zip bombs); names never used as paths on disk.
+- [ ] The web app: a Content-Security-Policy (the desktop app has one;
+      the web page has none), `connect-src` open only to the hosts the
+      user approves.
+- [ ] Desktop downloads (Drive, OneDrive) through Rust: https only, the
+      same limits, never a local path from a link.
+- [ ] The MCP server: reads only the folder the user gives it, writes
+      only to an output folder; text in files and recipes is treated as
+      data, never as instructions for the assistant.
+- [ ] Vendored libraries listed with their versions and checksums.
 
 **Open decisions:**
 - The link's keys: English (`#recipe=`, `#data=`, `#doi=`), Spanish, or
@@ -474,7 +573,12 @@ Rules that do not bend:
 - The recipe's name inside a deposit (`vispectra.yaml` proposed) and
   whether the packer also adds the treated data as CSV and a license
   suggestion (CC BY 4.0).
-- The format of "Copy summary" (Markdown table, YAML, both).
+- The format of "Copy summary" (Markdown table, YAML, both): it follows
+  from the report model (8).
+- The project file: its keys, and whether a recipe's own `files:` is
+  enough for the simple case (one recipe, one folder).
+- How a report is made by default: with the figure export, on its own
+  button, or both.
 - Deno or Bun for the single executable; shipped with the desktop app or
   apart.
 - The MCP server written here or on the official SDK (here: no

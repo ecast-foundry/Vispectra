@@ -247,7 +247,7 @@
               "type": "boolean"
             },
             "position": {
-              "description": "Where the legend goes.",
+              "description": "Where the legend goes: a corner of the plot, auto (where it covers the least data), or outside (right, bottom).",
               "type": "string",
               "enum": [
                 "auto",
@@ -266,6 +266,98 @@
                 "vertical",
                 "horizontal"
               ]
+            },
+            "columns": {
+              "description": "Columns (0: as many as fit). Outside at the bottom: entries per row.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 12
+            },
+            "reverse": {
+              "description": "The last curve first.",
+              "type": "boolean"
+            },
+            "title": {
+              "description": "A title over the entries (TeX-like markup).",
+              "type": "string",
+              "maxLength": 200
+            },
+            "align": {
+              "description": "Outside: at the top, the middle or the bottom of the side; at the left, the centre or the right below.",
+              "type": "string",
+              "enum": [
+                "start",
+                "center",
+                "end"
+              ]
+            },
+            "gap": {
+              "description": "Distance from the plot (px; null: 10 inside, 30 outside).",
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 200
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "separator": {
+              "description": "Outside: the dashed line between the plot and the legend.",
+              "type": "boolean"
+            },
+            "boxOutside": {
+              "description": "Outside: a box around the legend, as inside.",
+              "type": "boolean"
+            },
+            "background": {
+              "description": "Colour behind the entries (#rrggbb).",
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "opacity": {
+              "description": "Opacity of the background, 0–1 (null: 0.8 without a frame, else 0.92).",
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "padding": {
+              "description": "Inner margin (px), left and right; half of it above and below.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 60
+            },
+            "spacing": {
+              "description": "Row height, × the usual.",
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 3
+            },
+            "symbolLength": {
+              "description": "Length of the line sample (px).",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 80
+            },
+            "textColor": {
+              "description": "Colour of the names (#rrggbb).",
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "columnWidth": {
+              "description": "Width of each column (px; 0: the longest name).",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 600
             }
           },
           "additionalProperties": false
@@ -1043,7 +1135,7 @@
             "type": "object",
             "properties": {
               "name": {
-                "description": "Its name.",
+                "description": "Its name; it may carry its folder (drs/blanco.csv).",
                 "type": "string"
               },
               "size": {
