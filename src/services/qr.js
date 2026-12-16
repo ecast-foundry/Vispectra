@@ -67,6 +67,22 @@ export function qrSvg(lib, text, { margin = 4, level = 'M' } = {}) {
  * (what print shops ask for). Dark modules joined per row.
  * @param {boolean[][]} m  qrMatrix()
  */
+/** The dark modules as one SVG path (runs per row), in module units: { d, size }. */
+export function qrPath(m, margin = 4) {
+  const n = m.length;
+  const d = [];
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (!m[r][c]) continue;
+      let e = c;
+      while (e + 1 < n && m[r][e + 1]) e++;
+      d.push(`M${c + margin} ${r + margin}h${e - c + 1}v1h-${e - c + 1}z`);
+      c = e;
+    }
+  }
+  return { d: d.join(''), size: n + margin * 2 };
+}
+
 export function qrForPrint(m, { cm = 4, margin = 4, format = 'svg' } = {}) {
   const n = m.length, size = n + margin * 2;
   const runs = [];
@@ -88,7 +104,7 @@ export function qrForPrint(m, { cm = 4, margin = 4, format = 'svg' } = {}) {
       ...runs.map(([x, y, w]) => `${f(x)} ${f(size - y - 1)} ${f(w)} ${f(1)} rectfill`),
       'showpage', '%%EOF', ''].join('\n');
   }
-  const d = runs.map(([x, y, w]) => `M${x} ${y}h${w}v1h-${w}z`).join('');
+  const { d } = qrPath(m, margin);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${cm}cm" height="${cm}cm" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges">`
     + `<rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#14202B"/></svg>`;
 }

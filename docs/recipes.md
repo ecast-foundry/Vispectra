@@ -217,9 +217,10 @@ deposit's archives for them. Each file is checked against its SHA-256
 like a dropped one. Google Drive, OneDrive, Dropbox and the like do not
 let another page download their files: those stay as links, and the file
 downloaded by hand is dropped on the page. Only https, at most 512 MB in
-all. In the desktop app, which connects to no site, downloads will go
-through the app itself (see the roadmap); today its links are followed by
-hand.
+all. In the desktop app the download goes through the app itself (its
+window connects to no site), and there it also takes Google Drive,
+OneDrive, SharePoint and Dropbox share links, if they are public; when a
+cloud answers with a page instead of the file (a sign-in), it says so.
 
 **Archives.** `.zip`, `.tar`, `.tar.gz`/`.tgz` and `.gz` are opened in the
 browser: a deposit with its data and its `vispectra.yaml` opens with one

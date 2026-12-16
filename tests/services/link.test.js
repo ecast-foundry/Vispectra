@@ -48,3 +48,22 @@ test('the QR for print: SVG and EPS of a size, sharp pixels', async () => {
   assert.equal(r.pixels % (29 + 8), 0);
   assert.ok(Math.abs(r.dpi - 600) < 600 / 37 * 2.54 / 4 * 2);
 });
+
+test('a poster with the QR of its data at the foot; its YAML keeps the deposit', async () => {
+  const { composeMosaic, defaultMosaic } = await import('../../src/services/mosaic.js');
+  const { qrPath } = await import('../../src/services/qr.js');
+  const { parseInfographic, infographicToConfig } = await import('../../src/services/infographic.js');
+  const info = parseInfographic({ vispectra: 'infographic', source: { doi: '10.5281/zenodo.5' }, panels: [{ file: 'a' }], poster: { title: 'T', qr: true } });
+  assert.deepEqual(info.source, { doi: '10.5281/zenodo.5' });
+  assert.equal(info.poster.qr, true);
+  const qr = { ...qrPath([[true, false], [true, true]], 1), caption: 'doi:10.5281/zenodo.5' };
+  const panel = { svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 80"></svg>', width: 100, height: 80, legend: [] };
+  const measure = (s, size) => String(s).length * size * 0.5;
+  const { svg } = composeMosaic({ ...defaultMosaic(), panels: [panel] }, { measure, fontStack: 'serif', poster: { title: 'T', qr } });
+  assert.match(svg, /class="poster-qr"/);
+  assert.match(svg, /M1 1h1v1h-1z/);
+  assert.match(svg, /doi:10\.5281\/zenodo\.5/);
+  const { config } = infographicToConfig({ ...defaultMosaic(), panels: [], poster: { title: 'T', qr: true }, deposit: { doi: '10.5281/zenodo.5' } });
+  assert.deepEqual(config.source, { doi: '10.5281/zenodo.5' });
+  assert.equal(config.poster.qr, true);
+});

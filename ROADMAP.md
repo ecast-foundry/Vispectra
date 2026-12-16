@@ -419,14 +419,17 @@ Rules that do not bend:
       archives opened for files still missing; checked by SHA-256
       (`services/remote.js`). Checked against the real v0.2.3 deposit: a
       CSV taken from inside its 32 MB archive, same SHA-256.
-- [ ] Desktop downloads through Rust (the window's CSP connects to no
-      site, and a test keeps it so): https only, size limit, also Drive
-      and OneDrive links.
+- [x] Desktop downloads through Rust (`fetch_url`, ureq + rustls; the
+      window's CSP still connects to no site, and a test keeps it so):
+      https only (redirects too), size limit, no cookies; Drive, Sheets,
+      OneDrive, SharePoint and Dropbox share links turned into downloads
+      (`cloudDirect`). Checked against the real Zenodo record; the cloud
+      links only by their addresses (no public test file yet).
 - [x] Many files, a few recipes (`services/route.js`, `ui/routePanel.js`):
       by name, pattern, content (X range vs `expect`) or the only recipe;
       a question otherwise; open each, export all in a `.zip`;
       `per_file:` for exceptions.
-- [ ] A poster that names its panels' recipes by file
+- [x] A poster that names its panels' recipes by file
       (`recipe: xrd.yaml`): the recipe owns the data, the poster the look
       (`style` wins, and the report says where), `override:` last.
 - [ ] Routing by more of the content: the number of columns, the header
@@ -466,11 +469,12 @@ Rules that do not bend:
 - [x] Clouds that do not allow it (Drive, OneDrive): the waiting mode with
       their download links. A DOI that is not Zenodo says so, with its
       doi.org link.
-- [ ] The desktop app downloads them itself (Rust).
+- [x] The desktop app downloads them itself (Rust).
 - [x] "Link and QR" on the recipe chip: the link of the deposit on screen
       and its QR (copy, share; the QR saved in SVG, PDF, EPS, PNG or JPEG
       at a size in cm, raster at 600 dpi with whole pixels per module).
-- [ ] The same on the infographic.
+- [x] The same on the infographic, and the QR printed at the poster's
+      foot (`source: {doi}`, `poster: {qr: true}`).
 - [ ] `vispectra://` links open the desktop app.
 
 **5. A compact notation (for links, QR and tokens):**

@@ -177,6 +177,26 @@ poster:
   footer: 'Texto simple: aquí los _ se quedan como están.'
 ```
 
+- **Una receta por archivo.** `recipe: drx.yaml` toma una receta de la
+  carpeta (la misma que abre esos archivos por separado). Ella decide los
+  **datos**: columnas, tratamiento, enfoque, títulos de ejes, notas. El
+  `style` del cartel decide el **aspecto** y manda sobre ella; cada clave
+  que pisa se dice cuando el cartel está listo («graph.fontSize 12 → 9»).
+  `override: {…}` va al final, para lo que cambia solo en ese panel. Las
+  claves `files`, `source` y `export` de la receta se dejan fuera, y su
+  `per_file` se aplica al archivo del panel.
+
+  ```yaml
+  panels:
+    - {file: '^drx', recipe: drx.yaml, override: {focus: {x: [20, 60]}}}
+    - {file: '^raman', recipe: raman.yaml}
+  ```
+- **El QR de los datos.** `source: {doi: 10.5281/zenodo.…}` dice dónde
+  vive la carpeta (también se escribe en la pestaña Infografía, bajo el
+  cartel); `poster: {qr: true}` imprime al pie del cartel el QR que abre
+  ese depósito en Vispectra, con el DOI debajo, en toda exportación
+  (vectorial en PDF y SVG). **Vínculo y QR**, bajo Exportar, da el mismo
+  vínculo y el QR solo en SVG, PDF, EPS, PNG o JPEG.
 - **`style`** se combina con la receta de cada panel, clave por clave: lo
   del panel gana. Así el tamaño, la fuente y los ejes se definen una vez.
 - **`file`** se busca entre los archivos abiertos (sin distinguir

@@ -175,6 +175,26 @@ poster:
   footer: 'Texto simples: aqui os _ ficam como estão.'
 ```
 
+- **Uma receita por arquivo.** `recipe: drx.yaml` pega uma receita da
+  pasta (a mesma que abre esses arquivos sozinhos). Ela decide os
+  **dados**: colunas, tratamento, foco, títulos dos eixos, notas. O
+  `style` do pôster decide o **aspecto** e manda sobre ela; cada chave
+  que ele sobrepõe é dita quando o pôster fica pronto («graph.fontSize
+  12 → 9»). `override: {…}` vem por último, para o que muda só nesse
+  painel. As chaves `files`, `source` e `export` da receita ficam de
+  fora, e seu `per_file` se aplica ao arquivo do painel.
+
+  ```yaml
+  panels:
+    - {file: '^drx', recipe: drx.yaml, override: {focus: {x: [20, 60]}}}
+    - {file: '^raman', recipe: raman.yaml}
+  ```
+- **O QR dos dados.** `source: {doi: 10.5281/zenodo.…}` diz onde a pasta
+  vive (também se escreve na aba Infográfico, sob o pôster);
+  `poster: {qr: true}` imprime no rodapé do pôster o QR que abre esse
+  depósito no Vispectra, com o DOI embaixo, em toda exportação (vetorial
+  em PDF e SVG). **Link e QR**, em Exportar, dá o mesmo link e o QR
+  sozinho em SVG, PDF, EPS, PNG ou JPEG.
 - **`style`** é combinado com a receita de cada painel, chave por chave: o
   do painel vence. Assim o tamanho, a fonte e os eixos são definidos uma
   vez.

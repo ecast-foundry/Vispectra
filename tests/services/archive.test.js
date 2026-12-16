@@ -145,3 +145,23 @@ test('downloads: what can be fetched, what stays a link, and limits', async () =
   await assert.rejects(fetchFile('https://x.org/a', 'a', { fetchImpl: async () => new Response('', { status: 404 }) }), { code: 'REMOTE_STATUS' });
   await assert.rejects(fetchFile('http://x.org/a', 'a'), { code: 'REMOTE_NOT_HTTPS' });
 });
+
+test('desktop: any https through the app, cloud share links turned into downloads', async () => {
+  const { canFetch, cloudDirect, planDownloads, fetchFile } = await import('../../src/services/remote.js');
+  assert.equal(canFetch('https://drive.google.com/file/d/abc/view'), false);
+  assert.equal(canFetch('https://drive.google.com/file/d/abc/view', { desktop: true }), true);
+  assert.equal(canFetch('http://x.org/a', { desktop: true }), false);
+  assert.equal(cloudDirect('https://drive.google.com/file/d/1AbC-d_e/view?usp=sharing'), 'https://drive.usercontent.google.com/download?id=1AbC-d_e&export=download&confirm=t');
+  assert.equal(cloudDirect('https://drive.google.com/open?id=XYZ'), 'https://drive.usercontent.google.com/download?id=XYZ&export=download&confirm=t');
+  assert.equal(cloudDirect('https://docs.google.com/spreadsheets/d/SHEET/edit#gid=42'), 'https://docs.google.com/spreadsheets/d/SHEET/export?format=csv&gid=42');
+  assert.equal(cloudDirect('https://www.dropbox.com/s/k/a.csv?dl=0'), 'https://www.dropbox.com/s/k/a.csv?dl=1');
+  assert.match(cloudDirect('https://1drv.ms/u/s!Abc'), /^https:\/\/api\.onedrive\.com\/v1\.0\/shares\/u!aHR0cHM6Ly8xZHJ2Lm1zL3Uvcy[\w-]*\/root\/content$/);
+  assert.match(cloudDirect('https://org.sharepoint.com/:x:/g/a?e=1'), /download=1/);
+  assert.equal(cloudDirect('https://zenodo.org/a.csv'), 'https://zenodo.org/a.csv');
+  const plan = planDownloads(matchExpected([{ name: 'd.csv', url: 'https://drive.google.com/file/d/x/view' }], []), { desktop: true });
+  assert.deepEqual(plan.direct.map((d) => d.name), ['d.csv']);
+  let asked = null;
+  const f = await fetchFile('https://drive.google.com/file/d/x/view', 'd.csv', { limit: 100, viaApp: async (u, l) => { asked = [u, l]; return new TextEncoder().encode('1,2'); } });
+  assert.equal(await f.text(), '1,2');
+  assert.deepEqual(asked, ['https://drive.usercontent.google.com/download?id=x&export=download&confirm=t', 100]);
+});

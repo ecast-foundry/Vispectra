@@ -14,11 +14,19 @@
 //                span: 2           columns it takes (optional)
 //                recipe: { … }     what to do with it (services/recipe.js,
 //                                  annotations included); over `style`
+//                recipe: xrd.yaml  or a recipe of the folder, by its file
+//                                  name: it owns the data (columns,
+//                                  treatment, focus, notes); `style`
+//                                  owns the look and wins over it (each
+//                                  key it overrules is said)
+//                override: { … }   last, over both (a recipe by file)
 //   mosaic:    columns, gap, letters, letter_position, legend
 //   poster:    title, subtitle, authors, notes: [ … ], footer, logo
 //              (a file of the folder), accent, background, padding;
 //              ^(…) raises and _(…) lowers, except in the footer
 //              (plain, so file names keep their underscores)
+//   source:    {doi: 10.5281/zenodo.…} or {url}: where its data live (the
+//              Link and QR; poster.qr: true prints the QR at the foot)
 //   export:    - { name, format: pdf|svg|png|jpeg, poster: false, transparent,
 //                 dpi: 300, width_cm }   PNG/JPEG: resolution and print
 //                                        width (else the figure's own size)
@@ -43,20 +51,65 @@ export function deepMerge(a, b) {
 const str = (v) => (v === undefined || v === null ? '' : String(v));
 const lines = (v) => (Array.isArray(v) ? v.map(str).filter(Boolean) : v ? [str(v)] : []);
 
-/** The infographic in a parsed YAML, checked; problems as messages. */
-export function parseInfographic(config) {
+/** The leaves of an object: [[path, value]] (arrays are leaves). */
+function leaves(o, path = []) {
+  if (!isObj(o)) return [[path, o]];
+  return Object.entries(o).flatMap(([k, v]) => leaves(v, [...path, k]));
+}
+const at = (o, path) => path.reduce((v, k) => (isObj(v) ? v[k] : undefined), o);
+
+/**
+ * A panel's recipe in layers: the recipe file (the data), the poster's
+ * style over it (the look), the panel's override last. notes: the keys
+ * of the recipe that the style overruled ({ path, recipe, poster }).
+ */
+export function layerRecipe(fileRecipe, style, override = {}) {
+  const notes = [];
+  for (const [path, v] of leaves(style)) {
+    const mine = at(fileRecipe, path);
+    if (mine !== undefined && !isObj(mine) && JSON.stringify(mine) !== JSON.stringify(v)) {
+      notes.push({ path: path.join('.'), recipe: mine, poster: v });
+    }
+  }
+  return { recipe: deepMerge(deepMerge(fileRecipe, style), isObj(override) ? override : {}), notes };
+}
+
+/**
+ * The infographic in a parsed YAML, checked; problems as messages.
+ * @param {object} o  recipeFiles: { name: parsed YAML } of the folder's
+ *   recipes, for panels that name theirs (`recipe: xrd.yaml`)
+ * notes: the keys of each panel's recipe file the style overruled.
+ */
+export function parseInfographic(config, { recipeFiles = {} } = {}) {
   const problems = [];
+  const notes = [];
+  const byName = new Map(Object.entries(recipeFiles).map(([k, v]) => [k.toLowerCase(), v]));
   const meta = isObj(config.infographic) ? config.infographic : {};
   const style = isObj(config.style) ? config.style : {};
   const panels = [];
   (Array.isArray(config.panels) ? config.panels : []).forEach((p, k) => {
     // A panel names its file, or (in a batch) its technique.
     if (!isObj(p) || (!p.file && !p.technique)) { problems.push({ key: 'infographic.problem_panel', params: { n: k + 1 } }); return; }
+    let recipe;
+    let recipeFile = '';
+    if (typeof p.recipe === 'string' && p.recipe.trim()) {
+      recipeFile = p.recipe.trim();
+      const found = byName.get(recipeFile.toLowerCase()) ?? byName.get(recipeFile.split('/').pop().toLowerCase());
+      if (!isObj(found)) { problems.push({ key: 'infographic.problem_recipe_missing', params: { n: k + 1, name: recipeFile } }); return; }
+      // The recipe file's own list of data and export are its own business.
+      const { files: _f, source: _s, export: _e, recipe: _meta, ...data } = found;
+      const layered = layerRecipe(data, style, p.override);
+      recipe = layered.recipe;
+      for (const n of layered.notes) notes.push({ panel: k + 1, file: recipeFile, ...n });
+    } else {
+      recipe = deepMerge(style, isObj(p.recipe) ? p.recipe : {});
+    }
     panels.push({
       file: p.file ? str(p.file) : '',
       ...(p.technique ? { technique: str(p.technique).toLowerCase() } : {}),
       span: Number.isInteger(p.span) && p.span > 0 ? p.span : 1,
-      recipe: deepMerge(style, isObj(p.recipe) ? p.recipe : {}),
+      recipe,
+      ...(recipeFile ? { recipeFile } : {}),
     });
   });
   if (!panels.length) problems.push({ key: 'infographic.problem_no_panels', params: {} });
@@ -76,7 +129,10 @@ export function parseInfographic(config) {
     accent: /^#[0-9a-f]{6}$/i.test(str(ps.accent)) ? str(ps.accent) : '#1f4e79',
     background: /^#[0-9a-f]{6}$/i.test(str(ps.background)) ? str(ps.background) : '#ffffff',
     padding: Number.isFinite(ps.padding) && ps.padding >= 0 ? ps.padding : 40,
+    qr: ps.qr === true,
   } : null;
+  const src = isObj(config.source) ? config.source : null;
+  const source = src?.doi ? { doi: str(src.doi) } : src?.url ? { url: str(src.url) } : null;
   const exportList = (Array.isArray(config.export) ? config.export : isObj(config.export) ? [config.export] : []);
   const outputs = exportList.filter(isObj).map((e, k) => ({
     name: str(e.name) || `${str(meta.name) || 'infographic'}${k ? `_${k + 1}` : ''}`,
@@ -100,7 +156,7 @@ export function parseInfographic(config) {
     batch,
     meta: { name: str(meta.name), description: str(meta.description), author: str(meta.author) },
     project: isObj(config.samples) || Array.isArray(config.samples) ? { project: config.project, legend: config.legend, samples: config.samples } : null,
-    panels, mosaic, poster, outputs, problems,
+    panels, mosaic, poster, outputs, problems, notes, source,
   };
 }
 
@@ -237,7 +293,10 @@ export function infographicToConfig(mosaic, { project = null } = {}) {
       notes: (ps.notes || []).filter(Boolean), footer: ps.footer || '',
       ...(ps.logo?.name ? { logo: `^${escapeRe(ps.logo.name)}$` } : {}),
       accent: ps.accent || '#1f4e79',
+      ...(ps.qr ? { qr: true } : {}),
     };
   }
+  if (mosaic.deposit?.doi) out.source = { doi: mosaic.deposit.doi };
+  else if (mosaic.deposit?.url) out.source = { url: mosaic.deposit.url };
   return { config: out, skipped };
 }

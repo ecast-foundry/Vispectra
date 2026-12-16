@@ -54,3 +54,33 @@ test('a pattern in quotes is a key without its quotes, and is written back so', 
   assert.deepEqual(parseYAML(stringifyYAML(o)), o);
   assert.equal(configForFile(o, 'datos1.txt').axis.y.label, 'A');
 });
+
+test('a poster panel names its recipe by file: the recipe owns the data, the poster the look', async () => {
+  const { parseInfographic, layerRecipe } = await import('../../src/services/infographic.js');
+  const xrd = {
+    recipe: { name: 'DRX' }, files: [{ match: '*.xy' }], export: { auto: true },
+    pipeline: [{ type: 'normalize.max' }], focus: { x: [20, 80] },
+    graph: { fontFamily: 'arial', fontSize: 12 }, axis: { x: { label: '2θ (°)' } },
+  };
+  const info = parseInfographic({
+    vispectra: 'infographic',
+    style: { graph: { fontFamily: 'cm', fontSize: 9 }, frame: { width: 500 } },
+    panels: [
+      { file: '^xrd', recipe: 'XRD.yaml', override: { focus: { x: [20, 60] } } },
+      { file: '^raman', recipe: 'raman.yaml' },
+      { file: '^uv', recipe: { axis: { x: { label: 'nm' } } } },
+    ],
+  }, { recipeFiles: { 'xrd.yaml': xrd } });
+  const [p1, p2] = info.panels;
+  assert.equal(info.panels.length, 2);                 // raman.yaml is not in the folder
+  assert.deepEqual(info.problems.map((x) => x.key), ['infographic.problem_recipe_missing']);
+  assert.deepEqual(p1.recipe.pipeline, [{ type: 'normalize.max' }]);   // the data: the recipe's
+  assert.equal(p1.recipe.graph.fontFamily, 'cm');                       // the look: the poster's
+  assert.deepEqual(p1.recipe.focus, { x: [20, 60] });                   // override last
+  assert.equal(p1.recipe.frame.width, 500);
+  assert.equal('files' in p1.recipe || 'export' in p1.recipe, false);
+  assert.equal(p1.recipeFile, 'XRD.yaml');
+  assert.deepEqual(info.notes.map((n) => [n.panel, n.path, n.recipe, n.poster]), [[1, 'graph.fontFamily', 'arial', 'cm'], [1, 'graph.fontSize', 12, 9]]);
+  assert.equal(p2.recipe.axis.x.label, 'nm');                          // inline recipes as before
+  assert.deepEqual(layerRecipe({ a: 1 }, { a: 1 }).notes, []);
+});

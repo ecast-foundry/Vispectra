@@ -20,6 +20,8 @@ tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
 urlencoding = "2"
+# Downloads a recipe's data (fetch_url): https only, rustls with its own roots.
+ureq = { version = "3", default-features = false, features = ["rustls"] }
 serde = { version = "1", features = ["derive"] }
 
 [profile.release]

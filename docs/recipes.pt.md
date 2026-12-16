@@ -223,9 +223,11 @@ abre os compactados do depósito para procurá-los. Cada arquivo é
 conferido pelo SHA-256 como um arrastado. Google Drive, OneDrive, Dropbox
 e afins não deixam outra página baixar seus arquivos: esses ficam como
 links, e o arquivo baixado à mão é arrastado para a página. Só https, no
-máximo 512 MB no total. No app de desktop, que não se conecta a nenhum
-site, os downloads irão pelo próprio app (veja o roadmap); hoje seus
-links são seguidos à mão.
+máximo 512 MB no total. No app de desktop o download passa pelo próprio
+app (sua janela não se conecta a nenhum site), e ali também pega links
+compartilhados do Google Drive, OneDrive, SharePoint e Dropbox, se forem
+públicos; quando uma nuvem responde com uma página em vez do arquivo (um
+login), ele avisa.
 
 **Arquivos compactados.** `.zip`, `.tar`, `.tar.gz`/`.tgz` e `.gz` são
 abertos no navegador: um depósito com seus dados e seu `vispectra.yaml`

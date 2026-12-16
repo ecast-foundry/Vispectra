@@ -62,7 +62,7 @@ import { initAboutPanel, reportUrl } from './ui/aboutPanel.js';
 import { initThemeSelector } from './ui/theme.js';
 import { initModes, currentMode } from './ui/modes.js';
 import { initTopbarFit } from './ui/topbarFit.js';
-import { onDesktopDrop, launchedFiles } from './desktop.js';
+import { onDesktopDrop, launchedFiles, isDesktop, fetchViaApp } from './desktop.js';
 import { initFigureTabs, renderFigureTabs, showFigureTab } from './ui/figureTabs.js';
 import { setDirectEditHooks } from './plot/directEdit.js';
 import { initPhonePanel } from './ui/phonePanel.js';
@@ -228,6 +228,7 @@ export function initUI(procesarFn, graficarFn) {
 
   const goToMode = (mode) => document.querySelector(`[data-mode-tab="${mode}"]`)?.click();
   const mosaicPanel = initInfographicPanel({
+    share: (target) => openShare(target),
     capture: () => captureFigure(),
     // A template opened with the example of the repository, as a dropped folder.
     tryTemplate: async (tpl, texts) => {
@@ -1090,9 +1091,19 @@ export function initUI(procesarFn, graficarFn) {
   }
 
   // text: the YAML, or the infographic already read (a template).
-  async function runInfographic(text, source, files) {
-    const info = parseInfographic((typeof text === 'string' ? parseYAML(text) : text) || {});
+  // yamls: the folder's other YAMLs, for panels that name their recipe by file.
+  async function runInfographic(text, source, files, yamls = []) {
+    const recipeFiles = {};
+    for (const y of yamls) {
+      try {
+        const c = parseYAML(await y.text());
+        if (isRecipe(c) && !isInfographic(c) && !isProjectConfig(c)) recipeFiles[y.name] = c;
+      } catch { /* not a recipe */ }
+    }
+    const info = parseInfographic((typeof text === 'string' ? parseYAML(text) : text) || {}, { recipeFiles });
     const name = info.meta.name || source;
+    const noRecipe = info.problems.find((pr) => pr.key === 'infographic.problem_recipe_missing');
+    if (noRecipe) { setStatus(noRecipe.key, noRecipe.params, { kind: 'error' }); return; }
     if (!info.panels.length) { setStatus('infographic.problem_no_panels', {}, { kind: 'error' }); return; }
     // Panels with structures: the drawer in first (the panels are drawn once).
     if (JSON.stringify(info.panels).includes('"molecules"')) await loadChem().catch(() => {});
@@ -1131,22 +1142,29 @@ export function initUI(procesarFn, graficarFn) {
     for (let k = 0; k < info.panels.length; k++) {
       const file = files[idx[k]];
       setStatus('infographic.panel', { name, n: k + 1, total: info.panels.length, file: file.name });
-      const panel = await buildPanel(file, info.panels[k].recipe, `${name} · ${panelLetter(k, info.mosaic.letters === 'none' ? '(a)' : info.mosaic.letters)}`);
+      // per_file: the keys of the panel's recipe that change for this file.
+      const panel = await buildPanel(file, configForFile(info.panels[k].recipe, file.name), `${name} · ${panelLetter(k, info.mosaic.letters === 'none' ? '(a)' : info.mosaic.letters)}`);
       if (!panel) {
         setStatus('infographic.failed', { name, file: file.name }, { kind: 'error' });
         return;
       }
       panels.push({ ...panel, span: info.panels[k].span });
     }
-    mosaicPanel.setMosaic({ ...info.mosaic, name: info.meta.name, panels, poster: info.poster ? { ...info.poster, logo } : null, posterOn: !!info.poster });
+    mosaicPanel.setMosaic({ ...info.mosaic, name: info.meta.name, panels, poster: info.poster ? { ...info.poster, logo } : null, posterOn: !!info.poster, deposit: info.source || openedFrom || null });
     for (const o of info.outputs) {
       setStatus('export_exporting');
       await mosaicPanel.exportAs({ ...o, widthCm: o.widthCm ?? 0 });
       await new Promise((r) => setTimeout(r, 300));
     }
     goToMode('infographic');
-    if (info.outputs.length) setStatus('infographic.done', { name, n: panels.length, outputs: info.outputs.map((o) => `${o.name}.${o.format}`).join(', ') }, { kind: 'ok' });
-    else setStatus('infographic.ready', { name, n: panels.length }, { kind: 'ok' });
+    // The keys of the panels' recipes that the poster's style overruled.
+    const overruled = info.notes.length ? {
+      key: 'infographic.style_won', params: { n: info.notes.length },
+      extra: `\n${info.notes.map((x) => `${panelLetter(x.panel - 1, '(a)')} ${x.file}: ${x.path} ${JSON.stringify(x.recipe)} → ${JSON.stringify(x.poster)}`).join('\n')}`,
+    } : null;
+    const more = overruled ? (info.notes.length === 1 ? '_overruled_one' : '_overruled') : '';
+    if (info.outputs.length) setStatus(`infographic.done${more}`, { name, n: panels.length, k: info.notes.length, outputs: info.outputs.map((o) => `${o.name}.${o.format}`).join(', ') }, { kind: 'ok', detail: overruled });
+    else setStatus(`infographic.ready${more}`, { name, n: panels.length, k: info.notes.length }, { kind: 'ok', detail: overruled });
   }
 
   // A YAML among the files is a recipe: it is read first, so the data
@@ -1207,7 +1225,7 @@ export function initUI(procesarFn, graficarFn) {
     const total = m.entries.reduce((a, en) => a + en.need, 0);
     // What can be downloaded: asked once, by a button.
     const failedNames = new Set((waiting.failed || []).map((f) => f.name));
-    const plan = planDownloads(m, { listing: waiting.listing || [] });
+    const plan = planDownloads(m, { listing: waiting.listing || [], desktop: isDesktop() });
     const direct = [...plan.direct, ...plan.archives].filter((d) => !failedNames.has(d.name));
     const zen = zenodoId(rec.recipe.source?.doi);
     const ask = zen && !waiting.listing && m.entries.some((en) => en.need > en.have && !en.expect.url);
@@ -1229,6 +1247,17 @@ export function initUI(procesarFn, graficarFn) {
     return null;
   }
 
+  // In the desktop app downloads go through the app (its window connects to no site).
+  const viaApp = isDesktop() ? fetchViaApp : null;
+  /** A deposit's listing (JSON), from the page or through the app. */
+  async function getJson(url) {
+    if (viaApp) return JSON.parse(new TextDecoder().decode(await viaApp(url, 8 << 20)));
+    let r;
+    try { r = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' }); } catch { throw Object.assign(new Error('REMOTE_REFUSED'), { code: 'REMOTE_REFUSED', params: { host: hostOf(url) } }); }
+    if (!r.ok) throw Object.assign(new Error('REMOTE_STATUS'), { code: 'REMOTE_STATUS', params: { host: hostOf(url), status: r.status } });
+    return r.json();
+  }
+
   /**
    * Downloads what is missing and can be (services/remote.js): the files
    * the recipe links, and those of its Zenodo deposit (its record listed
@@ -1246,9 +1275,7 @@ export function initUI(procesarFn, graficarFn) {
       if (zen && !w.listing) {
         await say(t('wait_fetching', { host: 'zenodo.org' }));
         try {
-          const r = await fetch(zenodoApi(zen), { credentials: 'omit', referrerPolicy: 'no-referrer' });
-          if (!r.ok) throw Object.assign(new Error('REMOTE_STATUS'), { code: 'REMOTE_STATUS', params: { status: r.status } });
-          w.listing = zenodoFilesOf(await r.json());
+          w.listing = zenodoFilesOf(await getJson(zenodoApi(zen)));
         } catch (err) {
           w.listing = [];
           setStatus(`remote.${err.code || 'REMOTE_REFUSED'}`, { host: 'zenodo.org', ...(err.params || {}) }, { kind: 'error' });
@@ -1256,14 +1283,14 @@ export function initUI(procesarFn, graficarFn) {
       }
       const m = matchExpected(expected, await describeFiles(w.files, expected));
       const failed = new Set((w.failed || []).map((f) => f.name));
-      const plan = planDownloads(m, { listing: w.listing || [] });
+      const plan = planDownloads(m, { listing: w.listing || [], desktop: isDesktop() });
       const queue = [...plan.direct, ...plan.archives].filter((d) => !failed.has(d.name));
       let budget = MAX_BYTES;
       for (const [i, d] of queue.entries()) {
         if (waiting !== w) return;
         await say(t('wait_downloading', { i: i + 1, n: queue.length, name: d.name, host: hostOf(d.url) }));
         try {
-          const f = await fetchFile(d.url, d.name, { limit: budget });
+          const f = await fetchFile(d.url, d.name, { limit: budget, viaApp });
           budget -= f.size;
           const got = archiveKind(f.name)
             ? (await unpack(f, { want: (p, n) => isExpectedName(expected, n) })).files
@@ -1411,15 +1438,18 @@ export function initUI(procesarFn, graficarFn) {
     // Several recipes with data files: each file goes to its recipe.
     {
       const recipesHere = [];
+      let poster = false;
       for (const f of yamls) {
         try {
           const text = await f.text();
           const config = parseYAML(text) || {};
-          if (isRecipe(config) && !isInfographic(config) && !isProjectConfig(config)) recipesHere.push({ f, text, config });
+          if (isInfographic(config)) poster = true;
+          else if (isRecipe(config) && !isProjectConfig(config)) recipesHere.push({ f, text, config });
         } catch { /* said when it is read below */ }
       }
       const data = all.filter((f) => !/\.ya?ml$/i.test(f.name));
-      if (recipesHere.length >= 2 && data.length) {
+      // An infographic's YAML leads: its panels name their recipes.
+      if (recipesHere.length >= 2 && data.length && !poster) {
         waiting = null;
         renderWait(null);
         routing = {
@@ -1456,7 +1486,7 @@ export function initUI(procesarFn, graficarFn) {
       let config = null;
       try { config = parseYAML(text); } catch { config = null; }
       if (isInfographic(config)) {
-        try { await runInfographic(text, f.name, archivos); }
+        try { await runInfographic(text, f.name, archivos, yamls.filter((y) => y !== f)); }
         catch (err) { console.error(err); setStatus('status_error', { message: err.message }, { kind: 'error' }); }
         return;
       }
@@ -1562,7 +1592,7 @@ export function initUI(procesarFn, graficarFn) {
       if (target.url) {
         say('link_fetching', { host: hostOf(target.url) });
         const name = decodeURIComponent(new URL(target.url).pathname.split('/').pop() || 'file');
-        const f = await fetchFile(target.url, name, { limit: MAX_BYTES });
+        const f = await fetchFile(target.url, name, { limit: MAX_BYTES, viaApp });
         openedFrom = { url: target.url };
         await takeFiles([f]);
         if (waiting && !waiting.busy) await downloadMissing();
@@ -1570,9 +1600,7 @@ export function initUI(procesarFn, graficarFn) {
         return;
       }
       say('link_fetching', { host: 'zenodo.org' });
-      const r = await fetch(zenodoApi(zenodoId(target.doi)), { credentials: 'omit', referrerPolicy: 'no-referrer' });
-      if (!r.ok) throw Object.assign(new Error('REMOTE_STATUS'), { code: 'REMOTE_STATUS', params: { status: r.status } });
-      const listing = zenodoFilesOf(await r.json());
+      const listing = zenodoFilesOf(await getJson(zenodoApi(zenodoId(target.doi))));
       const { recipes, data, archives } = sortDeposit(listing);
       if (!recipes.length && !data.length && !archives.length) { setStatus('link_empty', { doi: target.doi }, { kind: 'warn' }); return; }
       openedFrom = { doi: target.doi };
@@ -1581,7 +1609,7 @@ export function initUI(procesarFn, graficarFn) {
         const out = [];
         for (const [i, d] of list.entries()) {
           say('link_downloading', { i: i + 1, n: list.length, name: d.name });
-          const f = await fetchFile(d.url, d.name, { limit: budget });
+          const f = await fetchFile(d.url, d.name, { limit: budget, viaApp });
           budget -= f.size;
           out.push(f);
         }

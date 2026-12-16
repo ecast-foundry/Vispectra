@@ -175,6 +175,26 @@ poster:
   footer: 'Plain text: underscores stay as they are here.'
 ```
 
+- **A recipe by file.** `recipe: xrd.yaml` takes a recipe of the folder
+  (the same that opens those files alone). It owns the **data**: columns,
+  treatment, focus, axis titles, notes. The poster's `style` owns the
+  **look** and wins over it; each key it overrules is said when the
+  poster is ready ("graph.fontSize 12 → 9"). `override: {…}` goes last,
+  for what changes only in this panel. The recipe's `files`, `source`
+  and `export` are left out, and its `per_file` applies to the panel's
+  file.
+
+  ```yaml
+  panels:
+    - {file: '^xrd', recipe: xrd.yaml, override: {focus: {x: [20, 60]}}}
+    - {file: '^raman', recipe: raman.yaml}
+  ```
+- **The QR of the data.** `source: {doi: 10.5281/zenodo.…}` says where
+  the folder lives (also typed in the Infographic tab, under the
+  poster); `poster: {qr: true}` prints at the poster's foot the QR that
+  opens that deposit in Vispectra, with the DOI under it, in every
+  export (vector in PDF and SVG). **Link and QR**, under Export, gives
+  the same link and the QR alone in SVG, PDF, EPS, PNG or JPEG.
 - **`style`** is merged with each panel's recipe, key by key: the panel
   wins. Size, font and axes are written once.
 - **`file`** is looked up among the opened files (any case); each file

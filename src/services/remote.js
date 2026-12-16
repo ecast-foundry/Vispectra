@@ -13,7 +13,11 @@
 // once before downloading (ui/waitPanel.js): a recipe from someone else
 // could point anywhere. What arrives is checked against the recipe's
 // SHA-256 like any file dropped, and read by the same readers.
-// This is the engine the links and QR codes (#doi=…) will drive.
+// This is the engine the links and QR codes (#doi=…) drive.
+// In the desktop app the downloads go through the app (src-tauri,
+// fetch_url: the window itself connects to no site), which also takes
+// Google Drive, OneDrive and Dropbox links (cloudDirect: their download
+// address).
 // ============================================================
 import { globToRegExp } from './expected.js';
 import { archiveKind } from './archive.js';
@@ -37,6 +41,41 @@ export function hostOf(url) {
 export function isDirect(url) {
   const h = hostOf(url);
   return !!h && !NO_DIRECT.some((r) => r.test(h));
+}
+
+/** Whether a URL can be downloaded here: directly, or (desktop) any https through the app. */
+export function canFetch(url, { desktop = false } = {}) {
+  return desktop ? !!hostOf(url) : isDirect(url);
+}
+
+const b64url = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-');
+
+/**
+ * The download address of a cloud's share link (Drive, Sheets, OneDrive,
+ * SharePoint, Dropbox); any other address as it is. For the desktop app:
+ * a page cannot download these, the app can.
+ */
+export function cloudDirect(url) {
+  let u;
+  try { u = new URL(url); } catch { return url; }
+  const h = u.hostname.toLowerCase();
+  if (h === 'drive.google.com') {
+    const id = /\/file\/d\/([\w-]+)/.exec(u.pathname)?.[1] || u.searchParams.get('id');
+    if (id) return `https://drive.usercontent.google.com/download?id=${encodeURIComponent(id)}&export=download&confirm=t`;
+  }
+  if (h === 'docs.google.com') {
+    const m = /\/spreadsheets\/d\/([\w-]+)/.exec(u.pathname);
+    if (m) {
+      const gid = u.searchParams.get('gid') || /gid=(\d+)/.exec(u.hash)?.[1];
+      return `https://docs.google.com/spreadsheets/d/${m[1]}/export?format=csv${gid ? `&gid=${gid}` : ''}`;
+    }
+  }
+  if (h === '1drv.ms' || h === 'onedrive.live.com') {
+    return `https://api.onedrive.com/v1.0/shares/u!${b64url(url)}/root/content`;
+  }
+  if (h.endsWith('.sharepoint.com')) { u.searchParams.set('download', '1'); return u.href; }
+  if (h === 'www.dropbox.com' || h === 'dropbox.com') { u.searchParams.set('dl', '1'); return u.href; }
+  return url;
 }
 
 /** The record number of a Zenodo DOI (10.5281/zenodo.N), or null. */
@@ -69,7 +108,7 @@ export function zenodoFilesOf(record) {
  *   let download; archives: the deposit's archives, when files are still
  *   missing that it may hold
  */
-export function planDownloads(match, { listing = [] } = {}) {
+export function planDownloads(match, { listing = [], desktop = false } = {}) {
   const direct = [], manual = [];
   const taken = new Set();
   let unplaced = 0;
@@ -79,7 +118,7 @@ export function planDownloads(match, { listing = [] } = {}) {
     const e = en.expect;
     if (e.name) {
       const inList = listing.find((f) => f.name.toLowerCase() === e.name.toLowerCase());
-      if (e.url && isDirect(e.url)) direct.push({ name: e.name, url: e.url, size: e.size ?? null });
+      if (e.url && canFetch(e.url, { desktop })) direct.push({ name: e.name, url: e.url, size: e.size ?? null });
       else if (inList) direct.push({ name: inList.name, url: inList.url, size: inList.size });
       else if (e.url) manual.push({ name: e.name, url: e.url });
       else unplaced++;
@@ -105,9 +144,11 @@ export function planDownloads(match, { listing = [] } = {}) {
  * @throws {Error} code: REMOTE_NOT_HTTPS, REMOTE_REFUSED (the site does not
  *   allow it: CORS, network), REMOTE_STATUS (an HTTP error), REMOTE_TOO_BIG
  */
-export async function fetchFile(url, name, { limit = Infinity, fetchImpl = globalThis.fetch, onBytes = null } = {}) {
+export async function fetchFile(url, name, { limit = Infinity, fetchImpl = globalThis.fetch, onBytes = null, viaApp = null } = {}) {
   const err = (code, params = {}) => Object.assign(new Error(code), { code, params });
   if (!hostOf(url)) throw err('REMOTE_NOT_HTTPS', { url });
+  // The desktop app downloads it (src/desktop.js fetchViaApp).
+  if (viaApp) return new File([await viaApp(cloudDirect(url), Number.isFinite(limit) ? limit : 2 ** 31)], name);
   let r;
   try { r = await fetchImpl(url, { credentials: 'omit', referrerPolicy: 'no-referrer' }); } catch { throw err('REMOTE_REFUSED', { host: hostOf(url) }); }
   if (!r.ok) throw err('REMOTE_STATUS', { host: hostOf(url), status: r.status });

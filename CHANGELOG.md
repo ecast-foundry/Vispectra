@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- The desktop app downloads a recipe's data too, through the app (its
+  window still connects to no site): https only, 512 MB, no cookies; and
+  there public Google Drive, Sheets, OneDrive, SharePoint and Dropbox
+  share links are downloaded as well.
+- The poster carries the QR of its data: `source: {doi}` in its YAML (or
+  typed in the Infographic tab) and `poster: {qr: true}` print at its
+  foot the QR that opens the deposit in Vispectra, with the DOI under
+  it; **Link and QR** in the Infographic tab too.
+- A poster's panel names its recipe by file (`recipe: xrd.yaml`): the
+  recipe owns the data, the poster's `style` the look (each key it
+  overrules is said), `override:` last; the recipe's `per_file` applies
+  to the panel's file. A folder with a poster YAML and several recipes
+  opens as the poster.
 - **A link opens an analysis:** `…/Vispectra/#doi=10.5281/zenodo.N`
   (about 70 characters, whatever the data) asks once, then lists the
   deposit's files, takes its recipe, downloads the data it lists (also
@@ -33,7 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   one click when its site allows it: the files' `url`, and the files of
   a Zenodo deposit (`source: {doi}`), the deposit's archives opened for
   the rest; each checked by its SHA-256. Google Drive, OneDrive, Dropbox
-  stay as links. (Web; the desktop app connects to no site yet.)
+  stay as links on the web; the desktop app downloads them.
 - **Archives:** `.zip`, `.tar`, `.tar.gz`/`.tgz` and `.gz` open with the
   files inside; with a recipe that lists its data, only those are taken.
   `.rar` and `.7z` are named and not read. At most 2000 files and 512 MB

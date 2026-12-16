@@ -45,6 +45,23 @@ export async function saveDesktop(data, fileName, type = 'application/octet-stre
   return core.invoke('save_file', bytes, { headers: { 'x-file-name': encodeURIComponent(fileName) } });
 }
 
+/**
+ * Downloads through the app (src-tauri fetch_url): https only, at most
+ * `limit` bytes. Throws { code, params } with the page's codes
+ * (services/remote.js): REMOTE_NOT_HTTPS, REMOTE_STATUS, REMOTE_TOO_BIG,
+ * REMOTE_PAGE (a cloud answered with a page), REMOTE_REFUSED.
+ */
+export async function fetchViaApp(url, limit) {
+  try {
+    const bytes = await bridge().invoke('fetch_url', { url, limit: Math.floor(limit) });
+    return bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  } catch (e) {
+    const [code, host = '', status = ''] = String(e?.message || e).split('|');
+    const known = /^REMOTE_[A-Z_]+$/.test(code) ? code : 'REMOTE_REFUSED';
+    throw Object.assign(new Error(known), { code: known, params: { host: host.split(':')[0], status } });
+  }
+}
+
 /** Open an address in the system's browser (or mail program). */
 export function openExternal(url) {
   return bridge()?.invoke('open_external', { url });

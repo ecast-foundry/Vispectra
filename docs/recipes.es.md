@@ -222,9 +222,11 @@ los comprimidos del depósito para buscarlos. Cada archivo se comprueba con
 su huella SHA-256 como uno arrastrado. Google Drive, OneDrive, Dropbox y
 similares no dejan que otra página descargue sus archivos: esos quedan
 como vínculos, y el archivo descargado a mano se arrastra a la página.
-Solo https, a lo más 512 MB en total. En la app de escritorio, que no se
-conecta a ningún sitio, las descargas irán por la propia app (ver el
-roadmap); hoy sus vínculos se siguen a mano.
+Solo https, a lo más 512 MB en total. En la app de escritorio la descarga
+va por la propia app (su ventana no se conecta a ningún sitio), y ahí
+también toma vínculos compartidos de Google Drive, OneDrive, SharePoint
+y Dropbox, si son públicos; cuando una nube responde con una página en
+vez del archivo (un inicio de sesión), lo dice.
 
 **Archivos comprimidos.** `.zip`, `.tar`, `.tar.gz`/`.tgz` y `.gz` se
 abren en el navegador: un depósito con sus datos y su `vispectra.yaml` se

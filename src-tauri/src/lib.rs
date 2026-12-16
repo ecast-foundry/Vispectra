@@ -12,10 +12,15 @@
 //                    and may read those, and only those (read_dropped);
 //   opened files   — a file opened with the app (double click, "Open
 //                    with") arrives as an argument; the page asks for
-//                    them once (launch_files) and reads them the same way.
+//                    them once (launch_files) and reads them the same way;
+//   fetch_url      — the data a recipe points at (a Zenodo deposit, a
+//                    Drive or OneDrive link), after the page has asked
+//                    the person: https only (redirects too), a size
+//                    limit, no cookies, a plain user agent. The window's
+//                    own content policy still connects to no site.
 // The installers register the extensions (src-tauri/windows/hooks.nsh,
 // src-tauri/linux/) without taking them from programs that have them.
-// Nothing is sent anywhere: no updater, no telemetry.
+// Nothing is sent anywhere unasked: no updater, no telemetry.
 // ============================================================
 
 use std::path::{Path, PathBuf};
@@ -63,6 +68,55 @@ fn open_external(app: tauri::AppHandle, url: String) -> Result<(), String> {
         return Err("only web and mail links".into());
     }
     app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
+}
+
+// ── Downloads ──
+
+/// Sites that answer with a page (a sign-in, a warning) instead of the file.
+const CLOUDS: [&str; 6] = ["google.com", "googleusercontent.com", "onedrive.live.com", "sharepoint.com", "1drv.ms", "dropbox.com"];
+
+/// The host of an https address, or None.
+fn https_host(url: &str) -> Option<String> {
+    let rest = url.strip_prefix("https://")?;
+    let host = rest.split(['/', '?', '#']).next()?.rsplit('@').next()?.split(':').next()?.to_ascii_lowercase();
+    if host.is_empty() { None } else { Some(host) }
+}
+
+fn is_cloud(host: &str) -> bool {
+    CLOUDS.iter().any(|c| host == *c || host.ends_with(&format!(".{c}")))
+}
+
+/// Downloads `url` (at most `limit` bytes). Errors as "CODE|detail", the
+/// page's codes (services/remote.js).
+fn download(url: &str, limit: u64) -> Result<Vec<u8>, String> {
+    let host = https_host(url).ok_or_else(|| "REMOTE_NOT_HTTPS|".to_string())?;
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .https_only(true)
+        .max_redirects(10)
+        .timeout_global(Some(std::time::Duration::from_secs(600)))
+        .user_agent("Vispectra")
+        .http_status_as_error(false)
+        .build()
+        .into();
+    let mut res = agent.get(url).call().map_err(|e| format!("REMOTE_REFUSED|{host}: {e}"))?;
+    let status = res.status().as_u16();
+    if !(200..300).contains(&status) { return Err(format!("REMOTE_STATUS|{host}|{status}")); }
+    let html = res.headers().get("content-type").and_then(|v| v.to_str().ok()).is_some_and(|t| t.starts_with("text/html"));
+    if html && is_cloud(&host) { return Err(format!("REMOTE_PAGE|{host}")); }
+    match res.body_mut().with_config().limit(limit).read_to_vec() {
+        Ok(bytes) => Ok(bytes),
+        Err(ureq::Error::BodyExceedsLimit(_)) => Err(format!("REMOTE_TOO_BIG|{host}")),
+        Err(e) => Err(format!("REMOTE_REFUSED|{host}: {e}")),
+    }
+}
+
+/// The bytes at an https address, for the page (it asked the person first).
+#[tauri::command]
+async fn fetch_url(url: String, limit: u64) -> Result<Response, String> {
+    let bytes = tauri::async_runtime::spawn_blocking(move || download(&url, limit))
+        .await
+        .map_err(|e| format!("REMOTE_REFUSED|{e}"))??;
+    Ok(Response::new(bytes))
 }
 
 // ── Dropped files ──
@@ -179,14 +233,14 @@ pub fn run() {
         .on_window_event(|window, event| {
             if let WindowEvent::DragDrop(drop) = event { on_drag_drop(window, drop); }
         })
-        .invoke_handler(tauri::generate_handler![save_file, open_external, read_dropped, launch_files])
+        .invoke_handler(tauri::generate_handler![save_file, open_external, read_dropped, launch_files, fetch_url])
         .run(tauri::generate_context!())
         .expect("error while running Vispectra");
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{expand, launch_paths, plain_name};
+    use super::{download, expand, https_host, is_cloud, launch_paths, plain_name};
 
     #[test]
     fn a_dropped_folder_gives_its_files_in_order_without_hidden_ones() {
@@ -211,6 +265,27 @@ mod tests {
         assert_eq!(launch_paths(args), vec![file]);
         assert!(launch_paths(Vec::<std::ffi::OsString>::new()).is_empty());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn downloads_are_https_only_and_clouds_are_known() {
+        assert_eq!(https_host("https://Zenodo.org/api/records/1"), Some("zenodo.org".into()));
+        assert_eq!(https_host("https://user@host.org:443/x"), Some("host.org".into()));
+        assert_eq!(https_host("http://zenodo.org/x"), None);
+        assert_eq!(https_host("file:///etc/passwd"), None);
+        assert!(download("http://example.org/a.csv", 10).unwrap_err().starts_with("REMOTE_NOT_HTTPS"));
+        assert!(is_cloud("drive.google.com") && is_cloud("drive.usercontent.google.com") && is_cloud("x.sharepoint.com"));
+        assert!(!is_cloud("zenodo.org") && !is_cloud("notgoogle.com"));
+    }
+
+    /// On the network: cargo test -- --ignored
+    #[test]
+    #[ignore]
+    fn a_real_zenodo_record_and_its_limit() {
+        let json = download("https://zenodo.org/api/records/25303997", 1 << 20).unwrap();
+        assert!(String::from_utf8_lossy(&json).contains("\"files\""));
+        assert!(download("https://zenodo.org/api/records/25303997", 10).unwrap_err().starts_with("REMOTE_TOO_BIG"));
+        assert!(download("https://zenodo.org/api/records/0", 1 << 20).unwrap_err().starts_with("REMOTE_STATUS"));
     }
 
     #[test]

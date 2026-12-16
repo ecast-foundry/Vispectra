@@ -37,6 +37,9 @@ import {
 } from '../services/sheets.js';
 import { sampleForText } from '../services/samples.js';
 import { h, downloadBlob, SVG_NS } from '../util/dom.js';
+import { loadQrLib, qrMatrix, qrPath, PUBLIC_URL } from '../services/qr.js';
+import { linkFor, cleanDoi } from '../services/link.js';
+import { zenodoId } from '../services/remote.js';
 
 // ── Storage: one record in IndexedDB (the key of the former mosaic) ──
 const DB = 'vispectra', STORE = 'kv', KEY = 'mosaic';
@@ -148,7 +151,7 @@ const emptyPoster = () => ({ title: '', subtitle: '', authors: '', notes: [], fo
  * }} hooks
  */
 export function initInfographicPanel(hooks = {}) {
-  const { capture, tryTemplate = async () => {}, hasFigure = () => true, setStatus = () => {}, openPanel = async () => false, rebuild = async () => null, projectConfig = () => null, goTo = () => {}, buildPanel = async () => null, readCurve = async () => null, ensureSamples = () => 0 } = hooks;
+  const { share = () => {}, capture, tryTemplate = async () => {}, hasFigure = () => true, setStatus = () => {}, openPanel = async () => false, rebuild = async () => null, projectConfig = () => null, goTo = () => {}, buildPanel = async () => null, readCurve = async () => null, ensureSamples = () => 0 } = hooks;
   const side = document.getElementById('infoPanel');
   const stage = document.getElementById('infoStage');
   const block = document.getElementById('mosaicPanel');
@@ -158,7 +161,7 @@ export function initInfographicPanel(hooks = {}) {
   let editing = null;   // index of the panel open in Figure mode
   let busy = false;
   let timer = null;
-  load().then((m) => { if (m?.panels) { mosaic = { ...mosaic, ...m, print: { ...mosaic.print, ...(m.print || {}) }, batch: { ...defaultBatch(), ...(m.batch || {}) } }; render(); } });
+  load().then((m) => { if (m?.panels) { mosaic = { ...mosaic, ...m, print: { ...mosaic.print, ...(m.print || {}) }, batch: { ...defaultBatch(), ...(m.batch || {}) } }; needQr(); render(); } });
 
   const letter = (k) => panelLetter(k, mosaic.letters === 'none' ? '(a)' : mosaic.letters);
   const changed = ({ side: redrawSide = true } = {}) => {
@@ -176,11 +179,24 @@ export function initInfographicPanel(hooks = {}) {
     return g.samples.length === 1 ? sampleOf(g.samples[0]).name : null;
   }
 
+  // The QR of the data's deposit, for the poster's foot (once its encoder is in).
+  let qrLib = null;
+  const qrFor = (dep) => {
+    if (!dep || !qrLib) return null;
+    const url = linkFor(PUBLIC_URL, dep);
+    return { ...qrPath(qrMatrix(qrLib, url), 4), caption: dep.doi ? `doi:${dep.doi}` : t('info_qr_caption') };
+  };
+  const needQr = () => {
+    if (qrLib || !mosaic.deposit) return;
+    loadQrLib().then((lib) => { qrLib = lib; render(); }).catch(() => {});
+  };
+
   function compose(withPoster = mosaic.posterOn, m = mosaic) {
     const fontStack = getFontStack(state.graphConfig.fontFamily);
     const measure = makeMeasure(fontStack);
     let poster = withPoster && m.poster ? m.poster : null;
     if (poster && m === mosaic) { const own = ownSample(); if (own) poster = posterFor(poster, own); }
+    if (poster) poster = { ...poster, qr: poster.qr ? qrFor(m.deposit || mosaic.deposit) : null };
     try {
       return composeMosaic(m, {
         measure, fontStack, legendSize: sizesPx(state.graphConfig.sizes).legend,
@@ -503,6 +519,18 @@ export function initInfographicPanel(hooks = {}) {
       h('div', { class: 'info-field' }, h('span', {}, t('info_notes')), notes),
       row('info_footer', text(ps.footer, (v) => { ps.footer = v; })),
       row('info_accent', accent),
+      row('info_deposit', text(mosaic.deposit?.doi || '', (v) => {
+        const d = cleanDoi(v);
+        mosaic.deposit = zenodoId(d) ? { doi: d } : null;
+        needQr();
+      }, { placeholder: '10.5281/zenodo.…', spellcheck: 'false' })),
+      (() => {
+        const q = h('input', { type: 'checkbox' });
+        q.checked = !!ps.qr;
+        q.disabled = !mosaic.deposit;
+        q.addEventListener('change', () => { ps.qr = q.checked; needQr(); changed(); });
+        return h('label', { class: 'samples-panel__row', title: t('info_qr_help') }, h('span', {}, t('info_qr')), q);
+      })(),
       h('div', { class: 'samples-panel__row' }, h('span', {}, t('info_logo')),
         h('span', { class: 'info-logo' },
           ps.logo ? h('img', { src: ps.logo.href, alt: '', class: 'info-logo__img', title: ps.logo.name }) : null,
@@ -531,7 +559,9 @@ export function initInfographicPanel(hooks = {}) {
       h('div', { class: 'samples-panel__actions' },
         h('button', { type: 'button', class: 'btn-secondary', disabled: !has, title: t('info_yaml_help'), onclick: saveYaml }, t('info_save_yaml')),
         h('button', { type: 'button', class: 'btn-secondary', disabled: !mosaic.panels.some((p) => p.file), title: t('info_folder_help'), onclick: () => saveFolder() }, t('info_save_folder'))),
-    ];
+      mosaic.deposit ? h('div', { class: 'samples-panel__actions' },
+        h('button', { type: 'button', class: 'btn-secondary', title: t('share_help'), onclick: () => share(mosaic.deposit) }, icon('link'), ` ${t('share_title')}`)) : null,
+    ].filter(Boolean);
   }
 
 
@@ -697,6 +727,7 @@ export function initInfographicPanel(hooks = {}) {
     setMosaic(next) {
       mosaic = { ...defaultMosaic(), name: '', poster: null, posterOn: false, ...next, print: { ...mosaic.print, ...(next.print || {}) }, batch: { ...defaultBatch(), ...(mosaic.batch || {}), ...(next.batch || {}) } };
       editing = null;
+      needQr();
       changed();
     },
     /** A batch from a YAML: the sheets of every sample, in one .zip. */

@@ -259,7 +259,9 @@ export function composeMosaic(mosaic, { measure = estimate, fontStack = 'serif',
  * A poster around the mosaic: title, subtitle and authors (a logo on the
  * right), an accent bar, the mosaic, the notes in a box, a footer.
  * poster: { title, subtitle, authors, notes: [], footer, accent,
- * background, padding, logo: { href, aspect } }.
+ * background, padding, logo: { href, aspect }, qr: { d, size, caption } }:
+ * qr, the QR of the data's deposit (services/qr.js qrPath), at the foot,
+ * on the right, with its caption under it.
  */
 function posterAround(inner, W, H, poster, { measure, fontStack }) {
   const P = Number(poster.padding ?? 40);
@@ -340,11 +342,28 @@ function posterAround(inner, W, H, poster, { measure, fontStack }) {
     y += boxH;
   }
 
-  if (poster.footer) {
+  // The QR of the data: at the foot, on the right; the footer's text
+  // wraps beside it.
+  const qr = poster.qr?.d ? poster.qr : null;
+  const qrW = qr ? Math.round(Math.max(96, Math.min(W * 0.14, titleSize * 4))) : 0;
+  if (poster.footer || qr) {
     y += 22;
     parts.push(`<rect x="${P}" y="${num(y)}" width="${W}" height="1" fill="#c8c8c8"/>`);
     y += 8;
-    for (const l of wrapText(poster.footer, W, footSize, measure)) { y += footSize * 1.3; text(P, y, l, footSize, { fill: '#555', subscripts: false }); }
+    const top = y;
+    const footW = qr ? W - qrW - 24 : W;
+    for (const l of wrapText(poster.footer || '', footW, footSize, measure)) { y += footSize * 1.3; text(P, y, l, footSize, { fill: '#555', subscripts: false }); }
+    if (qr) {
+      const k = qrW / qr.size;
+      const qx = P + W - qrW;
+      parts.push(`<g class="poster-qr" transform="translate(${num(qx)} ${num(top + 4)}) scale(${num(k)})"><rect width="${qr.size}" height="${qr.size}" fill="#fff"/><path d="${esc(qr.d)}" fill="#14202B" shape-rendering="crispEdges"/></g>`);
+      let cy = top + 4 + qrW;
+      if (qr.caption) {
+        // Right-aligned with the QR: a DOI has no spaces to wrap at.
+        for (const l of wrapText(qr.caption, qrW + 60, footSize * 0.9, measure)) { cy += footSize * 1.15; text(P + W, cy, l, Math.round(footSize * 0.9), { fill: '#555', anchor: 'end', subscripts: false }); }
+      }
+      y = Math.max(y, cy);
+    }
   }
   const TW = Math.ceil(W + 2 * P), TH = Math.ceil(y + P);
   const bg = `<rect width="${TW}" height="${TH}" fill="${esc(poster.background || '#ffffff')}"/>`;
