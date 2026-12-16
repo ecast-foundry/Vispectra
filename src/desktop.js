@@ -9,7 +9,9 @@
 //     system's browser, not inside the app's window (open_external);
 //   - dropped files: the window takes the drop (a webview would open the file
 //     as a page) and tells the page; the page reads those files, and only
-//     those, with read_dropped (onDesktopDrop).
+//     those, with read_dropped (onDesktopDrop);
+//   - opened files: a file opened with the app (double click, "Open with")
+//     reaches the page once it starts, read the same way (launchedFiles).
 // Everywhere else (a browser) isDesktop() is false and nothing here runs.
 // ============================================================
 
@@ -56,6 +58,26 @@ const TYPES = {
 };
 const typeOf = (name) => TYPES[String(name).split('.').pop().toLowerCase()] || '';
 
+/** The files the window lets the page read, as File objects (those it cannot read are left out). */
+async function readGranted(files) {
+  const core = bridge();
+  const read = await Promise.all(files.map(async (f) => {
+    try {
+      const bytes = await core.invoke('read_dropped', { path: f.path });
+      return new File([bytes], f.name, { type: typeOf(f.name) });
+    } catch { return null; }
+  }));
+  return read.filter(Boolean);
+}
+
+/** In the desktop app, the files it was opened with (once); none in a browser. */
+export async function launchedFiles() {
+  const core = bridge();
+  if (!core) return [];
+  try { return await readGranted(await core.invoke('launch_files') || []); }
+  catch { return []; }
+}
+
 /**
  * In the desktop app, files dropped on the window:
  *   over(true|false)  while files are dragged over it (and when they leave);
@@ -69,14 +91,7 @@ export function onDesktopDrop({ over = () => {}, drop }) {
   events.listen('vispectra://drag', (e) => over(!!e.payload));
   events.listen('vispectra://drop', async (e) => {
     const { files = [], x = 0, y = 0 } = e.payload || {};
-    const core = bridge();
-    const read = await Promise.all(files.map(async (f) => {
-      try {
-        const bytes = await core.invoke('read_dropped', { path: f.path });
-        return new File([bytes], f.name, { type: typeOf(f.name) });
-      } catch { return null; }
-    }));
-    drop(read.filter(Boolean), { clientX: x, clientY: y });
+    drop(await readGranted(files), { clientX: x, clientY: y });
   });
   return true;
 }

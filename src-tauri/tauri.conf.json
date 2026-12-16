@@ -58,7 +58,18 @@
       "nsis": {
         "installMode": "currentUser",
         "languages": ["English", "Spanish", "PortugueseBR"],
-        "displayLanguageSelector": false
+        "displayLanguageSelector": false,
+        "installerHooks": "windows/hooks.nsh"
+      }
+    },
+    "linux": {
+      "deb": {
+        "desktopTemplate": "linux/vispectra.desktop",
+        "files": { "/usr/share/mime/packages/vispectra.xml": "linux/vispectra-mime.xml" }
+      },
+      "rpm": {
+        "desktopTemplate": "linux/vispectra.desktop",
+        "files": { "/usr/share/mime/packages/vispectra.xml": "linux/vispectra-mime.xml" }
       }
     }
   }

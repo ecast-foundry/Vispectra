@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Spectroscopy files Vispectra opens, for the desktop's "Open with".
+  Installed to /usr/share/mime/packages/ by the .deb and .rpm (the system
+  updates its database by itself). Several share an extension with other
+  formats (.spc is also a PKCS#7 certificate, .1 a manual page): there
+  the pattern weighs less (10) than theirs, so a file is ours only when
+  its first bytes say so, and those keep their own type.
+-->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="chemical/x-jcamp-dx">
+    <comment>JCAMP-DX spectrum</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.jdx"/>
+    <glob pattern="*.dx"/>
+    <glob pattern="*.jcamp"/>
+    <glob pattern="*.jcm"/>
+    <magic priority="50">
+      <match type="string" value="##TITLE=" offset="0:256"/>
+    </magic>
+  </mime-type>
+  <mime-type type="application/x-galactic-spc">
+    <comment>Galactic SPC spectrum</comment>
+    <glob pattern="*.spc" weight="10"/>
+    <magic priority="60">
+      <match type="byte" value="0x4b" offset="1"/>
+      <match type="byte" value="0x4c" offset="1"/>
+      <match type="byte" value="0x4d" offset="1"/>
+    </magic>
+  </mime-type>
+  <mime-type type="application/x-shimadzu-uvprobe">
+    <comment>Shimadzu UVProbe spectrum</comment>
+    <glob pattern="*.spc" weight="10"/>
+    <glob pattern="*.kin"/>
+    <magic priority="60">
+      <match type="string" value="\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" offset="0"/>
+    </magic>
+  </mime-type>
+  <mime-type type="application/x-omnic-spa">
+    <comment>OMNIC spectrum</comment>
+    <glob pattern="*.spa"/>
+    <glob pattern="*.spg"/>
+    <magic priority="60">
+      <match type="string" value="Spectral Data File" offset="0"/>
+    </magic>
+  </mime-type>
+  <mime-type type="application/x-bruker-opus">
+    <comment>Bruker OPUS spectrum</comment>
+    <glob pattern="*.0"/>
+    <glob pattern="*.[1-9]" weight="10"/>
+    <glob pattern="*.000"/><glob pattern="*.001"/><glob pattern="*.002"/><glob pattern="*.003"/><glob pattern="*.0000"/>
+    <magic priority="60">
+      <match type="string" value="\x0a\x0a\xfe\xfe" offset="0"/>
+    </magic>
+  </mime-type>
+</mime-info>

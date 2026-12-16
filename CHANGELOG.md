@@ -27,6 +27,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reader's CSV (to 10⁻⁶). A small reader of OLE2 containers
   (`src/formats/cfb.js`) does it without libraries. Seven samples in
   `examples/shimadzu/`.
+- The desktop app opens files with a double click or "Open with". Its
+  installers offer it for the files it reads, and make it the default
+  only for spectroscopy extensions no other program has (`.jdx`, `.spc`,
+  `.spa`, `.kin`…): OMNIC keeps `.spa` and Excel `.csv` where they are
+  installed, and uninstalling gives back exactly what was taken. On
+  Linux the formats are told by their first bytes, so a `.spc`
+  certificate or a `.1` manual page keep their own type.
 
 ## [0.2.2] - 2026-12-16
 

@@ -2,13 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 // A fake Tauri bridge, as the desktop app's webview provides it.
-function withBridge(run) {
+function withBridge(run, launchedWith = []) {
+  let launched = launchedWith;
   const calls = [];
   const listeners = {};
   const win = { __TAURI__: {
     core: { invoke: async (cmd, args, options) => {
       calls.push({ cmd, args, options });
       if (cmd === 'read_dropped') { if (args.path.includes('secret')) throw new Error('not a dropped file'); return new TextEncoder().encode(`bytes of ${args.path}`).buffer; }
+      if (cmd === 'launch_files') { const out = launched; launched = []; return out; }
       return cmd === 'save_file' ? '/home/x/fig.pdf' : null;
     } },
     event: { listen: async (name, fn) => { listeners[name] = fn; } },
@@ -67,3 +69,16 @@ test('files dropped on the window reach the page as File objects, where they wer
   assert.deepEqual(files.map((f) => [f.name, f.type]), [['spec.csv', 'text/csv'], ['logo.PNG', 'image/png']]);
   assert.equal(await files[0].text(), 'bytes of /d/spec.csv');
 }));
+
+test('the files the app was opened with reach the page once, as File objects', () => withBridge(async () => {
+  const { launchedFiles } = await import('../src/desktop.js');
+  const files = await launchedFiles();
+  assert.deepEqual(files.map((f) => f.name), ['muestra.spc', 'curva.csv']);
+  assert.equal(await files[1].text(), 'bytes of C:\\datos\\curva.csv');
+  assert.deepEqual(await launchedFiles(), []);
+}, [{ path: 'C:\\datos\\muestra.spc', name: 'muestra.spc' }, { path: 'C:\\datos\\curva.csv', name: 'curva.csv' }]));
+
+test('in a browser nothing was opened with the page', async () => {
+  const { launchedFiles } = await import('../src/desktop.js');
+  assert.deepEqual(await launchedFiles(), []);
+});

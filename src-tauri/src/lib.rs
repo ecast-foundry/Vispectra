@@ -9,7 +9,12 @@
 //   open_external  — links to other sites open in the system's browser;
 //   dropped files  — the window takes the drop (a webview would open the
 //                    file as a page); the page is told the files' names
-//                    and may read those, and only those (read_dropped).
+//                    and may read those, and only those (read_dropped);
+//   opened files   — a file opened with the app (double click, "Open
+//                    with") arrives as an argument; the page asks for
+//                    them once (launch_files) and reads them the same way.
+// The installers register the extensions (src-tauri/windows/hooks.nsh,
+// src-tauri/linux/) without taking them from programs that have them.
 // Nothing is sent anywhere: no updater, no telemetry.
 // ============================================================
 
@@ -62,9 +67,13 @@ fn open_external(app: tauri::AppHandle, url: String) -> Result<(), String> {
 
 // ── Dropped files ──
 
-/// The files of the last drop: the only ones the page may read.
+/// The files of the last drop (or of the launch): the only ones the page may read.
 #[derive(Default)]
 struct Dropped(Mutex<Vec<PathBuf>>);
+
+/// The files the app was opened with, until the page takes them.
+#[derive(Default)]
+struct Launched(Mutex<Vec<PathBuf>>);
 
 /// What the page is told about a drop.
 #[derive(Clone, Serialize)]
@@ -113,6 +122,35 @@ fn read_dropped(dropped: State<'_, Dropped>, path: String) -> Result<Response, S
     std::fs::read(&wanted).map(Response::new).map_err(|e| format!("{path}: {e}"))
 }
 
+/// The files among the arguments the app was started with (folders opened;
+/// options and anything that is not on disk left out).
+fn launch_paths(args: impl IntoIterator<Item = std::ffi::OsString>) -> Vec<PathBuf> {
+    let paths: Vec<PathBuf> = args
+        .into_iter()
+        .filter(|a| !a.to_string_lossy().starts_with('-'))
+        .map(PathBuf::from)
+        .filter(|p| p.exists())
+        .collect();
+    expand(&paths)
+}
+
+fn described(files: &[PathBuf]) -> Vec<DroppedFile> {
+    files
+        .iter()
+        .map(|p| DroppedFile {
+            path: p.to_string_lossy().into_owned(),
+            name: p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+        })
+        .collect()
+}
+
+/// The files the app was opened with, once: later calls get none.
+#[tauri::command]
+fn launch_files(launched: State<'_, Launched>) -> Result<Vec<DroppedFile>, String> {
+    let files = std::mem::take(&mut *launched.0.lock().map_err(|e| e.to_string())?);
+    Ok(described(&files))
+}
+
 fn on_drag_drop(window: &tauri::Window, event: &DragDropEvent) {
     match event {
         DragDropEvent::Enter { .. } => { let _ = window.emit("vispectra://drag", true); }
@@ -122,13 +160,7 @@ fn on_drag_drop(window: &tauri::Window, event: &DragDropEvent) {
             let files = expand(paths);
             if let Ok(mut kept) = window.state::<Dropped>().0.lock() { *kept = files.clone(); }
             let at = position.to_logical::<f64>(window.scale_factor().unwrap_or(1.0));
-            let files = files
-                .iter()
-                .map(|p| DroppedFile {
-                    path: p.to_string_lossy().into_owned(),
-                    name: p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
-                })
-                .collect();
+            let files = described(&files);
             let _ = window.emit("vispectra://drop", DropNotice { files, x: at.x, y: at.y });
         }
         _ => {}
@@ -137,21 +169,24 @@ fn on_drag_drop(window: &tauri::Window, event: &DragDropEvent) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Opened with files (double click, "Open with"): the page may read them.
+    let launched = launch_paths(std::env::args_os().skip(1));
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .manage(Dropped::default())
+        .manage(Dropped(Mutex::new(launched.clone())))
+        .manage(Launched(Mutex::new(launched)))
         .on_window_event(|window, event| {
             if let WindowEvent::DragDrop(drop) = event { on_drag_drop(window, drop); }
         })
-        .invoke_handler(tauri::generate_handler![save_file, open_external, read_dropped])
+        .invoke_handler(tauri::generate_handler![save_file, open_external, read_dropped, launch_files])
         .run(tauri::generate_context!())
         .expect("error while running Vispectra");
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{expand, plain_name};
+    use super::{expand, launch_paths, plain_name};
 
     #[test]
     fn a_dropped_folder_gives_its_files_in_order_without_hidden_ones() {
@@ -162,6 +197,19 @@ mod tests {
         let names: Vec<String> = expand(&[dir.clone()]).iter()
             .map(|p| p.strip_prefix(&dir).unwrap().to_string_lossy().replace('\\', "/")).collect();
         assert_eq!(names, ["a.csv", "b.csv", "sub/c.png"]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn the_files_it_was_opened_with_are_taken_and_nothing_else() {
+        let dir = std::env::temp_dir().join(format!("vispectra-launch-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("muestra 1.spc");
+        std::fs::write(&file, "x").unwrap();
+        let args = [file.clone().into_os_string(), "--flag".into(), dir.join("missing.csv").into_os_string()];
+        assert_eq!(launch_paths(args), vec![file]);
+        assert!(launch_paths(Vec::<std::ffi::OsString>::new()).is_empty());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

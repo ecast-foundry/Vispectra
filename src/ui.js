@@ -47,7 +47,7 @@ import { initAboutPanel, reportUrl } from './ui/aboutPanel.js';
 import { initThemeSelector } from './ui/theme.js';
 import { initModes, currentMode } from './ui/modes.js';
 import { initTopbarFit } from './ui/topbarFit.js';
-import { onDesktopDrop } from './desktop.js';
+import { onDesktopDrop, launchedFiles } from './desktop.js';
 import { initFigureTabs, renderFigureTabs, showFigureTab } from './ui/figureTabs.js';
 import { setDirectEditHooks } from './plot/directEdit.js';
 import { initPhonePanel } from './ui/phonePanel.js';
@@ -1166,6 +1166,8 @@ export function initUI(procesarFn, graficarFn) {
     over: (on) => { dragDepth = 0; document.body.classList.toggle('is-dragging', on); },
     drop: (files, at) => { if (files.length) receiveDropped(files, at); },
   });
+  // Opened with files (double click, "Open with"): they open as if dropped.
+  launchedFiles().then((files) => { if (files.length) takeFiles(files); });
 
   function receiveDropped(files, at) {
     // Only pictures, over a figure in Figure mode: notes (a scheme from
