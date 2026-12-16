@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/ecast-foundry/Vispectra/releases"><img alt="Versão" src="https://img.shields.io/github/v/release/ecast-foundry/Vispectra?include_prereleases&color=14202B"></a>
-  <a href="https://doi.org/10.5281/zenodo.23177822"><img alt="DOI" src="https://zenodo.org/badge/DOI/10.5281/zenodo.23177822.svg"></a>
+  <a href="https://doi.org/10.5281/zenodo.23177821"><img alt="DOI" src="https://zenodo.org/badge/DOI/10.5281/zenodo.23177821.svg"></a>
   <a href="LICENSE"><img alt="Licença: AGPL-3.0" src="https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-14202B"></a>
   <a href="https://github.com/ecast-foundry/Vispectra/actions/workflows/pages.yml"><img alt="Testes e site" src="https://github.com/ecast-foundry/Vispectra/actions/workflows/pages.yml/badge.svg"></a>
 </p>
@@ -247,7 +247,7 @@ publicação.
 Se você usar o Vispectra num trabalho acadêmico, cite a versão que usou
 (cada versão tem seu próprio DOI no Zenodo) ou o DOI conceitual, que
 sempre aponta para a mais recente:
-[10.5281/zenodo.23177822](https://doi.org/10.5281/zenodo.23177822). O app
+[10.5281/zenodo.23177821](https://doi.org/10.5281/zenodo.23177821). O app
 escreve a citação para você (**Citar**, no canto superior direito).
 
 ```bibtex
@@ -256,7 +256,7 @@ escreve a citação para você (**Citar**, no canto superior direito).
   title     = {Vispectra: A compiler for spectroscopic file formats},
   year      = {2026},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.23177822},
+  doi       = {10.5281/zenodo.23177821},
   url       = {https://github.com/ecast-foundry/Vispectra}
 }
 ```

@@ -23,7 +23,7 @@ export const CITATION = {
   year: 2026,
   dateReleased: '2026-12-14',
   license: 'AGPL-3.0',
-  // Until Zenodo archives this release, the conceptual DOI (always the latest).
-  zenodoVersion: '10.5281/zenodo.23177822',
-  zenodoConceptual: '10.5281/zenodo.23177822',
+  // This release's own DOI, and the concept's (always the latest version).
+  zenodoVersion: '10.5281/zenodo.25219647',
+  zenodoConceptual: '10.5281/zenodo.23177821',
 };

@@ -1,6 +1,6 @@
 {
   "title": "Vispectra: A compiler for spectroscopic file formats",
-  "description": "Vispectra is a cross-platform, browser-based compiler and visualizer for spectroscopic file formats (UV-Vis, XRD, XPS, Raman, IR). It infers the grammatical structure of heterogeneous instrument outputs from a statistical sample of their data, builds a structural contract (the canon), and applies it to the rest. The parser handles American and European number formats, mixed notation within a single row, hard separators (semicolons, spaces, tabs), sparse files, and wide-format blocks. It never guesses silently: when the structure is truly ambiguous, it degrades to user intervention; when it is unambiguous, it commits to a deterministic resolution. The visualization engine renders publication-quality plots with hybrid SVG/Canvas, MinMaxLTTB downsampling for massive datasets, and full visual state serialization to YAML.\n\nThe compiler addresses the problem of reading messy, heterogeneous instrument files and relates to the positive-only grammatical inference problem (Gold, 1967). This release (v0.1.1-alpha) ships the complete parser pipeline (phases 00-09), a two-level canonical model, real-world UV-Vis fixtures, and the visualization engine. All processing is client-side in the browser: zero telemetry, no backend dependencies, no data leaves the machine.",
+  "description": "Vispectra reads spectroscopy files nobody formatted for it (UV-Vis, reflectance, fluorescence, Raman, FTIR, XRD, XPS, electrochemistry, NMR, mass spectrometry; CSV, TXT, XY, ASC, JCAMP-DX, SPC and Excel), turns them into clean numeric columns, treats them with documented scientific operations whose results carry their uncertainty, and produces publication-ready figures, posters and batch outputs. Its compiler infers the structure of heterogeneous instrument outputs from a statistical sample of their data (decimal commas, mixed notation, preambles, spectra in rows, x/y pairs), and asks when a file is truly ambiguous instead of guessing. It runs in the browser, installed on phones and computers, and as a desktop app for Windows and Linux; everything runs on the device: no account, no server, zero telemetry. Each release is archived here; the version of this record is the GitHub release it comes from.",
   "creators": [
     {
       "name": "Castillo, Edgar",
@@ -20,16 +20,20 @@
     "parser",
     "grammatical inference",
     "visualization",
-    "scientific computing"
+    "scientific computing",
+    "fluorescence",
+    "ftir",
+    "jcamp-dx",
+    "scientific figures",
+    "reproducibility"
   ],
   "license": "AGPL-3.0",
   "upload_type": "software",
   "access_right": "open",
   "language": "eng",
-  "version": "v0.1.1-alpha",
   "related_identifiers": [
     {
-      "identifier": "https://github.com/edgar-castillo-sci/Vispectra",
+      "identifier": "https://github.com/ecast-foundry/Vispectra",
       "relation": "isSupplementTo",
       "scheme": "url",
       "resource_type": "software"

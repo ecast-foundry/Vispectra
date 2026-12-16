@@ -316,10 +316,10 @@ architecture.
 **Publication:**
 - [x] First GitHub release (`v0.1.0-alpha`, 2026-11-09)
 - [x] Second GitHub release (`v0.1.1-alpha`, 2026-11-11)
-- [x] Zenodo conceptual DOI (`10.5281/zenodo.23177822`)
+- [x] Zenodo conceptual DOI (`10.5281/zenodo.23177821`)
 - [x] GitHub Release for `v0.1.1-alpha` (version DOI `10.5281/zenodo.24153400`)
-- [x] `v0.2.0` (2026-12-13): the first release with the desktop installers
-- [x] `v0.2.1` (2026-12-14): Excel workbooks read; fixes (empty cells, peak errors)
+- [x] `v0.2.0` (2026-12-13): the first release with the desktop installers (version DOI `10.5281/zenodo.25170382`)
+- [x] `v0.2.1` (2026-12-14): Excel workbooks read; fixes (empty cells, peak errors) (version DOI `10.5281/zenodo.25219647`)
 - [ ] Update Zenodo description to reflect the parser being operational
       (currently says "does not yet parse files")
 - [ ] Stable version `v1.0.0` published in Zenodo without embargo
@@ -363,7 +363,7 @@ are not discarded.
 ## Publication and DOI
 
 Each release is archived on Zenodo via GitHub integration. The conceptual
-DOI (`10.5281/zenodo.23177822`) always points to the latest archived
+DOI (`10.5281/zenodo.23177821`) always points to the latest archived
 version. Specific version DOIs are generated per release.
 
 The `.zenodo.json` at the repository root controls the metadata Zenodo

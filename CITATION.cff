@@ -3,7 +3,7 @@ message: "If you use Vispectra in academic work, please cite it. This file descr
 title: "Vispectra: A compiler for spectroscopic file formats"
 abstract: "Vispectra is a cross-platform, browser-based compiler and visualizer for spectroscopic file formats (UV-Vis, XRD, XPS, Raman, IR). It infers the grammatical structure of heterogeneous instrument outputs from a statistical sample of their data, builds a structural contract (the canon), and applies it to the rest. All processing is client-side: zero telemetry, no backend dependencies."
 version: v0.2.1
-doi: 10.5281/zenodo.23177822
+doi: 10.5281/zenodo.25219647
 date-released: 2026-12-14
 license: AGPL-3.0
 url: "https://github.com/ecast-foundry/Vispectra"
@@ -26,5 +26,5 @@ keywords:
   - visualization
 identifiers:
   - type: doi
-    value: 10.5281/zenodo.23177822
+    value: 10.5281/zenodo.23177821
     description: "Conceptual DOI (always points to the latest version)"
