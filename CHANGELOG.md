@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `vispectra://doi/10.5281/zenodo.N` links open the desktop app on that
+  deposit (registered by the Windows installer and the .deb/.rpm; it asks
+  before downloading); the Link and QR dialog and the package's README
+  give them.
+- **Package for sharing** (Configuration): one `.zip` with the data as
+  opened, `vispectra.yaml` (the figure's whole configuration as a recipe,
+  with each file's SHA-256 and, if given, the DOI reserved on Zenodo),
+  the figure and a README. Dropped back, it gives the same figure and
+  says the files are the originals. The dialog says why Zenodo, and that
+  data in a public deposit are public.
 - The desktop app downloads a recipe's data too, through the app (its
   window still connects to no site): https only, 512 MB, no cookies; and
   there public Google Drive, Sheets, OneDrive, SharePoint and Dropbox

@@ -3,10 +3,10 @@ Categories={{categories}}
 {{#if comment}}
 Comment={{comment}}
 {{/if}}
-Exec={{exec}} %F
+Exec={{exec}} %U
 StartupWMClass={{exec}}
 Icon={{icon}}
 Name={{name}}
 Terminal=false
 Type=Application
-MimeType=chemical/x-jcamp-dx;application/x-galactic-spc;application/x-shimadzu-uvprobe;application/x-omnic-spa;application/x-bruker-opus;
+MimeType=chemical/x-jcamp-dx;application/x-galactic-spc;application/x-shimadzu-uvprobe;application/x-omnic-spa;application/x-bruker-opus;x-scheme-handler/vispectra;

@@ -17,7 +17,8 @@ import { segmented } from './controls.js';
 
 /**
  * @param {{ apply?: (text: string, source: string) => Promise<{recipe: boolean, name?: string}>,
- *           saveRecipe?: () => { name: string, yaml: string } }} hooks
+ *           saveRecipe?: () => { name: string, yaml: string },
+ *           pack?: () => void }} hooks   (pack: "Package for sharing")
  *   filled by src/ui.js (they may be set after this runs).
  */
 export function initConfigPanel(hooks = {}) {
@@ -30,6 +31,7 @@ export function initConfigPanel(hooks = {}) {
       <button id="btnLoadConfig" type="button" class="btn-primary">${t('config_load')}</button>
       <button id="btnSaveRecipe" type="button" class="btn-secondary" title="${t('config_save_recipe_help')}">${t('config_save_recipe')}</button>
       <button id="btnSaveConfig" type="button" class="btn-secondary" title="${t('config_save_help')}">${t('config_save')}</button>
+      <button id="btnPack" type="button" class="btn-secondary" title="${t('pack_help')}">${t('pack_button')}</button>
     </div>
     <div class="config-live">
       ${segmented({ name: 'configView', label: '', options: [['full', t('config_view_full')], ['recipe', t('config_view_recipe')]] }).replace('<fieldset class="seg', `<fieldset aria-label="${t('config_view')}" class="seg config-view`)}
@@ -105,6 +107,8 @@ export function initConfigPanel(hooks = {}) {
       say(err.message, 'error');
     }
   };
+
+  document.getElementById('btnPack').onclick = () => hooks.pack?.();
 
   document.getElementById('btnSaveRecipe').onclick = () => {
     if (!hooks.saveRecipe) return;

@@ -67,3 +67,37 @@ test('a poster with the QR of its data at the foot; its YAML keeps the deposit',
   assert.deepEqual(config.source, { doi: '10.5281/zenodo.5' });
   assert.equal(config.poster.qr, true);
 });
+
+test('a package for sharing: the recipe with its files and deposit, and a README', async () => {
+  const { packName, packDoi, packRecipe, packReadme, RECIPE_FILE } = await import('../../src/services/pack.js');
+  assert.equal(packName('Calibración MB / 2026'), 'Calibracion_MB_2026');
+  assert.equal(packName(''), 'vispectra');
+  assert.equal(packDoi('https://doi.org/10.5281/zenodo.77'), '10.5281/zenodo.77');
+  assert.equal(packDoi('10.1000/x'), '');
+  const r = packRecipe({ version: 2, frame: { width: 800 }, pipeline: [{ type: 'normalize.max' }] },
+    { name: 'MB', files: [{ name: 'a.csv', size: 10, sha256: 'ab' }], doi: '10.5281/zenodo.77' });
+  assert.deepEqual(r.recipe, { name: 'MB' });
+  assert.equal('version' in r, false);
+  assert.deepEqual(r.files, [{ name: 'a.csv', size: 10, sha256: 'ab' }]);
+  assert.deepEqual(r.source, { doi: '10.5281/zenodo.77' });
+  assert.deepEqual(packRecipe({}, { name: 'x' }).source, undefined);
+  const t = (k, p = {}) => `${k}${p.url ? ` ${p.url}` : ''}`;
+  const txt = packReadme({ name: 'MB', files: [{ name: 'a.csv' }], doi: '10.5281/zenodo.77', base: 'https://x.io/V/' }, t);
+  assert.match(txt, /a\.csv/);
+  assert.match(txt, new RegExp(RECIPE_FILE.replace('.', '\\.')));
+  assert.match(txt, /https:\/\/x\.io\/V\/#doi=10\.5281\/zenodo\.77/);
+  assert.match(packReadme({ name: 'MB', base: 'https://x.io/V/' }, t), /pack_readme_later/);
+});
+
+test('vispectra:// links for the desktop app', async () => {
+  const { parseAppLink, appLinkFor } = await import('../../src/services/link.js');
+  assert.deepEqual(parseAppLink('vispectra://doi/10.5281/zenodo.5'), { doi: '10.5281/zenodo.5' });
+  assert.deepEqual(parseAppLink('VISPECTRA://zenodo/42'), { doi: '10.5281/zenodo.42' });
+  assert.deepEqual(parseAppLink('vispectra://open#doi=10.5281/zenodo.7'), { doi: '10.5281/zenodo.7' });
+  const u = appLinkFor({ url: 'https://zenodo.org/records/1/files/a b.zip' });
+  assert.deepEqual(parseAppLink(u), { url: 'https://zenodo.org/records/1/files/a b.zip' });
+  assert.equal(parseAppLink('vispectra://doi/10.1000/x').error, 'LINK_DOI_NOT_ZENODO');
+  assert.equal(parseAppLink('https://x.org'), null);
+  assert.equal(parseAppLink(''), null);
+  assert.equal(appLinkFor({ doi: 'https://doi.org/10.5281/zenodo.5' }), 'vispectra://doi/10.5281/zenodo.5');
+});

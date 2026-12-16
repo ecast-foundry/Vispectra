@@ -261,6 +261,20 @@ per_file:                           # what changes for some files
 of the recipe, in order. A pattern that starts with `*` is written in
 quotes.
 
+## Package for sharing
+
+**Configuration → Package for sharing** makes one `.zip` of the figure on
+screen: its data files as they were opened, `vispectra.yaml` (the whole
+configuration as a recipe, with the name, size and SHA-256 of each data
+file), `figure.svg` and a `README.txt` that says how to open it. Dropped
+on Vispectra, the `.zip` gives the same figure, and says the files are
+the originals.
+
+For Zenodo, "Reserve DOI" before publishing and write it in the dialog:
+the recipe gets `source: {doi}` and the README the link that opens the
+deposit. Data in a public deposit are public; a license such as CC BY
+4.0 lets others reuse them while citing you.
+
 ## A link and a QR
 
 Put the data and the recipe in a Zenodo deposit, and its link opens the
@@ -278,7 +292,8 @@ inside the deposit's archives), checks each by its SHA-256 and makes the
 figure. A deposit with several recipes, or none, comes in whole (each
 file to its recipe, as above). `#zenodo=1234567` is the same;
 `#url=https://…` opens one file (a `.zip`, a recipe, a data file) from a
-site that allows it.
+site that allows it. In the desktop app (installed with its installer),
+`vispectra://doi/10.5281/zenodo.1234567` does the same.
 
 With the recipe on screen, the link button on its chip gives the link
 and its QR (copy, share, or save the QR in SVG, PDF, EPS, PNG or JPEG

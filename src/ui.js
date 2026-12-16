@@ -22,7 +22,10 @@ import { updateStackHint, updateLogHint } from './ui/stackPanel.js';
 import { renderWait, describeFiles, orderedFiles, matchExpected } from './ui/waitPanel.js';
 import { renderRoutes } from './ui/routePanel.js';
 import { routeFiles, configForFile } from './services/route.js';
-import { parseLink, sortDeposit } from './services/link.js';
+import { parseLink, parseAppLink, sortDeposit } from './services/link.js';
+import { packRecipe, packReadme, packName, packDoi, RECIPE_FILE } from './services/pack.js';
+import { sha256Hex } from './services/expected.js';
+import { PUBLIC_URL } from './services/qr.js';
 import { askLink, openShare, initLinkPanel } from './ui/linkPanel.js';
 import { makeZip } from './services/zip.js';
 import { archiveKind, unpack } from './services/archive.js';
@@ -62,7 +65,7 @@ import { initAboutPanel, reportUrl } from './ui/aboutPanel.js';
 import { initThemeSelector } from './ui/theme.js';
 import { initModes, currentMode } from './ui/modes.js';
 import { initTopbarFit } from './ui/topbarFit.js';
-import { onDesktopDrop, launchedFiles, isDesktop, fetchViaApp } from './desktop.js';
+import { onDesktopDrop, launchedFiles, launchedLink, isDesktop, fetchViaApp } from './desktop.js';
 import { initFigureTabs, renderFigureTabs, showFigureTab } from './ui/figureTabs.js';
 import { setDirectEditHooks } from './plot/directEdit.js';
 import { initPhonePanel } from './ui/phonePanel.js';
@@ -1047,6 +1050,54 @@ export function initUI(procesarFn, graficarFn) {
     };
   };
 
+  // Package for sharing (services/pack.js): asked in a dialog (a DOI
+  // reserved on Zenodo, optional), then one .zip.
+  configHooks.pack = () => {
+    if (!columnasGlobales) { setStatus('pack_nothing', {}, { kind: 'warn' }); return; }
+    const dialog = document.getElementById('packDialog');
+    const doi = document.getElementById('packDoi');
+    const known = activeRecipe?.recipe.source?.doi || openedFrom?.doi || '';
+    if (known && !doi.value) doi.value = known;
+    dialog.returnValue = '';
+    dialog.addEventListener('close', () => { if (dialog.returnValue === 'make') makePackage(doi.value); }, { once: true });
+    dialog.showModal();
+  };
+
+  /** The data of the figure on screen: those its recipe waited for, or the file open. */
+  function packFiles() {
+    if (waiting?.recipe === activeRecipe && waiting.files?.length) return waiting.files;
+    const f = archivos.find((x) => x.name === currentFileName);
+    return f ? [f] : [];
+  }
+
+  async function makePackage(doiText) {
+    try {
+      const files = packFiles();
+      const doi = packDoi(doiText);
+      if (doiText.trim() && !doi) setStatus('pack_doi_ignored', { doi: doiText.trim() }, { kind: 'warn' });
+      const name = activeRecipe ? recipeName(activeRecipe) : (currentFileName ? currentFileName.replace(/\.[^.]+$/, '') : 'Vispectra');
+      const folder = packName(name);
+      const entries = [];
+      const infos = [];
+      for (const f of files) {
+        const bytes = new Uint8Array(await f.arrayBuffer());
+        infos.push({ name: f.name, size: bytes.length, sha256: await sha256Hex(bytes) });
+        entries.push({ name: `${folder}/${f.name}`, bytes });
+      }
+      const recipe = packRecipe(stateToConfig(state), { name, files: infos, doi });
+      entries.unshift({ name: `${folder}/${RECIPE_FILE}`, bytes: `# ${t('pack_yaml_header')}\n${stringifyYAML(recipe)}\n` });
+      let figure = null;
+      await withExportFigure(async (svg) => exportarPlot(svg, 'svg', { sink: (b) => { figure = b; } }));
+      if (figure) entries.push({ name: `${folder}/figure.svg`, bytes: figure });
+      entries.push({ name: `${folder}/README.txt`, bytes: packReadme({ name, files: infos, doi, base: PUBLIC_URL }, t) });
+      downloadBlob(makeZip(entries), `${folder}.zip`, 'application/zip');
+      setStatus(files.length ? (files.length === 1 ? 'pack_done_one' : 'pack_done') : 'pack_done_nodata', { zip: `${folder}.zip`, n: files.length }, { kind: files.length ? 'ok' : 'warn' });
+    } catch (err) {
+      console.error(err);
+      setStatus('status_error', { message: err.message }, { kind: 'error' });
+    }
+  }
+
   // ── Open: button, empty-state click, or drop anywhere on the page ──
   const openPicker = () => input.click();
   document.getElementById('btnOpen')?.addEventListener('click', openPicker);
@@ -1636,6 +1687,8 @@ export function initUI(procesarFn, graficarFn) {
     const fromHash = () => { const target = parseLink(window.location.hash); if (target) openFromLink(target); };
     fromHash();
     window.addEventListener('hashchange', fromHash);
+    // The desktop app opened with a vispectra:// link.
+    launchedLink().then((l) => { const target = parseAppLink(l); if (target) openFromLink(target); });
   }
 
   function receiveDropped(files, at) {

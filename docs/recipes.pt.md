@@ -268,6 +268,20 @@ per_file:                           # o que muda em alguns arquivos
 `per_file` pega padrões sobre o nome do arquivo; suas chaves vão sobre o
 resto da receita, em ordem. Um padrão que começa com `*` vai entre aspas.
 
+## Empacotar para compartilhar
+
+**Configuração → Empacotar para compartilhar** faz um `.zip` da figura na
+tela: seus arquivos de dados como foram abertos, `vispectra.yaml` (toda a
+configuração como receita, com nome, tamanho e SHA-256 de cada arquivo de
+dados), `figure.svg` e um `README.txt` que diz como abri-lo. Arrastado
+para o Vispectra, o `.zip` dá a mesma figura, e diz que os arquivos são
+os originais.
+
+Para o Zenodo, use «Reserve DOI» antes de publicar e escreva-o no
+diálogo: a receita recebe `source: {doi}` e o LEIAME o link que abre o
+depósito. Dados num depósito público são públicos; uma licença como CC BY
+4.0 deixa outros reutilizá-los citando você.
+
 ## Um link e um QR
 
 Ponha os dados e a receita num depósito do Zenodo, e seu link abre a
@@ -286,6 +300,8 @@ monta a figura. Um depósito com várias receitas, ou nenhuma, entra
 inteiro (cada arquivo para sua receita, como acima). `#zenodo=1234567` é
 o mesmo; `#url=https://…` abre um arquivo (um `.zip`, uma receita, um
 arquivo de dados) de um site que permita.
+No app de desktop (instalado com seu instalador),
+`vispectra://doi/10.5281/zenodo.1234567` faz o mesmo.
 
 Com a receita na tela, o botão de link da sua etiqueta dá o link e seu
 QR (copiar, compartilhar, ou salvar o QR em SVG, PDF, EPS, PNG ou JPEG

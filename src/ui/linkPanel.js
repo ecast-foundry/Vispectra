@@ -9,7 +9,7 @@
 import { t } from '../i18n.js';
 import { qrSvg, qrMatrix, qrForPrint, qrRaster, loadQrLib, PUBLIC_URL } from '../services/qr.js';
 import { pngWithDpi, jpegWithDpi } from '../services/raster.js';
-import { linkFor } from '../services/link.js';
+import { linkFor, appLinkFor } from '../services/link.js';
 import { hostOf } from '../services/remote.js';
 import { downloadBlob } from '../util/dom.js';
 
@@ -50,6 +50,7 @@ export async function openShare(target) {
   const url = linkFor(PUBLIC_URL, target);
   $('shareUrl').value = url;
   $('shareWhat').textContent = target.doi ? `doi:${target.doi}` : target.url;
+  $('shareApp').textContent = appLinkFor(target);
   $('shareStatus').textContent = '';
   $('shareNative').hidden = typeof navigator.share !== 'function';
   dialog.showModal();

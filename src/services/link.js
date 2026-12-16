@@ -43,6 +43,33 @@ export function parseLink(hash) {
   return null;
 }
 
+/**
+ * What a desktop link asks to open: vispectra://doi/10.5281/zenodo.N,
+ * vispectra://zenodo/N, vispectra://url/<https, encoded>, or
+ * vispectra://open#doi=… (the page's own form). null if it is none.
+ */
+export function parseAppLink(text) {
+  const s = String(text || '').trim();
+  const m = /^vispectra:(?:\/\/)?(.*)$/i.exec(s);
+  if (!m) return null;
+  const rest = m[1];
+  const hash = rest.indexOf('#');
+  if (hash >= 0) return parseLink(rest.slice(hash));
+  const [kind, ...tail] = rest.split('/');
+  const value = decodeURIComponent(tail.join('/'));
+  if (/^doi$/i.test(kind)) return parseLink(`#doi=${encodeURIComponent(value)}`);
+  if (/^zenodo$/i.test(kind)) return parseLink(`#zenodo=${encodeURIComponent(value)}`);
+  if (/^url$/i.test(kind)) return parseLink(`#url=${encodeURIComponent(value)}`);
+  return null;
+}
+
+/** The desktop app's link for a deposit or a file. */
+export function appLinkFor({ doi, url } = {}) {
+  if (doi) return `vispectra://doi/${cleanDoi(doi)}`;
+  if (url) return `vispectra://url/${encodeURIComponent(url)}`;
+  return '';
+}
+
 /** The link that opens a deposit or a file, on the public page. */
 export function linkFor(base, { doi, url } = {}) {
   const b = String(base).replace(/#.*$/, '');

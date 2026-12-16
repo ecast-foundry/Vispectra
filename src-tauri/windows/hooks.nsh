@@ -11,6 +11,8 @@
 ;     not taken.
 ; The install is per user (installMode currentUser): all under HKCU.
 ; The app takes the file as its argument (src-tauri/src/lib.rs).
+; vispectra:// links (vispectra://doi/10.5281/zenodo.N) open the app with
+; the link as its argument: it downloads that deposit after asking.
 ; ============================================================
 
 !define VISPECTRA_PROGID "Vispectra.Spectrum"
@@ -89,6 +91,11 @@
   WriteRegStr HKCU "Software\Classes\Applications\${MAINBINARYNAME}.exe" "FriendlyAppName" "Vispectra"
   WriteRegStr HKCU "Software\Classes\Applications\${MAINBINARYNAME}.exe\shell\open\command" "" "$\"$INSTDIR\${MAINBINARYNAME}.exe$\" $\"%1$\""
   !insertmacro VISPECTRA_EACH VISPECTRA_CLAIM VISPECTRA_OPEN_WITH
+  ; vispectra:// links.
+  WriteRegStr HKCU "Software\Classes\vispectra" "" "URL:Vispectra"
+  WriteRegStr HKCU "Software\Classes\vispectra" "URL Protocol" ""
+  WriteRegStr HKCU "Software\Classes\vispectra\DefaultIcon" "" "$\"$INSTDIR\${MAINBINARYNAME}.exe$\",0"
+  WriteRegStr HKCU "Software\Classes\vispectra\shell\open\command" "" "$\"$INSTDIR\${MAINBINARYNAME}.exe$\" $\"%1$\""
   ; Explorer picks the change up now, not at the next sign-in.
   System::Call "shell32::SHChangeNotify(i 0x08000000, i 0x1000, p 0, p 0)"
 !macroend
@@ -96,6 +103,13 @@
 !macro NSIS_HOOK_PREUNINSTALL
   !insertmacro VISPECTRA_EACH VISPECTRA_FORGET VISPECTRA_FORGET
   DeleteRegKey HKCU "Software\Classes\${VISPECTRA_PROGID}"
+  ; Ours only if it still opens this app.
+  Push $0
+  ReadRegStr $0 HKCU "Software\Classes\vispectra\shell\open\command" ""
+  ${If} $0 == "$\"$INSTDIR\${MAINBINARYNAME}.exe$\" $\"%1$\""
+    DeleteRegKey HKCU "Software\Classes\vispectra"
+  ${EndIf}
+  Pop $0
   DeleteRegKey HKCU "Software\Classes\Applications\${MAINBINARYNAME}.exe"
   System::Call "shell32::SHChangeNotify(i 0x08000000, i 0x1000, p 0, p 0)"
 !macroend

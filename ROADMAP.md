@@ -436,11 +436,11 @@ Rules that do not bend:
       words (2θ, cm⁻¹, nm), Y kind (counts, absorbance), as weights.
 
 **3. Packing a work for Zenodo (or any cloud):**
-- [ ] "Package for sharing": one `.zip` with the data files as they were
+- [x] "Package for sharing": one `.zip` with the data files as they were
       opened, `vispectra.yaml` (the recipe, with `files:` and their
       SHA-256 filled in), a `README.txt` that says how to open it, and the
       figure. Made in the browser, offline.
-- [ ] Zenodo is the recommended home, and the app says why: free (50 GB per
+- [x] Zenodo is the recommended home, and the app says why: free (50 GB per
       deposit), permanent, a DOI that can be cited in the paper, it does
       not use the space of the user's own email or cloud account, and
       Vispectra can download from it directly (it allows it; Google Drive
@@ -451,7 +451,9 @@ Rules that do not bend:
       `#doi=10.5281/zenodo.…` (about 60 characters, whatever the size of
       the data): Vispectra asks Zenodo for the record's files, finds the
       recipe and takes the data.
-- [ ] A plain warning when packing: data in a public deposit are public.
+- [x] A plain warning when packing: data in a public deposit are public.
+- [ ] The package from an infographic (all its panels' data and recipes)
+      and from many files with their recipes.
 
 **4. Links and QR:**
 - [x] The app reads its link: `#doi=10.5281/zenodo.…` (also `#zenodo=N`,
@@ -475,7 +477,12 @@ Rules that do not bend:
       at a size in cm, raster at 600 dpi with whole pixels per module).
 - [x] The same on the infographic, and the QR printed at the poster's
       foot (`source: {doi}`, `poster: {qr: true}`).
-- [ ] `vispectra://` links open the desktop app.
+- [x] `vispectra://` links open the desktop app (`vispectra://doi/…`,
+      `/zenodo/N`, `/url/…`): registered by the NSIS hooks and the
+      .desktop entry (`x-scheme-handler`, `%U`), no plugin; the AppImage
+      does not register it. Not yet tried on an installed Windows.
+- [ ] With the app already open, a link opens a second window (a single
+      instance would hand it to the first).
 
 **5. A compact notation (for links, QR and tokens):**
 - [ ] The same recipe in a short form, from the operations' symbols:
@@ -645,13 +652,13 @@ early so that later work is not ad hoc.
 - The compact notation's syntax: separators, how parameters and units are
   written, and freezing the symbols (once used in links they cannot
   change, even if the table is reordered).
-- The default hash length in `files:` (16 hex digits identify a file; 64
-  are needed only to prove it).
+- ~~The default hash length in `files:`~~: the packer writes all 64 hex
+  digits (it proves the file; 16 also match). Decided 2026-12-16.
 - The size limit for downloads from a link, and whether any `https` host is
   allowed or only a list.
-- The recipe's name inside a deposit (`vispectra.yaml` proposed) and
-  whether the packer also adds the treated data as CSV and a license
-  suggestion (CC BY 4.0).
+- ~~The recipe's name inside a deposit~~: `vispectra.yaml`; CC BY 4.0
+  suggested in the dialog; the treated data as CSV not added (the recipe
+  makes them again). Decided 2026-12-16.
 - The format of "Copy summary" (Markdown table, YAML, both): it follows
   from the report model (8).
 - The project file: its keys, and whether a recipe's own `files:` is

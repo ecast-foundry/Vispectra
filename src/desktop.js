@@ -87,6 +87,13 @@ async function readGranted(files) {
   return read.filter(Boolean);
 }
 
+/** In the desktop app, the vispectra:// link it was opened with (once), or ''. */
+export async function launchedLink() {
+  const core = bridge();
+  if (!core) return '';
+  try { return (await core.invoke('launch_link')) || ''; } catch { return ''; }
+}
+
 /** In the desktop app, the files it was opened with (once); none in a browser. */
 export async function launchedFiles() {
   const core = bridge();

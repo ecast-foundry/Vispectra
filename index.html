@@ -74,10 +74,12 @@
     <link rel="modulepreload" href="src/ui/routePanel.js">
     <link rel="modulepreload" href="src/services/route.js">
     <link rel="modulepreload" href="src/services/link.js">
+    <link rel="modulepreload" href="src/services/pack.js">
+    <link rel="modulepreload" href="src/services/expected.js">
+    <link rel="modulepreload" href="src/services/qr.js">
     <link rel="modulepreload" href="src/ui/linkPanel.js">
     <link rel="modulepreload" href="src/services/zip.js">
     <link rel="modulepreload" href="src/services/archive.js">
-    <link rel="modulepreload" href="src/services/expected.js">
     <link rel="modulepreload" href="src/services/remote.js">
     <link rel="modulepreload" href="src/services/recipe.js">
     <link rel="modulepreload" href="src/ui/framePanel.js">
@@ -143,7 +145,6 @@
     <link rel="modulepreload" href="src/services/filenameMeta.js">
     <link rel="modulepreload" href="src/ui/controls.js">
     <link rel="modulepreload" href="src/plot/ticks.js">
-    <link rel="modulepreload" href="src/services/qr.js">
     <link rel="modulepreload" href="src/plot/legendLayout.js">
     <link rel="modulepreload" href="src/services/sheets.js">
     <link rel="modulepreload" href="src/services/tryCases.js">
@@ -587,6 +588,22 @@
     </div>
   </form>
 </dialog>
+<!-- Package for sharing: the work as a deposit (src/services/pack.js) -->
+<dialog id="packDialog" class="phone-dialog" aria-labelledby="packTitle">
+  <form method="dialog" class="link-form">
+    <h2 id="packTitle" data-i18n="pack_title">Package for sharing</h2>
+    <p data-i18n="pack_what">One .zip with the data as they were opened, the recipe of this figure (vispectra.yaml, with the SHA-256 of each file), the figure and a README. Upload it to a repository and whoever opens it gets the same figure.</p>
+    <p class="phone-note" data-i18n="pack_why">Zenodo is the recommended home: free (50 GB per deposit), permanent, a DOI to cite in the paper, it does not use your own email or cloud space, and Vispectra downloads from it directly (Google Drive and OneDrive do not let it).</p>
+    <label class="pack-doi"><span data-i18n="pack_doi">DOI reserved on Zenodo (optional)</span>
+      <input id="packDoi" type="text" spellcheck="false" autocomplete="off" placeholder="10.5281/zenodo.…"></label>
+    <p class="phone-note phone-note--quiet" data-i18n="pack_doi_help">On Zenodo, “Reserve DOI” before publishing gives it; written here, the recipe says where its data live and the README carries the link that opens them.</p>
+    <p class="phone-note pack-warn" data-i18n="pack_public">Data in a public deposit are public. A license such as CC BY 4.0 lets others reuse them while citing you.</p>
+    <div class="phone-actions link-actions">
+      <button id="packMake" type="submit" value="make" class="btn-primary" data-i18n="pack_make">Make the .zip</button>
+      <button type="submit" value="cancel" class="btn-secondary" data-i18n="link_cancel">Not now</button>
+    </div>
+  </form>
+</dialog>
 <!-- The link and QR of the deposit on screen -->
 <dialog id="shareDialog" class="phone-dialog" aria-labelledby="shareTitle">
   <h2 id="shareTitle" data-i18n="share_title">Link and QR</h2>
@@ -613,6 +630,7 @@
     <button id="shareSave" type="button" data-i18n="share_save">Save QR</button>
   </div>
   <p class="phone-note phone-note--quiet" data-i18n="share_print">On a poster, at least 3–4 cm, so that a phone reads it from a metre away. SVG, PDF and EPS stay sharp at any size.</p>
+  <p class="phone-note phone-note--quiet"><span data-i18n="share_app">In the desktop app:</span> <code id="shareApp" class="link-what"></code></p>
   <p id="shareStatus" class="phone-status" role="status"></p>
   <form method="dialog"><button type="submit" data-i18n="close">Close</button></form>
 </dialog>

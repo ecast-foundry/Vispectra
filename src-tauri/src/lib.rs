@@ -13,6 +13,10 @@
 //   opened files   — a file opened with the app (double click, "Open
 //                    with") arrives as an argument; the page asks for
 //                    them once (launch_files) and reads them the same way;
+//   vispectra://   — a link (vispectra://doi/10.5281/zenodo.N) opens the
+//                    app with it as an argument; the page asks for it once
+//                    (launch_link) and opens it as its #doi= link (it asks
+//                    the person before downloading anything);
 //   fetch_url      — the data a recipe points at (a Zenodo deposit, a
 //                    Drive or OneDrive link), after the page has asked
 //                    the person: https only (redirects too), a size
@@ -129,6 +133,23 @@ struct Dropped(Mutex<Vec<PathBuf>>);
 #[derive(Default)]
 struct Launched(Mutex<Vec<PathBuf>>);
 
+/// The vispectra:// link the app was opened with, until the page takes it.
+#[derive(Default)]
+struct LaunchLink(Mutex<Option<String>>);
+
+/// The first vispectra:// link among the arguments (at most 2 KB).
+fn launch_link_of(args: &[std::ffi::OsString]) -> Option<String> {
+    args.iter()
+        .map(|a| a.to_string_lossy().into_owned())
+        .find(|a| a.len() <= 2048 && a.to_ascii_lowercase().starts_with("vispectra:"))
+}
+
+/// The link the app was opened with, once.
+#[tauri::command]
+fn launch_link(link: State<'_, LaunchLink>) -> Result<Option<String>, String> {
+    Ok(link.0.lock().map_err(|e| e.to_string())?.take())
+}
+
 /// What the page is told about a drop.
 #[derive(Clone, Serialize)]
 struct DropNotice {
@@ -182,7 +203,14 @@ fn launch_paths(args: impl IntoIterator<Item = std::ffi::OsString>) -> Vec<PathB
     let paths: Vec<PathBuf> = args
         .into_iter()
         .filter(|a| !a.to_string_lossy().starts_with('-'))
-        .map(PathBuf::from)
+        // Linux launchers give file:// addresses (Exec=… %U, for links too).
+        .map(|a| {
+            let s = a.to_string_lossy();
+            match s.strip_prefix("file://") {
+                Some(rest) => PathBuf::from(urlencoding::decode(rest).map(|d| d.into_owned()).unwrap_or_else(|_| rest.to_string())),
+                None => PathBuf::from(a),
+            }
+        })
         .filter(|p| p.exists())
         .collect();
     expand(&paths)
@@ -224,23 +252,26 @@ fn on_drag_drop(window: &tauri::Window, event: &DragDropEvent) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Opened with files (double click, "Open with"): the page may read them.
-    let launched = launch_paths(std::env::args_os().skip(1));
+    let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    let link = launch_link_of(&args);
+    let launched = launch_paths(args);
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(Dropped(Mutex::new(launched.clone())))
         .manage(Launched(Mutex::new(launched)))
+        .manage(LaunchLink(Mutex::new(link)))
         .on_window_event(|window, event| {
             if let WindowEvent::DragDrop(drop) = event { on_drag_drop(window, drop); }
         })
-        .invoke_handler(tauri::generate_handler![save_file, open_external, read_dropped, launch_files, fetch_url])
+        .invoke_handler(tauri::generate_handler![save_file, open_external, read_dropped, launch_files, launch_link, fetch_url])
         .run(tauri::generate_context!())
         .expect("error while running Vispectra");
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{download, expand, https_host, is_cloud, launch_paths, plain_name};
+    use super::{download, expand, https_host, is_cloud, launch_link_of, launch_paths, plain_name};
 
     #[test]
     fn a_dropped_folder_gives_its_files_in_order_without_hidden_ones() {
@@ -264,6 +295,20 @@ mod tests {
         let args = [file.clone().into_os_string(), "--flag".into(), dir.join("missing.csv").into_os_string()];
         assert_eq!(launch_paths(args), vec![file]);
         assert!(launch_paths(Vec::<std::ffi::OsString>::new()).is_empty());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_vispectra_link_among_the_arguments_and_file_addresses() {
+        let args: Vec<std::ffi::OsString> = vec!["--x".into(), "VISPECTRA://doi/10.5281/zenodo.5".into()];
+        assert_eq!(launch_link_of(&args), Some("VISPECTRA://doi/10.5281/zenodo.5".into()));
+        assert_eq!(launch_link_of(&["/tmp/a.csv".into()]), None);
+        let dir = std::env::temp_dir().join(format!("vispectra-uri-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("muestra 1.csv");
+        std::fs::write(&file, "x").unwrap();
+        let uri = format!("file://{}", file.to_string_lossy().replace(' ', "%20"));
+        assert_eq!(launch_paths([std::ffi::OsString::from(uri), "vispectra://doi/1".into()]), vec![file]);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
