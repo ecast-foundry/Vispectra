@@ -9,6 +9,8 @@
 //     file is not a table of text (the diagnostics say why).
 //   - sheet: an Excel workbook's sheet, decoded ({ rows, name }; text
 //     is null): main.js lays it out without the text compiler.
+//   - spc: a Galactic SPC file, decoded (formats/spc.js: { series,
+//     diagnostics }; text is null): main.js puts its spectra in columns.
 //   - diagnostics:
 //       BOM_DETECTED (info)       a BOM was detected
 //       ENCODING (info)           not UTF-8: UTF-16 by its BOM, or
@@ -18,6 +20,8 @@
 //       READ_XLS_LEGACY (error)   the old binary .xls (Excel 97–2003)
 //       READ_XLSX_EMPTY (error)   a workbook with no numbers in any sheet
 //       READ_ZIP_BROKEN (error)   a .xlsx that could not be unpacked
+//       READ_SPC_SHIMADZU (error) a Shimadzu UVProbe .spc (another format
+//                                 under the same extension)
 //       READ_BINARY (error)       not text: an image, a PDF, a ZIP, an
 //                                 instrument's own binary format…
 //
@@ -26,6 +30,7 @@
 // ============================================================
 
 import { isZip, isOle2, isXlsx, readXlsx } from '../formats/xlsx.js';
+import { isSpc, parseSpc } from '../formats/spc.js';
 
 const BOM_UTF8 = '﻿';
 
@@ -59,7 +64,11 @@ export async function readFile(file) {
   if (typeof file.arrayBuffer !== 'function') return normalizeText(await file.text());
   const bytes = new Uint8Array(await file.arrayBuffer());
 
-  if (isOle2(bytes)) return fail('READ_XLS_LEGACY');
+  // UVProbe writes its .spc as an OLE2 document, like the old Excel.
+  if (isOle2(bytes)) return fail(/\.spc$/i.test(file.name || '') ? 'READ_SPC_SHIMADZU' : 'READ_XLS_LEGACY');
+  // An instrument's SPC file: sniffed by its bytes, not its extension
+  // (after ZIP: "PK" has the same second byte as an SPC file).
+  if (!isZip(bytes) && isSpc(bytes)) return { text: null, spc: parseSpc(bytes), diagnostics: [] };
   if (isZip(bytes)) {
     if (!isXlsx(bytes)) return fail('READ_BINARY');
     try {

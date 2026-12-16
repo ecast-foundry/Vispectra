@@ -10,14 +10,16 @@ never leave it, and it works without internet.
 ## 1. Open a file
 
 Press **Open file** (or `Ctrl` + `O`), or drag the file onto the page.
-`.csv`, `.txt`, `.tsv`, `.dat`, `.asc`, `.xy`, JCAMP-DX (`.jdx`, `.dx`) and
-Excel (`.xlsx`) all work. There is no need to name the format: Vispectra
+`.csv`, `.txt`, `.tsv`, `.dat`, `.asc`, `.xy`, JCAMP-DX (`.jdx`, `.dx`), Galactic/GRAMS
+SPC (`.spc`, written by OMNIC, WiRE, LabSpec, WITec and many other programs)
+and Excel (`.xlsx`) all work. There is no need to name the format: Vispectra
 works out separators, decimals and headers. Above the plot you see what it
 read, for example "62 columns · 1201 rows · file.csv".
 
 From an Excel workbook the first sheet with numbers is read (if others have
 numbers too, it tells you which). The old Excel (`.xls`, 97–2003) is not:
-save it as `.xlsx` or `.csv`.
+save it as `.xlsx` or `.csv`. A Shimadzu UVProbe `.spc` is another format
+under the same extension: save it as text from UVProbe.
 
 When something is truly ambiguous, it **asks** instead of guessing. The
 usual case is a comma that could be a decimal mark or a separator:

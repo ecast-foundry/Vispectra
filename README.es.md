@@ -73,7 +73,7 @@ tu sistema.
 
 ### Lee el archivo como lo escribió el equipo
 
-CSV, TXT, DAT, ASC, XY, JCAMP-DX, Excel: comas decimales, preámbulos,
+CSV, TXT, DAT, ASC, XY, JCAMP-DX, SPC, Excel: comas decimales, preámbulos,
 metadatos, espectros en renglones, pares x/y en mallas distintas.
 Vispectra deduce la estructura del propio archivo, y cuando algo es de
 verdad ambiguo **pregunta**, mostrando una línea real. Nunca adivina en
@@ -205,7 +205,7 @@ ejecución más allá de las bibliotecas incluidas en `assets/vendor/`.
 | Capa | Carpeta | Qué hace |
 |---|---|---|
 | Compilador | `src/compiler/` | Fases puras 00–09: muestreo, léxico, canon, desambiguación, parser, diagnósticos |
-| Formatos | `src/formats/` | Estándares publicados decodificados como tales (JCAMP-DX, ADR-0113) |
+| Formatos | `src/formats/` | Estándares publicados decodificados como tales (JCAMP-DX, SPC; ADR-0113) |
 | Ciencia | `src/science/` | Pipeline tipado, núcleo numérico sin dependencias, cada operación (ADR-0101–0113) |
 | Gráfica | `src/plot/` | Dibujo híbrido SVG/Canvas, submuestreo MinMaxLTTB, anotaciones, texto con formato |
 | Servicios | `src/services/` | Lógica pura: recetas, YAML, exportación, mosaico, infografía, muestras |

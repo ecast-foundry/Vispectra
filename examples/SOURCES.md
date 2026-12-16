@@ -53,6 +53,25 @@ downloads them into `examples/<technique>/public/_large/` (ignored by git).
 | `reflectance/public/_large/oldhamite_enstatite_mixtures/` (13 files, ~1.2 MB each; `#` removed from the names) | [17] | CC BY 4.0 |
 | `uv-vis/public/_large/cspbbr3/` (zip, 3 MB; two CSV files of 5.4 and 4.1 MB inside) | [18] | CC0 |
 
+## Instrument binary files (`spc/`)
+
+Galactic/GRAMS SPC files as instruments and their programs write them,
+to test the SPC reader (`src/formats/spc.js`, `tests/formats/spc.test.js`).
+They come from the test data of open-source SPC readers, under their
+licences; only the names were changed. The two `.reference.txt` files are
+those readers' text output of the same files.
+
+| File | Original name | From | Licence |
+|---|---|---|---|
+| `spc/renishaw_wire_raman.spc` | `raman-caco3.spc` | [cheminfo/spc-parser](https://github.com/cheminfo/spc-parser) (given by its owner) | MIT |
+| `spc/renishaw_wire_raman_36_spectra.spc` | `raman-sion.spc` | cheminfo/spc-parser (given by its owner) | MIT |
+| `spc/thermo_omnic_raman_sulfate.spc` | `NDR0002.SPC` | cheminfo/spc-parser (given by its owner) | MIT |
+| `spc/agilent_resolutionpro_ftir.spc` | `resolutionPro.spc` | cheminfo/spc-parser (given by its owner) | MIT |
+| `spc/horiba_labram_raman.spc` | `LabRam-2.spc` | cheminfo/spc-parser, from [r-hyperspec/hySpc.read.spc](https://github.com/r-hyperspec/hySpc.read.spc) | MIT |
+| `spc/witec_raman_3_spectra.spc` | `Witec_timeseries3x.spc` | cheminfo/spc-parser, from r-hyperspec/hySpc.read.spc | MIT |
+| `spc/andor_counts_nm.spc`, `.reference.txt` | `CAthickyellow_try4_18.spc` | [hhaensel/SPCSpectra.jl](https://github.com/hhaensel/SPCSpectra.jl), from [rohanisaac/spc](https://github.com/rohanisaac/spc) | MIT / GPL-3.0 |
+| `spc/old_format_raman.spc`, `.reference.txt` | `DOERNER.spc` | hhaensel/SPCSpectra.jl, from rohanisaac/spc | MIT / GPL-3.0 |
+
 ## Datasets
 
 1. Raditya, D. (2026). *Raw UV-Vis Spectroscopy Data for Methylene Blue Degradation Using MOF/ZnO Composite Membranes*. Mendeley Data. [doi:10.17632/4d7mkzmbvh.1](https://doi.org/10.17632/4d7mkzmbvh.1)

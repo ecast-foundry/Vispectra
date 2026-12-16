@@ -11,13 +11,15 @@ funciona sin internet.
 
 Pulsa **Abrir archivo** (o `Ctrl` + `O`), o arrastra el archivo a la página.
 Sirven `.csv`, `.txt`, `.tsv`, `.dat`, `.asc`, `.xy`, JCAMP-DX (`.jdx`,
-`.dx`) y Excel (`.xlsx`). No hace falta decirle el formato: Vispectra deduce
+`.dx`), SPC de Galactic/GRAMS (`.spc`, el que escriben OMNIC, WiRE, LabSpec,
+WITec y muchos otros programas) y Excel (`.xlsx`). No hace falta decirle el formato: Vispectra deduce
 separadores, decimales y encabezados. Arriba de la gráfica verás qué leyó,
 por ejemplo «62 columnas · 1201 filas · archivo.csv».
 
 De un libro de Excel se lee la primera hoja con números (si otras también
 tienen, te dice cuáles). El Excel antiguo (`.xls`, 97–2003) no: guárdalo
-como `.xlsx` o `.csv`.
+como `.xlsx` o `.csv`. El `.spc` de Shimadzu UVProbe es otro formato con la
+misma extensión: guárdalo como texto desde UVProbe.
 
 Si algo es de verdad ambiguo, **te pregunta** en lugar de adivinar. El caso
 típico es una coma que puede ser decimal o separador:

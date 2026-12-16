@@ -11,13 +11,15 @@ saem dele, e funciona sem internet.
 
 Clique em **Abrir arquivo** (ou `Ctrl` + `O`), ou arraste o arquivo para a
 página. Servem `.csv`, `.txt`, `.tsv`, `.dat`, `.asc`, `.xy`, JCAMP-DX
-(`.jdx`, `.dx`) e Excel (`.xlsx`). Não é preciso dizer o formato: o
+(`.jdx`, `.dx`), SPC da Galactic/GRAMS (`.spc`, o que OMNIC, WiRE, LabSpec,
+WITec e muitos outros programas escrevem) e Excel (`.xlsx`). Não é preciso dizer o formato: o
 Vispectra deduz separadores, decimais e cabeçalhos. Acima do gráfico você vê
 o que ele leu, por exemplo «62 colunas · 1201 linhas · arquivo.csv».
 
 De uma pasta do Excel é lida a primeira planilha com números (se outras
 também têm, ele diz quais). O Excel antigo (`.xls`, 97–2003) não: salve
-como `.xlsx` ou `.csv`.
+como `.xlsx` ou `.csv`. O `.spc` do Shimadzu UVProbe é outro formato com a
+mesma extensão: salve-o como texto pelo UVProbe.
 
 Se algo for realmente ambíguo, ele **pergunta** em vez de adivinhar. O caso
 típico é uma vírgula que pode ser decimal ou separador:

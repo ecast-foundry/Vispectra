@@ -40,11 +40,13 @@ export async function compile(file, options = {}) {
   };
 
   // --- Phase 00 ---
-  const { text, sheet, diagnostics: d00 } = await readFile(file);
+  const { text, sheet, spc, diagnostics: d00 } = await readFile(file);
   collect(d00, { phase: '00_reading', fileName: file.name });
 
   // An Excel sheet says what each cell is: decoded, not inferred.
   if (sheet) return compileSheet(sheet, log, diagnostics);
+  // So does an instrument's SPC file (formats/spc.js).
+  if (spc) return compileSeries(spc.series, spc.diagnostics, 'spc', collect, file, log, diagnostics);
 
   // Not a table of text (an old .xls, an image, an instrument's binary
   // format…): the reading diagnostics say what it was.
@@ -287,11 +289,20 @@ function compileSheet(sheet, log, diagnostics) {
  */
 function compileJcamp(text, collect, file, log, diagnostics) {
   const { series, diagnostics: dj } = parseJcamp(text);
-  collect(dj, { phase: 'jcamp', fileName: file.name });
+  return compileSeries(series, dj, 'jcamp', collect, file, log, diagnostics);
+}
+
+/**
+ * Spectra decoded by a format (JCAMP-DX, SPC) as a compile result: in
+ * columns (toTable), with the units they declare. xUnit/yQuantity come
+ * already mapped (SPC) or from the file's XUNITS/YUNITS (JCAMP-DX).
+ */
+function compileSeries(series, dj, format, collect, file, log, diagnostics) {
+  collect(dj, { phase: format, fileName: file.name });
   const table = toTable(series);
   const rows = table.columns[0]?.length ?? 0;
   const failed = !rows || dj.some((d) => d.severity === 'error');
-  collect([{ severity: 'info', code: 'JCAMP_READ', params: { series: series.length, points: rows, layout: table.layout } }], { phase: 'jcamp', fileName: file.name });
+  collect([{ severity: 'info', code: format === 'jcamp' ? 'JCAMP_READ' : 'SPC_READ', params: { series: series.length, points: rows, layout: table.layout } }], { phase: format, fileName: file.name });
   const first = series[0];
   return finalize({
     status: failed ? 'failed' : 'ok',
@@ -302,8 +313,8 @@ function compileJcamp(text, collect, file, log, diagnostics) {
     totalRows: rows,
     log, diagnostics,
     preamble: [table.header.join('\t')],
-    format: 'jcamp',
-    units: first ? { xUnit: first.xUnit, yQuantity: series.every((s) => s.yQuantity === first.yQuantity) ? first.yQuantity : null, x: first.meta.xUnits, y: first.meta.yUnits } : null,
+    format,
+    units: first ? { xUnit: first.xUnit, yQuantity: series.every((s) => s.yQuantity === first.yQuantity) ? first.yQuantity : null, x: first.meta.xUnits ?? first.meta.xType, y: first.meta.yUnits ?? first.meta.yType } : null,
   });
 }
 

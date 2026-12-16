@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- SPC files (Thermo Galactic / GRAMS), the binary format that OMNIC,
+  WiRE, LabSpec, WITec, GRAMS and many instruments write, are read by
+  their specification: the new format (both byte orders) and the old
+  one; one or many spectra, on an even or explicit X, or each with its
+  own X; float or scaled integer values. The units the file declares
+  are offered, the spectra are named by their memo or their Z (time,
+  position…), and a cut file keeps its complete spectra. A Shimadzu
+  UVProbe `.spc` (another format under the same extension) is named as
+  such. Sample files from Renishaw, Thermo, Agilent, Horiba, WITec and
+  Andor in `examples/spc/`.
 - The empty screen offers three solved cases, opened with one click
   and without a connection: the band gap of a real TiO₂ (diffuse
   reflectance, Kubelka–Munk, Tauc against the baseline), the area of a
