@@ -195,6 +195,10 @@ There are no dates. Milestones are completed when they are ready.
       or the top bar, not shown inside the desktop app) that links to the
       latest release and says what it adds (double click and "Open with",
       native save, works without a browser); today only the README says it.
+- [ ] The desktop app and the installed app on a phone: a link to the
+      online documentation and to the project (the guide inside works
+      offline, but the way to the site, the releases and the citation
+      should be one click away there too).
 - [ ] Desktop app (Tauri): optionally serve the app on the local network
       with a QR (same Wi-Fi), to use it on a phone without internet.
 - [x] Undo / redo of the whole work (Ctrl+Z, Ctrl+Shift+Z): treatment,
@@ -480,11 +484,10 @@ defaults draw what was drawn before.
       or halo behind a text, rotation of any text.
 - [ ] The rest, as they are found: grid colour and line, curve opacity,
       marker size, title alignment…
-- [ ] **Axis numbers that never overlap (rigour, not taste).** Today the
-      step is a round number near range/6, chosen without measuring the
-      labels or the axis length, and nothing checks that two numbers do
-      not touch (`src/plot/axes.js`); the axis ends get a label when the
-      nearest tick is 0.6 steps away, also without measuring. To do:
+- [x] **Axis numbers that never overlap (rigour, not taste)**
+      (`src/plot/ticks.js`). Before, the step was a round number near
+      range/6, chosen without measuring the labels or the axis length,
+      and nothing checked that two numbers did not touch. Done:
   - choose the ticks knowing each label's width and the axis length, as
     the extended Wilkinson algorithm does (Talbot, Lin, Hanrahan 2010:
     simplicity, coverage, density and legibility, with a minimum space
@@ -494,13 +497,20 @@ defaults draw what was drawn before.
     axis starts on a labelled round number ("loose" limits, extended to the
     next tick) or its own start is labelled ("tight" limits); the X and Y
     numbers at the corner must not touch each other;
-  - checked at the size the figure is exported at, not only on screen;
-  - per axis, in "More options": limits (data, loose, fixed), at most N
-    labels, minimum space between labels (pt), decimals, a common factor
-    in the title (×10³) to shorten the numbers, distance of the numbers
-    from the axis;
-  - when fixed settings would make numbers overlap, Vispectra says so
-    instead of drawing them on top of each other.
+  - per axis, in "More options": limits (round numbers or the data's),
+    at most N numbers, minimum space between them;
+  - ticks the user places keep their places; their numbers are thinned
+    (one in 2, 4, 5…) on round multiples, the ends kept, and the panel
+    says so;
+  - X is widened by at most a tenth of its range; Y never goes below zero
+    when the data do not; the left margin is measured from the widest Y
+    number (it was a fixed 40 px, so long numbers ran into the Y title);
+  - 20 000 random axes checked: no two numbers touch, both ends labelled
+    (only the corner on axes too short for two numbers).
+  Still to do: a common factor in the title (×10³) to shorten numbers
+  such as 1.50×10⁴; decimals chosen by hand; distance of the numbers from
+  the axis; the same guarantees on a log axis; the exported figure
+  measured at its own size (today it is the screen's, scaled).
   Sources: Talbot, Lin & Hanrahan, *An Extension of Wilkinson's Algorithm
   for Positioning Tick Labels on Axes* (IEEE TVCG 2010); Nature's figure
   guide (labels must not overlap each other or the data); 3–5 labelled

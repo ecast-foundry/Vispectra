@@ -733,6 +733,9 @@ body.mode-figure #rolePanel > .export-figure {
 .fig-more > summary { cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--c-link); padding: 4px 0; }
 .fig-more__body { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 6px; }
 .fig-more__stack { display: grid; gap: 10px; padding-top: 6px; }
+.axis-warn { margin: 0; padding: 8px 10px; font-size: 0.82rem; line-height: 1.4; color: var(--c-text); background: color-mix(in srgb, var(--c-warning) 12%, transparent); border-left: 3px solid var(--c-warning); }
+.axis-warn[hidden] { display: none; }
+.cfg-auto-only[hidden] { display: none; }
 .fig-more__stack .ap-color { width: 3rem; height: 2.25rem; padding: 2px; cursor: pointer; }
 
 /* Segmented choice: radios that look like one bar of buttons */

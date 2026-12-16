@@ -1,6 +1,8 @@
 import { DEFAULT_SIZES } from './sizes.js';
 function defaultAxis() {
-  return { scale: 'linear', mode: 'auto', count: 5, step: 0.5, format: 'auto', minor: 0, label: '', showMinorLabels: false, invert: false };
+  // limits: 'loose' (widened to labelled round numbers) | 'data';
+  // maxTicks 0 and labelGap null: chosen from the axis (plot/ticks.js).
+  return { scale: 'linear', mode: 'auto', count: 5, step: 0.5, format: 'auto', minor: 0, label: '', showMinorLabels: false, invert: false, limits: 'loose', maxTicks: 0, labelGap: null };
 }
 
 export const state = {

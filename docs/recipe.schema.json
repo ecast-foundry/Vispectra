@@ -112,6 +112,33 @@
             "invert": {
               "description": "Runs right to left (or top to bottom), as wavenumbers are often drawn.",
               "type": "boolean"
+            },
+            "limits": {
+              "description": "loose: the axis is widened (at most a tenth of its range on each side) to labelled round numbers; data: it keeps the data's limits and labels its ends. Either way the corner says its value.",
+              "type": "string",
+              "enum": [
+                "loose",
+                "data"
+              ]
+            },
+            "maxTicks": {
+              "description": "At most this many numbers (0: as many as fit without touching).",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20
+            },
+            "labelGap": {
+              "description": "Minimum space between two numbers (px; null: one em on X, half on Y).",
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "additionalProperties": false
@@ -174,6 +201,33 @@
             "invert": {
               "description": "Runs right to left (or top to bottom), as wavenumbers are often drawn.",
               "type": "boolean"
+            },
+            "limits": {
+              "description": "loose: the axis is widened (at most a tenth of its range on each side) to labelled round numbers; data: it keeps the data's limits and labels its ends. Either way the corner says its value.",
+              "type": "string",
+              "enum": [
+                "loose",
+                "data"
+              ]
+            },
+            "maxTicks": {
+              "description": "At most this many numbers (0: as many as fit without touching).",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20
+            },
+            "labelGap": {
+              "description": "Minimum space between two numbers (px; null: one em on X, half on Y).",
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "additionalProperties": false

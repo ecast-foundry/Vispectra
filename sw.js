@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = '7df5b13d9766';
+const VERSION = 'ec091797a3ba';
 const SHELL = [
   './',
   'index.html',
@@ -141,6 +141,7 @@ const SHELL = [
   'src/chem/inchi.js',
   'src/services/configSpec.js',
   'src/plot/axes.js',
+  'src/plot/ticks.js',
   'src/plot/layout.js',
   'src/plot/downsampler.js',
   'src/plot/touchGestures.js',

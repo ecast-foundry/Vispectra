@@ -88,6 +88,20 @@ exponentes como ×10ⁿ y grosor de las líneas.
 
 El título de Y sale de la **magnitud** elegida en Análisis («Absorbancia»).
 
+**Los números de un eje nunca se encimen ni se giran.** En modo automático
+Vispectra los elige sabiendo cuánto mide cada uno y cuánto mide el eje (el
+método de Wilkinson extendido: pasos redondos de 1, 2, 2.5, 3, 4 o 5 × 10ⁿ,
+en múltiplos del paso), y pone menos antes que amontonarlos. **La esquina
+donde se cruzan los ejes siempre dice su valor:** el eje empieza y termina
+en un número redondo con su número (X se alarga a lo más una décima de su
+rango, para que un espectro conserve el suyo; Y nunca baja de cero si los
+datos no lo hacen) o, cuando tú fijas sus límites, sus extremos llevan su
+propio valor. Con marcas que pones tú (un número de ellas o un paso), todas
+las marcas se quedan y, si sus números se tocarían, se numera una de cada
+2, 4, 5…; el panel lo dice. En **Más opciones**, para cada eje: dónde
+empieza y termina (números redondos o los de los datos), cuántos números
+como máximo y el espacio entre ellos.
+
 ## Series y leyenda
 
 **Series** tiene la lista de series (qué se dibuja, color, línea, grosor) y

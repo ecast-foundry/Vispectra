@@ -88,6 +88,20 @@ e espessura das linhas.
 
 O título do Y vem da **grandeza** escolhida em Análise («Absorbância»).
 
+**Os números de um eixo nunca se sobrepõem nem são girados.** No modo
+automático o Vispectra os escolhe sabendo quanto mede cada um e quanto mede
+o eixo (o método de Wilkinson estendido: passos redondos de 1, 2, 2,5, 3, 4
+ou 5 × 10ⁿ, em múltiplos do passo), e coloca menos em vez de amontoá-los.
+**O canto onde os eixos se cruzam sempre diz seu valor:** o eixo começa e
+termina num número redondo com seu número (o X se alonga no máximo um
+décimo da sua faixa, para que um espectro mantenha a sua; o Y nunca desce
+abaixo de zero se os dados não descem) ou, quando você fixa os limites, os
+extremos levam seu próprio valor. Com marcas que você coloca (um número
+delas ou um passo), todas ficam e, se os números se tocariam, uma em cada
+2, 4, 5… é numerada; o painel avisa. Em **Mais opções**, para cada eixo:
+onde começa e termina (números redondos ou os dos dados), quantos números
+no máximo e o espaço entre eles.
+
 ## Séries e legenda
 
 **Séries** tem a lista de séries (o que é desenhado, cor, linha, espessura)

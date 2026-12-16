@@ -19,6 +19,7 @@ export const FRAME_MODES = ['stretch', 'extend', 'crop'];
 export const AXIS_SCALES = ['linear', 'log10'];
 export const AXIS_MODES = ['auto', 'count', 'step', 'nice'];
 export const AXIS_FORMATS = ['auto', 'fixed', 'scientific', 'none'];
+export const AXIS_LIMITS = ['loose', 'data'];
 export const FONT_FAMILIES = ['cm', 'serif', 'sans'];
 export const TICK_DIRECTIONS = ['in', 'out', 'inout'];
 export const GRIDS = ['none', 'major', 'both'];
@@ -53,6 +54,9 @@ const axis = {
     label: str('The axis title (TeX-like markup: _{sub}, ^{sup}, \\alpha).'),
     showMinorLabels: bool('Numbers on the minor ticks too.'),
     invert: bool('Runs right to left (or top to bottom), as wavenumbers are often drawn.'),
+    limits: oneOf(AXIS_LIMITS, 'loose: the axis is widened (at most a tenth of its range on each side) to labelled round numbers; data: it keeps the data\'s limits and labels its ends. Either way the corner says its value.'),
+    maxTicks: int('At most this many numbers (0: as many as fit without touching).', { min: 0, max: 20 }),
+    labelGap: nullable(num('Minimum space between two numbers (px; null: one em on X, half on Y).', { min: 0, max: 100 })),
   },
 };
 

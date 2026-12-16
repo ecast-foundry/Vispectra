@@ -24,6 +24,18 @@ export function initAxesPanel(onUpdate) {
       <div class="cfg-minor-labels">${switchRow({ id: `ax-${axis}-minor-labels`, label: t('axis_show_minor_labels') })}</div>
       ${field({ label: t('axis_format'), forId: `ax-${axis}-format`, control: sel('cfg-format', [['auto', 'axis_format_auto'], ['fixed', 'axis_format_fixed'], ['scientific', 'axis_format_scientific'], ['none', 'axis_format_none']]).replace('<select', `<select id="ax-${axis}-format"`) })}
       ${switchRow({ id: `ax-${axis}-invert`, label: t('axis_invert') })}
+      <p class="axis-warn" id="ax-${axis}-warn" role="status" hidden></p>
+      <details class="fig-more"><summary>${t('legend_more_options')}</summary>
+        <div class="fig-more__stack">
+          <div class="cfg-auto-only">
+            ${segmented({ name: `ax-${axis}-limits`, label: t('axis_limits'), stack: true, options: [['loose', t('axis_limits_loose')], ['data', t('axis_limits_data')]] })}
+          </div>
+          <div class="field-pair">
+            <div class="cfg-auto-only">${field({ label: t('axis_max_ticks'), forId: `ax-${axis}-max`, control: `<input type="number" id="ax-${axis}-max" min="2" max="20" step="1" placeholder="${t('legend_auto')}">` })}</div>
+            ${field({ label: t('axis_label_gap'), forId: `ax-${axis}-gap`, control: `<div class="num-unit"><input type="number" id="ax-${axis}-gap" min="0" max="100" step="1" placeholder="${t('legend_auto')}"><span>px</span></div>` })}
+          </div>
+        </div>
+      </details>
     </div>
   `;
 
@@ -40,6 +52,17 @@ export function initAxesPanel(onUpdate) {
   onSeg(container, 'ax-which', showAxis);
   showAxis(currentAxis);
 
+  // Ticks whose numbers were thinned so they do not touch
+  // (state.axisThinned, written by plot/renderer.js at each draw).
+  const syncWarn = (axis) => {
+    const warn = container.querySelector(`#ax-${axis}-warn`);
+    const every = state.axisThinned?.[axis] || 1;
+    if (!warn) return;
+    warn.hidden = every <= 1;
+    if (every > 1) warn.textContent = t('axis_thinned_note', { n: every });
+  };
+  document.addEventListener('vispectra:axes', () => { syncWarn('x'); syncWarn('y'); });
+
   const syncUI = (axis) => {
     const conf = state.axisConfig[axis];
     const group = container.querySelector(`[data-axis="${axis}"]`);
@@ -54,6 +77,12 @@ export function initAxesPanel(onUpdate) {
     group.querySelector('.cfg-count').value = conf.count;
     group.querySelector('.cfg-step').value = conf.step;
     group.querySelector(`#ax-${axis}-invert`).checked = conf.invert === true;
+    setSeg(group, `ax-${axis}-limits`, conf.limits === 'data' ? 'data' : 'loose');
+    const keep = (el, v) => { if (document.activeElement !== el) el.value = v; };
+    keep(group.querySelector(`#ax-${axis}-max`), conf.maxTicks > 0 ? String(conf.maxTicks) : '');
+    keep(group.querySelector(`#ax-${axis}-gap`), Number.isFinite(conf.labelGap) ? String(conf.labelGap) : '');
+    group.querySelectorAll('.cfg-auto-only').forEach((el) => { el.hidden = isLog || (conf.mode || 'auto') !== 'auto'; });
+    syncWarn(axis);
 
     group.querySelector('.cfg-linear-options').hidden = isLog;
     group.querySelector('.cfg-minor-labels').hidden = !(conf.minor > 0);
@@ -82,6 +111,15 @@ export function initAxesPanel(onUpdate) {
     group.querySelector('.cfg-count').onchange = (e) => handleChange('count', parseInt(e.target.value) || 5);
     group.querySelector('.cfg-step').onchange = (e) => handleChange('step', parseFloat(e.target.value) || 1);
     group.querySelector(`#ax-${axis}-invert`).onchange = (e) => handleChange('invert', e.target.checked);
+    onSeg(group, `ax-${axis}-limits`, (v) => handleChange('limits', v));
+    group.querySelector(`#ax-${axis}-max`).onchange = (e) => {
+      const v = parseInt(e.target.value, 10);
+      handleChange('maxTicks', Number.isFinite(v) ? Math.min(20, Math.max(2, v)) : 0);
+    };
+    group.querySelector(`#ax-${axis}-gap`).onchange = (e) => {
+      const v = parseFloat(e.target.value);
+      handleChange('labelGap', Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : null);
+    };
   });
 
   syncUI('x');

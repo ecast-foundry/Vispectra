@@ -1,4 +1,5 @@
 import { generateTicks, formatLabelParts } from './axes.js';
+import { axisTicks, thinLabels, decimalsFor } from './ticks.js';
 import { sizesPx } from './sizes.js';
 import { InkGrid, placeLegend, placeLabels, labelDecimals } from './layout.js';
 import { state } from './state.js';
@@ -58,8 +59,10 @@ function textWidth(text, sizePx, fontStack, weight = '') {
   } catch { return plain.length * sizePx * 0.55; }
 }
 
-export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, baseHeight, yIndices) {
-  const plotWidth = baseWidth - margin.left - margin.right;
+export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth, baseHeight, yIndices) {
+  // The margins may grow to hold the axis numbers (below), so a copy.
+  const margin = { ...marginIn };
+  let plotWidth = baseWidth - margin.left - margin.right;
   const plotHeight = baseHeight - margin.top - margin.bottom;
 
   const legendCfg = resolveLegend(state.graphConfig.legend);
@@ -129,17 +132,16 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
     plot: { left: margin.left, top: margin.top, width: plotWidth, height: plotHeight },
     base: { width: baseWidth, height: baseHeight },
   });
-  const outsideLegend = showLegend && isOutside(legendCfg.position) ? layoutLegend(legendArgs()) : null;
-  const extraW = outsideLegend?.extraW || 0;
-  const extraH = outsideLegend?.extraH || 0;
-
-  const totalWidth = baseWidth + extraW;
-  const totalHeight = baseHeight + extraH;
-
-  svg.setAttribute('viewBox', `0 0 ${totalWidth} ${totalHeight}`);
-  const wrapper = svg.parentNode;
-  // Its width is set by the page (ui.js fitPlot) to fill the plot pane.
-  wrapper.style.aspectRatio = `${totalWidth} / ${totalHeight}`;
+  let outsideLegend, totalWidth, totalHeight;
+  const frameFigure = () => {
+    outsideLegend = showLegend && isOutside(legendCfg.position) ? layoutLegend(legendArgs()) : null;
+    totalWidth = baseWidth + (outsideLegend?.extraW || 0);
+    totalHeight = baseHeight + (outsideLegend?.extraH || 0);
+    svg.setAttribute('viewBox', `0 0 ${totalWidth} ${totalHeight}`);
+    // Its width is set by the page (ui.js fitPlot) to fill the plot pane.
+    svg.parentNode.style.aspectRatio = `${totalWidth} / ${totalHeight}`;
+  };
+  frameFigure();
 
   // ── Canvas ──
   let canvas = document.getElementById('plotCanvas');
@@ -217,11 +219,70 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   if (isLogX && minX <= 0) minX = 1e-10;
   if (isLogY && minY <= 0) minY = 1e-10;
 
-  if (viewLimits.minY === null && !isLogY) {
+  // A margin around the data, unless the axis keeps the data's own limits.
+  if (viewLimits.minY === null && !isLogY && configY.limits !== 'data') {
     const yRange = maxY - minY || 1;
+    // Data that never go below zero do not get an axis that does.
+    const nonNegative = minY >= 0;
     minY -= yRange * 0.05;
     maxY += yRange * 0.05;
+    if (nonNegative && minY < 0) minY = 0;
   }
+
+  // ── The numbers of the axes (plot/ticks.js) ──
+  // On a linear axis in automatic mode the numbers are chosen knowing
+  // their widths and the axis length, so they never touch; the corner
+  // always says its value (the axis widened to round numbers, or its
+  // ends labelled). Y first: its numbers set the left margin, and the
+  // width left sets the X numbers.
+  const tickWidth = (cfg) => (v, d) => {
+    const parts = formatLabelParts(v, d, cfg.format, false, useSuper);
+    return textWidth(parts.pre, SZ.tick, fontStack) + (parts.sup ? 0.7 * textWidth(parts.sup, SZ.tick, fontStack) : 0);
+  };
+  const planAxis = (cfg, lo, hi, isLog, auto, axis, length) => {
+    if (isLog || (cfg.mode && cfg.mode !== 'auto')) {
+      // The user's ticks stay; their numbers are thinned if they would touch.
+      const t = generateTicks(lo, hi, cfg, isLog);
+      if (isLog || cfg.format === 'none') return { ...t, min: lo, max: hi, labelled: t.ticks, every: 1 };
+      t.decimals = Math.min(t.decimals, decimalsFor(t.ticks));
+      const thin = thinLabels(t.ticks, lo, hi, {
+        axis, length, fontPx: SZ.tick, measure: tickWidth(cfg), gap: Number.isFinite(cfg.labelGap) ? cfg.labelGap : null, decimals: t.decimals,
+      });
+      // No more decimals than the numbers shown need (a count gives
+      // values such as 461.579: those keep the usual ones).
+      return { ...t, min: lo, max: hi, labelled: thin.labelled, every: thin.every, decimals: Math.min(t.decimals, decimalsFor(thin.labelled)) };
+    }
+    return axisTicks({
+      min: lo, max: hi, length, axis, fontPx: SZ.tick, measure: tickWidth(cfg),
+      limits: cfg.limits === 'data' ? 'data' : 'loose', auto,
+      gap: Number.isFinite(cfg.labelGap) ? cfg.labelGap : null,
+      maxTicks: Number.isInteger(cfg.maxTicks) ? cfg.maxTicks : 0, minor: cfg.minor,
+    });
+  };
+  const yTicksData = planAxis(configY, transformY(minY), transformY(maxY), isLogY, viewLimits.minY === null || viewLimits.maxY === null, 'y', plotHeight);
+  if (!isLogY) { minY = yTicksData.min; maxY = yTicksData.max; }
+  // Room for the widest Y number between the axis and its title.
+  if (configY.format !== 'none') {
+    const wides = yTicksData.labelled.map((v) => tickWidth(configY)(isLogY ? v : v, yTicksData.decimals));
+    const need = 20 * kL + SZ.label * 0.6 + 6 * kT + Math.max(0, ...wides) + 10 * kT;
+    if (!isLogY && need > margin.left) { plotWidth -= need - margin.left; margin.left = need; }
+  }
+  let xTicksData = planAxis(configX, transformX(minX), transformX(maxX), isLogX, viewLimits.minX === null || viewLimits.maxX === null, 'x', plotWidth);
+  // The last X number must not leave the figure.
+  if (!isLogX && configX.format !== 'none' && xTicksData.labelled.length) {
+    const end = invertX ? xTicksData.labelled[0] : xTicksData.labelled[xTicksData.labelled.length - 1];
+    const half = tickWidth(configX)(end, xTicksData.decimals) / 2 + 2 * kT;
+    if (Math.abs(end - (invertX ? xTicksData.min : xTicksData.max)) < 1e-9 * Math.abs(xTicksData.max - xTicksData.min) && half > margin.right) {
+      plotWidth -= half - margin.right; margin.right = half;
+      xTicksData = planAxis(configX, transformX(minX), transformX(maxX), isLogX, viewLimits.minX === null || viewLimits.maxX === null, 'x', plotWidth);
+    }
+  }
+  if (!isLogX) { minX = xTicksData.min; maxX = xTicksData.max; }
+  if (margin.left !== marginIn.left || margin.right !== marginIn.right) frameFigure();
+  // What the axes look like now, for the panel's warnings.
+  // How many of the user's ticks carry a number (1: all), for the axes panel.
+  state.axisThinned = { x: xTicksData.every || 1, y: yTicksData.every || 1 };
+  try { document.dispatchEvent(new CustomEvent('vispectra:axes')); } catch { /* no page */ }
 
   const tMinX = transformX(minX), tMaxX = transformX(maxX);
   const tMinY = transformY(minY), tMaxY = transformY(maxY);
@@ -252,8 +313,6 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
   clippedGroup.setAttribute('clip-path', `url(#${clipId})`);
   svg.appendChild(clippedGroup);
 
-  const xTicksData = generateTicks(tMinX, tMaxX, configX, isLogX);
-  const yTicksData = generateTicks(tMinY, tMaxY, configY, isLogY);
 
   // ── Helpers ──
   const createLabel = (val, ticksData, isXAxis, isLog, pos) => {
@@ -380,7 +439,9 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
     }
   });
 
-  // ── Major ticks ──
+  // ── Major ticks (a tick too close to a labelled end keeps no number) ──
+  const xLabelled = new Set(xTicksData.labelled);
+  const yLabelled = new Set(yTicksData.labelled);
   xTicksData.ticks.forEach(val => {
     const actualVal = inverseTransformX(val);
     const p = mapX(actualVal);
@@ -388,7 +449,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
     if (gridMode === 'major' || gridMode === 'both') drawGridLine(true, p, false);
     drawTickAt(true, p, false);
     if (mirror) drawTickAt(true, p, true);
-    svg.appendChild(createLabel(actualVal, xTicksData, true, isLogX, p));
+    if (xLabelled.has(val)) svg.appendChild(createLabel(actualVal, xTicksData, true, isLogX, p));
   });
   yTicksData.ticks.forEach(val => {
     const actualVal = inverseTransformY(val);
@@ -397,7 +458,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, margin, baseWidth, 
     if (gridMode === 'major' || gridMode === 'both') drawGridLine(false, p, false);
     drawTickAt(false, p, false);
     if (mirror) drawTickAt(false, p, true);
-    svg.appendChild(createLabel(actualVal, yTicksData, false, isLogY, p));
+    if (yLabelled.has(val)) svg.appendChild(createLabel(actualVal, yTicksData, false, isLogY, p));
   });
 
   // ── Frame (4 sides) ──

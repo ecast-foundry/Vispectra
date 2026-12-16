@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The numbers of an axis never touch and are never turned: in automatic
+  mode they are chosen knowing each one's width and the axis length
+  (extended Wilkinson: round steps on multiples of the step), and the
+  corner where the axes meet always says its value: the axis starts and
+  ends on labelled round numbers (X widened by at most a tenth of its
+  range), or its ends carry their own value when its limits are set.
+  Ticks placed by hand stay; if their numbers would touch, one in 2, 4,
+  5… is numbered, and the panel says so. More options per axis: where it
+  starts and ends, at most how many numbers, the space between them.
+
 - The legend, in finer detail (Figure → Legend → More options): columns,
   last curve first, a title, alignment beside or below the plot, distance
   from it, the dashed line and a box outside, background colour and
@@ -55,6 +65,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   name, in any of the three languages and without caring for accents
   (`línea base`, `baseline`, `kubelka`); `Enter` applies it. It also
   opens a file, the modes, the guide and the shortcuts.
+
+### Changed
+
+- Axis numbers carry the decimals they need and no more, the same on the
+  whole axis (0, 1, 2 rather than 0.0, 1.0, 2.0).
+
+### Fixed
+
+- Long Y numbers (10000, 0.0035…) no longer run into the Y title: the left
+  margin is measured from the widest one.
+- Data that never go below zero no longer get a Y axis that does (the 5 %
+  margin around them stopped at zero).
 
 ## [0.2.2] - 2026-12-16
 

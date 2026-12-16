@@ -86,12 +86,29 @@ four sides, grid, exponents as ×10ⁿ and line widths.
 
 The Y title comes from the **quantity** chosen in Analysis ("Absorbance").
 
+**The numbers of an axis never touch, and are never turned.** In automatic
+mode Vispectra chooses them knowing how wide each one is and how long the
+axis is (the extended Wilkinson method: round steps of 1, 2, 2.5, 3, 4 or
+5 × 10ⁿ, on multiples of the step), and puts fewer of them rather than
+crowding them. **The corner where the axes meet always says its value:**
+the axis starts and ends on a labelled round number (X is widened by at
+most a tenth of its range, so a spectrum keeps its range; Y is never taken
+below zero if the data are not), or, when you set its limits, its ends
+carry their own value. With ticks you place yourself (a number of them, or
+a step), every tick stays and, if their numbers would touch, one in 2, 4,
+5… is numbered; the panel says so. In **More options**, for each axis:
+where it starts and ends (round numbers, or the data's), at most how many
+numbers, and the space between them.
+
 ## Series and legend
 
 **Series** has the list of series (what is drawn, colour, line, width) and
 the **markers**. **Legend** shows or hides it; the little sketch of the
 figure lets you choose where with a click, or **Automatic**, which puts it
-in the emptiest corner.
+in the emptiest corner. Its **More options**: columns, the last curve
+first, a title, alignment and a box when it is beside or below the plot,
+distance from it, background and its opacity, margins, row height, the
+line sample, the text colour and the column width.
 
 ![The Series tab](../img/en/tab-series.webp "Series: each series with its box, colour and style; below, the markers.")
 
