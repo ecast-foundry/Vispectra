@@ -100,13 +100,18 @@ extremos levam seu próprio valor. Com marcas que você coloca (um número
 delas ou um passo), todas ficam e, se os números se tocariam, uma em cada
 2, 4, 5… é numerada; o painel avisa. Em **Mais opções**, para cada eixo:
 onde começa e termina (números redondos ou os dos dados), quantos números
-no máximo e o espaço entre eles.
+no máximo, o espaço entre eles, seus decimais (à mão: os números são
+escolhidos para continuarem sem se tocar) e sua distância do eixo. Os
+números são escolhidos no tamanho em que a figura é exportada, não no da
+tela.
 
 **Um fator comum.** Números de 10 000 ou mais, ou menores que 0,01, são
 escritos divididos por uma potência de dez mostrada uma só vez: 0, 0.5 …
 2.5 com ×10⁴ sobre os números do Y, em vez de 2.50×10⁴ em cada um. No X
 vai no título, "(×10⁴)", a menos que caiba sob o último número. Em **Mais
-opções**: a potência à mão, o fator no título ou os números inteiros.
+opções**: a potência à mão, o fator no título ou os números inteiros; num
+título, "Corrente (×10⁻³ A)" ou a forma ISO "Corrente / 10⁻³ A" (o número
+é a grandeza dividida pela unidade).
 
 **Um X, vários Y.** No fim da aba, **Empilhar em segmentos** desenha as
 curvas uma sobre a outra, cada segmento com seu próprio eixo Y, números e

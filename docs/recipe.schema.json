@@ -161,6 +161,40 @@
                 }
               ]
             },
+            "factorForm": {
+              "description": "How the factor is written in a title: times, \"Current (×10⁻³ A)\"; slash (ISO 80000), \"Current / 10⁻³ A\".",
+              "type": "string",
+              "enum": [
+                "times",
+                "slash"
+              ]
+            },
+            "decimals": {
+              "description": "Decimals of the numbers, by hand (null: the fewest that write every number exactly). The numbers are chosen so they do not touch with them.",
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 6
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "labelPad": {
+              "description": "Distance of the numbers from the axis (px; null: 8 under X, 10 beside Y).",
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 40
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "factorAt": {
               "description": "Where the factor goes: axis (at the end of the axis) or title (in the axis title, \"(×10⁴)\"). It goes in the title when the end of the axis has no room.",
               "type": "string",
@@ -273,6 +307,40 @@
                   "type": "integer",
                   "minimum": -30,
                   "maximum": 30
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "factorForm": {
+              "description": "How the factor is written in a title: times, \"Current (×10⁻³ A)\"; slash (ISO 80000), \"Current / 10⁻³ A\".",
+              "type": "string",
+              "enum": [
+                "times",
+                "slash"
+              ]
+            },
+            "decimals": {
+              "description": "Decimals of the numbers, by hand (null: the fewest that write every number exactly). The numbers are chosen so they do not touch with them.",
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 6
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "labelPad": {
+              "description": "Distance of the numbers from the axis (px; null: 8 under X, 10 beside Y).",
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 40
                 },
                 {
                   "type": "null"

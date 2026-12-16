@@ -416,6 +416,11 @@ export default {
   stack_log: "Log scale for this segment's Y",
   log_offer_x: "X spans {n} decades and its points spread over them: in log scale each decade can be read.",
   log_offer_go: "Log X",
+  axis_decimals: "Decimals",
+  axis_label_pad: "Distance from the axis",
+  axis_factor_form: "In a title, written",
+  axis_factor_form_times: "Current (×10⁻³ A)",
+  axis_factor_form_slash: "Current / 10⁻³ A (ISO)",
   axes_each: "Each axis",
   // Undo and shortcuts (src/ui/history.js)
   undo: "Undo",

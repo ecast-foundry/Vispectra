@@ -98,13 +98,18 @@ carry their own value. With ticks you place yourself (a number of them, or
 a step), every tick stays and, if their numbers would touch, one in 2, 4,
 5… is numbered; the panel says so. In **More options**, for each axis:
 where it starts and ends (round numbers, or the data's), at most how many
-numbers, and the space between them.
+numbers, the space between them, their decimals (by hand: the numbers
+are chosen so they still do not touch) and their distance from the axis.
+The numbers are chosen at the size the figure is exported at, not the
+screen's.
 
 **A common factor.** Numbers of 10 000 or more, or under 0.01, are written
 divided by a power of ten shown once: 0, 0.5 … 2.5 with ×10⁴ over the Y
 numbers, instead of 2.50×10⁴ on each. On X it goes in its title,
 "(×10⁴)", unless there is room under the last number. In **More options**:
-the power by hand, the factor in the title, or the numbers written whole.
+the power by hand, the factor in the title, or the numbers written whole;
+in a title, "Current (×10⁻³ A)" or the ISO form "Current / 10⁻³ A" (the
+number is the quantity divided by the unit).
 
 **One X, several Y.** At the end of the tab, **Stack in segments** draws
 the curves one over another, each segment with its own Y axis, numbers and

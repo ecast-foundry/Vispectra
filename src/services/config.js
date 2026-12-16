@@ -3,7 +3,7 @@ import { resolveSizes } from '../plot/sizes.js';
 import { legendDiff } from '../plot/legendLayout.js';
 import { resolveStack } from '../plot/stack.js';
 import {
-  X_UNITS, Y_QUANTITIES, FRAME_MODES, AXIS_SCALES, AXIS_MODES, AXIS_FORMATS, AXIS_LIMITS, AXIS_FACTORS, AXIS_FACTOR_AT, FONT_FAMILIES, TICK_DIRECTIONS,
+  X_UNITS, Y_QUANTITIES, FRAME_MODES, AXIS_SCALES, AXIS_MODES, AXIS_FORMATS, AXIS_LIMITS, AXIS_FACTORS, AXIS_FACTOR_AT, AXIS_FACTOR_FORMS, FONT_FAMILIES, TICK_DIRECTIONS,
   GRIDS, LEGEND_FRAMES, LEGEND_POSITIONS, LEGEND_LAYOUTS, TEMPLATES, MARKERS, MARKER_FILLS, MARKER_COUNT,
   TIME_UNITS, CONC_UNITS,
 } from './configSpec.js';
@@ -126,6 +126,9 @@ export function configToStatePatch(config) {
       if (AXIS_FACTORS.includes(src.factor))                     dst.factor = src.factor;
       if (src.factorPower === null || (Number.isInteger(src.factorPower) && Math.abs(src.factorPower) <= 30)) dst.factorPower = src.factorPower ?? null;
       if (AXIS_FACTOR_AT.includes(src.factorAt))                 dst.factorAt = src.factorAt;
+      if (AXIS_FACTOR_FORMS.includes(src.factorForm))            dst.factorForm = src.factorForm;
+      if (src.decimals === null || (Number.isInteger(src.decimals) && src.decimals >= 0 && src.decimals <= 6)) dst.decimals = src.decimals ?? null;
+      if (src.labelPad === null || (Number.isFinite(src.labelPad) && src.labelPad >= 0 && src.labelPad <= 40)) dst.labelPad = src.labelPad ?? null;
       patch.axisConfig[ax] = dst;
     }
   }

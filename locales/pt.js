@@ -417,6 +417,11 @@ export default {
   stack_log: "Escala logarítmica no Y deste segmento",
   log_offer_x: "X abrange {n} décadas e seus pontos se distribuem nelas: em escala logarítmica cada década se lê.",
   log_offer_go: "X logarítmico",
+  axis_decimals: "Decimais",
+  axis_label_pad: "Distância do eixo",
+  axis_factor_form: "Num título, escrito",
+  axis_factor_form_times: "Corrente (×10⁻³ A)",
+  axis_factor_form_slash: "Corrente / 10⁻³ A (ISO)",
   axes_each: "Cada eixo",
   // Undo and shortcuts
   undo: "Desfazer",

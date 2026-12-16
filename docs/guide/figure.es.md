@@ -100,14 +100,17 @@ propio valor. Con marcas que pones tú (un número de ellas o un paso), todas
 las marcas se quedan y, si sus números se tocarían, se numera una de cada
 2, 4, 5…; el panel lo dice. En **Más opciones**, para cada eje: dónde
 empieza y termina (números redondos o los de los datos), cuántos números
-como máximo y el espacio entre ellos.
+como máximo, el espacio entre ellos, sus decimales (a mano: los números
+se eligen para que sigan sin tocarse) y su distancia al eje. Los números
+se eligen al tamaño con que se exporta la figura, no al de la pantalla.
 
 **Un factor común.** Los números de 10 000 o más, o menores que 0.01, se
 escriben divididos entre una potencia de diez que aparece una sola vez: 0,
 0.5 … 2.5 con ×10⁴ sobre los números de Y, en lugar de 2.50×10⁴ en cada
 uno. En X va en su título, «(×10⁴)», salvo que quepa bajo el último
 número. En **Más opciones**: la potencia a mano, el factor en el título o
-los números completos.
+los números completos; en un título, «Corriente (×10⁻³ A)» o la forma ISO
+«Corriente / 10⁻³ A» (el número es la magnitud dividida entre la unidad).
 
 **Una X, varias Y.** Al final de la pestaña, **Apilar en segmentos** dibuja
 las curvas una sobre otra, cada segmento con su propio eje Y, sus números y

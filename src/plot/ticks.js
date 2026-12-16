@@ -107,10 +107,19 @@ export function factorMark(power) {
  * An axis title with its factor, joined to its unit when it ends in one,
  * in parentheses or brackets: "Current (A)" → "Current (×10⁻³ A)";
  * otherwise added: "Absorbance" → "Absorbance (×10⁻³)".
+ * form 'slash' (ISO 80000, quantity calculus: the number is the quantity
+ * divided by the unit): "Current (A)" → "Current / 10⁻³ A",
+ * "E / V" → "E / 10⁻³ V", "Absorbance" → "Absorbance / 10⁻³".
  */
-export function titleWithFactor(title, power) {
+export function titleWithFactor(title, power, form = 'times') {
   const s = String(title ?? '').trimEnd();
   const mark = factorMark(power);
+  if (form === 'slash') {
+    const pow = `10^{${String(power).replace('-', '\u2212')}}`;
+    const m = s.match(/^(.*\S)\s+[([]\s*([^()[\]]+?)\s*[)\]]$/) || s.match(/^(.*\S)\s+\/\s*([^/]+)$/);
+    if (m) return `${m[1]} / ${pow} ${m[2].trim()}`;
+    return s ? `${s} / ${pow}` : pow;
+  }
   for (const [open, close] of [['(', ')'], ['[', ']']]) {
     if (!s.endsWith(close)) continue;
     const i = s.lastIndexOf(open);
@@ -264,10 +273,13 @@ export function thinLabels(ticks, lo, hi, opts) {
  *                (X: 0.1, so a spectrum keeps its range; Y: no limit, room
  *                above the data is harmless)
  *   minor        minor ticks between two numbers
+ *   decimals     decimals chosen by hand (null: the fewest that write
+ *                every number exactly); the numbers are measured with them
  * @returns {{ min, max, ticks, labelled, step, decimals, minorTicks, overlap }}
  *   ticks: every major tick; labelled: those that carry a number.
  */
-export function axisTicks({ min, max, length, axis = 'x', fontPx = 12, measure, limits = 'loose', auto = true, gap = null, maxTicks = 0, minor = 0, maxExtend = axis === 'x' ? 0.1 : Infinity }) {
+export function axisTicks({ min, max, length, axis = 'x', fontPx = 12, measure, limits = 'loose', auto = true, gap = null, maxTicks = 0, minor = 0, maxExtend = axis === 'x' ? 0.1 : Infinity, decimals: fixed = null }) {
+  if (!Number.isInteger(fixed)) fixed = null;
   if (!Number.isFinite(min) || !Number.isFinite(max) || min === max) {
     return { min, max, ticks: [min], labelled: [min], step: 0, decimals: 2, minorTicks: [], overlap: false };
   }
@@ -282,7 +294,7 @@ export function axisTicks({ min, max, length, axis = 'x', fontPx = 12, measure, 
   const maxK = maxTicks > 0 ? Math.max(2, maxTicks) : 12;
 
   // Do the numbers at these values touch, on an axis from lo to hi?
-  const touch = (values, lo, hi, decimalsOf = () => decimalsFor(values)) =>
+  const touch = (values, lo, hi, decimalsOf = () => fixed ?? decimalsFor(values)) =>
     labelsTouch(values, lo, hi, { axis, length, fontPx, measure: width, gap: space, decimals: decimalsOf() });
 
   const fitsIn = (lo, hi) => (values) => !touch(values, lo ?? Math.min(min, values[0]), hi ?? Math.max(max, values[values.length - 1]));
@@ -299,7 +311,7 @@ export function axisTicks({ min, max, length, axis = 'x', fontPx = 12, measure, 
   if (!best) {
     // Not even two round numbers fit: the two ends only.
     // Not even two round numbers fit: the ends, or only the corner when both do not fit.
-    const decimals = Math.min(decimalsFor([min, max]), 3 + Math.max(0, -Math.floor(Math.log10(max - min))));
+    const decimals = fixed ?? Math.min(decimalsFor([min, max]), 3 + Math.max(0, -Math.floor(Math.log10(max - min))));
     const both = !touch([min, max], min, max, () => decimals);
     return { min, max, ticks: [min, max], labelled: both ? [min, max] : [min], step: max - min, decimals, minorTicks: [], overlap: false };
   }
@@ -310,12 +322,13 @@ export function axisTicks({ min, max, length, axis = 'x', fontPx = 12, measure, 
   const ticks = [];
   for (let i = first; i <= last; i++) ticks.push(clean(best.lmin + i * step));
   let labelled = ticks.slice();
-  let decimals = decimalsFor(labelled);
+  let decimals = fixed ?? decimalsFor(labelled);
 
   // The corner: an end that is not a tick says its own value; a regular
   // number too close to it keeps its tick and loses its number.
   if (!widened) {
     const endDecimals = (v) => {
+      if (fixed !== null) return fixed;
       // Enough decimals that the end is written within 0.5 % of the axis.
       for (let d = decimals; d <= decimals + 3; d++) if (Math.abs(Number(v.toFixed(d)) - v) <= 0.005 * (hi - lo)) return d;
       return decimals + 3;

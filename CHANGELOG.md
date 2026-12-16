@@ -40,6 +40,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   spread over them (frequencies of an impedance scan, concentrations of a
   series); each stacked segment may have a log Y of its own
   (`segments: [{scale: log10}]`): an impedance file becomes a Bode plot.
+- **Axis numbers in finer detail** (More options, per axis, and the
+  recipe): decimals by hand (`decimals`; the numbers are chosen so they
+  still do not touch), their distance from the axis (`labelPad`; farther
+  X numbers take room from the plot, not from the X title), and the ISO
+  form of a factor in a title (`factorForm: slash`: "Current / 10⁻³ A").
 - **Log axes keep the rules of the linear ones:** decades labelled, one in
   2, 3 or 5 when they would touch; the start taken down to a decade when
   it is close, else labelled with its own value (the corner says its

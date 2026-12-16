@@ -104,6 +104,9 @@ test('the factor joins the unit of a title', async () => {
   assert.equal(titleWithFactor('Absorbance', -3), 'Absorbance (×10^{−3})');
   assert.equal(titleWithFactor('f(x)', 4), 'f(x) (×10^{4})');
   assert.equal(titleWithFactor('', 4), '(×10^{4})');
+  assert.equal(titleWithFactor('Current (A)', -3, 'slash'), 'Current / 10^{−3} A');
+  assert.equal(titleWithFactor('E / V', -3, 'slash'), 'E / 10^{−3} V');
+  assert.equal(titleWithFactor('Absorbance', -3, 'slash'), 'Absorbance / 10^{−3}');
 });
 
 test('a log axis labels its decades and its corner', async () => {
@@ -139,4 +142,24 @@ test('a log axis labels its decades and its corner', async () => {
   assert.deepEqual(suggestLog(Array.from({ length: 81 }, (_, i) => 10 ** (-2 + i / 10))), { decades: 8 });
   assert.equal(suggestLog(Array.from({ length: 1000 }, (_, i) => i + 1)), null);
   assert.equal(suggestLog([-1, 1, 10, 100, 1000, 10000]), null);
+});
+
+test('decimals by hand: written with them, measured with them', () => {
+  const w = (v, d) => v.toFixed(d).length * 6;
+  const auto = axisTicks({ min: 0, max: 10, length: 300, axis: 'x', fontPx: 10, measure: w });
+  const two = axisTicks({ min: 0, max: 10, length: 300, axis: 'x', fontPx: 10, measure: w, decimals: 3 });
+  assert.equal(two.decimals, 3);
+  // Wider numbers: no more of them, and still none touching.
+  assert.ok(two.labelled.length <= auto.labelled.length);
+  assert.equal(labelsTouch(two.labelled, two.min, two.max, { axis: 'x', length: 300, fontPx: 10, measure: w, decimals: 3 }), false);
+  const saved = { ...state.axisConfig.y };
+  try {
+    Object.assign(state.axisConfig.y, { decimals: 2, labelPad: 4, factorForm: 'slash' });
+    const config = JSON.parse(JSON.stringify(stateToConfig(state)));
+    assert.deepEqual(validateRecipe(config), []);
+    const y = configToStatePatch(config).axisConfig.y;
+    assert.equal(y.decimals, 2);
+    assert.equal(y.labelPad, 4);
+    assert.equal(y.factorForm, 'slash');
+  } finally { state.axisConfig.y = saved; }
 });

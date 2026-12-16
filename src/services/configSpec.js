@@ -22,6 +22,7 @@ export const AXIS_FORMATS = ['auto', 'fixed', 'scientific', 'none'];
 export const AXIS_LIMITS = ['loose', 'data'];
 export const AXIS_FACTORS = ['auto', 'off'];
 export const AXIS_FACTOR_AT = ['axis', 'title'];
+export const AXIS_FACTOR_FORMS = ['times', 'slash'];
 export const FONT_FAMILIES = ['cm', 'serif', 'sans'];
 export const TICK_DIRECTIONS = ['in', 'out', 'inout'];
 export const GRIDS = ['none', 'major', 'both'];
@@ -61,6 +62,9 @@ const axis = {
     labelGap: nullable(num('Minimum space between two numbers (px; null: one em on X, half on Y).', { min: 0, max: 100 })),
     factor: oneOf(AXIS_FACTORS, 'auto: numbers of 10 000 or more, or under 0.01, are written once divided by a power of ten shown as ×10ⁿ (25 000 → 2.5, ×10⁴); off: written whole. Only with format auto.'),
     factorPower: nullable(int('The power of that factor (null: chosen from the numbers).', { min: -30, max: 30 })),
+    factorForm: oneOf(AXIS_FACTOR_FORMS, 'How the factor is written in a title: times, "Current (×10⁻³ A)"; slash (ISO 80000), "Current / 10⁻³ A".'),
+    decimals: nullable(int('Decimals of the numbers, by hand (null: the fewest that write every number exactly). The numbers are chosen so they do not touch with them.', { min: 0, max: 6 })),
+    labelPad: nullable(num('Distance of the numbers from the axis (px; null: 8 under X, 10 beside Y).', { min: 0, max: 40 })),
     factorAt: oneOf(AXIS_FACTOR_AT, 'Where the factor goes: axis (at the end of the axis) or title (in the axis title, "(×10⁴)"). It goes in the title when the end of the axis has no room.'),
   },
 };

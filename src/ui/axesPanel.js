@@ -37,11 +37,18 @@ export function initAxesPanel(onUpdate) {
             <div class="cfg-auto-only">${field({ label: t('axis_max_ticks'), forId: `ax-${axis}-max`, control: `<input type="number" id="ax-${axis}-max" min="2" max="20" step="1" placeholder="${t('legend_auto')}">` })}</div>
             ${field({ label: t('axis_label_gap'), forId: `ax-${axis}-gap`, control: `<div class="num-unit"><input type="number" id="ax-${axis}-gap" min="0" max="100" step="1" placeholder="${t('legend_auto')}"><span>px</span></div>` })}
           </div>
+          <div class="field-pair">
+            <div class="cfg-linear-only">${field({ label: t('axis_decimals'), forId: `ax-${axis}-dec`, control: `<input type="number" id="ax-${axis}-dec" min="0" max="6" step="1" placeholder="${t('legend_auto')}">` })}</div>
+            ${field({ label: t('axis_label_pad'), forId: `ax-${axis}-pad`, control: `<div class="num-unit"><input type="number" id="ax-${axis}-pad" min="0" max="40" step="1" placeholder="${t('legend_auto')}"><span>px</span></div>` })}
+          </div>
           <div class="cfg-factor">
             ${segmented({ name: `ax-${axis}-factor`, label: t('axis_factor'), stack: true, options: [['auto', t('axis_factor_auto')], ['off', t('axis_factor_off')]] })}
             <div class="field-pair cfg-factor-on">
               ${field({ label: t('axis_factor_power'), forId: `ax-${axis}-power`, control: `<div class="num-unit"><span>×10^</span><input type="number" id="ax-${axis}-power" min="-30" max="30" step="1" placeholder="${t('legend_auto')}"></div>` })}
               ${field({ label: t('axis_factor_at'), forId: `ax-${axis}-factor-at`, control: `<select id="ax-${axis}-factor-at"><option value="axis">${t('axis_factor_at_axis')}</option><option value="title">${t('axis_factor_at_title')}</option></select>` })}
+            </div>
+            <div class="cfg-factor-on">
+              ${field({ label: t('axis_factor_form'), forId: `ax-${axis}-factor-form`, control: `<select id="ax-${axis}-factor-form"><option value="times">${t('axis_factor_form_times')}</option><option value="slash">${t('axis_factor_form_slash')}</option></select>` })}
             </div>
           </div>
         </div>
@@ -96,9 +103,13 @@ export function initAxesPanel(onUpdate) {
     setSeg(group, `ax-${axis}-factor`, conf.factor === 'off' ? 'off' : 'auto');
     keep(group.querySelector(`#ax-${axis}-power`), Number.isInteger(conf.factorPower) ? String(conf.factorPower) : '');
     group.querySelector(`#ax-${axis}-factor-at`).value = conf.factorAt === 'title' ? 'title' : 'axis';
+    group.querySelector(`#ax-${axis}-factor-form`).value = conf.factorForm === 'slash' ? 'slash' : 'times';
+    keep(group.querySelector(`#ax-${axis}-dec`), Number.isInteger(conf.decimals) ? String(conf.decimals) : '');
+    keep(group.querySelector(`#ax-${axis}-pad`), Number.isFinite(conf.labelPad) ? String(conf.labelPad) : '');
+    group.querySelectorAll('.cfg-linear-only').forEach((el) => { el.hidden = isLog; });
     // The factor is for numbers written automatically, on a linear axis.
     group.querySelector('.cfg-factor').hidden = isLog || (conf.format || 'auto') !== 'auto';
-    group.querySelector('.cfg-factor-on').hidden = conf.factor === 'off';
+    group.querySelectorAll('.cfg-factor-on').forEach((el) => { el.hidden = conf.factor === 'off'; });
     group.querySelectorAll('.cfg-auto-only').forEach((el) => { el.hidden = isLog || (conf.mode || 'auto') !== 'auto'; });
     syncWarn(axis);
 
@@ -144,6 +155,15 @@ export function initAxesPanel(onUpdate) {
       handleChange('factorPower', Number.isFinite(v) ? Math.min(30, Math.max(-30, v)) : null);
     };
     group.querySelector(`#ax-${axis}-factor-at`).onchange = (e) => handleChange('factorAt', e.target.value);
+    group.querySelector(`#ax-${axis}-factor-form`).onchange = (e) => handleChange('factorForm', e.target.value);
+    group.querySelector(`#ax-${axis}-dec`).onchange = (e) => {
+      const v = parseInt(e.target.value, 10);
+      handleChange('decimals', Number.isFinite(v) ? Math.min(6, Math.max(0, v)) : null);
+    };
+    group.querySelector(`#ax-${axis}-pad`).onchange = (e) => {
+      const v = parseFloat(e.target.value);
+      handleChange('labelPad', Number.isFinite(v) ? Math.min(40, Math.max(0, v)) : null);
+    };
   });
 
   syncUI('x');

@@ -73,7 +73,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   // The margins may grow to hold the axis numbers (below), so a copy.
   const margin = { ...marginIn };
   let plotWidth = baseWidth - margin.left - margin.right;
-  const plotHeight = baseHeight - margin.top - margin.bottom;
+  let plotHeight = baseHeight - margin.top - margin.bottom;
 
   const legendCfg = resolveLegend(state.graphConfig.legend);
   const showLegend = legendCfg.show && ySeries.length > 0;
@@ -282,7 +282,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
       const t = generateTicks(lo, hi, cfg, isLog);
       if (isLog || cfg.format === 'none') return { ...t, min: lo, max: hi, labelled: t.ticks, every: 1, power: 0 };
       const scaled = t.ticks.map((v) => v / f);
-      const decimals = p ? decimalsFor(scaled) : Math.min(t.decimals, decimalsFor(scaled));
+      const byHand = Number.isInteger(cfg.decimals) ? cfg.decimals : null;
+      const decimals = byHand ?? (p ? decimalsFor(scaled) : Math.min(t.decimals, decimalsFor(scaled)));
       const thin = thinLabels(scaled, lo / f, hi / f, {
         axis, length, fontPx: SZ.tick, measure: tickWidth(cfg), gap: Number.isFinite(cfg.labelGap) ? cfg.labelGap : null, decimals,
       });
@@ -290,7 +291,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
       // values such as 461.579: those keep the usual ones).
       return {
         ...t, min: lo, max: hi, labelled: thin.labelled.map((s) => t.ticks[scaled.indexOf(s)]), every: thin.every,
-        decimals: Math.min(decimals, decimalsFor(thin.labelled)), power: p,
+        decimals: byHand ?? Math.min(decimals, decimalsFor(thin.labelled)), power: p,
       };
     }
     const t = axisTicks({
@@ -298,6 +299,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
       limits: cfg.limits === 'data' ? 'data' : 'loose', auto,
       gap: Number.isFinite(cfg.labelGap) ? cfg.labelGap : null,
       maxTicks: Number.isInteger(cfg.maxTicks) ? cfg.maxTicks : 0, minor: cfg.minor,
+      decimals: Number.isInteger(cfg.decimals) ? cfg.decimals : null,
     });
     if (!p) return { ...t, power: 0 };
     return { ...t, min: up(t.min), max: up(t.max), step: up(t.step), ticks: t.ticks.map(up), labelled: t.labelled.map(up), minorTicks: t.minorTicks.map(up), power: p };
@@ -312,6 +314,16 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     const p2 = commonPower([...t.labelled, t.min, t.max]);
     return p2 === p ? t : planOnce(cfg, lo, hi, isLog, auto, axis, length, p2);
   };
+  // The distance of the numbers from their axis (axis labelPad, px; null:
+  // 8 px under X, 10 px beside Y, at the template's scale). Farther X
+  // numbers take room from the plot, not from the X title.
+  const padX = Number.isFinite(configX.labelPad) ? configX.labelPad : 8 * kT;
+  const padY = Number.isFinite(configY.labelPad) ? configY.labelPad : 10 * kT;
+  if (padX > 8 * kT && configX.format !== 'none' && (!segment || segment.last)) {
+    const d = padX - 8 * kT;
+    margin.bottom += d;
+    plotHeight -= d;
+  }
   const yTicksData = planAxis(configY, transformY(minY), transformY(maxY), isLogY, viewLimits.minY === null || viewLimits.maxY === null, 'y', plotHeight);
   if (!isLogY) { minY = yTicksData.min; maxY = yTicksData.max; }
   else { minY = inverseTransformY(yTicksData.min); maxY = inverseTransformY(yTicksData.max); }
@@ -335,7 +347,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     const wides = yTicksData.labelled.map((v) => (isLogY ? logWidth(configY)(v) : tickWidth(configY, yTicksData.power)(v, yTicksData.decimals)));
     // A segment whose title goes inside its plot needs no room for it.
     const titleRoom = segment?.titleInside ? 4 * kL : 20 * kL + SZ.label * 0.6;
-    const need = titleRoom + 6 * kT + Math.max(0, ...wides) + 10 * kT;
+    const need = titleRoom + 6 * kT + Math.max(0, ...wides) + padY;
     // A segment with its Y axis on the right (stack.alternate) takes the room there.
     const side = segment?.yRight ? 'right' : 'left';
     if (need > margin[side]) { plotWidth -= need - margin[side]; margin[side] = need; }
@@ -429,11 +441,11 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
 
     if (isXAxis) {
       text.setAttribute('x', pos);
-      text.setAttribute('y', baseHeight - margin.bottom + 8 * kT + SZ.tick);
+      text.setAttribute('y', baseHeight - margin.bottom + padX + SZ.tick);
       text.setAttribute('text-anchor', 'middle');
     } else {
       const onRight = !!segment?.yRight;
-      text.setAttribute('x', onRight ? baseWidth - margin.right + 10 * kT : margin.left - 10 * kT);
+      text.setAttribute('x', onRight ? baseWidth - margin.right + padY : margin.left - padY);
       text.setAttribute('y', pos + SZ.tick / 3);
       text.setAttribute('text-anchor', onRight ? 'start' : 'end');
     }
@@ -606,7 +618,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   const yTitleRaw = configY.label || state.axisDefaults?.y || t('axis_y');
   let yFactor = null;   // 'axis' | 'title' | null
   if (yTicksData.power && configY.format !== 'none' && !segment?.hideFactor) {
-    const edge = yRight ? baseWidth - margin.right + 10 * kT : margin.left - 10 * kT;
+    const edge = yRight ? baseWidth - margin.right + padY : margin.left - padY;
     const w = factorWidth(yTicksData.power, SZ.tick);
     const titleLeft = margin.left + plotWidth / 2 - titleWidth / 2;
     const atAxis = configY.factorAt !== 'title' && (!segment || (segment.first && segment.sharedPower))
@@ -614,7 +626,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     yFactor = atAxis ? 'axis' : 'title';
   }
   let xFactor = null;
-  const xFactorY = baseHeight - margin.bottom + 8 * kT + SZ.tick * 2.3;
+  const xFactorY = baseHeight - margin.bottom + padX + SZ.tick * 2.3;
   if (xTicksData.power && configX.format !== 'none' && (!segment || segment.last)) {
     const right = margin.left + plotWidth;
     const xTitleRight = margin.left + plotWidth / 2 + textWidth(xTitleRaw, SZ.label, fontStack) / 2;
@@ -646,14 +658,14 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   xLabel.setAttribute('fill', '#222');
   // Typed titles (and the figure's title) take subscripts too: E_{g}. A
   // title from the file's header does not ('_' in a column name).
-  setSvgRichText(xLabel, xFactor === 'title' ? titleWithFactor(xTitleRaw, xTicksData.power) : xTitleRaw, { subscripts: !!configX.label });
+  setSvgRichText(xLabel, xFactor === 'title' ? titleWithFactor(xTitleRaw, xTicksData.power, configX.factorForm) : xTitleRaw, { subscripts: !!configX.label });
   // What can be edited on the figure itself (plot/directEdit.js).
   xLabel.dataset.edit = 'x-label';
   // In a stacked figure only the bottom segment names X.
   if (!segment || segment.last) svg.appendChild(xLabel);
   if (xFactor === 'axis') factorAtAxis(xTicksData.power, margin.left + plotWidth, xFactorY, 'end');
 
-  const yText = yFactor === 'title' ? titleWithFactor(yTitleRaw, yTicksData.power) : yTitleRaw;
+  const yText = yFactor === 'title' ? titleWithFactor(yTitleRaw, yTicksData.power, configY.factorForm) : yTitleRaw;
   // A segment of a stacked figure: its Y title beside its own plot when it
   // fits (smaller if need be), else inside the plot, at its top, level
   // (segment.titleInside: 'auto' | 'side' | 'inside'); segment.labelSize:
@@ -661,8 +673,9 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   let yLabelSize = SZ.label;
   let yInside = false;
   if (segment) {
-    const w = textWidth(yText.replace(/[\^{}]/g, ''), SZ.label, fontStack);
-    const room = plotHeight + 2 * Math.min(margin.top, margin.bottom) - 4 * kL;
+    const w = textWidth(yText, SZ.label, fontStack, 'bold');
+    // One em clear between the titles of two neighbouring segments.
+    const room = plotHeight + 2 * Math.min(margin.top, margin.bottom) - SZ.label;
     yInside = segment.titles === 'inside' || (segment.titles !== 'side' && w * 0.8 > room);
     if (!yInside) {
       if (w > room) yLabelSize = Math.max(SZ.tick * 0.8, (SZ.label * room) / w);
@@ -681,7 +694,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     yLabel.setAttribute('stroke-width', String(3 * kL));
     yLabel.setAttribute('stroke-linejoin', 'round');
     yLabel.classList.add('y-title-inside');
-    const w = textWidth(yText.replace(/[\\^{}]/g, ''), SZ.label, fontStack) + 6 * kL;
+    const w = textWidth(yText, SZ.label, fontStack, 'bold') + 6 * kL;
     insideTitleBox = { x: yRight ? margin.left + plotWidth - w - 6 * kL : margin.left, y: margin.top, w: w + 6 * kL, h: SZ.label + 8 * kL };
   } else if (yRight) {
     // Read top to bottom, on the right of its numbers.
@@ -701,7 +714,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   yLabel.setAttribute('fill', '#222');
   setSvgRichText(yLabel, yText, { subscripts: !!configY.label });
   yLabel.dataset.edit = 'y-label';
-  if (yFactor === 'axis') factorAtAxis(yTicksData.power, yRight ? baseWidth - margin.right + 10 * kT : margin.left - 10 * kT, margin.top - SZ.tick * 0.9, yRight ? 'start' : 'end');
+  if (yFactor === 'axis') factorAtAxis(yTicksData.power, yRight ? baseWidth - margin.right + padY : margin.left - padY, margin.top - SZ.tick * 0.9, yRight ? 'start' : 'end');
   const yFactorAtAxis = yFactor === 'axis';
 
   // Inside the plot it goes over the curves (appended at the end).
