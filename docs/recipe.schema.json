@@ -416,6 +416,54 @@
           },
           "additionalProperties": false
         },
+        "stack": {
+          "description": "Several Y over one X: segments one over another sharing the X axis, each with its own Y axis and curves.",
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "description": "Draw the figure in segments.",
+              "type": "boolean"
+            },
+            "gap": {
+              "description": "Space between segments (px; 0: their frames touch).",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 200
+            },
+            "assign": {
+              "description": "Which segment (1, 2…) each curve goes in, by column index; a curve not listed takes its own segment.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              }
+            },
+            "segments": {
+              "description": "Each segment, top to bottom.",
+              "type": "array",
+              "items": {
+                "description": "A segment.",
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "description": "Its Y title (empty: the curve's name when it has one curve, else the Y title).",
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "height": {
+                    "description": "Its share of the height (1: equal).",
+                    "type": "number",
+                    "maximum": 10,
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
         "template": {
           "description": "A publication template (sizes for a journal column, a slide…).",
           "type": "string",

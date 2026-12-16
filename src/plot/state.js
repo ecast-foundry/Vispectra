@@ -59,6 +59,8 @@ export const state = {
   graphConfig: {
     title: '',
     legend: { show: true, position: 'auto', layout: 'vertical' },
+    // Several Y over one X (plot/stack.js).
+    stack: { enabled: false, gap: 0, assign: {}, segments: [] },
     // ── Style (Tier 1 + 2) ──
     fontFamily: 'cm',          // 'cm' | 'serif' | 'sans'
     frame: true,               // full box around plot

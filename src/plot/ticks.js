@@ -216,7 +216,10 @@ export function axisTicks({ min, max, length, axis = 'x', fontPx = 12, measure, 
   const space = gap ?? (axis === 'x' ? fontPx : fontPx * 0.5);
   const width = (v, d) => (measure ? measure(v, d) : String(v.toFixed(d)).length * fontPx * 0.6);
   const loose = limits !== 'data' && auto;
-  const m = Math.max(2, Math.min(10, Math.round(length / (axis === 'x' ? fontPx * 7 : fontPx * 4.5))));
+  // Target count: one number per ~7 em on X, ~4.5 em on Y; at least 3
+  // when three fit with room (a short axis still shows its scale).
+  const room3 = length >= 3 * (axis === 'x' ? fontPx * 5 : fontPx * 2.5);
+  const m = Math.max(room3 ? 3 : 2, Math.min(10, Math.round(length / (axis === 'x' ? fontPx * 7 : fontPx * 4.5))));
   const maxK = maxTicks > 0 ? Math.max(2, maxTicks) : 12;
 
   // Do the numbers at these values touch, on an axis from lo to hi?

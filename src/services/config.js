@@ -1,6 +1,7 @@
 import { parseYAML, stringifyYAML } from './yaml.js';
 import { resolveSizes } from '../plot/sizes.js';
 import { legendDiff } from '../plot/legendLayout.js';
+import { resolveStack } from '../plot/stack.js';
 import {
   X_UNITS, Y_QUANTITIES, FRAME_MODES, AXIS_SCALES, AXIS_MODES, AXIS_FORMATS, AXIS_LIMITS, FONT_FAMILIES, TICK_DIRECTIONS,
   GRIDS, LEGEND_FRAMES, LEGEND_POSITIONS, LEGEND_LAYOUTS, TEMPLATES, MARKERS, MARKER_FILLS, MARKER_COUNT,
@@ -39,6 +40,8 @@ export function stateToConfig(state) {
       title:             state.graphConfig.title || '',
       // show, position, layout always; the finer settings when not the default.
       legend: legendDiff({ ...state.graphConfig.legend, show: state.graphConfig.legend?.show === true }),
+      // Several Y over one X: written only when it is on.
+      ...(resolveStack(state.graphConfig.stack).enabled ? { stack: resolveStack(state.graphConfig.stack) } : {}),
       // S4: publication template and sizes in pt (explicit, so the YAML
       // reproduces the figure even if a template changes later).
       template:          state.graphConfig.template ?? 'screen',
@@ -144,6 +147,7 @@ export function configToStatePatch(config) {
         layout:   LEGEND_LAYOUTS.includes(g.legend.layout) ? g.legend.layout : 'vertical',
       });
     }
+    if (g.stack && typeof g.stack === 'object')                  gc.stack            = resolveStack(g.stack);
     if (TEMPLATES.includes(g.template))                          gc.template         = g.template;
     if (g.sizes && typeof g.sizes === 'object')                  gc.sizes            = resolveSizes(g.sizes);
     if (typeof g.pointLabels === 'boolean')                      gc.pointLabels      = g.pointLabels;

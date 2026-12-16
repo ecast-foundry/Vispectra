@@ -108,6 +108,18 @@ export const CONFIG_SECTIONS = {
           columnWidth: num('Width of each column (px; 0: the longest name).', { min: 0, max: 600 }),
         },
       },
+      stack: {
+        type: 'object', desc: 'Several Y over one X: segments one over another sharing the X axis, each with its own Y axis and curves.',
+        props: {
+          enabled: bool('Draw the figure in segments.'),
+          gap: num('Space between segments (px; 0: their frames touch).', { min: 0, max: 200 }),
+          assign: { type: 'map', desc: 'Which segment (1, 2…) each curve goes in, by column index; a curve not listed takes its own segment.', values: int('', { min: 1, max: 12 }) },
+          segments: { type: 'array', desc: 'Each segment, top to bottom.', items: { type: 'object', desc: 'A segment.', props: {
+            label: str('Its Y title (empty: the curve\'s name when it has one curve, else the Y title).', { maxLength: 200 }),
+            height: num('Its share of the height (1: equal).', { exclusiveMin: 0, max: 10 }),
+          } } },
+        },
+      },
       template: oneOf(TEMPLATES, 'A publication template (sizes for a journal column, a slide…).'),
       sizes: {
         type: 'object', desc: 'Sizes in points; out-of-range values are brought within the limits.',

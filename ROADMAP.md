@@ -512,15 +512,23 @@ defaults draw what was drawn before.
   for Positioning Tick Labels on Axes* (IEEE TVCG 2010); Nature's figure
   guide (labels must not overlap each other or the data); 3–5 labelled
   ticks on a small figure, more on a large one.
-- [ ] **Stacked panels over one X:** several Y segments one over another
+- [x] **Stacked panels over one X:** several Y segments one over another
       sharing the X axis (numbers only at the bottom), each with its own
       Y axis, numbers and title; which curves go in each segment; height
-      ratio of each, with or without space between them; one legend or one
-      per segment; the corner rule in each. Striking on a poster; common
-      for XRD/Raman/FTIR of several samples, or a spectrum with its
-      derivative. Today there is the **Stack** operation (curves moved up
-      in one frame, Y numbers hidden) and the infographic's mosaic
-      (separate figures). Also, later: a broken axis.
+      ratio of each, with or without space between them; the corner rule
+      in each (Figure → Axes; `graph.stack` in the recipe).
+      Still to do: one legend for the whole figure (today one inside each
+      segment; outside, it would widen one segment only), hover and box
+      zoom on the segments (today zoom with the range panel), a Y range
+      typed per segment, notes on any segment (today the first), a
+      segment's own log/format, and a broken axis.
+- [ ] **Measured points, not a line:** today each curve can be **Only
+      points** (Series tab; every sample drawn, no line joining them, the
+      X axis widened so the end points are not cut). Room still needed: a
+      marker size of its own (today it follows the line width), stems from
+      zero (sticks: reference patterns of XRD, mass spectra), points with
+      their error bars only, a line joining only within a group (a series
+      of measurements per sample), and a recipe default per technique.
 - [ ] **A review of figure design practice** (Cleveland, Tufte, Wilke's
       *Fundamentals of Data Visualization*, journals' figure guides)
       turned into a checklist of what Vispectra must allow, and checked

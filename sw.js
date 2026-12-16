@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = 'b272665e6519';
+const VERSION = '814a4be88a31';
 const SHELL = [
   './',
   'index.html',
@@ -98,6 +98,8 @@ const SHELL = [
   'src/ui/askModal.js',
   'src/plot/renderer.js',
   'src/plot/sizes.js',
+  'src/plot/stack.js',
+  'src/util/dom.js',
   'src/plot/interaction.js',
   'src/plot/annotationEditor.js',
   'locales/en.js',
@@ -106,7 +108,6 @@ const SHELL = [
   'locales/science.es.js',
   'locales/pt.js',
   'locales/science.pt.js',
-  'src/util/dom.js',
   'src/processor.js',
   'src/util/text.js',
   'src/services/svgInline.js',
@@ -129,6 +130,7 @@ const SHELL = [
   'src/services/batch.js',
   'src/services/filenameMeta.js',
   'src/ui/controls.js',
+  'src/ui/stackPanel.js',
   'src/plot/legendLayout.js',
   'src/services/zip.js',
   'src/services/sheets.js',

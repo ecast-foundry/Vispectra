@@ -100,6 +100,17 @@ a step), every tick stays and, if their numbers would touch, one in 2, 4,
 where it starts and ends (round numbers, or the data's), at most how many
 numbers, and the space between them.
 
+**One X, several Y.** At the end of the tab, **Stack in segments** draws
+the curves one over another, each segment with its own Y axis, numbers and
+title, all on the same X (its numbers and title only at the bottom): several
+samples of XRD, Raman or FTIR, or a spectrum and its derivative; striking
+on a poster. Each curve takes its own segment; put two in the same one to
+compare them. Each segment takes a Y title (empty: the curve's name) and a
+share of the height, and the segments touch or keep a space between them.
+Unlike the **Stack** operation, which moves the curves up in one frame and
+hides the Y numbers, each segment keeps its scale. The legend stays inside
+each segment, and zooming is done with the range below the figure.
+
 ## Series and legend
 
 **Series** has the list of series (what is drawn, colour, line, width) and

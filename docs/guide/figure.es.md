@@ -102,6 +102,18 @@ las marcas se quedan y, si sus números se tocarían, se numera una de cada
 empieza y termina (números redondos o los de los datos), cuántos números
 como máximo y el espacio entre ellos.
 
+**Una X, varias Y.** Al final de la pestaña, **Apilar en segmentos** dibuja
+las curvas una sobre otra, cada segmento con su propio eje Y, sus números y
+su título, todos sobre la misma X (sus números y su título solo abajo):
+varias muestras de DRX, Raman o FTIR, o un espectro y su derivada; en un
+cartel luce mucho. Cada curva toma su segmento; pon dos en el mismo para
+compararlas. Cada segmento lleva un título de Y (vacío: el nombre de la
+curva) y una parte del alto, y los segmentos se tocan o guardan un espacio
+entre ellos. A diferencia de la operación **Apilar**, que sube las curvas
+en un mismo marco y oculta los números de Y, cada segmento conserva su
+escala. La leyenda queda dentro de cada segmento y el zoom se hace con el
+rango bajo la figura.
+
 ## Series y leyenda
 
 **Series** tiene la lista de series (qué se dibuja, color, línea, grosor) y

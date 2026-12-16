@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **One X, several Y** (Figure → Axes → Stack in segments): the curves one
+  over another, each segment with its own Y axis, numbers and title, on
+  the same X (numbers and title only at the bottom). Which curves go in
+  each segment, its Y title, its share of the height and the space between
+  segments; in the recipe as `graph.stack`. Exported as drawn (SVG, PNG,
+  PDF). The top number of a segment makes room so it never touches the
+  bottom number of the one above.
+
+### Changed
+
+- A short axis shows at least three numbers when three fit.
+
 ## [0.2.3] - 2026-12-16
 
 ### Added

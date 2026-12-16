@@ -102,6 +102,18 @@ delas ou um passo), todas ficam e, se os números se tocariam, uma em cada
 onde começa e termina (números redondos ou os dos dados), quantos números
 no máximo e o espaço entre eles.
 
+**Um X, vários Y.** No fim da aba, **Empilhar em segmentos** desenha as
+curvas uma sobre a outra, cada segmento com seu próprio eixo Y, números e
+título, todos sobre o mesmo X (seus números e título só embaixo): várias
+amostras de DRX, Raman ou FTIR, ou um espectro e sua derivada; num pôster
+chama a atenção. Cada curva fica no seu segmento; ponha duas no mesmo para
+compará-las. Cada segmento tem um título de Y (vazio: o nome da curva) e
+uma parte da altura, e os segmentos se tocam ou guardam um espaço entre
+eles. Diferente da operação **Empilhar**, que sobe as curvas num mesmo
+quadro e esconde os números do Y, cada segmento mantém sua escala. A
+legenda fica dentro de cada segmento e o zoom se faz com o intervalo
+abaixo da figura.
+
 ## Séries e legenda
 
 **Séries** tem a lista de séries (o que é desenhado, cor, linha, espessura)

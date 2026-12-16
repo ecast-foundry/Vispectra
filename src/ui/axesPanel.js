@@ -1,9 +1,12 @@
 import { state } from '../plot/state.js';
 import { t } from '../i18n.js';
 import { segmented, setSeg, onSeg, switchRow, field, group } from './controls.js';
+import { initStackPanel } from './stackPanel.js';
 
 // The axis being edited (kept across re-renders).
 let currentAxis = 'x';
+// The listener of each draw, replaced when the panel is built again.
+let onDrawn = null;
 
 export function initAxesPanel(onUpdate) {
   const container = document.getElementById('axesPanel');
@@ -61,7 +64,9 @@ export function initAxesPanel(onUpdate) {
     warn.hidden = every <= 1;
     if (every > 1) warn.textContent = t('axis_thinned_note', { n: every });
   };
-  document.addEventListener('vispectra:axes', () => { syncWarn('x'); syncWarn('y'); });
+  if (onDrawn) document.removeEventListener('vispectra:axes', onDrawn);
+  onDrawn = () => { syncWarn('x'); syncWarn('y'); };
+  document.addEventListener('vispectra:axes', onDrawn);
 
   const syncUI = (axis) => {
     const conf = state.axisConfig[axis];
@@ -124,4 +129,5 @@ export function initAxesPanel(onUpdate) {
 
   syncUI('x');
   syncUI('y');
+  initStackPanel(onUpdate);
 }

@@ -59,7 +59,15 @@ function textWidth(text, sizePx, fontStack, weight = '') {
   } catch { return plain.length * sizePx * 0.55; }
 }
 
-export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth, baseHeight, yIndices) {
+/**
+ * opts.segment: drawing one segment of a stacked figure (plot/stack.js):
+ *   { index, first, last, pruneTop, gap, allSeries }. Its clip has its own id, curves are
+ *   always SVG (no shared canvas), the X title is drawn only on the last,
+ *   and pruneTop makes room over the top Y number (it would touch the
+ *   lowest number of the segment above, `gap` px higher).
+ */
+export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth, baseHeight, yIndices, opts = {}) {
+  const segment = opts.segment || null;
   // The margins may grow to hold the axis numbers (below), so a copy.
   const margin = { ...marginIn };
   let plotWidth = baseWidth - margin.left - margin.right;
@@ -138,8 +146,9 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     totalWidth = baseWidth + (outsideLegend?.extraW || 0);
     totalHeight = baseHeight + (outsideLegend?.extraH || 0);
     svg.setAttribute('viewBox', `0 0 ${totalWidth} ${totalHeight}`);
-    // Its width is set by the page (ui.js fitPlot) to fill the plot pane.
-    svg.parentNode.style.aspectRatio = `${totalWidth} / ${totalHeight}`;
+    // Its width is set by the page (ui.js fitPlot) to fill the plot pane;
+    // a segment's box is set by the stacked figure (plot/index.js).
+    if (!segment) svg.parentNode.style.aspectRatio = `${totalWidth} / ${totalHeight}`;
   };
   frameFigure();
 
@@ -158,6 +167,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     const ctx0 = canvas.getContext('2d');
     ctx0.clearRect(0, 0, canvas.width, canvas.height);
   }
+  // A stacked figure hides it (plot/index.js); a single plot shows it.
+  if (!segment) canvas.style.display = '';
 
   // ── Scales & limits ──
   const configX = state.axisConfig.x;
@@ -177,7 +188,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     minX = dataPoints[0].x;
     maxX = dataPoints[dataPoints.length - 1].x;
     // Measured points (no line) are not cut in half by the frame.
-    if (yIndices.some((i) => seriesConf(i)?.style === 'points')) {
+    // In a stacked figure every segment asks about all the curves, so they share one X.
+    if ((segment?.allSeries || yIndices).some((i) => seriesConf(i)?.style === 'points')) {
       if (isLogX && minX > 0) { const f = (maxX / minX) ** 0.04; minX /= f; maxX *= f; }
       else if (!isLogX) {
         // A small margin, out to the next round value so the ends of the
@@ -261,6 +273,21 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   };
   const yTicksData = planAxis(configY, transformY(minY), transformY(maxY), isLogY, viewLimits.minY === null || viewLimits.maxY === null, 'y', plotHeight);
   if (!isLogY) { minY = yTicksData.min; maxY = yTicksData.max; }
+  // A segment under another: its top number would touch the bottom number
+  // of the one above. Room is made over it (a line of text), so it keeps
+  // its number and its scale.
+  if (segment?.pruneTop && !isLogY && yTicksData.labelled.length > 1 && SZ.tick * 1.6 > (segment.gap || 0)) {
+    const top = Math.max(...yTicksData.labelled);
+    // 1.6 lines (a number with an exponent, ×10⁴, stands higher), less
+    // the space already between the segments.
+    const room = SZ.tick * 1.6 - (segment.gap || 0);
+    const span = maxY - minY || 1;
+    if (((maxY - top) / span) * plotHeight < room && plotHeight > room * 3) {
+      // maxY such that the top number sits `room` px below the top.
+      maxY = top + (room * (top - minY)) / (plotHeight - room);
+      yTicksData.max = maxY;
+    }
+  }
   // Room for the widest Y number between the axis and its title.
   if (configY.format !== 'none') {
     const wides = yTicksData.labelled.map((v) => tickWidth(configY)(isLogY ? v : v, yTicksData.decimals));
@@ -304,7 +331,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     : (py) => inverseTransformY(tMaxY - ((py - margin.top) / plotHeight) * (tMaxY - tMinY));
 
   // ── Clip ──
-  const clipId = "plot-clip-area";
+  const clipId = segment ? `plot-clip-area-${segment.index}` : 'plot-clip-area';
   const defs = document.createElementNS(SVG_NS, 'defs');
   defs.innerHTML = `<clipPath id="${clipId}"><rect x="${margin.left}" y="${margin.top}" width="${plotWidth}" height="${plotHeight}" /></clipPath>`;
   svg.appendChild(defs);
@@ -417,7 +444,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     if (gridMode === 'both') drawGridLine(true, p, true);
     drawTickAt(true, p, false);
     if (mirror) drawTickAt(true, p, true);
-    if (configX.showMinorLabels) {
+    if (configX.showMinorLabels && (!segment || segment.last)) {
       const t = createLabel(actualVal, xTicksData, true, isLogX, p);
       t.setAttribute('font-size', `${SZ.minor}px`);
       t.setAttribute('fill', '#999');
@@ -449,7 +476,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     if (gridMode === 'major' || gridMode === 'both') drawGridLine(true, p, false);
     drawTickAt(true, p, false);
     if (mirror) drawTickAt(true, p, true);
-    if (xLabelled.has(val)) svg.appendChild(createLabel(actualVal, xTicksData, true, isLogX, p));
+    // Segments above the bottom one share its X ticks but not its numbers.
+    if (xLabelled.has(val) && (!segment || segment.last)) svg.appendChild(createLabel(actualVal, xTicksData, true, isLogX, p));
   });
   yTicksData.ticks.forEach(val => {
     const actualVal = inverseTransformY(val);
@@ -505,7 +533,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   setSvgRichText(xLabel, configX.label || state.axisDefaults?.x || t('axis_x'), { subscripts: !!configX.label });
   // What can be edited on the figure itself (plot/directEdit.js).
   xLabel.dataset.edit = 'x-label';
-  svg.appendChild(xLabel);
+  // In a stacked figure only the bottom segment names X.
+  if (!segment || segment.last) svg.appendChild(xLabel);
 
   const yLabel = document.createElementNS(SVG_NS, 'text');
   yLabel.setAttribute('x', -margin.top - plotHeight / 2);
@@ -572,12 +601,16 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   const MAX_POINTS_FOR_SVG_INTERACTIVE = 2000;
   const MAX_POINTS_FOR_SVG_EXPORT = 10000;
   const isExportMode = state.exportMode === true;
-  const useCanvas = !isExportMode && (drawableDataPoints.length > MAX_POINTS_FOR_SVG_INTERACTIVE);
+  // A segment of a stacked figure is always SVG (the canvas is shared),
+  // thinned as for the screen.
+  const useCanvas = !segment && !isExportMode && (drawableDataPoints.length > MAX_POINTS_FOR_SVG_INTERACTIVE);
 
   if (!useCanvas) {
     let sourceData = drawableDataPoints;
     if (isExportMode && sourceData.length > MAX_POINTS_FOR_SVG_EXPORT) {
       sourceData = downsampleForCanvas(sourceData, ySeries, MAX_POINTS_FOR_SVG_EXPORT);
+    } else if (segment && !isExportMode && sourceData.length > MAX_POINTS_FOR_SVG_INTERACTIVE) {
+      sourceData = downsampleForCanvas(sourceData, ySeries, MAX_POINTS_FOR_SVG_INTERACTIVE);
     }
     for (let j = 0; j < ySeries.length; j++) {
       const originalIndex = yIndices[j];
