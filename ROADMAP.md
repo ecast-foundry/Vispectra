@@ -347,6 +347,7 @@ architecture.
 - [x] `v0.2.1` (2026-12-14): Excel workbooks read; fixes (empty cells, peak errors) (version DOI `10.5281/zenodo.25219647`)
 - [x] `v0.2.2` (2026-12-16): SPC and OMNIC SPA read; solved cases on the empty screen; kinetic units per order; series by temperature (version DOI `10.5281/zenodo.25300311`)
 - [x] `v0.2.3` (2026-12-16): OPUS and Shimadzu read; double click and "Open with"; Ctrl+K; recipes checked; finer legend; axis numbers that never touch (version DOI `10.5281/zenodo.25303997`)
+- [x] `v0.3.0` (2026-12-16): recipes as a way to share an analysis (waiting for data, archives, downloads, links and QR, package for Zenodo, many files with a few recipes); stacked panels; safer links (version DOI `10.5281/zenodo.25308578`)
 - [ ] Update Zenodo description to reflect the parser being operational
       (currently says "does not yet parse files")
 - [ ] Stable version `v1.0.0` published in Zenodo without embargo
