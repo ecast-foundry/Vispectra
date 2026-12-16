@@ -118,7 +118,7 @@ export const RECIPE_SECTIONS_SPEC = {
         series: { anyOf: [pattern, indices('')], desc: 'By name pattern or by index.' },
         top: int('The first N by the metric.', { min: 1 }),
         by: oneOf(METRICS, 'The metric for top.'),
-        others: oneOf(['fade', 'hide'], 'What happens to the rest.'),
+        others: oneOf(['fade', 'hide', 'keep'], 'What happens to the rest: faded, hidden, or kept as they are.'),
       },
     }],
     desc: 'Curves that stand out; the rest fade or hide.',

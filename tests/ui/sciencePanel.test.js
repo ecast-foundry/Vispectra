@@ -160,3 +160,14 @@ test('changesYScale: rescaling steps reset the y range, smoothing and analyses d
   for (const ty of ['normalize.at', 'baseline.offset', 'derivative.savgol', 'convert.axis', 'optical.kubelka_munk']) assert.ok(changesYScale(ty), ty);
   for (const ty of ['smooth.savgol', 'peaks.find', 'optical.tauc']) assert.ok(!changesYScale(ty), ty);
 });
+
+test('baseline anchors chosen on the plot: added in order, a click on one takes it out', async () => {
+  const { toggleAnchor } = await import('../../src/ui/sciencePanel.js');
+  let a = toggleAnchor([], 520.000001);
+  a = toggleAnchor(a, 380.4);
+  a = toggleAnchor(a, 700);
+  assert.deepEqual(a, [380.4, 520, 700]);
+  assert.deepEqual(toggleAnchor(a, 521, 2), [380.4, 700]);   // near 520: out
+  assert.deepEqual(toggleAnchor(a, 600, 2), [380.4, 520, 600, 700]);
+  assert.deepEqual(toggleAnchor(undefined, NaN), []);
+});

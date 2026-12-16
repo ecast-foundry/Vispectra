@@ -2428,3 +2428,7 @@ html.booting .boot-splash {
 
 /* "Report this problem", after an error in the status line */
 .status-report { margin-left: 6px; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Choosing positions on the plot for a step's field (sciencePanel pickButton) */
+.sci-field__pick.is-on { background: var(--c-primary); color: #fff; border-color: var(--c-primary); }
+body.is-picking #spectrumSvg { cursor: copy; }

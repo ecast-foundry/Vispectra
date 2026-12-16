@@ -156,12 +156,12 @@ esquina más libre.
 
 Texto, flechas (rectas o curvas), llaves, rectángulos, líneas de referencia,
 imágenes y estructuras químicas desde SMILES. Lo explica
-[Anotaciones](annotations).
+[Anotaciones](../annotations.es.md).
 
 ## Más
 
-Las [recetas y la configuración](recipes) en YAML, las [muestras](samples) y
-el paso a la [infografía](infographic).
+Las [recetas y la configuración](../recipes.es.md) en YAML, las [muestras](../samples.es.md) y
+el paso a la [infografía](../infographic.es.md).
 
 ![La pestaña Más](../img/es/tab-more.webp "Más: recetas y configuración, y lo que conecta esta figura con otras.")
 

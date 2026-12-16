@@ -273,7 +273,7 @@ them in the step to fix them.
   3rd ed. (1998); Montgomery, Peck & Vining, *Introduction to Linear
   Regression Analysis*, 5th ed. (2012).
 
-### `fit.fsd` — Fourier self-deconvolution
+### `fit.fsd` — Fourier self-deconvolution (planned)
 
 - **What it is.** Narrows all bands mathematically by dividing out an assumed
   line shape in the Fourier domain, then apodizing to keep noise under

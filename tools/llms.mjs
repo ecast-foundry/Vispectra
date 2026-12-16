@@ -23,6 +23,8 @@ import sci from '../locales/science.en.js';
 import { symbolOf } from '../src/ui/elements.js';
 import { parseYAML } from '../src/services/yaml.js';
 import { WEB_HOSTS } from '../src/services/remote.js';
+import { RECIPE_SPEC } from '../src/services/recipeSchema.js';
+import { CITATION } from '../src/citation.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const SITE = 'https://ecast-foundry.github.io/Vispectra/';
@@ -37,14 +39,15 @@ const KIND = {
   series: 'Series (they work across several curves: kinetics, calibration, SVD…)',
 };
 
-function paramText(name, p) {
+function paramText(name, p, id) {
   const bits = [p.type === 'enum' ? (p.values || []).map((v) => `\`${v}\``).join(' \\| ') : p.type];
   if (p.default !== undefined && p.default !== null) bits.push(`default \`${JSON.stringify(p.default)}\``);
   if (p.required) bits.push('required');
   if (p.min !== undefined) bits.push(`≥ ${p.min}`);
   if (p.max !== undefined) bits.push(`≤ ${p.max}`);
   if (p.odd) bits.push('odd');
-  const help = sci[`sci.param.${name}.help`] || sci[`sci.param.${name}`] || '';
+  const own = `sci.op.${id}.param.${name}`;
+  const help = sci[`${own}.help`] || sci[`sci.param.${name}.help`] || sci[own] || sci[`sci.param.${name}`] || '';
   return `\`${name}\` (${bits.join(', ')})${help ? `: ${help}` : ''}`;
 }
 
@@ -76,11 +79,67 @@ export function operationsMd() {
       out.push(`### \`${op.id}\`: ${name}${sym ? ` (${sym})` : ''}`, '');
       if (help) out.push(help, '');
       const params = Object.entries(op.params || {});
-      if (params.length) out.push(...params.map(([n, p]) => `- ${paramText(n, p)}`), '');
+      if (params.length) out.push(...params.map(([n, p]) => `- ${paramText(n, p, op.id)}`), '');
       const req = op.requires || {};
       const needs = [...(req.xUnit ? [`x in ${req.xUnit.join(' or ')}`] : []), ...(req.yQuantity ? [`y as ${req.yQuantity.join(' or ')}`] : [])];
       if (needs.length) out.push(`Needs ${needs.join('; ')} (set under \`data:\`).`, '');
     }
+  }
+  return `${out.join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`;
+}
+
+// ── docs/recipe-keys.md: every key of a recipe, from the schema ──
+
+/** A node's accepted values in a few words. */
+function typeText(n) {
+  if (!n) return '';
+  if (n.anyOf) return n.anyOf.map(typeText).filter(Boolean).join(' · or ');
+  if (n.ref) return 'a part of a recipe';
+  if (n.type === 'null') return '';
+  if (n.enum) return n.enum.map((v) => `\`${v}\``).join(' \\| ');
+  if (n.type === 'array') return `list of ${typeText(n.items) || 'values'}`;
+  if (n.type === 'map') return 'mapping: name → value';
+  if (n.type === 'pipeline') return 'list of steps (see operations.md)';
+  if (n.type === 'object') return 'mapping';
+  const range = [n.min !== undefined ? `≥ ${n.min}` : '', n.max !== undefined ? `≤ ${n.max}` : ''].filter(Boolean).join(', ');
+  return `${n.type}${range ? ` (${range})` : ''}`;
+}
+
+function keyLines(props, depth) {
+  const out = [];
+  for (const [k, n] of Object.entries(props || {})) {
+    const pad = '  '.repeat(depth);
+    const desc = n.desc || n.anyOf?.find((a) => a.desc)?.desc || '';
+    out.push(`${pad}- \`${k}\` (${typeText(n)})${desc ? `: ${desc}` : ''}`);
+    if (depth < 3) {
+      const sub = n.props || n.items?.props || n.values?.props || n.anyOf?.find((a) => a.props)?.props;
+      if (sub) out.push(...keyLines(sub, depth + 1));
+    }
+  }
+  return out;
+}
+
+const SKIP_KEYS = ['version', 'series_locked'];
+
+export function recipeKeysMd() {
+  const out = [
+    '# Recipe keys',
+    '',
+    `> Every key a Vispectra ${version} recipe can have, with the values it takes (generated from the schema by \`tools/llms.mjs\`; do not edit by hand). Every key is optional. The same, machine-readable: [recipe.schema.json](recipe.schema.json). Each section explained, with examples: [recipes.md](recipes.md). Pipeline steps: [operations.md](operations.md).`,
+    '',
+    'Facts that are easy to get wrong:',
+    '',
+    '- Column indices start at 0 (`x: 0` is the first column).',
+    '- Patterns (`columns`, `labels`, `highlight`) are regular expressions, case-insensitive.',
+    '- `times: header` reads the times from the column names (`t_30s`, `15 min`); the kinetic constant is then in the inverse of that unit (`t_30s` → s⁻¹).',
+    '- `annotations` (text, arrows, lines, structures) apply with the recipe; their keys are in [annotations.md](annotations.md).',
+    '',
+  ];
+  for (const [k, n] of Object.entries(RECIPE_SPEC)) {
+    if (SKIP_KEYS.includes(k)) continue;
+    out.push(`## \`${k}\``, '', `${n.desc || ''}${typeText(n) && n.type !== 'object' ? ` (${typeText(n)})` : ''}`.trim(), '');
+    const sub = n.props || n.items?.props;
+    if (sub) out.push(...keyLines(sub, 0), '');
   }
   return `${out.join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`;
 }
@@ -104,6 +163,28 @@ export const EXAMPLES = {
 
 // ── llms.txt ──
 
+/**
+ * Named in the science pages but not a recipe step (yet): every
+ * `family.name` there that the registry does not have. Families that are
+ * app features (the Batch dialog, figure templates, suggestion buttons)
+ * are said apart.
+ */
+const APP_FAMILIES = ['batch', 'figure', 'suggest'];
+export function plannedOperations() {
+  const ids = new Set(listOperations().map((o) => o.id));
+  const families = new Set([...ids].map((i) => i.split('.')[0]));
+  const out = new Set();
+  for (const f of fs.readdirSync(path.join(ROOT, 'docs/science')).filter((n) => /^[a-z-]+\.md$/.test(n) && n !== 'README.md')) {
+    for (const [, id] of read(`docs/science/${f}`).matchAll(/`([a-z_]+\.[a-z0-9_]+)`/g)) {
+      if (families.has(id.split('.')[0]) && !ids.has(id)) out.add(id);
+    }
+  }
+  return [...out].sort();
+}
+
+/** A key's allowed values, from the schema: `nm` | `eV`… */
+const enumOf = (n) => (n?.enum || []).map((v) => `\`${v}\``).join(', ');
+
 export function llmsTxt() {
   const examples = Object.entries(EXAMPLES).map(([f, d]) => `- [${f}](examples/recipes/${f}): ${d}`);
   return `# Vispectra
@@ -112,7 +193,7 @@ export function llmsTxt() {
 
 Base URL: ${SITE}
 
-Version ${version}. Open source (AGPL-3.0), citable: DOI 10.5281/zenodo.23177821. App: ${SITE} · Code: https://github.com/ecast-foundry/Vispectra
+Version ${version}. Open source (AGPL-3.0). Cite this version as DOI ${CITATION.zenodoVersion} (all versions: ${CITATION.zenodoConceptual}). App: ${SITE} · Code: https://github.com/ecast-foundry/Vispectra
 
 ### What it reads
 
@@ -124,14 +205,14 @@ CSV, TSV, TXT, DAT, ASC, XY, PRN, Excel (.xlsx), JCAMP-DX, Galactic SPC, Thermo 
 - Analyses with standard errors: peaks, areas, band gap (Tauc, Kubelka–Munk, absorption onset), Urbach energy, band deconvolution, kinetics (zero, pseudo-first and second order, Langmuir–Hinshelwood), calibration with LOD/LOQ, isosbestic points, SVD.
 - Figures: journal sizes, LaTeX-like text (\`E_{g}\`, \`cm^{-1}\`), annotations, chemical structures from SMILES or InChI, stacked panels over one X with a Y axis each, log axes; SVG and PDF in vector, PNG/JPEG at a chosen dpi.
 - Infographics and posters of up to 30 panels, and batches (one sheet per sample).
-- Sharing: a recipe can list its data (with SHA-256) and where they live (a Zenodo DOI). A link \`${SITE}#doi=10.5281/zenodo.N\` (or its QR) opens the deposit, downloads the recipe and the data after asking the user, checks them and makes the same figure.
+- Sharing: **Configuration → Package for sharing** makes one .zip with the data, the full recipe (\`vispectra.yaml\`, each file's SHA-256) and the figure. Uploaded to Zenodo, the link \`${SITE}#doi=10.5281/zenodo.N\` (or its QR) opens the deposit, downloads the recipe and the data after asking, checks them and makes the same figure.
 
 ### How an assistant helps with Vispectra
 
 There is no API to call and no server: the assistant writes YAML (a recipe), the user drops it on the app together with the data, and Vispectra applies it. To write one:
 
 1. Ask what the data are (technique, x unit, what y is) and what the user wants (a figure, a number, a batch).
-2. Write only the sections needed: \`columns\`, \`data\`, \`pipeline\`, \`focus\`, \`highlight\`, \`axis\`, \`graph\`, \`frame\`, \`export\`, \`files\`, \`source\`. Every key is optional.
+2. Write only the sections needed (every key is optional). The sections: ${Object.keys(RECIPE_SPEC).filter((k) => !SKIP_KEYS.includes(k)).map((k) => `\`${k}\``).join(', ')}. Each key with the values it takes: [recipe-keys.md](docs/recipe-keys.md).
 3. Use only operation ids and parameters from [operations.md](docs/operations.md); check the whole recipe against [recipe.schema.json](docs/recipe.schema.json). Vispectra checks it again and lists what it could not follow, with a suggestion ("fontFamly → fontFamily").
 4. Give it as a \`.yaml\` file. The user drops it on the app with the data files (or a folder, or a .zip); it applies to every file opened after it.
 
@@ -150,6 +231,61 @@ axis: {x: {label: 'Raman shift (cm^{-1})'}, y: {label: 'Intensity (a.u.)'}}
 export: {format: pdf}
 \`\`\`
 
+### Facts that are easy to get wrong
+
+- \`data.x_unit\`: ${enumOf(RECIPE_SPEC.data.props.x_unit)}. \`data.y_quantity\`: ${enumOf(RECIPE_SPEC.data.props.y_quantity)}. An operation refuses data in the wrong quantity (Tauc needs absorbance, α or Kubelka–Munk), so convert first (\`convert.*\`, \`optical.kubelka_munk\`).
+- Column indices start at 0. Prefer a name pattern (\`x: 'wavelength|nm'\`): it survives a different column order.
+- \`times: header\` reads each series' time from its column name (\`t_30s\`, \`15 min\`); rate constants come out in the inverse of that unit (s⁻¹ here). Without it, set \`data.time_unit\` (${enumOf(RECIPE_SPEC.data.props.time_unit)}).
+- \`graph.template\`: ${enumOf(RECIPE_SPEC.graph.props.template)} (single column = 8.5 cm wide). \`export.format\`: ${enumOf(RECIPE_SPEC.export.props.format)}.
+- Text in titles uses TeX-like markup without dollars: \`E_{g}\`, \`cm^{-1}\`, \`(\\alpha h\\nu)^{2}\`.
+- \`optical.tauc_plot\` turns the figure into the Tauc plot: put the measurement (\`optical.tauc\`) before it.
+- XPS: \`x_unit: eV\` (binding energy), \`axis: {x: {invert: true}}\`, and \`fit.deconvolve\` with \`domain: native\`; its background is none, constant or linear.
+- The example recipes below are written in Spanish (names, comments, axis titles): write titles in the user's language.
+
+### Not available (say so instead of inventing)
+
+- Recipe steps named in the science pages but not built yet: ${plannedOperations().map((i) => `\`${i}\``).join(', ')}.
+- \`batch.*\`, \`figure.*\` and \`suggest.*\` in those pages are app features (the Batch dialog, figure templates, "suggest" buttons), not recipe steps.
+- No Shirley or Tougaard background, no per-band bounds or linked parameters in deconvolution, no fixed Gaussian/Lorentzian mix.
+- It does not read .xls (old Excel), .rar, .7z, or XPS VAMAS files: export to CSV first.
+
+### Two worked recipes
+
+Band gap of a powder from diffuse reflectance (column 1 nm, column 2 %R), one-column PDF of the Tauc plot:
+
+\`\`\`yaml
+recipe: {name: 'TiO2 band gap (DRS, indirect)'}
+data: {x_unit: nm, y_quantity: reflectance_pct}
+pipeline:
+  - {type: convert.reflectance_pct_to_fraction}
+  - {type: optical.kubelka_munk}                   # F(R)
+  - {type: optical.tauc, transition: indirect}     # Eg ± SE, linear region found or fit_range: [a, b] in eV
+  - {type: optical.tauc_plot, transition: indirect}
+axis:
+  x: {label: 'Photon energy (eV)'}
+  y: {label: '(F(R)h\\nu)^{1/2} (a.u.)'}
+graph: {template: single_column, fontFamily: serif}
+export: {format: pdf, name: '{file}_tauc'}
+\`\`\`
+
+Photodegradation kinetics from one file with a column per time (\`t_0s\`, \`t_30s\`…): k ± SE, first and last spectra highlighted:
+
+\`\`\`yaml
+recipe: {name: 'Methylene blue, pseudo-first order'}
+data: {x_unit: nm, y_quantity: absorbance}
+columns:
+  x: 'wavelength|nm'
+  y: {match: '^t_', drop_flat: true}
+times: header                                      # t_30s → 30 s; k in s⁻¹
+labels: {replace: '^t_(\\d+)s$', with: '$1 s'}
+pipeline:
+  - {type: baseline.offset, at: 790}
+  - {type: kinetics.pseudo_first_order, signal: max, range: [600, 700]}
+focus: {x: [400, 800], y: {from: 0, pad: 0.06}}
+highlight: {series: ends, others: fade}
+axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
+\`\`\`
+
 ### Rules an assistant should keep
 
 - Do not invent operations, parameters or keys: what is not in the schema is not done (it is reported and left out).
@@ -163,6 +299,7 @@ export: {format: pdf}
 - [Getting started](docs/guide/start.md): opening files, the three modes (Analysis, Figure, Infographic), installing it.
 - [Recipes](docs/recipes.md): the recipe format, section by section, choosing columns by criteria, waiting for data, archives, many files with a few recipes, links and QR, packaging for Zenodo.
 - [Operations](docs/operations.md): every treatment and analysis with its id, parameters and defaults (generated from the code).
+- [Recipe keys](docs/recipe-keys.md): every key of a recipe and the values it takes (generated from the schema).
 - [Recipe JSON Schema](docs/recipe.schema.json): the whole recipe format, machine-readable, for writing and checking recipes.
 
 ## Making figures
@@ -196,7 +333,7 @@ ${examples.join('\n')}
 // ── llms-full.txt ──
 
 export const FULL = [
-  'docs/guide/start.md', 'docs/recipes.md', 'docs/operations.md', 'docs/guide/figure.md',
+  'docs/guide/start.md', 'docs/recipes.md', 'docs/recipe-keys.md', 'docs/operations.md', 'docs/guide/figure.md',
   'docs/infographic.md', 'docs/annotations.md', 'docs/samples.md',
   'docs/science/single-spectrum.md', 'docs/science/preprocessing.md', 'docs/science/series-and-kinetics.md',
   'docs/science/calibration.md', 'docs/science/batch-and-automation.md',
@@ -205,7 +342,7 @@ export const FULL = [
 export function llmsFull() {
   const parts = [llmsTxt().replace(/\n## Everything in one file[\s\S]*$/, '\n')];
   for (const p of FULL) {
-    const text = p === 'docs/operations.md' ? operationsMd() : read(p);
+    const text = p === 'docs/operations.md' ? operationsMd() : p === 'docs/recipe-keys.md' ? recipeKeysMd() : read(p);
     // Pictures are no use here; links stay (relative to the page).
     parts.push(`\n---\n\n<!-- ${SITE}${p} -->\n\n${text.replace(/!\[[^\]]*\]\([^)]*\)\n?/g, '').trim()}\n`);
   }
@@ -214,7 +351,7 @@ export function llmsFull() {
   return parts.join('');
 }
 
-export const OUTPUTS = { 'llms.txt': llmsTxt, 'docs/operations.md': operationsMd, 'llms-full.txt': llmsFull };
+export const OUTPUTS = { 'llms.txt': llmsTxt, 'docs/operations.md': operationsMd, 'docs/recipe-keys.md': recipeKeysMd, 'llms-full.txt': llmsFull };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const check = process.argv.includes('--check');

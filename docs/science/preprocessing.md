@@ -64,7 +64,7 @@ Operations that take a spectrum and return a cleaner or re-expressed spectrum
   sharp genuine peaks. Use the smallest window that removes the spikes.
 - **Phase:** S1 · **Ref.** Tukey, *Exploratory Data Analysis* (1977).
 
-### `smooth.fourier` — Fourier low-pass
+### `smooth.fourier` — Fourier low-pass (planned)
 
 - **What it is.** Transforms to the frequency domain, attenuates high
   frequencies with a smooth window, and transforms back.
@@ -160,6 +160,10 @@ the estimated baseline as an overlay.
   know exactly where your material does not absorb.
 - **Watch out.** The result is only as good as the anchors. They are saved in
   the YAML, so they are reproducible and reviewable.
+- **How.** In the step, the target button by **Anchors** starts choosing:
+  each click on the plot adds an anchor, a click on one takes it out, and
+  Esc (or the button again) ends it. The same button by a region takes two
+  clicks: where it starts and where it ends.
 - **Phase:** S1.
 
 ### `baseline.scatter` — Scattering (λ⁻ⁿ) correction
@@ -286,9 +290,9 @@ the estimated baseline as an overlay.
 | id | Operation | Use it to |
 |---|---|---|
 | `series.subtract` | Sample − blank (or − reference) | Remove solvent, substrate, or the bare catalyst |
-| `series.divide` | Sample / reference | Relative transmittance; ratio spectra |
+| `series.divide` (planned) | Sample / reference | Relative transmittance; ratio spectra |
 | `series.mean` | Mean ± sd of replicates | Report replicate variability as a band |
-| `series.align` | Resample to a common grid | Required before any of the above if grids differ |
+| `series.align` (planned) | Resample to a common grid | Required before any of the above if grids differ |
 
 These live in the `series` family because they take more than one spectrum.
 See [series-and-kinetics.md](series-and-kinetics.md). **Phase:** S1.

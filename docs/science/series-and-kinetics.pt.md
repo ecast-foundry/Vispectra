@@ -67,7 +67,7 @@ quais. Os tempos são guardados com as séries no YAML e a unidade como
 
 ## Peças básicas
 
-### `series.align` — Malha comum
+### `series.align` — Malha comum (previsto)
 
 - **O que é.** Reamostra todos os espectros numa mesma malha de comprimento
   de onda (ou de energia), com interpolação linear, spline cúbica ou
@@ -187,7 +187,7 @@ quais. Os tempos são guardados com as séries no YAML e a unidade como
   controlada pela adsorção.
 - **Fase:** S3 · **Ref.** Ollis, *J. Phys. Chem. B* 109 (2005) 2439.
 
-### `kinetics.compare` — Controles e comparação
+### `kinetics.compare` — Controles e comparação (previsto)
 
 - **O que é.** Junta a amostra e os controles de **fotólise** (luz, sem
   catalisador) e de **adsorção** (catalisador, no escuro), subtrai a
@@ -202,7 +202,7 @@ quais. Os tempos são guardados com as séries no YAML e a unidade como
 - **Fase:** S3 · **Ref.** Barbero & Vione, *Environ. Sci. Technol.* 50
   (2016) 2130; Ohtani, *Chem. Lett.* 37 (2008) 216.
 
-### `kinetics.apparent_quantum_yield` — Rendimento quântico aparente (AQY)
+### `kinetics.apparent_quantum_yield` — Rendimento quântico aparente (AQY) (previsto)
 
 - **O que é.** AQY = (moléculas que reagem por segundo) / (fótons
   incidentes ou absorvidos por segundo) × 100 %.
@@ -238,7 +238,7 @@ vez, como uma matriz D (espectros × comprimentos de onda).
   global.
 - **Fase:** S3.
 
-### `series.mcr_als` — Resolução multivariada de curvas
+### `series.mcr_als` — Resolução multivariada de curvas (previsto)
 
 - **O que é.** Fatora D ≈ C·Sᵀ em *espectros de espécies puras* S e seus
   *perfis de concentração* C no tempo, por mínimos quadrados alternados com
@@ -257,7 +257,7 @@ vez, como uma matriz D (espectros × comprimentos de onda).
 - **Fase:** S4 · **Ref.** Tauler, *Chemom. Intell. Lab. Syst.* 30 (1995) 133;
   de Juan & Tauler, *Anal. Chim. Acta* 500 (2003) 195.
 
-### `series.global_fit` — Análise cinética global / de alvo
+### `series.global_fit` — Análise cinética global / de alvo (previsto)
 
 - **O que é.** Ajusta um **modelo cinético** (A → B, A → B → C, caminhos
   paralelos) à matriz D inteira de uma vez. As constantes de velocidade são

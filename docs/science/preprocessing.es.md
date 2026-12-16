@@ -68,7 +68,7 @@ cualquier análisis.
   angostos genuinos. Usa la ventana más chica que quite los picos espurios.
 - **Fase:** S1 · **Ref.** Tukey, *Exploratory Data Analysis* (1977).
 
-### `smooth.fourier` — Filtro pasa-bajas de Fourier
+### `smooth.fourier` — Filtro pasa-bajas de Fourier (previsto)
 
 - **Qué es.** Pasa la señal al dominio de frecuencias, atenúa las frecuencias
   altas con una ventana suave y regresa al dominio original.
@@ -171,6 +171,10 @@ deriva del instrumento. Todos los métodos devuelven el espectro corregido
   ejemplo cuando sabes exactamente dónde no absorbe tu material.
 - **Cuidado.** El resultado es tan bueno como las anclas. Quedan guardadas en
   el YAML, así que son reproducibles y revisables.
+- **Cómo.** En el paso, el botón de diana junto a **Anclas** empieza a
+  elegir: cada clic en la gráfica agrega un ancla, un clic sobre una la
+  quita, y Esc (o el botón otra vez) termina. El mismo botón junto a una
+  región toma dos clics: dónde empieza y dónde termina.
 - **Fase:** S1.
 
 ### `baseline.scatter` — Corrección por dispersión (λ⁻ⁿ)
@@ -301,9 +305,9 @@ deriva del instrumento. Todos los métodos devuelven el espectro corregido
 | id | Operación | Úsalo para |
 |---|---|---|
 | `series.subtract` | Muestra − blanco (o − referencia) | Quitar el disolvente, el sustrato o el catalizador sin modificar |
-| `series.divide` | Muestra / referencia | Transmitancia relativa; espectros cociente |
+| `series.divide` (previsto) | Muestra / referencia | Transmitancia relativa; espectros cociente |
 | `series.mean` | Media ± de de réplicas | Reportar la variabilidad entre réplicas como una banda |
-| `series.align` | Remuestreo a una malla común | Necesario antes de todo lo anterior si las mallas difieren |
+| `series.align` (previsto) | Remuestreo a una malla común | Necesario antes de todo lo anterior si las mallas difieren |
 
 Están en la familia `series` porque reciben más de un espectro. Ver
 [series-and-kinetics.es.md](series-and-kinetics.es.md). **Fase:** S1.

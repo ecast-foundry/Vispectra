@@ -2247,6 +2247,8 @@ function initPinActions(science, redraw) {
   svg.addEventListener('plotpin', (e) => {
     const d = e.detail;
     if (!d) { bar.hidden = true; pinnedX = null; return; }
+    // A step's field choosing positions on the plot takes the click.
+    if (science.takePick?.(d.x)) { unpin(); return; }
     pinnedX = d.x;
     science.setQuickX(d.x);
     // The x is read on the tag of the line; here only what to do there.

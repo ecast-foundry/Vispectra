@@ -63,7 +63,7 @@ Times are saved with the series in the YAML, and the unit as `data.time_unit`.
 
 ## Building blocks
 
-### `series.align` — Common grid
+### `series.align` — Common grid (planned)
 
 - **What it is.** Resamples every spectrum onto one wavelength (or energy)
   grid, using linear, cubic-spline or monotone interpolation.
@@ -177,7 +177,7 @@ Times are saved with the series in the YAML, and the unit as `data.time_unit`.
   kinetics.
 - **Phase:** S3 · **Ref.** Ollis, *J. Phys. Chem. B* 109 (2005) 2439.
 
-### `kinetics.compare` — Controls and comparison
+### `kinetics.compare` — Controls and comparison (planned)
 
 - **What it is.** Places sample, **photolysis** (light, no catalyst) and
   **adsorption** (catalyst, dark) controls together, subtracts the controls'
@@ -191,7 +191,7 @@ Times are saved with the series in the YAML, and the unit as `data.time_unit`.
 - **Phase:** S3 · **Ref.** Barbero & Vione, *Environ. Sci. Technol.* 50
   (2016) 2130; Ohtani, *Chem. Lett.* 37 (2008) 216.
 
-### `kinetics.apparent_quantum_yield` — AQY
+### `kinetics.apparent_quantum_yield` — AQY (planned)
 
 - **What it is.** AQY = (molecules reacted per second) / (photons per second
   incident or absorbed) × 100 %.
@@ -224,7 +224,7 @@ wavelength of every spectrum** at once, as a matrix D (spectra × wavelengths).
   Always do this before MCR-ALS or global fitting.
 - **Phase:** S3.
 
-### `series.mcr_als` — Multivariate curve resolution
+### `series.mcr_als` — Multivariate curve resolution (planned)
 
 - **What it is.** Factorizes D ≈ C·Sᵀ into *pure-species spectra* S and their
   *concentration profiles* C over time, by alternating least squares under
@@ -242,7 +242,7 @@ wavelength of every spectrum** at once, as a matrix D (spectra × wavelengths).
 - **Phase:** S4 · **Ref.** Tauler, *Chemom. Intell. Lab. Syst.* 30 (1995) 133;
   de Juan & Tauler, *Anal. Chim. Acta* 500 (2003) 195.
 
-### `series.global_fit` — Global / target kinetic analysis
+### `series.global_fit` — Global / target kinetic analysis (planned)
 
 - **What it is.** Fits a **kinetic model** (A → B, A → B → C, parallel paths)
   to the whole matrix D at once. The rate constants are shared across all

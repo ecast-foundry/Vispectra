@@ -70,9 +70,10 @@ recipe:
 
 ### `data`, `pipeline`, `axis`, `graph`, `frame`, `series`, `view`
 
-Funcionan igual que en una config guardada (`docs/science/`, ADR-0110).
-Los ids de las operaciones y sus parámetros están en la paleta de
-tratamiento y en `src/science/pipeline/builtins.js`.
+Funcionan igual que en una config guardada. Cada operación con sus
+parámetros y valores por omisión: [operations.md](operations.md) (en
+inglés, generado del código); cada clave de una receta con los valores
+que acepta: [recipe-keys.md](recipe-keys.md).
 
 ### `columns`: qué columnas, por criterio
 

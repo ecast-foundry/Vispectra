@@ -148,6 +148,19 @@ export function formatQuickX(x) {
   return Number.isFinite(x) ? String(Number(x.toPrecision(6))) : '';
 }
 
+/**
+ * A click on the plot for a list of positions (baseline anchors): a new x
+ * is added in order; clicking again within `tol` of one takes it out.
+ */
+export function toggleAnchor(list, x, tol = 0) {
+  const xs = Array.isArray(list) ? [...list] : [];
+  if (!Number.isFinite(x)) return xs;
+  const v = Number(formatQuickX(x));
+  const near = xs.findIndex((a) => Math.abs(a - v) <= tol);
+  if (near >= 0) { xs.splice(near, 1); return xs; }
+  return [...xs, v].sort((a, b) => a - b);
+}
+
 /** Operations offered in the menu (transforms, analyses, series steps), grouped by family in FAMILY_ORDER. */
 export function menuGroups() {
   const groups = new Map();
@@ -367,6 +380,17 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
   try { stage = localStorage.getItem('vispectra.stage') || DEFAULT_STAGE; } catch { /* no storage */ }
   if (!STAGES.some((st) => st.key === stage)) stage = DEFAULT_STAGE;
   let quickX = '';
+  // Choosing positions on the plot for a step's field (baseline anchors,
+  // a region): { kind: 'numbers'|'range', apply(x), button } while on.
+  let picking = null;
+  const stopPicking = () => {
+    if (!picking) return;
+    picking.button.setAttribute('aria-pressed', 'false');
+    picking.button.classList.remove('is-on');
+    document.body.classList.remove('is-picking');
+    picking = null;
+  };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && picking) stopPicking(); });
   // The stage's operations fold away after a step is added, so the step
   // and its parameters are in view; a click on a stage opens it again.
   let paletteOpen = true;
@@ -906,13 +930,16 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     const wrap = document.createElement('label');
     wrap.className = 'sci-field';
     wrap.dataset.param = name;
-    const helpKey = `sci.param.${name}.help`;
+    // An operation may word a shared parameter its own way (series.stack's
+    // `order` is not a polynomial's): sci.op.<id>.param.<name>[.help].
+    const own = `sci.op.${step.type}.param.${name}`;
+    const helpKey = hasTranslation(`${own}.help`) ? `${own}.help` : `sci.param.${name}.help`;
     if (hasTranslation(helpKey)) wrap.title = t(helpKey);
 
     const label = document.createElement('span');
     label.className = 'sci-field__label';
     const optional = !spec.required && spec.default === undefined;
-    label.textContent = t(`sci.param.${name}`) + (optional ? ` (${t('sci.ui.optional')})` : '');
+    label.textContent = t(hasTranslation(own) ? own : `sci.param.${name}`) + (optional ? ` (${t('sci.ui.optional')})` : '');
     wrap.append(label);
 
     const invalid = (bad) => {
@@ -927,6 +954,28 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
       input.value = value;
       input.placeholder = placeholder;
       return input;
+    };
+    // "Choose on the plot": each click on the plot gives this field an x.
+    const pickButton = (kind, apply) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sci-btn-icon sci-field__pick';
+      b.setAttribute('aria-pressed', 'false');
+      const help = t(kind === 'range' ? 'sci.ui.pick_range' : 'sci.ui.pick_points');
+      b.title = help;
+      b.setAttribute('aria-label', help);
+      b.append(icon('locate'));
+      b.addEventListener('click', (e) => {
+        e.preventDefault();
+        const mine = picking?.button === b;
+        stopPicking();
+        if (mine) return;
+        picking = { kind, apply, button: b, clicks: [] };
+        b.setAttribute('aria-pressed', 'true');
+        b.classList.add('is-on');
+        document.body.classList.add('is-picking');
+      });
+      return b;
     };
 
     switch (spec.type) {
@@ -984,7 +1033,16 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
         };
         from.addEventListener('input', update);
         to.addEventListener('input', update);
-        row.append(from, to);
+        // Two clicks on the plot: from and to.
+        const pick = pickButton('range', (x, p) => {
+          p.clicks.push(Number(formatQuickX(x)));
+          if (p.clicks.length === 1) { from.value = String(p.clicks[0]); to.value = ''; return false; }
+          const [a, b] = [Math.min(...p.clicks), Math.max(...p.clicks)];
+          from.value = String(a); to.value = String(b);
+          update();
+          return true;
+        });
+        row.append(from, to, pick);
         wrap.append(row);
         break;
       }
@@ -999,7 +1057,20 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
           step[name] = v;
           changedSoon();
         });
-        wrap.append(input);
+        // Each click on the plot adds a position; a click on one takes it out.
+        const pick = pickButton('numbers', (x) => {
+          const now = Array.isArray(step[name]) ? step[name] : [];
+          const span = Math.abs((state.viewLimits?.maxX ?? 0) - (state.viewLimits?.minX ?? 0));
+          const next = toggleAnchor(now, x, span * 0.004);
+          input.value = next.join('; ');
+          if (next.length) { step[name] = next; invalid(false); } else { delete step[name]; invalid(!!spec.required); }
+          changedSoon();
+          return false;
+        });
+        const row = document.createElement('span');
+        row.className = 'sci-field__range';
+        row.append(input, pick);
+        wrap.append(row);
         break;
       }
       default:
@@ -1092,6 +1163,17 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     selected: () => selectedIndex(),
     /** Adds a step where its stage goes; operations with an x take `x` or the x field. */
     addStep,
+    /**
+     * A click on the plot while a field is choosing positions: given to it
+     * (true: taken, the plot's own pin is not kept). A range stops after
+     * its second click; a list goes on until its button or Esc.
+     */
+    takePick(x) {
+      if (!picking || !Number.isFinite(x)) return false;
+      if (!picking.button.isConnected) { stopPicking(); return false; }
+      if (picking.apply(x, picking)) stopPicking();
+      return true;
+    },
     /** Puts a value (the pinned x) in the x field of the palette. */
     setQuickX(x) {
       const input = el('palette')?.querySelector('.sci-quick__x');

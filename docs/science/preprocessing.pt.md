@@ -67,7 +67,7 @@ qualquer análise.
   estreitos genuínos. Use a menor janela que remova os picos espúrios.
 - **Fase:** S1 · **Ref.** Tukey, *Exploratory Data Analysis* (1977).
 
-### `smooth.fourier` — Filtro passa-baixas de Fourier
+### `smooth.fourier` — Filtro passa-baixas de Fourier (previsto)
 
 - **O que é.** Leva o sinal ao domínio das frequências, atenua as
   frequências altas com uma janela suave e volta ao domínio original.
@@ -170,6 +170,10 @@ base estimada como sobreposição.
   quando você sabe exatamente onde o seu material não absorve.
 - **Cuidado.** O resultado é tão bom quanto as âncoras. Elas ficam guardadas
   no YAML, então são reprodutíveis e revisáveis.
+- **Como.** No passo, o botão de alvo ao lado de **Âncoras** começa a
+  escolher: cada clique no gráfico adiciona uma âncora, um clique sobre uma
+  a remove, e Esc (ou o botão de novo) termina. O mesmo botão ao lado de
+  uma região leva dois cliques: onde começa e onde termina.
 - **Fase:** S1.
 
 ### `baseline.scatter` — Correção por espalhamento (λ⁻ⁿ)
@@ -300,9 +304,9 @@ base estimada como sobreposição.
 | id | Operação | Use para |
 |---|---|---|
 | `series.subtract` | Amostra − branco (ou − referência) | Remover o solvente, o substrato ou o catalisador sem modificar |
-| `series.divide` | Amostra / referência | Transmitância relativa; espectros razão |
+| `series.divide` (previsto) | Amostra / referência | Transmitância relativa; espectros razão |
 | `series.mean` | Média ± dp de réplicas | Reportar a variabilidade entre réplicas como uma banda |
-| `series.align` | Reamostragem numa malha comum | Necessário antes de tudo isso se as malhas forem diferentes |
+| `series.align` (previsto) | Reamostragem numa malha comum | Necessário antes de tudo isso se as malhas forem diferentes |
 
 Ficam na família `series` porque recebem mais de um espectro. Ver
 [series-and-kinetics.pt.md](series-and-kinetics.pt.md). **Fase:** S1.

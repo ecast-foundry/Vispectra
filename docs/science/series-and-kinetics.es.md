@@ -67,7 +67,7 @@ unidad como `data.time_unit`.
 
 ## Piezas básicas
 
-### `series.align` — Malla común
+### `series.align` — Malla común (previsto)
 
 - **Qué es.** Remuestrea todos los espectros sobre una misma malla de
   longitud de onda (o de energía), con interpolación lineal, spline cúbico o
@@ -186,7 +186,7 @@ unidad como `data.time_unit`.
   controlada por la adsorción.
 - **Fase:** S3 · **Ref.** Ollis, *J. Phys. Chem. B* 109 (2005) 2439.
 
-### `kinetics.compare` — Controles y comparación
+### `kinetics.compare` — Controles y comparación (previsto)
 
 - **Qué es.** Pone juntos la muestra y los controles de **fotólisis** (luz, sin
   catalizador) y de **adsorción** (catalizador, en oscuridad), resta la
@@ -201,7 +201,7 @@ unidad como `data.time_unit`.
 - **Fase:** S3 · **Ref.** Barbero & Vione, *Environ. Sci. Technol.* 50
   (2016) 2130; Ohtani, *Chem. Lett.* 37 (2008) 216.
 
-### `kinetics.apparent_quantum_yield` — Rendimiento cuántico aparente (AQY)
+### `kinetics.apparent_quantum_yield` — Rendimiento cuántico aparente (AQY) (previsto)
 
 - **Qué es.** AQY = (moléculas que reaccionan por segundo) / (fotones
   incidentes o absorbidos por segundo) × 100 %.
@@ -236,7 +236,7 @@ vez, como una matriz D (espectros × longitudes de onda).
   significa más especies. Hazlo siempre antes de MCR-ALS o de un ajuste global.
 - **Fase:** S3.
 
-### `series.mcr_als` — Resolución multivariada de curvas
+### `series.mcr_als` — Resolución multivariada de curvas (previsto)
 
 - **Qué es.** Factoriza D ≈ C·Sᵀ en *espectros de especies puras* S y sus
   *perfiles de concentración* C en el tiempo, por mínimos cuadrados
@@ -255,7 +255,7 @@ vez, como una matriz D (espectros × longitudes de onda).
 - **Fase:** S4 · **Ref.** Tauler, *Chemom. Intell. Lab. Syst.* 30 (1995) 133;
   de Juan & Tauler, *Anal. Chim. Acta* 500 (2003) 195.
 
-### `series.global_fit` — Análisis cinético global / de objetivo
+### `series.global_fit` — Análisis cinético global / de objetivo (previsto)
 
 - **Qué es.** Ajusta un **modelo cinético** (A → B, A → B → C, caminos
   paralelos) a toda la matriz D a la vez. Las constantes de velocidad se

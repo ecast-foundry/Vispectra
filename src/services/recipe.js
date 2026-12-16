@@ -30,7 +30,7 @@
 //                y: auto | [0, 1] | {pad: 0.08, from: 0}
 //   highlight: which series stand out, the rest fade (or hide):
 //                series: "t_0s|t_600s" | {top: 2, by: area} | [1, 4]
-//                others: fade | hide
+//                others: fade | hide | keep
 //   expect:    what the recipe was written for; when a file does not
 //              look like that, the user is asked before applying:
 //                x_range: [190, 1100], min_series: 2

@@ -1297,11 +1297,12 @@
               ]
             },
             "others": {
-              "description": "What happens to the rest.",
+              "description": "What happens to the rest: faded, hidden, or kept as they are.",
               "type": "string",
               "enum": [
                 "fade",
-                "hide"
+                "hide",
+                "keep"
               ]
             }
           },

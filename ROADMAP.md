@@ -243,7 +243,7 @@ Operations are pure functions in `src/processor.js` (per
 - [x] Whittaker smoothing, median despiking, noise estimation (engine; S1)
 - [x] Baselines: polynomial, AsLS/arPLS/airPLS, rubberband, offset,
       spline anchors, λ⁻ⁿ scattering, changeover step (engine; S1)
-- [ ] Baseline correction: interactive anchors (click on plot; UI)
+- [x] Baseline correction: interactive anchors (click on plot; UI)
 - [x] Peak detection with prominence (engine and UI; S2)
 - [x] Band gap (Tauc, Makuła), Urbach, onset, integration, band fitting
       with SE, results panel with TSV copy (S2)
@@ -503,9 +503,12 @@ Rules that do not bend:
       learns from it. (`tools/llms.mjs`: `llms.txt`, `llms-full.txt` and
       `docs/operations.md` generated from the code, tested; linked with
       `rel="describedby"`.)
-- [ ] Try it as the spec suggests: an assistant given only `llms.txt`
+- [x] Try it as the spec suggests: an assistant given only `llms.txt`
       answers questions and writes recipes for real files; what it gets
-      wrong goes back into the file.
+      wrong goes back into the file. (First round: sections, units, column
+      indices, time units, what is not built; `docs/recipe-keys.md`.)
+- [ ] English copies of the example recipes (names, comments, axis titles
+      are in Spanish; an assistant copying them carries the Spanish over).
 - [ ] A command line, `vispectra run recipe.yaml data/*` (Node), for
       results and tables.
 - [ ] Drawing the figure without a browser: split `src/plot/renderer.js`

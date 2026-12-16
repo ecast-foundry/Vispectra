@@ -17,10 +17,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   generated from the code (`tools/llms.mjs`) and checked by a test, with
   every recipe they show validated against the schema. The pages point to
   it (`rel="describedby"`), and so do the READMEs.
+- **What an assistant got wrong, fixed in the file.** Tested as the spec
+  suggests (an assistant with only `llms.txt` answered real questions), it
+  had to guess the sections, units, column indices and time units. Now
+  `llms.txt` lists every section and the values that matter, the facts that
+  are easy to get wrong, what is not built yet (found by comparing the
+  science pages with the code), and two worked recipes (band gap from
+  diffuse reflectance, photodegradation kinetics) that a test validates and
+  that were run on the example data. `docs/recipe-keys.md` lists every key
+  of a recipe with its values, generated from the schema.
+- **Baseline anchors chosen on the plot.** In a step with anchors
+  (`baseline.spline`), the target button starts choosing: each click on
+  the plot adds an anchor in order, a click on one takes it out, Esc ends
+  it. A region (`range`) takes two clicks.
 
 ### Fixed
 
-- The science catalogue no longer says its operations are not implemented.
+- The science catalogue no longer says its operations are not implemented;
+  operations described there but not built yet are marked "planned".
+- `highlight: {others: keep}`, documented and applied, was refused by the
+  recipe schema.
+- The help of `order` in Stack (in series) spoke of a polynomial; it is
+  which curve goes on top. Parameters can now have help of their own per
+  operation.
+- Links between guide pages name their `.md` file, so they also work when
+  the Markdown is read as is (on GitHub, by an assistant).
 
 ## [0.3.0] - 2026-12-16
 

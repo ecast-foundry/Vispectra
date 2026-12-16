@@ -82,13 +82,13 @@ a table:
 
 ![Results](../img/en/results.webp "Results of a kinetic fit: parameters with uncertainty, comparison of models and residuals.")
 
-See the [operations reference](operations) for each one in detail.
+See the [operations reference](../operations.md) for each one in detail.
 
 ## 5. Make the figure and export it
 
 In **Figure**, the **Size** tab asks what the figure is for: screen, a
 one- or two-column journal figure, or a slide. You can change titles and the
-legend by clicking **on the figure itself**. [Making the figure](figure)
+legend by clicking **on the figure itself**. [Making the figure](figure.md)
 explains it all.
 
 ![Export figure](../img/en/export-panel.webp "Export figure: the format (SVG, PDF, PNG, JPEG), a transparent background and the resolution.")
@@ -139,7 +139,7 @@ in a window of its own: see the
 
 A YAML file keeps everything you did: processing, style and size. A
 **recipe** is a YAML meant to be shared and applied to other files. See
-[Recipes](recipes).
+[Recipes](../recipes.md).
 
 ## If something goes wrong
 

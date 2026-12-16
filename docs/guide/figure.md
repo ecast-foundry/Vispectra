@@ -156,13 +156,13 @@ line sample, the text colour and the column width.
 ## Notes
 
 Text, arrows (straight or curved), braces, boxes, reference lines, pictures
-and chemical structures from SMILES. [Annotations](annotations) explains
+and chemical structures from SMILES. [Annotations](../annotations.md) explains
 them.
 
 ## More
 
-[Recipes and configuration](recipes) in YAML, [samples](samples) and the way
-into the [infographic](infographic).
+[Recipes and configuration](../recipes.md) in YAML, [samples](../samples.md) and the way
+into the [infographic](../infographic.md).
 
 ![The More tab](../img/en/tab-more.webp "More: recipes and configuration, and what links this figure to others.")
 

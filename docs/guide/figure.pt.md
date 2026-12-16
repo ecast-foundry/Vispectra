@@ -156,12 +156,12 @@ canto mais livre.
 
 Texto, setas (retas ou curvas), chaves, retângulos, linhas de referência,
 imagens e estruturas químicas a partir de SMILES. Isso é explicado em
-[Anotações](annotations).
+[Anotações](../annotations.pt.md).
 
 ## Mais
 
-As [receitas e a configuração](recipes) em YAML, as [amostras](samples) e a
-passagem para o [infográfico](infographic).
+As [receitas e a configuração](../recipes.pt.md) em YAML, as [amostras](../samples.pt.md) e a
+passagem para o [infográfico](../infographic.pt.md).
 
 ![A aba Mais](../img/pt/tab-more.webp "Mais: receitas e configuração, e o que liga esta figura a outras.")
 

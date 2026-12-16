@@ -68,9 +68,9 @@ recipe:
 
 ### `data`, `pipeline`, `axis`, `graph`, `frame`, `series`, `view`
 
-These sections work as in a saved config (`docs/science/`, ADR-0110).
-Operation ids and parameters are listed in the treatment palette and in
-`src/science/pipeline/builtins.js`.
+These sections work as in a saved config. Each operation id with its
+parameters and defaults: [operations.md](operations.md); every key of a
+recipe with the values it takes: [recipe-keys.md](recipe-keys.md).
 
 ### `columns`: which columns, by criteria
 

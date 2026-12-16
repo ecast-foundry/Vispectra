@@ -4,7 +4,7 @@
 
 Base URL: https://ecast-foundry.github.io/Vispectra/
 
-Version 0.3.0. Open source (AGPL-3.0), citable: DOI 10.5281/zenodo.23177821. App: https://ecast-foundry.github.io/Vispectra/ · Code: https://github.com/ecast-foundry/Vispectra
+Version 0.3.0. Open source (AGPL-3.0). Cite this version as DOI 10.5281/zenodo.25308578 (all versions: 10.5281/zenodo.23177821). App: https://ecast-foundry.github.io/Vispectra/ · Code: https://github.com/ecast-foundry/Vispectra
 
 ### What it reads
 
@@ -16,14 +16,14 @@ CSV, TSV, TXT, DAT, ASC, XY, PRN, Excel (.xlsx), JCAMP-DX, Galactic SPC, Thermo 
 - Analyses with standard errors: peaks, areas, band gap (Tauc, Kubelka–Munk, absorption onset), Urbach energy, band deconvolution, kinetics (zero, pseudo-first and second order, Langmuir–Hinshelwood), calibration with LOD/LOQ, isosbestic points, SVD.
 - Figures: journal sizes, LaTeX-like text (`E_{g}`, `cm^{-1}`), annotations, chemical structures from SMILES or InChI, stacked panels over one X with a Y axis each, log axes; SVG and PDF in vector, PNG/JPEG at a chosen dpi.
 - Infographics and posters of up to 30 panels, and batches (one sheet per sample).
-- Sharing: a recipe can list its data (with SHA-256) and where they live (a Zenodo DOI). A link `https://ecast-foundry.github.io/Vispectra/#doi=10.5281/zenodo.N` (or its QR) opens the deposit, downloads the recipe and the data after asking the user, checks them and makes the same figure.
+- Sharing: **Configuration → Package for sharing** makes one .zip with the data, the full recipe (`vispectra.yaml`, each file's SHA-256) and the figure. Uploaded to Zenodo, the link `https://ecast-foundry.github.io/Vispectra/#doi=10.5281/zenodo.N` (or its QR) opens the deposit, downloads the recipe and the data after asking, checks them and makes the same figure.
 
 ### How an assistant helps with Vispectra
 
 There is no API to call and no server: the assistant writes YAML (a recipe), the user drops it on the app together with the data, and Vispectra applies it. To write one:
 
 1. Ask what the data are (technique, x unit, what y is) and what the user wants (a figure, a number, a batch).
-2. Write only the sections needed: `columns`, `data`, `pipeline`, `focus`, `highlight`, `axis`, `graph`, `frame`, `export`, `files`, `source`. Every key is optional.
+2. Write only the sections needed (every key is optional). The sections: `frame`, `axis`, `graph`, `columns`, `series`, `view`, `annotations`, `data`, `recipe`, `labels`, `times`, `layout`, `focus`, `highlight`, `expect`, `export`, `files`, `source`, `pipeline`, `per_file`. Each key with the values it takes: [recipe-keys.md](docs/recipe-keys.md).
 3. Use only operation ids and parameters from [operations.md](docs/operations.md); check the whole recipe against [recipe.schema.json](docs/recipe.schema.json). Vispectra checks it again and lists what it could not follow, with a suggestion ("fontFamly → fontFamily").
 4. Give it as a `.yaml` file. The user drops it on the app with the data files (or a folder, or a .zip); it applies to every file opened after it.
 
@@ -42,6 +42,61 @@ axis: {x: {label: 'Raman shift (cm^{-1})'}, y: {label: 'Intensity (a.u.)'}}
 export: {format: pdf}
 ```
 
+### Facts that are easy to get wrong
+
+- `data.x_unit`: `nm`, `eV`, `cm-1`, `deg2theta`, `unknown`. `data.y_quantity`: `absorbance`, `transmittance_pct`, `transmittance`, `reflectance_pct`, `reflectance`, `kubelka_munk`, `alpha`, `epsilon`, `intensity`, `derivative`, `tauc`, `unknown`. An operation refuses data in the wrong quantity (Tauc needs absorbance, α or Kubelka–Munk), so convert first (`convert.*`, `optical.kubelka_munk`).
+- Column indices start at 0. Prefer a name pattern (`x: 'wavelength|nm'`): it survives a different column order.
+- `times: header` reads each series' time from its column name (`t_30s`, `15 min`); rate constants come out in the inverse of that unit (s⁻¹ here). Without it, set `data.time_unit` (`s`, `min`, `h`).
+- `graph.template`: `screen`, `single_column`, `double_column`, `presentation`, `custom` (single column = 8.5 cm wide). `export.format`: `svg`, `png`, `jpeg`, `pdf`.
+- Text in titles uses TeX-like markup without dollars: `E_{g}`, `cm^{-1}`, `(\alpha h\nu)^{2}`.
+- `optical.tauc_plot` turns the figure into the Tauc plot: put the measurement (`optical.tauc`) before it.
+- XPS: `x_unit: eV` (binding energy), `axis: {x: {invert: true}}`, and `fit.deconvolve` with `domain: native`; its background is none, constant or linear.
+- The example recipes below are written in Spanish (names, comments, axis titles): write titles in the user's language.
+
+### Not available (say so instead of inventing)
+
+- Recipe steps named in the science pages but not built yet: `fit.fsd`, `kinetics.apparent_quantum_yield`, `kinetics.compare`, `series.align`, `series.divide`, `series.global_fit`, `series.mcr_als`, `smooth.fourier`.
+- `batch.*`, `figure.*` and `suggest.*` in those pages are app features (the Batch dialog, figure templates, "suggest" buttons), not recipe steps.
+- No Shirley or Tougaard background, no per-band bounds or linked parameters in deconvolution, no fixed Gaussian/Lorentzian mix.
+- It does not read .xls (old Excel), .rar, .7z, or XPS VAMAS files: export to CSV first.
+
+### Two worked recipes
+
+Band gap of a powder from diffuse reflectance (column 1 nm, column 2 %R), one-column PDF of the Tauc plot:
+
+```yaml
+recipe: {name: 'TiO2 band gap (DRS, indirect)'}
+data: {x_unit: nm, y_quantity: reflectance_pct}
+pipeline:
+  - {type: convert.reflectance_pct_to_fraction}
+  - {type: optical.kubelka_munk}                   # F(R)
+  - {type: optical.tauc, transition: indirect}     # Eg ± SE, linear region found or fit_range: [a, b] in eV
+  - {type: optical.tauc_plot, transition: indirect}
+axis:
+  x: {label: 'Photon energy (eV)'}
+  y: {label: '(F(R)h\nu)^{1/2} (a.u.)'}
+graph: {template: single_column, fontFamily: serif}
+export: {format: pdf, name: '{file}_tauc'}
+```
+
+Photodegradation kinetics from one file with a column per time (`t_0s`, `t_30s`…): k ± SE, first and last spectra highlighted:
+
+```yaml
+recipe: {name: 'Methylene blue, pseudo-first order'}
+data: {x_unit: nm, y_quantity: absorbance}
+columns:
+  x: 'wavelength|nm'
+  y: {match: '^t_', drop_flat: true}
+times: header                                      # t_30s → 30 s; k in s⁻¹
+labels: {replace: '^t_(\d+)s$', with: '$1 s'}
+pipeline:
+  - {type: baseline.offset, at: 790}
+  - {type: kinetics.pseudo_first_order, signal: max, range: [600, 700]}
+focus: {x: [400, 800], y: {from: 0, pad: 0.06}}
+highlight: {series: ends, others: fade}
+axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
+```
+
 ### Rules an assistant should keep
 
 - Do not invent operations, parameters or keys: what is not in the schema is not done (it is reported and left out).
@@ -55,6 +110,7 @@ export: {format: pdf}
 - [Getting started](docs/guide/start.md): opening files, the three modes (Analysis, Figure, Infographic), installing it.
 - [Recipes](docs/recipes.md): the recipe format, section by section, choosing columns by criteria, waiting for data, archives, many files with a few recipes, links and QR, packaging for Zenodo.
 - [Operations](docs/operations.md): every treatment and analysis with its id, parameters and defaults (generated from the code).
+- [Recipe keys](docs/recipe-keys.md): every key of a recipe and the values it takes (generated from the schema).
 - [Recipe JSON Schema](docs/recipe.schema.json): the whole recipe format, machine-readable, for writing and checking recipes.
 
 ## Making figures

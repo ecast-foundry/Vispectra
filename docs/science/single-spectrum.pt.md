@@ -279,7 +279,7 @@ passo: escreva-as no passo para fixá-las.
   3.ª ed. (1998); Montgomery, Peck & Vining, *Introduction to Linear
   Regression Analysis*, 5.ª ed. (2012).
 
-### `fit.fsd` — Autodeconvolução de Fourier
+### `fit.fsd` — Autodeconvolução de Fourier (previsto)
 
 - **O que é.** Estreita matematicamente todas as bandas dividindo por uma
   forma de linha suposta no domínio de Fourier, e depois aplica uma

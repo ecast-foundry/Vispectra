@@ -40,7 +40,7 @@ Removes isolated spikes without smearing them.
 
 Weighted moving average. Lowers and broadens peaks; prefer Savitzky–Golay.
 
-- `window` (integer, default `5`, ≥ 3): Odd number of points. Keep it below the narrowest band width.
+- `window` (integer, default `5`, ≥ 3): Width of the kernel in points (3 or more); larger = smoother.
 
 ### `derivative.savgol`: Derivative (Savitzky–Golay) (Dv)
 
@@ -357,8 +357,8 @@ Each spectrum minus a reference (the first by default): shows only what changes.
 
 Moves each spectrum up so they do not overlap, as diffractograms or Raman spectra of several samples are compared. The y values are no longer comparable: hide its numbers.
 
-- `gap` (number, default `1`, ≥ 0, ≤ 10): Gap (× the largest range)
-- `order` (`first_top` \| `first_bottom`, default `"first_top"`): Polynomial or difference order.
+- `gap` (number, default `1`, ≥ 0, ≤ 10): Space between curves, in heights of the tallest curve (1 = one height, 0.5 = half).
+- `order` (`first_top` \| `first_bottom`, default `"first_top"`): Which curve goes on top: the first one or the last one.
 
 ### `series.mean`: Mean ± SD of the spectra (Mn)
 
@@ -374,7 +374,7 @@ Position ± error, height and area of the maximum in every spectrum: shows bands
 
 Where all spectra cross (A → B); reports when a spectrum stops crossing.
 
-- `window` (integer, default `5`, ≥ 2): Odd number of points. Keep it below the narrowest band width.
+- `window` (integer, default `5`, ≥ 2): Points on each side of a crossing that must agree (2 or more).
 - `k_sigma` (number, default `4`): Tolerance (× noise σ)
 
 ### `series.svd`: How many species? (SVD) (Sd)

@@ -82,7 +82,7 @@ copiar como tabla:
 
 ![Resultados](../img/es/results.webp "Resultados de un ajuste cinético: parámetros con incertidumbre, comparación de modelos y residuos.")
 
-Consulta la [referencia de operaciones](operations) para el detalle de cada
+Consulta la [referencia de operaciones](../operations.md) para el detalle de cada
 una.
 
 ## 5. Haz la figura y expórtala
@@ -90,7 +90,7 @@ una.
 En **Gráfica**, la pestaña **Tamaño** pregunta para qué es la figura:
 pantalla, revista a una o dos columnas, o presentación. Puedes cambiar
 títulos y leyenda haciendo clic **sobre la propia figura**. Lo explica
-[Hacer la figura](figure).
+[Hacer la figura](figure.es.md).
 
 ![Exportar figura](../img/es/export-panel.webp "Exportar figura: el formato (SVG, PDF, PNG, JPEG), el fondo transparente y la resolución.")
 
@@ -143,7 +143,7 @@ Vispectra en su propia ventana: ve las
 
 Un archivo YAML guarda todo lo que hiciste: tratamiento, estilo y tamaño. Una
 **receta** es un YAML pensado para compartir y aplicar a otros archivos. Ver
-[Recetas](recipes).
+[Recetas](../recipes.es.md).
 
 ## Si algo falla
 
