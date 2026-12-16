@@ -8,6 +8,7 @@
 | `Ctrl` + `Shift` + `Z` or `Ctrl` + `Y` | Redo |
 | `Ctrl` + `O` | Open file |
 | `Ctrl` + `E` | Export the figure |
+| `Ctrl` + `K` | Find an operation by its number, symbol or name (`16`, `Ar`, `baseline`) and apply it with `Enter`; also opens a file, the modes or this guide |
 | `Alt` + `1` · `2` · `3` | Analysis · Figure · Infographic |
 | `?` | The list of shortcuts |
 | `F1` | This guide |

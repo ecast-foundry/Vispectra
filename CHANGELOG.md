@@ -34,6 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   installed, and uninstalling gives back exactly what was taken. On
   Linux the formats are told by their first bytes, so a `.spc`
   certificate or a `.1` manual page keep their own type.
+- `Ctrl`+`K` (or the magnifier next to the shortcuts) finds an operation
+  as its tile shows it: by its number (`16`), its symbol (`Ar`) or its
+  name, in any of the three languages and without caring for accents
+  (`línea base`, `baseline`, `kubelka`); `Enter` applies it. It also
+  opens a file, the modes, the guide and the shortcuts.
 
 ## [0.2.2] - 2026-12-16
 

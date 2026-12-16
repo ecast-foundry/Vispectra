@@ -1,4 +1,4 @@
-import { t, hasTranslation, setLanguage, getLanguage, translateDOM, availableLanguages } from './i18n.js';
+import { t, hasTranslation, setLanguage, getLanguage, translateDOM, availableLanguages, localeTable } from './i18n.js';
 import { icon, installIconSprite } from './ui/icons.js';
 import { deduplicateColumns } from './services/columns.js';
 import { applyPipelineDetailed } from './services/pipeline.js';
@@ -9,7 +9,9 @@ import { prepararRolePanel, recompactSeriesConfig, refreshRolePanelFromState, de
 import { getOperation, createSpectrum, looksLikeQuantityName } from './science/index.js';
 
 const isNum = (v) => v !== null && v !== '' && Number.isFinite(v);
-import { initSciencePanel, changesYScale } from './ui/sciencePanel.js';
+import { initSciencePanel, changesYScale, menuGroups } from './ui/sciencePanel.js';
+import { symbolOf, stageOf, numberTable } from './ui/elements.js';
+import { initCommandPalette } from './ui/commandPalette.js';
 import { initResultsPanel, unitSymbol } from './ui/resultsPanel.js';
 import { initSeriesTimesPanel, seriesOptions } from './ui/seriesTimesPanel.js';
 import { initBatchPanel } from './ui/batchPanel.js';
@@ -653,6 +655,37 @@ export function initUI(procesarFn, graficarFn) {
   initPhonePanel();
   document.getElementById('btnShortcuts')?.addEventListener('click', () => document.getElementById('shortcutsDialog')?.showModal());
   document.getElementById('shortcutsClose')?.addEventListener('click', () => document.getElementById('shortcutsDialog')?.close());
+
+  // ── Ctrl+K: an operation by its number, symbol or name (ui/commandPalette.js) ──
+  // Names, families and stages are searched in every language, and the id
+  // carries the English words: «baseline» and «línea base» both find them.
+  const opNumbers = numberTable(menuGroups());
+  const inAllLanguages = (key) => availableLanguages().map((l) => localeTable(l)?.[key]).filter(Boolean).join(' ');
+  const appAction = (key, nameKey, run, words = '') => ({ key, name: t(nameKey), keywords: `${words} ${inAllLanguages(nameKey)}`, run });
+  initCommandPalette({
+    t,
+    button: document.getElementById('btnCommand'),
+    getEntries: () => [
+      ...[...opNumbers.entries()].map(([id, number]) => ({
+        key: id, number, symbol: symbolOf(id), stage: stageOf(id) || '',
+        name: t(`sci.op.${id}`), help: t(`sci.op.${id}.help`),
+        family: `${inAllLanguages(`sci.group.${id.split('.')[0]}`)} ${inAllLanguages(`sci.stage.${stageOf(id)}`)}`,
+        keywords: `${id} ${inAllLanguages(`sci.op.${id}`)}`,
+        run: () => {
+          if (!columnasGlobales) return setStatus('command_needs_data', {}, { kind: 'warn' });
+          goToMode('analysis');
+          science.addStep(id);
+        },
+      })),
+      appAction('open', 'btn_open', () => input.click(), 'open file'),
+      appAction('export', 'btn_export_graph', () => { if (columnasGlobales && botonExportar) botonExportar.click(); }, 'export'),
+      appAction('analysis', 'mode_analysis', () => goToMode('analysis'), 'analysis'),
+      appAction('figure', 'mode_figure', () => goToMode('figure'), 'figure'),
+      appAction('infographic', 'mode_infographic', () => goToMode('infographic'), 'infographic poster'),
+      appAction('guide', 'btn_guide', () => openGuide(), 'guide help'),
+      appAction('shortcuts', 'shortcuts_title', () => document.getElementById('shortcutsDialog')?.showModal(), 'shortcuts keyboard'),
+    ],
+  });
 
   // ── Pinned point: "÷ Normalize here / 0 Zero here" next to it ──
   initPinActions(science, () => actualizarGrafico());

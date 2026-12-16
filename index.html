@@ -61,6 +61,8 @@
     <link rel="modulepreload" href="src/ui/rolePanel.js">
     <link rel="modulepreload" href="src/science/index.js">
     <link rel="modulepreload" href="src/ui/sciencePanel.js">
+    <link rel="modulepreload" href="src/ui/elements.js">
+    <link rel="modulepreload" href="src/ui/commandPalette.js">
     <link rel="modulepreload" href="src/ui/resultsPanel.js">
     <link rel="modulepreload" href="src/ui/seriesTimesPanel.js">
     <link rel="modulepreload" href="src/ui/batchPanel.js">
@@ -124,7 +126,6 @@
     <link rel="modulepreload" href="src/science/pipeline/suggest.js">
     <link rel="modulepreload" href="src/science/optical/axes.js">
     <link rel="modulepreload" href="src/ui/stageOrder.js">
-    <link rel="modulepreload" href="src/ui/elements.js">
     <link rel="modulepreload" href="src/plot/richText.js">
     <link rel="modulepreload" href="src/services/batch.js">
     <link rel="modulepreload" href="src/services/filenameMeta.js">
@@ -462,6 +463,7 @@
       <button id="btnRedo" type="button" class="btn-tool" disabled title="Redo (Ctrl+Shift+Z)" aria-label="Redo" data-i18n-title="redo_help" data-i18n-aria-label="redo"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-redo"/></svg></button>
       </span>
       <button id="btnPhone" type="button" class="btn-tool" title="Take it to your phone" aria-label="Take it to your phone" data-i18n-title="phone_help" data-i18n-aria-label="phone_title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg></button>
+      <button id="btnCommand" type="button" class="btn-tool" title="Find an operation (Ctrl+K)" aria-label="Find an operation" data-i18n-title="command_help" data-i18n-aria-label="command_title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-search"/></svg></button>
       <button id="btnShortcuts" type="button" class="btn-tool" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" data-i18n-title="shortcuts_help" data-i18n-aria-label="shortcuts_title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-keyboard"/></svg></button>
     </div>
     <p class="direct-hint" data-mode="figure" data-needs-data data-i18n="direct_hint">Click a title, a curve or the legend to change it here; drag the legend to move it.</p>
@@ -556,6 +558,7 @@
     <dt><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd></dt><dd data-i18n="redo">Redo</dd>
     <dt><kbd>Ctrl</kbd> <kbd>O</kbd></dt><dd data-i18n="btn_open">Open file</dd>
     <dt><kbd>Ctrl</kbd> <kbd>E</kbd></dt><dd data-i18n="shortcut_export">Export the figure</dd>
+    <dt><kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd data-i18n="shortcut_command">Find an operation by its number, symbol or name</dd>
     <dt><kbd>Alt</kbd> <kbd>1</kbd> · <kbd>2</kbd> · <kbd>3</kbd></dt><dd data-i18n="shortcut_modes">Analysis · Figure · Infographic</dd>
     <dt><kbd>Double click</kbd></dt><dd data-i18n="shortcut_home">Back to the home view of the plot</dd>
     <dt><kbd>?</kbd></dt><dd data-i18n="shortcut_help">This list</dd>

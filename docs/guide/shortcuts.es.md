@@ -8,6 +8,7 @@
 | `Ctrl` + `Mayús` + `Z` o `Ctrl` + `Y` | Rehacer |
 | `Ctrl` + `O` | Abrir archivo |
 | `Ctrl` + `E` | Exportar la figura |
+| `Ctrl` + `K` | Buscar una operación por su número, símbolo o nombre (`16`, `Ar`, `línea base`) y aplicarla con `Enter`; también abre un archivo, los modos o esta guía |
 | `Alt` + `1` · `2` · `3` | Análisis · Gráfica · Infografía |
 | `?` | La lista de atajos |
 | `F1` | Esta guía |
