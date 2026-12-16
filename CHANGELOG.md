@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Bruker OPUS files (`.0`, `.1`, `.001`…, from ALPHA, TENSOR, INVENIO,
+  VERTEX, MPA, Tango…) are read: the spectrum OPUS computed (absorbance,
+  transmittance, reflectance, Kubelka–Munk, Raman…), named by the
+  sample, with its units offered; without one, the single channels of
+  sample and reference. Checked on 12 files from 9 instruments: every
+  spectrum spans exactly the range OPUS declares for it, and absorbance
+  equals −log₁₀(sample/reference) within 10⁻⁷ wherever OPUS applied no
+  correction. Four of them in `examples/opus/`. The file pickers accept
+  OPUS's numbered extensions.
+
 ## [0.2.2] - 2026-12-16
 
 ### Added

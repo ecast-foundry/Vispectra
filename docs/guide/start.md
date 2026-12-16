@@ -12,7 +12,8 @@ never leave it, and it works without internet.
 Press **Open file** (or `Ctrl` + `O`), or drag the file onto the page.
 `.csv`, `.txt`, `.tsv`, `.dat`, `.asc`, `.xy`, JCAMP-DX (`.jdx`, `.dx`), Galactic/GRAMS
 SPC (`.spc`, written by OMNIC, WiRE, LabSpec, WITec and many other programs),
-OMNIC `.spa` (Thermo Nicolet) and Excel (`.xlsx`) all work. There is no need to name the format: Vispectra
+OMNIC `.spa` (Thermo Nicolet), Bruker OPUS (`.0`, `.1`…) and Excel (`.xlsx`)
+all work. There is no need to name the format: Vispectra
 works out separators, decimals and headers. Above the plot you see what it
 read, for example "62 columns · 1201 rows · file.csv".
 

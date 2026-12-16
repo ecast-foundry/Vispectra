@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = '23c463a1d397';
+const VERSION = '11e0887c29f7';
 const SHELL = [
   './',
   'index.html',
@@ -47,6 +47,7 @@ const SHELL = [
   'src/i18n.js',
   'src/formats/spc.js',
   'src/formats/spa.js',
+  'src/formats/opus.js',
   'src/ui/icons.js',
   'src/services/columns.js',
   'src/services/pipeline.js',

@@ -10,7 +10,8 @@
 //   - sheet: an Excel workbook's sheet, decoded ({ rows, name }; text
 //     is null): main.js lays it out without the text compiler.
 //   - decoded: an instrument's binary file read by its format — Galactic
-//     SPC (formats/spc.js) or OMNIC SPA/SPG (formats/spa.js): { format,
+//     SPC (formats/spc.js), OMNIC SPA/SPG (formats/spa.js) or Bruker
+//     OPUS (formats/opus.js): { format,
 //     series, diagnostics }; text is null. main.js puts the spectra in
 //     columns.
 //   - diagnostics:
@@ -34,6 +35,7 @@
 import { isZip, isOle2, isXlsx, readXlsx } from '../formats/xlsx.js';
 import { isSpc, parseSpc } from '../formats/spc.js';
 import { isSpa, parseSpa } from '../formats/spa.js';
+import { isOpus, parseOpus } from '../formats/opus.js';
 
 const BOM_UTF8 = '﻿';
 
@@ -71,6 +73,7 @@ export async function readFile(file) {
   if (isOle2(bytes)) return fail(/\.spc$/i.test(file.name || '') ? 'READ_SPC_SHIMADZU' : 'READ_XLS_LEGACY');
   // An instrument's SPC file: sniffed by its bytes, not its extension
   // (after ZIP: "PK" has the same second byte as an SPC file).
+  if (isOpus(bytes)) return { text: null, decoded: { format: 'opus', ...parseOpus(bytes) }, diagnostics: [] };
   if (!isZip(bytes) && isSpc(bytes)) return { text: null, decoded: { format: 'spc', ...parseSpc(bytes) }, diagnostics: [] };
   if (isSpa(bytes)) return { text: null, decoded: { format: 'spa', ...parseSpa(bytes) }, diagnostics: [] };
   if (isZip(bytes)) {

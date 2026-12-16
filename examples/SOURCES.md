@@ -56,7 +56,7 @@ downloads them into `examples/<technique>/public/_large/` (ignored by git).
 | `reflectance/public/_large/oldhamite_enstatite_mixtures/` (13 files, ~1.2 MB each; `#` removed from the names) | [17] | CC BY 4.0 |
 | `uv-vis/public/_large/cspbbr3/` (zip, 3 MB; two CSV files of 5.4 and 4.1 MB inside) | [18] | CC0 |
 
-## Instrument binary files (`spc/`)
+## Instrument binary files (`spc/`, `opus/`)
 
 Galactic/GRAMS SPC files as instruments and their programs write them,
 to test the SPC reader (`src/formats/spc.js`, `tests/formats/spc.test.js`).
@@ -74,6 +74,18 @@ those readers' text output of the same files.
 | `spc/witec_raman_3_spectra.spc` | `Witec_timeseries3x.spc` | cheminfo/spc-parser, from r-hyperspec/hySpc.read.spc | MIT |
 | `spc/andor_counts_nm.spc`, `.reference.txt` | `CAthickyellow_try4_18.spc` | [hhaensel/SPCSpectra.jl](https://github.com/hhaensel/SPCSpectra.jl), from [rohanisaac/spc](https://github.com/rohanisaac/spc) | MIT / GPL-3.0 |
 | `spc/old_format_raman.spc`, `.reference.txt` | `DOERNER.spc` | hhaensel/SPCSpectra.jl, from rohanisaac/spc | MIT / GPL-3.0 |
+
+Bruker OPUS files, to test the OPUS reader (`src/formats/opus.js`,
+`tests/formats/opus.test.js`), from the test data of
+[spectral-cockpit/opusreader2](https://github.com/spectral-cockpit/opusreader2)
+(MIT, © the opusreader2 authors); only the names were changed.
+
+| File | Original name | Instrument, spectrum |
+|---|---|---|
+| `opus/tensor2_soil_reflectance.0` | `test_spectra.0` | TENSOR II, soil, reflectance (MIR) |
+| `opus/tensor27_absorbance.0` | `issue81_A1.1.0` | Tensor 27 (HTS-XT), absorbance (MIR) |
+| `opus/tango_nir_milk_powder.001` | `MMP_2107_Test1.001` | Tango, milk powder, absorbance (NIR) with OPUS's stray-light correction |
+| `opus/alpha_drift_soil_two_absorbances.1` | `BF_lo_01_soil_cal.1` | Alpha (DRIFT), soil, two absorbances: as measured and after OPUS's atmospheric compensation |
 
 ## Datasets
 
