@@ -56,7 +56,7 @@ downloads them into `examples/<technique>/public/_large/` (ignored by git).
 | `reflectance/public/_large/oldhamite_enstatite_mixtures/` (13 files, ~1.2 MB each; `#` removed from the names) | [17] | CC BY 4.0 |
 | `uv-vis/public/_large/cspbbr3/` (zip, 3 MB; two CSV files of 5.4 and 4.1 MB inside) | [18] | CC0 |
 
-## Instrument binary files (`spc/`, `opus/`)
+## Instrument binary files (`spc/`, `opus/`, `shimadzu/`)
 
 Galactic/GRAMS SPC files as instruments and their programs write them,
 to test the SPC reader (`src/formats/spc.js`, `tests/formats/spc.test.js`).
@@ -86,6 +86,20 @@ Bruker OPUS files, to test the OPUS reader (`src/formats/opus.js`,
 | `opus/tensor27_absorbance.0` | `issue81_A1.1.0` | Tensor 27 (HTS-XT), absorbance (MIR) |
 | `opus/tango_nir_milk_powder.001` | `MMP_2107_Test1.001` | Tango, milk powder, absorbance (NIR) with OPUS's stray-light correction |
 | `opus/alpha_drift_soil_two_absorbances.1` | `BF_lo_01_soil_cal.1` | Alpha (DRIFT), soil, two absorbances: as measured and after OPUS's atmospheric compensation |
+
+Shimadzu UV-Vis files, to test the Shimadzu reader (`src/formats/shimadzu.js`,
+`src/formats/cfb.js`, `tests/formats/shimadzu.test.js`). Only the names
+were changed.
+
+| File | Original name | What it is | From | Licence |
+|---|---|---|---|---|
+| `shimadzu/uvprobe_uv2600_hcho_dnph.spc` | `uvprobe-ole.spc` | UVProbe 2.62, UV-2600, absorbance | [cheminfo/spc-parser](https://github.com/cheminfo/spc-parser) | MIT |
+| `shimadzu/uvprobe_uv2600_hcho_dnph.reference.txt` | `uvprobe-reference.txt` | the text UVProbe exported for the same spectrum | cheminfo/spc-parser | MIT |
+| `shimadzu/instrument_hcho_dnph.spc` | `uvprobe-flat.spc` | the same spectrum, in the instrument's own `.spc` | cheminfo/spc-parser | MIT |
+| `shimadzu/uvprobe_uv2600_labeled_dna.spc`, `.csv` | `UV-2600_labeled_DNA.spc`, `.csv` | UV-2600, absorbance; the CSV is hySpc's reading of it | [r-hyperspec/hySpc.read.spc](https://github.com/r-hyperspec/hySpc.read.spc) | MIT |
+| `shimadzu/instrument_absorbance_mode3.spc` | `F80A20-1.SPC` | instrument's own `.spc`, absorbance | r-hyperspec/hySpc.read.spc | MIT |
+| `shimadzu/uvprobe_reflectance_dpvc.spc` | `UV-Vis-NIR_dPVC.spc` | UVProbe 2.71, UV-Vis-NIR reflectance (%R) | [figshare 30231052](https://doi.org/10.6084/m9.figshare.30231052), *Recycling of Polyolefins Using Recycled PVC under Sunlight*, by its authors | CC BY 4.0 |
+| `shimadzu/uvprobe_kinetics_550nm.kin` | `kin01.kin` | UVProbe Kinetics, absorbance at 550 nm against time | [KarritPrimorph/Eleana](https://github.com/KarritPrimorph/Eleana) | LGPL-3.0 |
 
 ## Datasets
 

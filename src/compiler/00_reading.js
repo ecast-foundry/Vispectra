@@ -10,8 +10,9 @@
 //   - sheet: an Excel workbook's sheet, decoded ({ rows, name }; text
 //     is null): main.js lays it out without the text compiler.
 //   - decoded: an instrument's binary file read by its format — Galactic
-//     SPC (formats/spc.js), OMNIC SPA/SPG (formats/spa.js) or Bruker
-//     OPUS (formats/opus.js): { format,
+//     SPC (formats/spc.js), OMNIC SPA/SPG (formats/spa.js), Bruker OPUS
+//     (formats/opus.js) or Shimadzu UVProbe and instrument .spc, .kin
+//     (formats/shimadzu.js): { format,
 //     series, diagnostics }; text is null. main.js puts the spectra in
 //     columns.
 //   - diagnostics:
@@ -23,8 +24,8 @@
 //       READ_XLS_LEGACY (error)   the old binary .xls (Excel 97–2003)
 //       READ_XLSX_EMPTY (error)   a workbook with no numbers in any sheet
 //       READ_ZIP_BROKEN (error)   a .xlsx that could not be unpacked
-//       READ_SPC_SHIMADZU (error) a Shimadzu UVProbe .spc (another format
-//                                 under the same extension)
+//       SHIMADZU_UNREADABLE (error) an OLE2 .spc or .kin that is not a
+//                                 readable UVProbe document
 //       READ_BINARY (error)       not text: an image, a PDF, a ZIP, an
 //                                 instrument's own binary format…
 //
@@ -36,6 +37,8 @@ import { isZip, isOle2, isXlsx, readXlsx } from '../formats/xlsx.js';
 import { isSpc, parseSpc } from '../formats/spc.js';
 import { isSpa, parseSpa } from '../formats/spa.js';
 import { isOpus, parseOpus } from '../formats/opus.js';
+import { readCfb } from '../formats/cfb.js';
+import { isUvprobe, parseUvprobe, isShimadzuFlat, parseShimadzuFlat } from '../formats/shimadzu.js';
 
 const BOM_UTF8 = '﻿';
 
@@ -69,13 +72,20 @@ export async function readFile(file) {
   if (typeof file.arrayBuffer !== 'function') return normalizeText(await file.text());
   const bytes = new Uint8Array(await file.arrayBuffer());
 
-  // UVProbe writes its .spc as an OLE2 document, like the old Excel.
-  if (isOle2(bytes)) return fail(/\.spc$/i.test(file.name || '') ? 'READ_SPC_SHIMADZU' : 'READ_XLS_LEGACY');
+  // UVProbe writes its .spc and .kin as an OLE2 document, like the old Excel.
+  if (isOle2(bytes)) {
+    let streams = null;
+    try { streams = readCfb(bytes); } catch { /* damaged: said below */ }
+    if (streams && isUvprobe(streams)) return { text: null, decoded: { format: 'shimadzu', ...parseUvprobe(streams) }, diagnostics: [] };
+    return fail(/\.(spc|kin)$/i.test(file.name || '') ? 'SHIMADZU_UNREADABLE' : 'READ_XLS_LEGACY');
+  }
   // An instrument's SPC file: sniffed by its bytes, not its extension
   // (after ZIP: "PK" has the same second byte as an SPC file).
   if (isOpus(bytes)) return { text: null, decoded: { format: 'opus', ...parseOpus(bytes) }, diagnostics: [] };
   if (!isZip(bytes) && isSpc(bytes)) return { text: null, decoded: { format: 'spc', ...parseSpc(bytes) }, diagnostics: [] };
   if (isSpa(bytes)) return { text: null, decoded: { format: 'spa', ...parseSpa(bytes) }, diagnostics: [] };
+  // A Shimadzu instrument's own .spc: told by its exact size and range.
+  if (isShimadzuFlat(bytes)) return { text: null, decoded: { format: 'shimadzu', ...parseShimadzuFlat(bytes) }, diagnostics: [] };
   if (isZip(bytes)) {
     if (!isXlsx(bytes)) return fail('READ_BINARY');
     try {

@@ -204,9 +204,9 @@ test('the app opens an SPC file as columns, with the units it declares', async (
   assert.equal(r.units.yQuantity, 'intensity');
 });
 
-test('a Shimadzu UVProbe .spc (OLE2) is named as such, not as an old Excel', async () => {
+test('a damaged Shimadzu UVProbe .spc (OLE2) is named as such, not as an old Excel', async () => {
   const ole = new Uint8Array(1024);
   ole.set([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
-  assert.equal((await readFile(fileOf('sample.spc', ole))).diagnostics[0].code, 'READ_SPC_SHIMADZU');
+  assert.equal((await readFile(fileOf('sample.spc', ole))).diagnostics[0].code, 'SHIMADZU_UNREADABLE');
   assert.equal((await readFile(fileOf('book.xls', ole))).diagnostics[0].code, 'READ_XLS_LEGACY');
 });

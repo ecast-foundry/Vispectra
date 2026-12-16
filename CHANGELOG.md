@@ -18,6 +18,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   equals −log₁₀(sample/reference) within 10⁻⁷ wherever OPUS applied no
   correction. Four of them in `examples/opus/`. The file pickers accept
   OPUS's numbered extensions.
+- Shimadzu UV-Vis files are read: the `.spc` of UVProbe (an OLE2
+  document, not Galactic SPC: every spectrum it holds, in absorbance,
+  %T or %R, named by its sample), the `.spc` the instruments save on
+  their own (UV-1600/1700/1800), and UVProbe Kinetics `.kin`
+  (absorbance against time, in the unit the file declares). Checked
+  against the text UVProbe exports (to its 3 decimals) and another
+  reader's CSV (to 10⁻⁶). A small reader of OLE2 containers
+  (`src/formats/cfb.js`) does it without libraries. Seven samples in
+  `examples/shimadzu/`.
 
 ## [0.2.2] - 2026-12-16
 

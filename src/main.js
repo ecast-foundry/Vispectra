@@ -45,7 +45,7 @@ export async function compile(file, options = {}) {
 
   // An Excel sheet says what each cell is: decoded, not inferred.
   if (sheet) return compileSheet(sheet, log, diagnostics);
-  // So does an instrument's binary file read by its format (SPC, SPA, OPUS).
+  // So does an instrument's binary file read by its format (SPC, SPA, OPUS, Shimadzu).
   if (decoded) return compileSeries(decoded.series, decoded.diagnostics, decoded.format, collect, file, log, diagnostics);
 
   // Not a table of text (an old .xls, an image, an instrument's binary
@@ -293,7 +293,7 @@ function compileJcamp(text, collect, file, log, diagnostics) {
 }
 
 /**
- * Spectra decoded by a format (JCAMP-DX, SPC, SPA, OPUS) as a compile result: in
+ * Spectra decoded by a format (JCAMP-DX, SPC, SPA, OPUS, Shimadzu) as a compile result: in
  * columns (toTable), with the units they declare. xUnit/yQuantity come
  * already mapped (SPC) or from the file's XUNITS/YUNITS (JCAMP-DX).
  */
