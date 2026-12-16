@@ -1,10 +1,11 @@
-# XRD and Raman: what each technique reports
+# By technique: XRD, Raman, fluorescence
 
 > English · [Español](techniques.es.md) · [Português](techniques.pt.md)
 
 The general analyses (peaks, areas, fits) work on any spectrum. This page is
-for the numbers a diffractogram or a Raman spectrum is read for: d-spacings,
-crystallite sizes, strain, phase fractions, band ratios. Each one comes with
+for the numbers a diffractogram, a Raman spectrum or an emission series is
+read for: d-spacings, crystallite sizes, strain, phase fractions, band
+ratios, quenching constants, quantum yields. Each one comes with
 its standard error and the method that gave it, and goes into **Copy
 summary**.
 
@@ -117,3 +118,58 @@ synchrotron).
 For TiO₂ by Raman, the anatase Eg mode near 144 cm⁻¹ is measured with
 `peaks.find` (position) or `fit.deconvolve` (position and width): it shifts
 and broadens as crystallites get smaller or oxygen vacancies appear.
+
+## Fluorescence
+
+These take a series: one emission spectrum per sample, in one file or
+several.
+
+### `fluorescence.stern_volmer` — Quenching (Stern–Volmer)
+
+- **What it is.** F₀/F = 1 + K_SV·[Q]. F is one number per spectrum: the
+  maximum, the area in a range (`signal: area`, steadier than the maximum on
+  noisy spectra), or the value at one wavelength. F₀ is the mean of the
+  spectra without quencher, with its error from the replicates.
+- **What to give.** Each spectrum's concentration: per series (the series
+  panel, or `series:` in a recipe), or in order in `concentrations`, with 0
+  for the blanks. With `lifetime_ns` (τ₀), the bimolecular constant
+  k_q = K_SV/τ₀.
+- **What it tells you.**
+  - k_q above ~ 10¹⁰ L·mol⁻¹·s⁻¹ is faster than diffusion: static quenching
+    (a complex in the ground state), not collisions.
+  - An upward curve (tested only with three concentrations or more, and
+    only when it bends by more than 2 %) is static and dynamic quenching
+    together.
+  - With one concentration per quencher (a screen), K_SV comes from each
+    spectrum, and linearity cannot be checked.
+  - Emission that grows with [Q] is not quenching, and is said so.
+- **Real case.** In
+  [`cary_eclipse_stern_volmer_quench.csv`](../../examples/fluorescence/public/cary_eclipse_stern_volmer_quench.csv)
+  (an acridinium photocatalyst with five additives, in triplicate), none
+  quenches: benzoic acid at 0.1 M (concentrations as we read them from the
+  sample names) raises the emission by about 5 %, and
+  Vispectra says it is not quenching. Recipe:
+  [`fluorescence_quench.yaml`](../../examples/recipes/fluorescence_quench.yaml).
+- **Watch out.** The quencher must not absorb at the excitation or emission
+  wavelengths (inner filter looks like quenching); check its UV-Vis spectrum.
+- **Ref.** Lakowicz, *Principles of Fluorescence Spectroscopy*, 3rd ed.
+  (2006), ch. 8.
+
+### `fluorescence.quantum_yield` — Quantum yield (relative)
+
+- **What it is.** Φ = Φ_ref · (F / F_ref) · (f_ref / f) · (n² / n_ref²): the
+  integrated emission F of each spectrum against a reference of known Φ,
+  with the absorptance f = 1 − 10^(−A) at the excitation wavelength and the
+  refractive index n of each solvent.
+- **What to give.** Which spectrum is the reference (`reference`, from 1),
+  its Φ (`reference_qy`) and uncertainty, the absorbance at the excitation of
+  every spectrum (`absorbance`, in order), and the refractive indices.
+- **References.** Quinine sulfate in 0.5 M H₂SO₄, 0.546; fluorescein in
+  0.1 M NaOH, 0.925; rhodamine 6G in ethanol, 0.95. Choose one that emits in
+  the same region, excited at the same wavelength, with the same slits.
+- **Watch out.** Absorbances below 0.1 (Vispectra warns above): more, and
+  inner filter lowers Φ. Emission spectra must be corrected for the
+  detector's response. The reference's uncertainty (often 3–5 %) is
+  usually the largest: give it.
+- **Ref.** Würth et al., *Nat. Protoc.* 8 (2013) 1535; Brouwer, *Pure Appl.
+  Chem.* 83 (2011) 2213.

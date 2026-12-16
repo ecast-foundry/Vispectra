@@ -36,7 +36,7 @@ test('menuGroups offers every operation exactly once, in workflow order', () => 
   const offered = menuGroups().flatMap(([, ids]) => ids).sort();
   assert.deepEqual(offered, listOperations().map((o) => o.id).sort());
   assert.equal(menuGroups()[0][0], 'interpolate');
-  assert.deepEqual(menuGroups().slice(-3).map(([f]) => f), ['series', 'kinetics', 'calibration']);
+  assert.deepEqual(menuGroups().slice(-4).map(([f]) => f), ['series', 'kinetics', 'fluorescence', 'calibration']);
 });
 
 test('groupDiagnostics merges the same message across columns, per step', () => {

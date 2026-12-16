@@ -21,7 +21,7 @@ export const DOC_PAGES = {
   shortcuts: { file: 'docs/guide/shortcuts', title: { en: 'Shortcuts and help', es: 'Atajos y ayuda', pt: 'Atalhos e ajuda' }, icon: 'keyboard' },
   operations: { generated: 'operations', title: { en: 'Operations reference', es: 'Referencia de operaciones', pt: 'Referência de operações' }, icon: 'analysis' },
   'single-spectrum': { file: 'docs/science/single-spectrum', title: { en: 'Analysing one spectrum', es: 'Análisis de un espectro', pt: 'Análise de um espectro' }, icon: 'series' },
-  techniques: { file: 'docs/science/techniques', title: { en: 'XRD and Raman', es: 'XRD y Raman', pt: 'DRX e Raman' }, icon: 'data' },
+  techniques: { file: 'docs/science/techniques', title: { en: 'By technique', es: 'Por técnica', pt: 'Por técnica' }, icon: 'data' },
   preprocessing: { file: 'docs/science/preprocessing', title: { en: 'Preprocessing', es: 'Preprocesamiento', pt: 'Pré-processamento' }, icon: 'axes' },
   'series-and-kinetics': { file: 'docs/science/series-and-kinetics', title: { en: 'Series and kinetics', es: 'Series y cinética', pt: 'Séries e cinética' }, icon: 'clock' },
   calibration: { file: 'docs/science/calibration', title: { en: 'Calibration', es: 'Calibración', pt: 'Calibração' }, icon: 'size' },

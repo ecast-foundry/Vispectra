@@ -71,6 +71,8 @@ export const SYMBOLS = {
   'kinetics.pseudo_second_order': 'K2',
   'kinetics.zero_order': 'K0',
   'kinetics.langmuir_hinshelwood': 'Lh',
+  'fluorescence.stern_volmer': 'Qn',
+  'fluorescence.quantum_yield': 'Qy',
   'calibration.linear': 'Cl',
   'calibration.weighted': 'Cw',
   'calibration.figures_of_merit': 'Fm',

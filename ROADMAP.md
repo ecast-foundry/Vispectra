@@ -298,8 +298,12 @@ the guide, on a real file from `examples/`, with the recipe that does it.
       Tuinstra–Koenig) by fitted bands (`peaks.ratio`; `raman_carbon.yaml`)
 - [ ] XRD on a real file with an instrument standard (LaB₆ or Si), and a
       tutorial video for both
-- [ ] Fluorescence: Stern–Volmer (I₀/I against [Q]); integrated intensity
-      against temperature (Arrhenius)
+- [x] Fluorescence: Stern–Volmer (`fluorescence.stern_volmer`, k_q,
+      static/dynamic/none) and relative quantum yield
+      (`fluorescence.quantum_yield`); `fluorescence_quench.yaml` on a real
+      screen
+- [ ] Fluorescence: integrated intensity against temperature (Arrhenius),
+      a Stern–Volmer on a real series with several concentrations
 - [ ] Electrochemistry: CV peaks, ΔEp, Randles–Sevcik over scan rates; EIS
       as a Nyquist plot
 - [ ] XPS: Shirley background, spin–orbit doublets with constraints, C 1s
@@ -826,7 +830,7 @@ follows [SemVer](https://semver.org/).
 | `v0.2.2` | SPC (Galactic/GRAMS) and OMNIC SPA read; solved cases on the empty screen; kinetic k units per order; batch series by temperature | **Released** 2026-12-16 |
 | `v0.2.3` | Bruker OPUS and Shimadzu read; double click / "Open with" in the desktop app; Ctrl+K; recipes checked against a schema; finer legend; axis numbers that never touch | **Released** 2026-12-16 |
 | `v0.3.0` | Recipes as a language: a recipe waits for its data, opens archives and downloads them (Zenodo; Drive and OneDrive in the desktop app); many files with a few recipes; links and QR (`#doi=`, `vispectra://`), the QR on posters; package for Zenodo; stacked panels, common factor ×10ⁿ, log axes; safer links (pattern checks, a web CSP) | **Released** 2026-12-16 |
-| `v0.3.1` | Technique recipes and tutorials (XRD and Raman first: d-spacing, Scherrer, Williamson–Hall, anatase/rutile, Kα₂, band ratios — done), interactive baseline anchors, copy summary | in progress |
+| `v0.3.1` | Technique recipes and tutorials (XRD and Raman first: d-spacing, Scherrer, Williamson–Hall, anatase/rutile, Kα₂, band ratios — done; fluorescence: Stern–Volmer, quantum yield — done), interactive baseline anchors, copy summary | in progress |
 | `v0.4.0` | Design workbench: posters, figures and graphical abstracts made of blocks (text, pictures, key numbers, tables) on real formats, with preflight and print-ready PDF (Area 7) | planned |
 | `v0.5.0` | Multi-technique validation (XRD, Raman, IR, XPS) | planned |
 | `v1.0.0` | Stable, public API, full docs, DOI per release | planned |

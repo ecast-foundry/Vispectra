@@ -1,11 +1,12 @@
-# XRD y Raman: lo que reporta cada técnica
+# Por técnica: XRD, Raman, fluorescencia
 
 > [English](techniques.md) · Español · [Português](techniques.pt.md)
 
 Los análisis generales (picos, áreas, ajustes) sirven para cualquier
 espectro. Esta página es para los números por los que se lee un
-difractograma o un espectro Raman: distancias d, tamaños de cristalito,
-deformación, fracciones de fase, cocientes de bandas. Cada uno sale con su
+difractograma, un espectro Raman o una serie de emisión: distancias d,
+tamaños de cristalito, deformación, fracciones de fase, cocientes de
+bandas, constantes de apagamiento, rendimientos cuánticos. Cada uno sale con su
 error estándar y el método que lo dio, y entra en **Copiar resumen**.
 
 Recetas listas: [`xrd_tio2.yaml`](../../examples/recipes/xrd_tio2.yaml)
@@ -119,3 +120,59 @@ un sincrotrón).
 Para TiO₂ por Raman, el modo Eg de la anatasa cerca de 144 cm⁻¹ se mide con
 `peaks.find` (posición) o `fit.deconvolve` (posición y ancho): se corre y se
 ensancha cuando los cristalitos se achican o aparecen vacancias de oxígeno.
+
+## Fluorescencia
+
+Estas toman una serie: un espectro de emisión por muestra, en un archivo o
+en varios.
+
+### `fluorescence.stern_volmer` — Apagamiento (Stern–Volmer)
+
+- **Qué es.** F₀/F = 1 + K_SV·[Q]. F es un número por espectro: el máximo,
+  el área en un rango (`signal: area`, más estable que el máximo en espectros
+  ruidosos), o el valor en una longitud de onda. F₀ es la media de los
+  espectros sin apagador, con su error de las réplicas.
+- **Qué dar.** La concentración de cada espectro: por serie (el panel de
+  series, o `series:` en una receta), o en orden en `concentrations`, con 0
+  para los blancos. Con `lifetime_ns` (τ₀), la constante bimolecular
+  k_q = K_SV/τ₀.
+- **Qué te dice.**
+  - k_q arriba de ~ 10¹⁰ L·mol⁻¹·s⁻¹ es más rápida que la difusión:
+    apagamiento estático (un complejo en el estado basal), no colisiones.
+  - Una curva hacia arriba (se prueba solo con tres concentraciones o más,
+    y solo si se dobla más de 2 %) es apagamiento estático y dinámico juntos.
+  - Con una concentración por apagador (un tamizaje), K_SV sale de cada
+    espectro, y la linealidad no se puede comprobar.
+  - Una emisión que crece con [Q] no es apagamiento, y se dice.
+- **Caso real.** En
+  [`cary_eclipse_stern_volmer_quench.csv`](../../examples/fluorescence/public/cary_eclipse_stern_volmer_quench.csv)
+  (un fotocatalizador de acridinio con cinco aditivos, por triplicado),
+  ninguno apaga: el ácido benzoico 0.1 M (concentraciones según nuestra
+  lectura de los nombres de las muestras) sube la emisión cerca de 5 %, y
+  Vispectra dice que no es apagamiento. Receta:
+  [`fluorescence_quench.yaml`](../../examples/recipes/fluorescence_quench.yaml).
+- **Cuidado.** El apagador no debe absorber a la longitud de onda de
+  excitación ni de emisión (el filtro interno parece apagamiento); revisa su
+  espectro UV-Vis.
+- **Ref.** Lakowicz, *Principles of Fluorescence Spectroscopy*, 3.ª ed.
+  (2006), cap. 8.
+
+### `fluorescence.quantum_yield` — Rendimiento cuántico (relativo)
+
+- **Qué es.** Φ = Φ_ref · (F / F_ref) · (f_ref / f) · (n² / n_ref²): la
+  emisión integrada F de cada espectro frente a una referencia de Φ
+  conocido, con la absortancia f = 1 − 10^(−A) a la longitud de onda de
+  excitación y el índice de refracción n de cada disolvente.
+- **Qué dar.** Cuál espectro es la referencia (`reference`, desde 1), su Φ
+  (`reference_qy`) y su incertidumbre, la absorbancia a la excitación de cada
+  espectro (`absorbance`, en orden), y los índices de refracción.
+- **Referencias.** Sulfato de quinina en H₂SO₄ 0.5 M, 0.546; fluoresceína en
+  NaOH 0.1 M, 0.925; rodamina 6G en etanol, 0.95. Elige una que emita en la
+  misma región, excitada a la misma longitud de onda, con las mismas
+  rendijas.
+- **Cuidado.** Absorbancias menores de 0.1 (Vispectra avisa arriba): con
+  más, el filtro interno baja Φ. Los espectros de emisión deben estar
+  corregidos por la respuesta del detector. La incertidumbre de la
+  referencia (a menudo 3–5 %) suele ser la mayor: dala.
+- **Ref.** Würth et al., *Nat. Protoc.* 8 (2013) 1535; Brouwer, *Pure Appl.
+  Chem.* 83 (2011) 2213.

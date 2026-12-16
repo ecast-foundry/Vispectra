@@ -1,0 +1,31 @@
+# Apagamiento de fluorescencia (Stern–Volmer) en un tamizaje real: un fotocatalizador de acridinio (MesAcrMe⁺, 10⁻⁴ M)
+# sin aditivo (e, f, g) y con ácido benzoico a dos concentraciones, por triplicado.
+# Ejemplo: examples/fluorescence/public/cary_eclipse_stern_volmer_quench.csv (Zhang, Sahoo, Ren et al., 2023; CC BY 4.0).
+# Las concentraciones son nuestra lectura de los nombres: «10-4» = 10⁻⁴ M, «50-3» = 50×10⁻³ M = 0.05 M,
+# «10-1» = 10⁻¹ M = 0.1 M, y «BenzAc» = ácido benzoico. Para un resultado publicable, tómalas del artículo.
+# Resultado: ninguno apaga; la emisión sube ~5 % a 0.1 M y Vispectra dice que eso no es apagamiento.
+recipe:
+  name: Fluorescencia — apagamiento (Stern–Volmer)
+  description: Área de emisión de 480 a 650 nm de cada espectro; F₀ de los blancos; K_SV con su error y qué tipo de apagamiento es.
+
+data:
+  x_unit: nm
+  y_quantity: intensity
+  conc_unit: mol/L
+
+columns:
+  y: {match: '10-4 [efg]$|BenzAc'}     # los blancos y el ácido benzoico
+
+pipeline:
+  - {type: smooth.savgol, window: 11, order: 2}
+  - type: fluorescence.stern_volmer
+    signal: area
+    range: [480, 650]
+    concentrations: [0, 0, 0, 0.05, 0.05, 0.05, 0.1, 0.1, 0.1]   # en el orden de las series de arriba
+
+axis:
+  x: {label: 'Longitud de onda (nm)'}
+  y: {label: 'Intensidad (u. a.)'}
+
+focus:
+  x: [470, 700]

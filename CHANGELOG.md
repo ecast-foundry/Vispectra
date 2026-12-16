@@ -39,6 +39,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   24.3 ± 0.6 % rutile (made with 24.1 %); the example carbon gives
   La = 20.0 ± 0.1 nm (made with 20). Two recipes, `xrd_tio2.yaml` and
   `raman_carbon.yaml`, and a synthetic carbon spectrum.
+- **Fluorescence.** `fluorescence.stern_volmer`: F₀/F against [Q] from
+  the emission (maximum, area or one wavelength), F₀ from the blanks'
+  replicates, K_SV with its error, k_q with the lifetime, and what kind of
+  quenching it is: faster than diffusion (static), curved upward (static
+  and dynamic; tested only with three concentrations and a real bend),
+  none, or emission that grows (not quenching). With one concentration
+  per quencher, a screen. `fluorescence.quantum_yield`: Φ relative to a
+  reference, with absorptances and refractive indices. Checked on
+  spectra made with known K_SV and Φ, and on a real screen
+  (`fluorescence_quench.yaml`), where nothing quenches and Vispectra says
+  so. The guide page is now *By technique*.
 - **Copy summary.** Results → **Copy summary** (or **.md** to save it)
   gives the whole analysis as Markdown: the file and its units, the steps
   in order with their parameters, every result with its standard error and

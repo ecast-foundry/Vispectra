@@ -8,6 +8,7 @@
 import { register } from './registry.js';
 import { ANODES, dSpacing, scherrer, williamsonHall, anataseRutile, kalpha2Strip } from '../xrd/xrd.js';
 import { bandRatio } from '../features/ratio.js';
+import { sternVolmer, relativeQuantumYield } from '../series/photophysics.js';
 
 const A = 'analyze';
 const TWO_THETA = { xUnit: ['deg2theta'] };
@@ -67,4 +68,31 @@ register({
     laser_nm: { type: 'number', exclusiveMin: 0 },
   },
   run: bandRatio,
+});
+
+// ── Fluorescence (series/photophysics.js): one spectrum per sample ──
+register({
+  id: 'fluorescence.stern_volmer', kind: 'series', version: 1, missing: 'propagate',
+  params: {
+    signal: { type: 'enum', values: ['at_x', 'max', 'area'], default: 'max' },
+    at: { type: 'number' },
+    range: { type: 'range' },
+    concentrations: { type: 'numbers' },
+    through_one: { type: 'boolean', default: true },
+    lifetime_ns: { type: 'number', exclusiveMin: 0 },
+  },
+  run: sternVolmer,
+});
+register({
+  id: 'fluorescence.quantum_yield', kind: 'series', version: 1, missing: 'propagate',
+  params: {
+    reference: { type: 'integer', default: 1, min: 1 },
+    reference_qy: { type: 'number', required: true, exclusiveMin: 0, max: 1 },
+    reference_qy_se: { type: 'number', min: 0 },
+    absorbance: { type: 'numbers', required: true },
+    n_sample: { type: 'number', default: 1.333, min: 1, max: 3 },
+    n_reference: { type: 'number', min: 1, max: 3 },
+    range: { type: 'range' },
+  },
+  run: relativeQuantumYield,
 });

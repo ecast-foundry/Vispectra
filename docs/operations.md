@@ -573,3 +573,26 @@ Each other spectrum as a sum of the pure spectra you choose; a structured residu
 
 - `pure` (numbers, required): Spectrum numbers in the order of the series, e.g. 1 2.
 - `offset` (boolean, default `true`): Include constant offset
+
+### `fluorescence.stern_volmer`: Quenching (Stern–Volmer) (Qn)
+
+F₀/F against the quencher concentration: K_SV with its error, k_q with the lifetime, and whether it is static, dynamic or none. F₀ from the spectra with [Q] = 0.
+
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `at` (number): At x
+- `range` (range): Range
+- `concentrations` (numbers): The quencher concentration of each spectrum, in order; 0 for those without. Concentrations set per series win.
+- `through_one` (boolean, default `true`): Line through F₀/F = 1
+- `lifetime_ns` (number): The fluorophore’s lifetime without quencher: gives k_q = K_SV/τ₀.
+
+### `fluorescence.quantum_yield`: Quantum yield (relative) (Qy)
+
+Φ of each spectrum against a reference of known Φ, with the absorbance at the excitation of each and the solvents’ refractive indices.
+
+- `reference` (integer, default `1`, ≥ 1): Reference
+- `reference_qy` (number, required, ≤ 1): From the literature, in its solvent: quinine sulfate 0.546 (0.5 M H₂SO₄), fluorescein 0.925 (0.1 M NaOH), rhodamine 6G 0.95 (ethanol).
+- `reference_qy_se` (number, ≥ 0): Its uncertainty
+- `absorbance` (numbers, required): One per spectrum, in order, the reference included; below 0.1 to avoid inner filter.
+- `n_sample` (number, default `1.333`, ≥ 1, ≤ 3): Refractive index (samples)
+- `n_reference` (number, ≥ 1, ≤ 3): Refractive index (reference)
+- `range` (range): Range

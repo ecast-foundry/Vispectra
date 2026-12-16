@@ -83,7 +83,7 @@ export function changesYScale(type) {
 /** Menu order follows a typical workflow; unknown families go last. */
 export const FAMILY_ORDER = [
   'interpolate', 'convert', 'correct', 'baseline', 'smooth', 'derivative', 'normalize',
-  'peaks', 'integrate', 'optical', 'xrd', 'fit', 'noise', 'series', 'kinetics', 'calibration',
+  'peaks', 'integrate', 'optical', 'xrd', 'fit', 'noise', 'series', 'kinetics', 'fluorescence', 'calibration',
 ];
 export const DEFAULT_OPERATION = 'smooth.savgol';
 

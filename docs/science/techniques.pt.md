@@ -1,11 +1,12 @@
-# DRX e Raman: o que cada técnica relata
+# Por técnica: DRX, Raman, fluorescência
 
 > [English](techniques.md) · [Español](techniques.es.md) · Português
 
 As análises gerais (picos, áreas, ajustes) servem para qualquer espectro.
 Esta página é para os números pelos quais se lê um difratograma ou um
-espectro Raman: distâncias d, tamanhos de cristalito, deformação, frações de
-fase, razões de bandas. Cada um sai com seu erro padrão e o método que o
+espectro Raman ou uma série de emissão: distâncias d, tamanhos de
+cristalito, deformação, frações de fase, razões de bandas, constantes de
+supressão, rendimentos quânticos. Cada um sai com seu erro padrão e o método que o
 deu, e entra em **Copiar resumo**.
 
 Receitas prontas: [`xrd_tio2.yaml`](../../examples/recipes/xrd_tio2.yaml)
@@ -118,3 +119,58 @@ Para TiO₂ por Raman, o modo Eg do anatásio perto de 144 cm⁻¹ é medido com
 `peaks.find` (posição) ou `fit.deconvolve` (posição e largura): ele se
 desloca e alarga quando os cristalitos diminuem ou aparecem vacâncias de
 oxigênio.
+
+## Fluorescência
+
+Estas recebem uma série: um espectro de emissão por amostra, em um arquivo
+ou em vários.
+
+### `fluorescence.stern_volmer` — Supressão (Stern–Volmer)
+
+- **O que é.** F₀/F = 1 + K_SV·[Q]. F é um número por espectro: o máximo, a
+  área numa faixa (`signal: area`, mais estável que o máximo em espectros
+  ruidosos), ou o valor num comprimento de onda. F₀ é a média dos espectros
+  sem supressor, com seu erro das réplicas.
+- **O que dar.** A concentração de cada espectro: por série (o painel de
+  séries, ou `series:` numa receita), ou em ordem em `concentrations`, com 0
+  para os brancos. Com `lifetime_ns` (τ₀), a constante bimolecular
+  k_q = K_SV/τ₀.
+- **O que indica.**
+  - k_q acima de ~ 10¹⁰ L·mol⁻¹·s⁻¹ é mais rápida que a difusão: supressão
+    estática (um complexo no estado fundamental), não colisões.
+  - Uma curva para cima (testada só com três concentrações ou mais, e só
+    se curvar mais de 2 %) é supressão estática e dinâmica juntas.
+  - Com uma concentração por supressor (uma triagem), K_SV vem de cada
+    espectro, e a linearidade não pode ser verificada.
+  - Uma emissão que cresce com [Q] não é supressão, e isso é dito.
+- **Caso real.** Em
+  [`cary_eclipse_stern_volmer_quench.csv`](../../examples/fluorescence/public/cary_eclipse_stern_volmer_quench.csv)
+  (um fotocatalisador de acridínio com cinco aditivos, em triplicata),
+  nenhum suprime: o ácido benzoico 0,1 M (concentrações segundo nossa
+  leitura dos nomes das amostras) aumenta a emissão em cerca de 5 %,
+  e o Vispectra diz que não é supressão. Receita:
+  [`fluorescence_quench.yaml`](../../examples/recipes/fluorescence_quench.yaml).
+- **Cuidado.** O supressor não deve absorver no comprimento de onda de
+  excitação nem de emissão (o filtro interno parece supressão); veja seu
+  espectro UV-Vis.
+- **Ref.** Lakowicz, *Principles of Fluorescence Spectroscopy*, 3.ª ed.
+  (2006), cap. 8.
+
+### `fluorescence.quantum_yield` — Rendimento quântico (relativo)
+
+- **O que é.** Φ = Φ_ref · (F / F_ref) · (f_ref / f) · (n² / n_ref²): a
+  emissão integrada F de cada espectro frente a uma referência de Φ
+  conhecido, com a absortância f = 1 − 10^(−A) no comprimento de onda de
+  excitação e o índice de refração n de cada solvente.
+- **O que dar.** Qual espectro é a referência (`reference`, a partir de 1),
+  seu Φ (`reference_qy`) e sua incerteza, a absorbância na excitação de cada
+  espectro (`absorbance`, em ordem), e os índices de refração.
+- **Referências.** Sulfato de quinina em H₂SO₄ 0,5 M, 0,546; fluoresceína em
+  NaOH 0,1 M, 0,925; rodamina 6G em etanol, 0,95. Escolha uma que emita na
+  mesma região, excitada no mesmo comprimento de onda, com as mesmas fendas.
+- **Cuidado.** Absorbâncias abaixo de 0,1 (o Vispectra avisa acima): com
+  mais, o filtro interno reduz Φ. Os espectros de emissão devem estar
+  corrigidos pela resposta do detector. A incerteza da referência (muitas
+  vezes 3–5 %) costuma ser a maior: informe-a.
+- **Ref.** Würth et al., *Nat. Protoc.* 8 (2013) 1535; Brouwer, *Pure Appl.
+  Chem.* 83 (2011) 2213.
