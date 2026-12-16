@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = 'c583b9db5339';
+const VERSION = '6070f2aeead7';
 const SHELL = [
   './',
   'index.html',
@@ -22,6 +22,7 @@ const SHELL = [
   'favicon.svg',
   'favicon.png',
   'assets/brand/vispectra-mark-180.png',
+  'llms.txt',
   'assets/vendor/jspdf.umd.min.js',
   'assets/vendor/svg2pdf.umd.min.js',
   'src/main.js',

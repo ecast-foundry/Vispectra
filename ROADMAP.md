@@ -498,9 +498,14 @@ Rules that do not bend:
 **6. Working with AI assistants (outside the app):**
 - [ ] "Copy summary": the recipe and the results with their uncertainties
       as text, to paste back to an assistant.
-- [ ] `llms.txt` on the site: what Vispectra is, the recipe format, where
+- [x] `llms.txt` on the site: what Vispectra is, the recipe format, where
       the schema is, how to build a link. An assistant that reads the web
-      learns from it.
+      learns from it. (`tools/llms.mjs`: `llms.txt`, `llms-full.txt` and
+      `docs/operations.md` generated from the code, tested; linked with
+      `rel="describedby"`.)
+- [ ] Try it as the spec suggests: an assistant given only `llms.txt`
+      answers questions and writes recipes for real files; what it gets
+      wrong goes back into the file.
 - [ ] A command line, `vispectra run recipe.yaml data/*` (Node), for
       results and tables.
 - [ ] Drawing the figure without a browser: split `src/plot/renderer.js`

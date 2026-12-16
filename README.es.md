@@ -146,7 +146,8 @@ sean números en columnas. **Idiomas:** English, Español, Português.
 
 - Todo corre en tu dispositivo: sin servidor, sin cuenta, **sin telemetría**.
 - Ninguna petición a otros sitios: fuentes, bibliotecas y ejemplos están en
-  este repositorio; la app funciona sin internet.
+  este repositorio; la app funciona sin internet. Solo descarga datos que
+  decides abrir desde un vínculo (un depósito de Zenodo), tras preguntar.
 - Nada se aplica sin tu clic: las sugerencias dicen por qué, y lo que se
   decidió queda escrito.
 
@@ -162,6 +163,12 @@ La guía está dentro de la app (**Guía**, o `F1`) y en la web:
 [Recetas](https://ecast-foundry.github.io/Vispectra/docs.html#/recipes).
 Hay archivos reales de equipos para probar en [`examples/`](examples/)
 (qué cubre cada uno: [`examples/COVERAGE.es.md`](examples/COVERAGE.es.md)).
+
+**Con un asistente de IA:** apúntalo a
+[`llms.txt`](https://ecast-foundry.github.io/Vispectra/llms.txt) (qué hace
+Vispectra, el formato de las recetas y sus reglas, cada operación; todo en
+un archivo: [`llms-full.txt`](https://ecast-foundry.github.io/Vispectra/llms-full.txt)).
+Escribe una receta para tus datos; tú la arrastras a la app con ellos.
 
 ## ¿Algo no funciona?
 

@@ -1,0 +1,3206 @@
+# Vispectra
+
+> Vispectra turns spectroscopy files from any instrument into treated data, numbers with their uncertainties, and publication figures and posters. It runs entirely in the browser (and as a desktop app for Windows and Linux), offline, with no account and no server: the user's data never leave their computer. What it does with a file can be written as a YAML **recipe**, which is how an assistant drives it.
+
+Base URL: https://ecast-foundry.github.io/Vispectra/
+
+Version 0.3.0. Open source (AGPL-3.0), citable: DOI 10.5281/zenodo.23177821. App: https://ecast-foundry.github.io/Vispectra/ · Code: https://github.com/ecast-foundry/Vispectra
+
+### What it reads
+
+CSV, TSV, TXT, DAT, ASC, XY, PRN, Excel (.xlsx), JCAMP-DX, Galactic SPC, Thermo OMNIC SPA, Bruker OPUS (.0, .1…), Shimadzu UVProbe (.spc, .kin), and archives (.zip, .tar, .tar.gz). It infers the layout itself (decimal commas, preambles, spectra in rows, x/y pairs) and asks the user, showing a real line, when a file is truly ambiguous. Techniques: UV-Vis, diffuse reflectance, fluorescence and photoluminescence, IR/FTIR, Raman, XRD, XPS, electrochemistry (CV, EIS), and any numbers in columns.
+
+### What it does
+
+- Treatments: smoothing, baselines (arPLS, AsLS, airPLS, polynomial, rubber band, scattering), normalisation, unit conversions (%T ↔ absorbance, Kubelka–Munk…).
+- Analyses with standard errors: peaks, areas, band gap (Tauc, Kubelka–Munk, absorption onset), Urbach energy, band deconvolution, kinetics (zero, pseudo-first and second order, Langmuir–Hinshelwood), calibration with LOD/LOQ, isosbestic points, SVD.
+- Figures: journal sizes, LaTeX-like text (`E_{g}`, `cm^{-1}`), annotations, chemical structures from SMILES or InChI, stacked panels over one X with a Y axis each, log axes; SVG and PDF in vector, PNG/JPEG at a chosen dpi.
+- Infographics and posters of up to 30 panels, and batches (one sheet per sample).
+- Sharing: a recipe can list its data (with SHA-256) and where they live (a Zenodo DOI). A link `https://ecast-foundry.github.io/Vispectra/#doi=10.5281/zenodo.N` (or its QR) opens the deposit, downloads the recipe and the data after asking the user, checks them and makes the same figure.
+
+### How an assistant helps with Vispectra
+
+There is no API to call and no server: the assistant writes YAML (a recipe), the user drops it on the app together with the data, and Vispectra applies it. To write one:
+
+1. Ask what the data are (technique, x unit, what y is) and what the user wants (a figure, a number, a batch).
+2. Write only the sections needed: `columns`, `data`, `pipeline`, `focus`, `highlight`, `axis`, `graph`, `frame`, `export`, `files`, `source`. Every key is optional.
+3. Use only operation ids and parameters from [operations.md](docs/operations.md); check the whole recipe against [recipe.schema.json](docs/recipe.schema.json). Vispectra checks it again and lists what it could not follow, with a suggestion ("fontFamly → fontFamily").
+4. Give it as a `.yaml` file. The user drops it on the app with the data files (or a folder, or a .zip); it applies to every file opened after it.
+
+A minimal recipe:
+
+```yaml
+recipe: {name: Raman — minerals}
+data: {x_unit: cm-1}
+pipeline:
+  - {type: smooth.median, window: 5}        # cosmic rays out
+  - {type: baseline.arpls, lambda: 100000}  # fluorescence background
+  - {type: normalize.max}
+  - {type: peaks.find, prominence: 0.05}
+focus: {x: [100, 1200]}
+axis: {x: {label: 'Raman shift (cm^{-1})'}, y: {label: 'Intensity (a.u.)'}}
+export: {format: pdf}
+```
+
+### Rules an assistant should keep
+
+- Do not invent operations, parameters or keys: what is not in the schema is not done (it is reported and left out).
+- Do not claim Vispectra uploads, syncs or stores anything online: it does not. It downloads only a link the user agrees to open; on the web only from zenodo.org, raw.githubusercontent.com, huggingface.co.
+- Numbers come with their standard error; report them with it, and say which method produced them (the recipe names it).
+- Patterns in a recipe (`columns`, `labels`, `highlight`) are regular expressions, case-insensitive; keep them simple (no nested repetitions: they are refused).
+- A recipe is data, never code: Vispectra runs nothing from it but its own operations.
+
+## Start here
+
+- [Getting started](docs/guide/start.md): opening files, the three modes (Analysis, Figure, Infographic), installing it.
+- [Recipes](docs/recipes.md): the recipe format, section by section, choosing columns by criteria, waiting for data, archives, many files with a few recipes, links and QR, packaging for Zenodo.
+- [Operations](docs/operations.md): every treatment and analysis with its id, parameters and defaults (generated from the code).
+- [Recipe JSON Schema](docs/recipe.schema.json): the whole recipe format, machine-readable, for writing and checking recipes.
+
+## Making figures
+
+- [Making the figure](docs/guide/figure.md): size, fonts, axes, legend, stacked panels, export.
+- [Annotations](docs/annotations.md): text, arrows, braces, reference lines, chemical structures.
+- [Infographic](docs/infographic.md): panels and posters, the infographic YAML, batches, the QR of the data on a poster.
+- [Samples](docs/samples.md): one colour and marker per sample across figures.
+- [Shortcuts](docs/guide/shortcuts.md): keyboard shortcuts.
+
+## Science: methods and when to use them
+
+- [Single spectrum](docs/science/single-spectrum.md): peaks, areas, band gap, Urbach, deconvolution.
+- [Preprocessing](docs/science/preprocessing.md): smoothing, baselines, normalisation, conversions; what each can distort.
+- [Series and kinetics](docs/science/series-and-kinetics.md): kinetic models, isosbestic points, SVD.
+- [Calibration](docs/science/calibration.md): linear and weighted fits, LOD/LOQ, inverse prediction.
+- [Batches and automation](docs/science/batch-and-automation.md): many files, metadata from file names.
+
+## Example recipes
+
+- [drs_band_gap_tauc.yaml](examples/recipes/drs_band_gap_tauc.yaml): Band gap of a powder from diffuse reflectance: %R to fraction, Kubelka–Munk, Tauc (indirect) with the baseline-corrected intercept.
+- [figura_una_columna.yaml](examples/recipes/figura_una_columna.yaml): Only the look: a one-column journal figure (size, font, axes), applied to any file.
+- [ftir_carbonilo_envejecimiento.yaml](examples/recipes/ftir_carbonilo_envejecimiento.yaml): FTIR: %T to absorbance, baseline, reversed axis, focus on the carbonyl band.
+- [impedancia_bode.yaml](examples/recipes/impedancia_bode.yaml): Impedance as a Bode plot: |Z| on log axes against frequency.
+- [impedancia_nyquist.yaml](examples/recipes/impedancia_nyquist.yaml): Impedance as a Nyquist plot: −Z″ against Z′, equal scales.
+- [lote_png_automatico.yaml](examples/recipes/lote_png_automatico.yaml): A batch: every file opened with it is exported as PNG by itself.
+- [pl_temperatura.yaml](examples/recipes/pl_temperatura.yaml): Photoluminescence against temperature: hot pixels out, smoothing, normalised; the three strongest curves highlighted.
+- [raman_area_banda.yaml](examples/recipes/raman_area_banda.yaml): Raman: crop, spikes out, arPLS background, the area of one band.
+- [raman_minerales.yaml](examples/recipes/raman_minerales.yaml): Raman of minerals: cosmic rays out, fluorescence removed (arPLS), normalised, peaks marked.
+- [solo_tratamiento.yaml](examples/recipes/solo_tratamiento.yaml): Only a treatment (no style), to apply to any figure.
+- [uvvis_cinetica_fotodegradacion.yaml](examples/recipes/uvvis_cinetica_fotodegradacion.yaml): UV-Vis photodegradation kinetics: lamp step corrected, smoothing, baseline, pseudo-first-order fit of the main band.
+- [xrd_patron.yaml](examples/recipes/xrd_patron.yaml): XRD pattern: background (amorphous halo) removed with arPLS, peaks marked.
+- [Infographic example](examples/infographic/infografia_TiO2.yaml): three TiO₂ samples by XRD, Tauc, Raman and photocatalysis, in one YAML.
+- [Batch example](examples/batch/lote_TiO2.yaml): one sheet per sample and a comparison sheet.
+
+
+---
+
+<!-- https://ecast-foundry.github.io/Vispectra/docs/guide/start.md -->
+
+# Getting started
+
+Vispectra reads spectroscopy files as they come out of the instrument
+(UV-Vis, IR, Raman, XRD, XPS, fluorescence…), processes them and leaves you
+a figure ready to publish. Everything happens on your computer: your data
+never leave it, and it works without internet.
+
+
+## 1. Open a file
+
+Press **Open file** (or `Ctrl` + `O`), or drag the file onto the page.
+`.csv`, `.txt`, `.tsv`, `.dat`, `.asc`, `.xy`, JCAMP-DX (`.jdx`, `.dx`), Galactic/GRAMS
+SPC (`.spc`, written by OMNIC, WiRE, LabSpec, WITec and many other programs),
+OMNIC `.spa` (Thermo Nicolet), Bruker OPUS (`.0`, `.1`…), Shimadzu UVProbe (`.spc`, `.kin`) and Excel
+(`.xlsx`) all work. There is no need to name the format: Vispectra
+works out separators, decimals and headers. Above the plot you see what it
+read, for example "62 columns · 1201 rows · file.csv".
+
+From an Excel workbook the first sheet with numbers is read (if others have
+numbers too, it tells you which). The old Excel (`.xls`, 97–2003) is not:
+save it as `.xlsx` or `.csv`. A `.spc` is told by its content, not its
+extension: Galactic SPC, UVProbe's or the one a Shimadzu instrument saves.
+A file with several spectra opens with all of them. A `.zip`, `.tar.gz`
+or `.gz` opens with the files inside (`.rar` and `.7z` do not: unpack
+them first).
+
+When something is truly ambiguous, it **asks** instead of guessing. The
+usual case is a comma that could be a decimal mark or a separator:
+
+
+> Try the examples: `examples/uv-vis/synthetic/uvvis_kinetics_MB_photobleaching.csv`
+> is a methylene blue kinetics (61 spectra); almost every picture in this
+> guide uses it.
+
+## 2. The three modes
+
+The tabs in the top bar switch modes (also `Alt` + `1`, `2`, `3`):
+
+| Mode | What for |
+|---|---|
+| **Analysis** | Choose X and the series, say what their units are, and process the data: smoothing, baseline, normalisation, peaks, areas, kinetics. |
+| **Figure** | Make the figure as you want it: size, text, axes, legend, notes, chemical structures; and export it. |
+| **Infographic** | Put several plots together as panels (a), (b), (c)… and build a poster, from a template if you like. |
+
+
+## 3. Tell it what your data are
+
+In **X-Axis & Y-Series** you choose the X column and, under **Data
+units**, what X is (wavelength in nm, wavenumber in cm⁻¹, energy in eV,
+2θ…) and what Y is (absorbance, transmittance…). When the ranges make it
+clear, Vispectra **suggests** it; press **Use** and the axes are titled.
+Nothing is applied without your click.
+
+”. Use accepts the suggestion.")
+
+Units matter: some operations (band gap, Kubelka–Munk, conversions) only
+make sense with the right units.
+
+## 4. Process the data
+
+On the right, under **Treatment**, the operations are laid out like a
+periodic table in five stages: **1 Prepare**, **2 Clean**, **3 Scale**,
+**4 Measure** and **5 Series**. Each tile has its number and symbol (`Sg`
+Savitzky–Golay, `Ar` arPLS…).
+
+.")
+
+Pressing a tile adds it as a **step**. Steps fall into the right order on
+their own; each one can be switched off with its box without deleting it,
+and opening it shows its parameters:
+
+
+
+What is measured (peaks, areas, band gap, rate constants) appears under
+**Results**, with its uncertainty and diagnostic plots, and can be copied as
+a table:
+
+
+See the [operations reference](operations) for each one in detail.
+
+## 5. Make the figure and export it
+
+In **Figure**, the **Size** tab asks what the figure is for: screen, a
+one- or two-column journal figure, or a slide. You can change titles and the
+legend by clicking **on the figure itself**. [Making the figure](figure)
+explains it all.
+
+, a transparent background and the resolution.")
+
+SVG and PDF are vector formats (best for papers); PNG and JPEG are images,
+at the resolution in dpi you choose. `Ctrl` + `E` exports straight away.
+
+## If you make a mistake
+
+`Ctrl` + `Z` undoes and `Ctrl` + `Shift` + `Z` redoes: processing steps,
+series, axes, text, legend, notes and size. The **Undo** and **Redo**
+buttons are above the plot too.
+
+## On a tablet or a phone
+
+Vispectra works the same on a tablet, in landscape too. Two fingers zoom
+(spread or pinch) and move the view (moved the same way); a double tap goes
+back to the home view. A tap on the plot shows the X reading. The **phone**
+button next to the plot shows a QR code to open Vispectra on another device.
+
+## Install it as an app
+
+Vispectra can be installed from the browser: it gets its own icon and
+window, and keeps working **without internet** (after the first visit,
+it is kept on the device; nothing is sent anywhere).
+
+- **Chrome, Edge, Brave, Opera** (Android and computer): menu ⋮ →
+  **Install app**. On a computer, also the install icon in the address bar.
+- **Firefox** (Android): menu ⋮ → **Install** (or *Add to home screen*).
+- **Samsung Internet**: ≡ → *Add page to* → **Home screen**.
+- **Safari** (iPhone, iPad): Share → **Add to Home Screen**. On a Mac:
+  File → *Add to Dock*.
+
+Chrome can take **several minutes** on "Installing…", above all on
+phones without Google services (some Meizu, Huawei, Honor…). Wait: it
+does finish, and if you repeat it you will end up with several copies of
+the app (remove the extra ones by holding the icon → *Uninstall*).
+**Brave** and **Firefox** install it in seconds. Chrome's *Add to home
+screen* → *Create shortcut* also works. If
+no icon appears, allow the browser to create home-screen shortcuts
+(Settings → Apps → the browser → Permissions).
+
+There is also the **desktop app** (Windows and Linux), the same Vispectra
+in a window of its own: see the
+[published versions](https://github.com/ecast-foundry/Vispectra/releases).
+
+## Share how you did it
+
+A YAML file keeps everything you did: processing, style and size. A
+**recipe** is a YAML meant to be shared and applied to other files. See
+[Recipes](recipes).
+
+## If something goes wrong
+
+If Vispectra does something it should not (an error, a file that does not
+open, a figure that comes out wrong), tell us on GitHub:
+
+- When an error shows, the status line carries **Report this problem**.
+- At any time, the bug icon at the top right.
+
+Both open GitHub's form already filled in with the version, your browser,
+the language, the mode and, if there was one, the error message. Nothing
+is sent by itself: you read the form, say what happened and submit it
+yourself (you need a GitHub account). You can also go straight to
+<https://github.com/ecast-foundry/Vispectra/issues>.
+
+**Your data:** do not attach files you may not share. A few lines of the
+file, or the same file with the numbers changed, are often enough.
+
+---
+
+<!-- https://ecast-foundry.github.io/Vispectra/docs/recipes.md -->
+
+# Recipes
+
+A recipe is a YAML file that carries only what you want to share with a
+colleague: *"this one smooths with Savitzky–Golay, takes the columns whose
+name starts with `t_`, zooms on the main band and fades the middle
+spectra"*. Drop it on the page together with your data (or use **Recipe…**
+in the top bar). It is applied at once and **stays active**: every file you
+open next gets it too, until you deactivate it.
+
+The chip in the top bar shows the active recipe. Click it to see what the
+recipe did on this file and why, for example *"Y: 61 columns match ^t_"*
+or *"Focus: around the maximum at x = 664 (440–770)"*.
+
+
+Implementation: `src/services/recipe.js` (pure, tested in
+`tests/services/recipe.test.js`); applied by `src/ui.js`; questions shown
+by `src/ui/askModal.js`. Examples: `examples/recipes/`, run against the
+gallery in `tests/examples/recipes.test.js`.
+
+## The configuration, live
+
+In **Figure**, the **More** tab, **Recipes and config (YAML)** shows the
+YAML of what is on screen, and keeps it up to date with every change (the
+**Live** mark). On top you choose to see the **full config** or only what
+would go in a **recipe**. If you type in it, it stops following the screen
+until you **Apply** your changes or **Discard** them: that is how to set by
+hand what has no control of its own.
+
+
+## Recipe or config?
+
+| | Saved config (**Save full config**) | Recipe |
+|---|---|---|
+| Contains | the whole state: every section | only the sections you write |
+| Columns | by index (`x: 0`) | by index **or by criteria** (name, pattern, shape) |
+| Zoom | fixed (`view`) | fixed, **or found on the data** (`focus`) |
+| Applied to | the file on screen | the file on screen **and the next ones** |
+
+A YAML is a recipe when it has a recipe-only section (`recipe`, `focus`,
+`highlight`, `expect`, `export`, `labels`, `times`, `layout`), when it picks columns
+by criteria, or when it lacks any of `frame`, `axis` or `graph`. A file
+saved with **Save full config** is applied as before.
+
+**Save as recipe** writes the current units, treatment, axes, style and
+frame, plus the X column by name. It leaves out this file's column
+indices and zoom.
+
+## Sections
+
+All sections are optional. A recipe can be just a treatment:
+
+```yaml
+pipeline:
+  - {type: smooth.savgol, window: 11, order: 2}
+  - {type: normalize.minmax}
+```
+
+### `recipe`: name and description
+
+```yaml
+recipe:
+  name: UV-Vis kinetics
+  description: Shown in the report of the top-bar chip.
+  author: Photocatalysis lab
+```
+
+### `data`, `pipeline`, `axis`, `graph`, `frame`, `series`, `view`
+
+These sections work as in a saved config (`docs/science/`, ADR-0110).
+Operation ids and parameters are listed in the treatment palette and in
+`src/science/pipeline/builtins.js`.
+
+### `columns`: which columns, by criteria
+
+```yaml
+columns:
+  x: 'wavelength|longitud|nm'        # regex on the column name, any case
+  # x: {match: "^Z'/", monotonic: false}   # a non-monotonic X (Nyquist)
+  # x: 2                                   # by index, as in a config
+  # x: auto                                # by name and shape
+  y: {match: '^t_', exclude: 'blank', drop_flat: true}
+  # y: all | first | [1, 2, 5]
+  # y: {min_range: 0.01}                   # curves flatter than this are left out
+  # y: {match: '^pos_', top: 6, by: range} # the 6 strongest: max | range | area | mean | last
+```
+
+Names come from the file header. A file without a header has no names;
+`auto` and `{monotonic: true}` still find X by its shape. Row-number
+columns (1, 2, 3…, even with holes), constant columns and flag columns
+are never offered as Y.
+
+### `labels` and `times`
+
+```yaml
+labels: {replace: '^t_(\d+)s$', with: '$1 s'}   # legend: t_30s → 30 s
+times: header                                    # kinetics: t_30s, 15 min… → the time of each series
+```
+
+Write regexes in **single quotes**: a backslash in single quotes is
+literal. Double quotes need it doubled.
+
+### `layout`: files whose table needs one more step
+
+Some files are read right but are not "X, then one column per spectrum":
+spectra in rows, X declared in the header (`*START`, `*STEP`), or x/y
+pairs on grids that differ. Vispectra proposes a reading and asks.
+
+```yaml
+layout: apply    # take the proposed reading without asking
+layout: keep     # keep the table as read
+```
+
+Without `layout`, it asks. Examples of each shape are listed in
+`examples/README.md`.
+
+### `focus`: where to look, decided on the treated data
+
+```yaml
+focus:
+  x: [300, 600]                                 # a fixed window
+  # x: {around: max, width: 80, in: [250, 700]} # around the maximum (or min, or a number)
+  # x: {signal: 0.05}                           # where any curve is above 5 % of its peak
+  y: auto                                       # fitted to what is visible (default)
+  # y: [0, 1]
+  # y: {from: 0, pad: 0.06}                     # start at 0; 6 % margin on top
+```
+
+Windows that were found on the data are widened to round numbers, so the
+axis ends on a tick (441.6 → 440). `from` anchors the axis. Noise just
+below it does not move it, but a curve that really goes below does.
+
+### `highlight`: what stands out
+
+```yaml
+highlight:
+  series: ends            # first | last | ends | a regex on the names | [indices]
+  # top: 3
+  # by: area              # the 3 strongest by max | range | area | mean | last
+  others: fade            # fade (grey, thin, one legend entry) | hide | keep
+```
+
+Highlighted curves get solid lines in the first palette colors. The others
+share one legend entry ("59 other series").
+
+### `expect`: what the recipe was written for
+
+```yaml
+expect:
+  x_range: [190, 1100]    # nm
+  min_series: 3
+```
+
+If a file does not fit, the user is asked before anything is applied. A
+file does not fit when most of its x lies outside the range, or when it
+covers less than a fifth of it. The answers are *apply only the style*,
+*apply it all anyway* or *skip this file*.
+
+### `export`
+
+```yaml
+export:
+  format: png             # svg | png | jpeg | pdf
+  width: 1200
+  height: 750
+  transparent: false
+  dpi: 600                # PNG/JPEG: resolution (default 300)
+  name: '{file}_{recipe}_{date}'
+  auto: true              # export every file right after the recipe is applied
+```
+
+**Resolution.** PNG and JPEG are drawn at `dpi` of the figure's size
+(1 px = 1/96 in: an 800 px figure is 21.2 cm wide), with the figure's
+fonts inside, and the dpi is written in the file so printing software
+knows the size. In the app: the *dpi* selector next to the format. For
+print, PDF and SVG are vector and need none of this.
+
+With `auto: true`, dropping the recipe together with several files gives
+one figure per file. Each file is opened, treated, focused and exported in
+turn.
+
+### `files` and `source`: the data it was made for
+
+A recipe can say which data it expects, and where they live:
+
+```yaml
+files:
+  - muestra_01.csv
+  - name: blanco.csv
+    size: 2048
+    sha256: 3f2a9c0b1d4e5f60      # all 64 hex digits, or the first 16 or more
+    url: https://zenodo.org/records/…/files/blanco.csv
+  - {match: "t_*.csv", count: 40} # a group, by pattern
+source:
+  doi: 10.5281/zenodo.14170891     # or url: https://…
+```
+
+The SHA-256 tells whether a file is exactly the one the recipe was made
+with, even under another name.
+
+**Waiting for the files.** A recipe with `files:` waits for its data: a
+panel over the plot lists them ("waiting for its data, 1 of 2"), ticks
+each one as it arrives, by name or, for a renamed download such as
+`muestra_01 (1).csv`, by its SHA-256, and goes on by itself when they are
+all there. Each file is said to be the original ("same SHA-256") or not
+("its SHA-256 or its size does not match"). They can come in several
+drops, or inside an archive; **Go on with those here** does not wait for
+the rest. A pattern without `count` takes every file that matches it.
+
+**Downloading them.** When a missing file has a `url`, or the recipe's
+`source` is a Zenodo DOI, the panel offers **Download what is missing from
+zenodo.org** (one click: a recipe from someone else could point anywhere,
+so the app asks once). From a Zenodo deposit it lists the record's files,
+takes those the recipe names and, if some are still missing, opens the
+deposit's archives for them. Each file is checked against its SHA-256
+like a dropped one. Google Drive, OneDrive, Dropbox and the like do not
+let another page download their files: those stay as links, and the file
+downloaded by hand is dropped on the page. Only https, at most 512 MB in
+all. In the desktop app the download goes through the app itself (its
+window connects to no site), and there it also takes Google Drive,
+OneDrive, SharePoint and Dropbox share links, if they are public; when a
+cloud answers with a page instead of the file (a sign-in), it says so.
+
+**Archives.** `.zip`, `.tar`, `.tar.gz`/`.tgz` and `.gz` are opened in the
+browser: a deposit with its data and its `vispectra.yaml` opens with one
+drop. When the recipe lists its files, only those are taken from the
+archive (the rest is left out and said). `.rar` and `.7z` are not read:
+unpack them, or pack them again as `.zip`. At most 2000 files and 512 MB
+unpacked (archives built to explode are not opened).
+
+## Many files, a few recipes
+
+Fifty files do not need fifty recipes: one per kind of measurement, each
+saying which files it serves with `files:` (a pattern takes them all).
+Open the folder, or its `.zip`, with its recipes, and each file goes to
+its recipe:
+
+1. a recipe that **names** it;
+2. a recipe whose **pattern** takes it (`*_xrd.csv`); with two, the more
+   specific one (more fixed characters);
+3. its **content**, when its name says nothing (headerless files,
+   `data1.txt`): the recipe whose `expect: {x_range}` it fits;
+4. the only recipe there is.
+
+What none of these settles is asked, with the best guess chosen. A panel
+over the plot lists each recipe with its files (and how they were
+assigned); a file opens with its recipe, and **Export all** gives one
+`.zip` with a figure per file, named after it.
+
+```yaml
+recipe: {name: XRD}
+files: [{match: '*_xrd.*'}]
+expect: {x_range: [5, 90]}          # also takes headerless files in 2θ
+axis: {x: {label: '2θ (°)'}}
+per_file:                           # what changes for some files
+  'sample_07*': {focus: {x: [10, 40]}}
+```
+
+`per_file` takes patterns on the file's name; their keys go over the rest
+of the recipe, in order. A pattern that starts with `*` is written in
+quotes.
+
+## Package for sharing
+
+**Configuration → Package for sharing** makes one `.zip` of the figure on
+screen: its data files as they were opened, `vispectra.yaml` (the whole
+configuration as a recipe, with the name, size and SHA-256 of each data
+file), `figure.svg` and a `README.txt` that says how to open it. Dropped
+on Vispectra, the `.zip` gives the same figure, and says the files are
+the originals.
+
+For Zenodo, "Reserve DOI" before publishing and write it in the dialog:
+the recipe gets `source: {doi}` and the README the link that opens the
+deposit. Data in a public deposit are public; a license such as CC BY
+4.0 lets others reuse them while citing you.
+
+## A link and a QR
+
+Put the data and the recipe in a Zenodo deposit, and its link opens the
+whole analysis:
+
+```
+https://ecast-foundry.github.io/Vispectra/#doi=10.5281/zenodo.1234567
+```
+
+About 70 characters, whatever the size of the data: it fits a QR on a
+poster. Whoever opens it is asked once ("Download and open"; nothing is
+asked of Zenodo before), then Vispectra lists the deposit's files, takes
+its recipe, downloads the data it lists (by name, by pattern, or from
+inside the deposit's archives), checks each by its SHA-256 and makes the
+figure. A deposit with several recipes, or none, comes in whole (each
+file to its recipe, as above). `#zenodo=1234567` is the same;
+`#url=https://…` opens one file (a `.zip`, a recipe, a data file) from
+Zenodo, GitHub (`raw.githubusercontent.com`) or Hugging Face: the only
+sites the web page connects to. In the desktop app (installed with its installer),
+`vispectra://doi/10.5281/zenodo.1234567` does the same.
+
+With the recipe on screen, the link button on its chip gives the link
+and its QR (copy, share, or save the QR in SVG, PDF, EPS, PNG or JPEG
+at a size in cm, for the poster). Only Zenodo
+DOIs open from a link for now; for others, and for Google Drive or
+OneDrive, the recipe waits for the files dropped by hand.
+
+## Checking a recipe
+
+What a recipe says that Vispectra cannot follow is left out and said in the
+report, with where it is and, for a typo, what was probably meant:
+`graph.fontFamly: Vispectra does not know “fontFamly”; left out. Did you
+mean “fontFamily”?`, `pipeline[1].type: there is no operation “Sg”… Did you
+mean “smooth.savgol”?`. The rest of the recipe still applies.
+
+Every key, every operation and its parameters, with their limits, are in
+[`docs/recipe.schema.json`](recipe.schema.json) (JSON Schema): editors that
+read it (VS Code with the YAML extension, for one) complete and check a
+recipe as it is written, and assistants can write correct ones from it.
+
+## When a criterion cannot decide
+
+Nothing is guessed in silence (ADR-0107). Each choice made from a
+criterion is written in the report. When a criterion matches nothing, or
+matches several columns where one is needed, the user is asked, with the
+proposed answer already selected:
+
+| Situation | Question | Proposed |
+|---|---|---|
+| X pattern matches no column | *Which one is X?* (only monotonic columns are offered) | the column guessed by name and shape |
+| X pattern matches several monotonic columns | *Which one?* | the first match |
+| Y pattern matches nothing | *All informative columns, or only the first?* | all |
+| `around: max` and the curves peak farther apart than the window | *One window for all, or the window of one curve?* | one window for all |
+| `highlight` matches no series | *Which one?* (or the first and last, or none) | none |
+| `expect` does not fit | *Style only, all anyway, or skip?* | style only |
+
+Cancel leaves the file as it was opened.
+
+---
+
+<!-- https://ecast-foundry.github.io/Vispectra/docs/operations.md -->
+
+# Vispectra operations
+
+> Every treatment and analysis Vispectra 0.3.0 can run, from its registry (generated by `tools/llms.mjs`; do not edit by hand). The `id` is what a recipe writes as a pipeline step's `type`; the parameters are the step's own keys. The machine-readable form is [recipe.schema.json](recipe.schema.json).
+
+A step in a recipe:
+
+```yaml
+pipeline:
+  - {type: smooth.savgol, window: 15, order: 3}
+  - {type: baseline.arpls, lambda: 100000}
+  - {type: peaks.find, prominence: 0.05}
+```
+
+Analyses give numbers with their standard error (a band gap ± its error, a rate constant ± its error); they appear in the Results panel and in the exported table.
+
+## Treatments (they change the curve; applied in order)
+
+### `smooth.savgol`: Savitzky–Golay (Sg)
+
+Local polynomial fit. Keeps peak height and width. Uneven x is resampled internally.
+
+- `window` (integer, default `11`, ≥ 3, odd): Odd number of points. Keep it below the narrowest band width.
+- `order` (integer, default `3`, ≥ 0): Polynomial or difference order.
+- `grid` (`auto` \| `strict`, default `"auto"`): Uneven x
+
+### `smooth.whittaker`: Whittaker–Eilers (Wh)
+
+Penalized smoother: one parameter (λ), no edge artefacts, bridges gaps.
+
+- `lambda` (number, default `1000`): Larger = smoother. Typical 1e2–1e8; accepts 1e5.
+- `order` (integer, default `2`, ≥ 1, ≤ 3): Polynomial or difference order.
+
+### `smooth.median`: Median (despike) (Md)
+
+Removes isolated spikes without smearing them.
+
+- `window` (integer, default `5`, ≥ 3, odd): Odd number of points. Keep it below the narrowest band width.
+
+### `smooth.gaussian`: Gaussian kernel (Ga)
+
+Weighted moving average. Lowers and broadens peaks; prefer Savitzky–Golay.
+
+- `window` (integer, default `5`, ≥ 3): Odd number of points. Keep it below the narrowest band width.
+
+### `derivative.savgol`: Derivative (Savitzky–Golay) (Dv)
+
+1st: zero at maxima. 2nd: minima at band centres, reveals shoulders.
+
+- `deriv` (integer, default `1`, ≥ 1, ≤ 4): Derivative order
+- `window` (integer, default `11`, ≥ 3, odd): Odd number of points. Keep it below the narrowest band width.
+- `order` (integer, default `3`, ≥ 1): Polynomial or difference order.
+- `grid` (`auto` \| `strict`, default `"auto"`): Uneven x
+
+### `baseline.offset`: Offset (zero at a point) (Bo)
+
+Subtracts the value at a point or the mean over a range where nothing absorbs.
+
+- `at` (number): At x
+- `range` (range): Range
+
+### `baseline.polynomial`: Polynomial (ModPoly / IModPoly) (Bp)
+
+Iterative polynomial that ignores peaks. For smooth, broad baselines.
+
+- `method` (`modpoly` \| `imodpoly`, default `"imodpoly"`): Method
+- `order` (integer, default `2`, ≥ 0, ≤ 10): Polynomial or difference order.
+- `tol` (number, default `0.001`): Tolerance
+- `max_iter` (integer, default `250`, ≥ 1): Max. iterations
+- `num_std` (number, default `1`, ≥ 0): Number of σ
+
+### `baseline.asls`: AsLS (As)
+
+Asymmetric least squares: a flexible curve that passes under the bands.
+
+- `lambda` (number, default `1000000`): Larger = smoother. Typical 1e2–1e8; accepts 1e5.
+- `p` (number, default `0.01`, ≤ 0.5): Weight of points above the curve. Typical 0.001–0.05.
+- `order` (integer, default `2`, ≥ 1, ≤ 3): Polynomial or difference order.
+- `max_iter` (integer, default `50`, ≥ 1): Max. iterations
+- `tol` (number, default `0.001`): Tolerance
+
+### `baseline.arpls`: arPLS (recommended) (Ar)
+
+Like AsLS, with automatic weights. Good default for curved baselines.
+
+- `lambda` (number, default `100000`): Larger = smoother. Typical 1e2–1e8; accepts 1e5.
+- `order` (integer, default `2`, ≥ 1, ≤ 3): Polynomial or difference order.
+- `max_iter` (integer, default `50`, ≥ 1): Max. iterations
+- `tol` (number, default `0.001`): Tolerance
+
+### `baseline.airpls`: airPLS (Ai)
+
+Adaptive iterative weights. Alternative to arPLS.
+
+- `lambda` (number, default `1000000`): Larger = smoother. Typical 1e2–1e8; accepts 1e5.
+- `order` (integer, default `2`, ≥ 1, ≤ 3): Polynomial or difference order.
+- `max_iter` (integer, default `50`, ≥ 1): Max. iterations
+- `tol` (number, default `0.001`): Tolerance
+
+### `baseline.rubberband`: Rubber band (Rb)
+
+Lower convex envelope. No parameters.
+
+### `baseline.spline`: Spline through anchors (Bs)
+
+A smooth curve through x positions you know are baseline.
+
+- `anchors` (numbers, required): x positions where you know there is no absorption.
+- `kind` (`cubic` \| `linear`, default `"cubic"`): Curve
+- `half_width` (number, default `0`, ≥ 0): Averaging half-width
+
+### `baseline.scatter`: Scattering (λ⁻ⁿ) (Sc)
+
+Fits a·λ⁻ⁿ in a non-absorbing region and subtracts it. For suspended catalyst fines.
+
+- `region` (range, required): A region where the sample does not absorb, usually at long wavelengths.
+- `offset` (boolean, default `false`): Include constant offset
+- `n_min` (number, default `0`, ≥ 0): Min. exponent n
+- `n_max` (number, default `8`, ≥ 0): Max. exponent n
+
+Needs x in nm (set under `data:`).
+
+### `correct.step`: Lamp/detector step (St)
+
+Removes the jump where the instrument changes lamp or detector.
+
+- `at` (number, required): At x
+- `side` (`left` \| `right`, default `"left"`): Side to shift
+- `points` (integer, default `5`, ≥ 2): Points per side
+
+### `normalize.max`: Normalize to maximum (Nm)
+
+Divides by the maximum. Compares shapes, removes concentration.
+
+### `normalize.minmax`: Normalize to [0, 1] (Mm)
+
+Maps the range to [0, 1]. For visual overlays.
+
+### `normalize.at`: Normalize at x (Nx)
+
+Divides by the value at a chosen x.
+
+- `at` (number, required): At x
+
+### `normalize.area`: Normalize to area (Na)
+
+Divides by the integrated area (whole spectrum or a range).
+
+- `range` (range): Range
+
+### `normalize.vector`: Vector (L2) normalization (Nv)
+
+Unit Euclidean norm. Input for PCA and similarity.
+
+### `normalize.snv`: SNV (Sv)
+
+Standard normal variate: (y − mean) / sd. Removes multiplicative scatter.
+
+### `interpolate.uniform`: Resample to uniform grid (Iu)
+
+Puts the data on evenly spaced x. Needed by Savitzky–Golay on uneven files.
+
+- `step` (number): Empty = mean step of the data.
+- `range` (range): Range
+- `method` (`linear` \| `cubic`, default `"linear"`): Method
+- `max_gap` (number, default `3`): Max. gap (steps)
+
+### `convert.axis`: Convert x axis (Cx)
+
+nm ↔ eV ↔ cm⁻¹. Absorbance keeps its values; densities need the Jacobian.
+
+- `to` (`nm` \| `eV` \| `cm-1`, required): Convert to
+- `density` (boolean, default `false`): Only for emission or photon flux per unit interval.
+
+Needs x in nm or eV or cm-1 (set under `data:`).
+
+### `convert.transmittance_to_absorbance`: %T → absorbance (Ta)
+
+A = −log₁₀ T. Flags A above 3 (stray light).
+
+Needs y as transmittance_pct or transmittance (set under `data:`).
+
+### `convert.absorbance_to_transmittance`: Absorbance → %T (At)
+
+%T = 100 · 10⁻ᴬ.
+
+Needs y as absorbance (set under `data:`).
+
+### `convert.reflectance_pct_to_fraction`: %R → R (Rf)
+
+Reflectance as a fraction, needed by Kubelka–Munk.
+
+Needs y as reflectance_pct (set under `data:`).
+
+### `convert.absorbance_to_alpha`: Absorbance → α (Al)
+
+α = ln10 · A / d for films (ignores reflection losses).
+
+- `thickness_cm` (number, required): Thickness (cm)
+
+Needs y as absorbance (set under `data:`).
+
+### `convert.absorbance_to_epsilon`: Absorbance → ε (Ep)
+
+ε = A / (l · c).
+
+- `path_cm` (number, default `1`): Path length (cm)
+- `concentration_M` (number, required): Concentration (mol/L)
+
+Needs y as absorbance (set under `data:`).
+
+### `optical.kubelka_munk`: Kubelka–Munk F(R) (Km)
+
+Diffuse reflectance of a powder → F(R) ∝ absorption. For DRS of catalysts.
+
+Needs y as reflectance or reflectance_pct (set under `data:`).
+
+### `optical.tauc_plot`: Tauc plot (as the figure) (Tp)
+
+Puts the Tauc plot on the figure: x in eV, y = (y·E)^(1/n). To measure Eg, put optical.tauc before this step.
+
+- `transition` (`direct` \| `indirect` \| `direct_forbidden` \| `indirect_forbidden`, required): n = ½ direct, 2 indirect (allowed); 3/2 and 3 forbidden. Justify your choice.
+
+Needs x in nm or eV or cm-1; y as absorbance or alpha or kubelka_munk (set under `data:`).
+
+### `fit.convolve`: Instrument convolution (Cv)
+
+Blurs the spectrum with the slit function (FWHM = spectral bandwidth) to compare with another resolution.
+
+- `bandwidth` (number, required): Spectral bandwidth (x)
+- `shape` (`triangular` \| `gaussian`, default `"triangular"`): Line shape
+
+## Analyses (they measure; the curve stays as it is)
+
+### `noise.estimate`: Noise estimate (Ns)
+
+Estimates the noise σ and the signal-to-noise ratio.
+
+### `peaks.find`: Find peaks (Pk)
+
+Maxima that stand out by their prominence (as SciPy find_peaks): position ± error, height, FWHM, area.
+
+- `prominence` (number): Empty = k·σ of the noise (see “Prominence in σ”).
+- `prominence_sigma` (number, default `10`): Used when no prominence is given. 10σ keeps noise maxima out.
+- `prominence_floor` (number, default `0.005`, ≥ 0, ≤ 1): Lower limit for the automatic threshold; matters after smoothing.
+- `height` (number): Min. height
+- `distance` (number): Min. distance (x)
+- `width` (number): Min. width (x)
+- `rel_height` (number, default `0.5`, ≤ 1): Width at (fraction of prominence)
+- `range` (range): Range
+
+### `peaks.shoulders`: Shoulders (2nd derivative) (Sh)
+
+Hidden bands on the flank of a larger one, from minima of the 2nd derivative.
+
+- `window` (integer, default `15`, ≥ 5, odd): Odd number of points. Keep it below the narrowest band width.
+- `order` (integer, default `3`, ≥ 2, ≤ 6): Polynomial or difference order.
+- `min_sigma` (number, default `3`): Min. depth (σ)
+- `range` (range): Range
+
+### `fit.trend`: Regression (trendline) (Tr)
+
+Fits a model to the curve over the range: equation, each parameter ± SE with its interval and p, R², s_y/x, and the runs test, which warns when the residuals have a pattern. Fitted on y, as SciPy does.
+
+- `model` (`linear` \| `linear_origin` \| `polynomial` \| `logarithmic` \| `exponential` \| `power`, default `"linear"`): Model
+- `degree` (integer, default `2`, ≥ 2, ≤ 6): Degree
+- `range` (range): Range
+- `band` (`confidence` \| `prediction` \| `none`, default `"confidence"`): Confidence: where the true curve lies. Prediction: where a new measurement will fall (wider).
+- `level` (number, default `0.95`, ≥ 0.5, ≤ 0.999): Confidence level
+- `draw_range` (range): Empty = the fitted range. Beyond the data is extrapolation: the band shows how wide the uncertainty gets.
+- `max_iter` (integer, default `200`, ≥ 1): Max. iterations
+
+### `integrate.area`: Integrated area (In)
+
+Area ± error and centroid; oscillator strength when y is ε.
+
+- `range` (range): Range
+- `method` (`trapezoid` \| `simpson`, default `"trapezoid"`): Method
+
+### `optical.absorption_onset`: Absorption onset (tangent) (On)
+
+Tangent at the steepest point of the edge, intersected with the baseline.
+
+- `range` (range): Range
+- `window` (integer, default `7`, ≥ 3): Odd number of points. Keep it below the narrowest band width.
+- `baseline_range` (range): Baseline range
+
+### `optical.tauc`: Tauc band gap (Tc)
+
+(y·E)^(1/n) vs E; Eg ± error from the linear region. State the transition type.
+
+- `transition` (`direct` \| `indirect` \| `direct_forbidden` \| `indirect_forbidden`, required): n = ½ direct, 2 indirect (allowed); 3/2 and 3 forbidden. Justify your choice.
+- `fit_range` (range): Empty = suggested automatically; the suggestion is shown so you can fix it.
+- `min_r2` (number, default `0.99`, ≤ 1): Min. R²
+- `min_points` (integer, default `8`, ≥ 3): Min. points
+
+Needs x in nm or eV or cm-1; y as absorbance or alpha or kubelka_munk (set under `data:`).
+
+### `optical.tauc_baseline_corrected`: Tauc with sub-gap baseline (Tb)
+
+Eg where the edge meets the sub-gap line (Makuła 2018). For doped or composite photocatalysts.
+
+- `transition` (`direct` \| `indirect` \| `direct_forbidden` \| `indirect_forbidden`, required): n = ½ direct, 2 indirect (allowed); 3/2 and 3 forbidden. Justify your choice.
+- `fit_range` (range): Empty = suggested automatically; the suggestion is shown so you can fix it.
+- `baseline_range` (range): Baseline range
+- `min_r2` (number, default `0.99`, ≤ 1): Min. R²
+- `min_points` (integer, default `8`, ≥ 3): Min. points
+
+Needs x in nm or eV or cm-1; y as absorbance or alpha or kubelka_munk (set under `data:`).
+
+### `optical.urbach`: Urbach energy (Ub)
+
+Width of the exponential tail below the gap: disorder and defects.
+
+- `fit_range` (range): Empty = suggested automatically; the suggestion is shown so you can fix it.
+- `min_r2` (number, default `0.98`, ≤ 1): Min. R²
+- `min_points` (integer, default `8`, ≥ 3): Min. points
+
+Needs x in nm or eV or cm-1; y as absorbance or alpha or kubelka_munk (set under `data:`).
+
+### `fit.deconvolve`: Deconvolution (band fitting) (Dc)
+
+Sum of bands + baseline by Levenberg–Marquardt, in eV. Each parameter ± error, areas, AIC/BIC, correlations.
+
+- `profile` (`gaussian` \| `lorentzian` \| `pseudo_voigt` \| `voigt` \| `skew_gaussian`, default `"gaussian"`): Band profile
+- `centers` (numbers): Empty = suggested from peaks and shoulders (shown as a message).
+- `fwhm_guess` (number): Initial FWHM (x)
+- `n_components` (integer, ≥ 1, ≤ 12): Number of bands
+- `fix_centers` (boolean, default `false`): Fix centers
+- `share_width` (boolean, default `false`): Same width for all
+- `baseline` (`none` \| `constant` \| `linear`, default `"none"`): Baseline
+- `domain` (`energy` \| `native`, default `"energy"`): Energy is the physically correct axis for electronic bands (ADR-0109).
+- `range` (range): Range
+- `max_iter` (integer, default `200`, ≥ 1): Max. iterations
+
+### `fit.sticks`: Broaden calculated transitions (Sk)
+
+TD-DFT energies and oscillator strengths → band spectrum to overlay on your data.
+
+- `energies` (numbers, required): Transition energies (eV)
+- `strengths` (numbers, required): Oscillator strengths f
+- `fwhm` (number, default `0.3`): FWHM (eV)
+- `shape` (`gaussian` \| `lorentzian`, default `"gaussian"`): Line shape
+- `scale` (`fit` \| `epsilon`, default `"fit"`): Scale
+
+Needs x in nm or eV or cm-1 (set under `data:`).
+
+## Series (they work across several curves: kinetics, calibration, SVD…)
+
+### `series.subtract`: Difference spectra (Su)
+
+Each spectrum minus a reference (the first by default): shows only what changes.
+
+- `reference` (`first` \| `last` \| `index`, default `"first"`): Reference
+- `index` (integer, default `1`, ≥ 1): Spectrum number
+
+### `series.stack`: Stack (offset in y) (Sa)
+
+Moves each spectrum up so they do not overlap, as diffractograms or Raman spectra of several samples are compared. The y values are no longer comparable: hide its numbers.
+
+- `gap` (number, default `1`, ≥ 0, ≤ 10): Gap (× the largest range)
+- `order` (`first_top` \| `first_bottom`, default `"first_top"`): Polynomial or difference order.
+
+### `series.mean`: Mean ± SD of the spectra (Mn)
+
+Point-by-point mean and standard deviation, e.g. of replicates.
+
+### `series.track_maximum`: Follow the band maximum (Tm)
+
+Position ± error, height and area of the maximum in every spectrum: shows bands that shift.
+
+- `range` (range): Range
+
+### `series.isosbestic`: Isosbestic points (Is)
+
+Where all spectra cross (A → B); reports when a spectrum stops crossing.
+
+- `window` (integer, default `5`, ≥ 2): Odd number of points. Keep it below the narrowest band width.
+- `k_sigma` (number, default `4`): Tolerance (× noise σ)
+
+### `series.svd`: How many species? (SVD) (Sd)
+
+Singular values against the noise: 1 = disappearance only, 2 = A → B, 3+ = more species. Use unsmoothed data.
+
+- `components` (integer, default `3`, ≥ 1): Components to keep
+
+### `kinetics.conversion`: C/C₀ and degradation % (Cn)
+
+C₀ at light-on, adsorption % in the dark and whether it reached equilibrium.
+
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `at` (number): At x
+- `range` (range): Range
+- `light_on` (number, default `0`): Spectra before this time are the dark (adsorption) phase.
+- `calibration_slope` (number): From signal = slope·C + intercept. Without it, C ∝ signal.
+- `calibration_intercept` (number, default `0`): Calibration intercept
+
+### `kinetics.pseudo_first_order`: Pseudo-first order (K1)
+
+ln(C₀/C) = k·t: k_app ± error, half-life, and comparison with orders 0 and 2 (AIC).
+
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `at` (number): At x
+- `range` (range): Range
+- `light_on` (number, default `0`): Spectra before this time are the dark (adsorption) phase.
+- `calibration_slope` (number): From signal = slope·C + intercept. Without it, C ∝ signal.
+- `calibration_intercept` (number, default `0`): Calibration intercept
+
+### `kinetics.pseudo_second_order`: Pseudo-second order (K2)
+
+1/C − 1/C₀ = k·t, compared with orders 0 and 1 (AIC).
+
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `at` (number): At x
+- `range` (range): Range
+- `light_on` (number, default `0`): Spectra before this time are the dark (adsorption) phase.
+- `calibration_slope` (number): From signal = slope·C + intercept. Without it, C ∝ signal.
+- `calibration_intercept` (number, default `0`): Calibration intercept
+
+### `kinetics.zero_order`: Zero order (K0)
+
+C₀ − C = k·t, compared with orders 1 and 2 (AIC).
+
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `at` (number): At x
+- `range` (range): Range
+- `light_on` (number, default `0`): Spectra before this time are the dark (adsorption) phase.
+- `calibration_slope` (number): From signal = slope·C + intercept. Without it, C ∝ signal.
+- `calibration_intercept` (number, default `0`): Calibration intercept
+
+### `kinetics.langmuir_hinshelwood`: Langmuir–Hinshelwood (Lh)
+
+r₀ = k_r·K·C₀/(1 + K·C₀) from initial rates at several initial concentrations.
+
+- `c0` (numbers, required): Initial concentrations C₀
+- `r0` (numbers, required): Initial rates r₀
+
+### `calibration.linear`: Calibration line (Cl)
+
+signal = m·C + b from the standards (spectra with a concentration): slope ± SE, intercept test, bands, ε.
+
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `at` (number): At x
+- `range` (range): Range
+- `through_origin` (boolean, default `false`): Through the origin
+- `weighting` (`none`, default `"none"`): Weights
+- `path_length` (number, default `1`): Path length (cm)
+
+### `calibration.weighted`: Weighted calibration line (Cw)
+
+Same line when the error grows with C: weights from replicates or 1/x, 1/x².
+
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `at` (number): At x
+- `range` (range): Range
+- `through_origin` (boolean, default `false`): Through the origin
+- `weighting` (`replicates` \| `1/x` \| `1/x2`, default `"replicates"`): Weights
+- `path_length` (number, default `1`): Path length (cm)
+
+### `calibration.figures_of_merit`: LOD, LOQ and linear range (Fm)
+
+LOD = 3.3·σ/m, LOQ = 10·σ/m; Mandel test and the highest standard still on the line.
+
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `at` (number): At x
+- `range` (range): Range
+- `through_origin` (boolean, default `false`): Through the origin
+- `weighting` (`none` \| `replicates` \| `1/x` \| `1/x2`, default `"none"`): Weights
+- `path_length` (number, default `1`): Path length (cm)
+
+### `calibration.quadratic`: Quadratic calibration (Cq)
+
+signal = a + b·C + c·C², for a mild, explained curvature (e.g. above A ≈ 1). Check that it is needed (Mandel).
+
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `at` (number): At x
+- `range` (range): Range
+- `weighting` (`none` \| `replicates` \| `1/x` \| `1/x2`, default `"none"`): Weights
+
+### `calibration.inverse`: Concentration of unknowns (Ci)
+
+Spectra without a concentration are unknowns: C ± SE and 95 % interval from the line.
+
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `at` (number): At x
+- `range` (range): Range
+- `through_origin` (boolean, default `false`): Through the origin
+- `weighting` (`none` \| `replicates` \| `1/x` \| `1/x2`, default `"none"`): Weights
+- `path_length` (number, default `1`): Path length (cm)
+- `model` (`linear` \| `quadratic`, default `"linear"`): Model
+
+### `calibration.cls`: Mixture of known spectra (CLS) (Cs)
+
+Each other spectrum as a sum of the pure spectra you choose; a structured residual means a missing component.
+
+- `pure` (numbers, required): Spectrum numbers in the order of the series, e.g. 1 2.
+- `offset` (boolean, default `true`): Include constant offset
+
+---
+
+<!-- https://ecast-foundry.github.io/Vispectra/docs/guide/figure.md -->
+
+# Making the figure
+
+In **Figure** mode the settings are in seven tabs: **Size**, **Text**,
+**Axes**, **Series**, **Legend**, **Notes** and **More**. One shows at a
+time, and **Export figure** always stays at the bottom. What you see on
+screen is what is exported.
+
+
+## Edit on the figure
+
+The quickest way is to do it on the plot itself:
+
+- **An axis title or the figure title:** click it and type over it. `Enter`
+  keeps it, `Esc` cancels.
+- **Legend:** drag it; it settles in the nearest corner, or outside on the
+  right or below. A click without dragging opens the Legend tab.
+- **A curve:** click it to change its colour, line style and width right
+  there.
+
+
+Everything is undone with `Ctrl` + `Z`.
+
+## Size
+
+**What is the figure for?** Each template sets the size and the text:
+
+| Template | Size | Text | Curves |
+|---|---|---|---|
+| Screen (16:10) | 800 × 500 px | 9–10.5 pt | 0.75 pt |
+| Journal: one column | 8.5 × 6.5 cm | 7–8 pt | 1 pt |
+| Journal: two columns | 17.8 × 10 cm | 8–9 pt | 1 pt |
+| Slide (16:9) | 25.4 × 14.29 cm | 16–18 pt | 2.5 pt |
+
+Width and height are typed in **cm**, **in** or **px** (the unit you choose
+is remembered), with the equivalent in the others and in pixels at the
+export resolution. **Proportion** sets the height from the width (16:9, A4,
+1:1…).
+
+
+**Let the view fill the window** makes the plot take all the room on screen;
+it is still exported at the chosen size. Off (the usual), the figure keeps
+its shape and what you see is what you export. **Resizing** says what
+happens to the data when the size changes: they stretch, more range shows,
+or less.
+
+## Text
+
+The **font** (Computer Modern as in LaTeX, Times, or sans serif) and the
+**title**. One size sets them all, the **axis numbers**; the others keep
+their proportion. **Adjust each size** sets them one by one.
+
+
+### LaTeX-style formatting
+
+The title, the axis titles, notes and the names of structures understand a
+little LaTeX. The bar of buttons over the field writes it for you: **B**
+types `\textbf{`, and pressing it again closes it with `}`; with text
+selected, it wraps it. The button stays lit while the cursor is inside.
+
+| You type | It shows |
+|---|---|
+| `TiO_2`, `cm^{-1}`, `E_{g}` | TiO₂, cm⁻¹, E_g (subscript) |
+| `\textbf{Sample A}`, `\textit{in situ}` | **Sample A**, *in situ* |
+| `$E_g = h\nu$` | a formula: letters in italic, ν |
+| `\alpha`, `\Delta`, `\pm`, `\AA`, `\degree{}C`, `\rightarrow` | α, Δ, ±, Å, °C, → |
+| `\{`, `\_`, `\$`, `\\` | the character itself |
+
+
+`Ctrl` + `B` and `Ctrl` + `I` work too. In the PDF, bold and italic come
+out with the fonts embedded.
+
+## Axes
+
+Choose the axis with **X | Y** and set its title, scale (linear or log),
+major ticks (automatic, a fixed number, or every so often), minor ticks
+between them, number format and **Reverse** (handy for IR, high to low).
+Below, for both axes: a box around the plot, where ticks point, ticks on all
+four sides, grid, exponents as ×10ⁿ and line widths.
+
+ with its title, scale and ticks; below, the frame, ticks and grid of both.")
+
+The Y title comes from the **quantity** chosen in Analysis ("Absorbance").
+
+**The numbers of an axis never touch, and are never turned.** In automatic
+mode Vispectra chooses them knowing how wide each one is and how long the
+axis is (the extended Wilkinson method: round steps of 1, 2, 2.5, 3, 4 or
+5 × 10ⁿ, on multiples of the step), and puts fewer of them rather than
+crowding them. **The corner where the axes meet always says its value:**
+the axis starts and ends on a labelled round number (X is widened by at
+most a tenth of its range, so a spectrum keeps its range; Y is never taken
+below zero if the data are not), or, when you set its limits, its ends
+carry their own value. With ticks you place yourself (a number of them, or
+a step), every tick stays and, if their numbers would touch, one in 2, 4,
+5… is numbered; the panel says so. In **More options**, for each axis:
+where it starts and ends (round numbers, or the data's), at most how many
+numbers, the space between them, their decimals (by hand: the numbers
+are chosen so they still do not touch) and their distance from the axis.
+The numbers are chosen at the size the figure is exported at, not the
+screen's.
+
+**A common factor.** Numbers of 10 000 or more, or under 0.01, are written
+divided by a power of ten shown once: 0, 0.5 … 2.5 with ×10⁴ over the Y
+numbers, instead of 2.50×10⁴ on each. On X it goes in its title,
+"(×10⁴)", unless there is room under the last number. In **More options**:
+the power by hand, the factor in the title, or the numbers written whole;
+in a title, "Current (×10⁻³ A)" or the ISO form "Current / 10⁻³ A" (the
+number is the quantity divided by the unit).
+
+**One X, several Y.** At the end of the tab, **Stack in segments** draws
+the curves one over another, each segment with its own Y axis, numbers and
+title, all on the same X (its numbers and title only at the bottom): several
+samples of XRD, Raman or FTIR, or a spectrum and its derivative; striking
+on a poster. Each curve takes its own segment; put two in the same one to
+compare them. Each segment takes a Y title (empty: the curve's name) and a
+share of the height, and the segments touch or keep a space between them.
+Each segment may be another quantity with its own unit (absorbance,
+current, temperature over the same time): type its Y title with the unit,
+"Current (A)". The titles go beside their axes; when one segment is too short
+for its title, every title goes inside its plot, at the top, so the figure
+follows one rule (or choose either way);
+**Y axes left and right in turn** gives each title more room. A common
+factor joins each segment's unit, "Current (×10⁻³ A)"; it is written once,
+over the first segment, only when the segments have no titles of their own
+(the same quantity). A segment with one curve has no legend (its title
+names it), unless you ask for a legend in every segment. Unlike the
+**Stack** operation, which moves the curves up in one frame and hides the
+Y numbers, each segment keeps its scale. Each segment may have a log Y of its own (**log** beside its height).
+When X spans several decades with points spread over them (the
+frequencies of an impedance scan), a note offers a log X: with |Z| on a
+log Y and the phase below, a Bode plot. When the curves on screen look like several quantities (different units
+in their names, or scales far apart), a note over the plot offers to stack
+them in one click. Stacked figures are usually taller than
+wide: when yours is not, the panel offers **Make it tall**, which keeps
+the width (a journal column) and sets the height the segments ask for.
+Zooming is done with the range below the figure.
+
+## Series and legend
+
+**Series** has the list of series (what is drawn, colour, line, width) and
+the **markers**. **Legend** shows or hides it; the little sketch of the
+figure lets you choose where with a click, or **Automatic**, which puts it
+in the emptiest corner. Its **More options**: columns, the last curve
+first, a title, alignment and a box when it is beside or below the plot,
+distance from it, background and its opacity, margins, row height, the
+line sample, the text colour and the column width.
+
+
+, entries in a column or a row, and the frame.")
+
+## Notes
+
+Text, arrows (straight or curved), braces, boxes, reference lines, pictures
+and chemical structures from SMILES. [Annotations](annotations) explains
+them.
+
+## More
+
+[Recipes and configuration](recipes) in YAML, [samples](samples) and the way
+into the [infographic](infographic).
+
+
+## Range and home view
+
+Zoom by dragging a rectangle on the plot (on a tablet, with two fingers); a
+double click goes back. Under the plot, the X and Y fields set the exact
+range. If you want the double click to go back **to your framing** instead
+of all the data, zoom as you want it and press **Fix this view as home**.
+
+## Export
+
+| Format | Use it for |
+|---|---|
+| **SVG** | Editing later (Inkscape, Illustrator) or the web. Vector. |
+| **PDF** | Papers and theses. Vector, with the fonts embedded (λ, µ, ⁻¹, bold and italic come out right). |
+| **PNG** | Slides and documents; a transparent background is possible. |
+| **JPEG** | Where only photos are accepted. |
+
+For PNG and JPEG you choose the resolution in **dpi**; it is written into the
+file so it prints at the right size. For a journal, 300 dpi (600 with fine
+lines). What only serves on screen (the reading cross, the handles of notes,
+messages) never goes into the file.
+
+---
+
+<!-- https://ecast-foundry.github.io/Vispectra/docs/infographic.md -->
+
+# Infographic: several figures, a poster, one export
+
+> English · [Español](infographic.es.md) · [Português](infographic.pt.md)
+
+The **Infographic** tab puts several figures together as one, (a),
+(b), (c)…, for an article, and if wanted puts a poster around it: title,
+notes, logo and footer.
+
+
+## Templates: start from a ready layout
+
+With the tab empty, the middle shows the gallery of templates. Each one
+opens **with the repository's example** (three TiO₂ seen by XRD, DRS, Raman
+and photocatalysis), so you see how it looks before putting in your data.
+**Open with the example** loads all of it; **Use with my panels** applies
+only the layout (columns, letters, legend, size) to the panels you already
+have.
+
+
+The gallery has two shelves: **Figures for a paper** and **Posters** (from
+4 to 30 panels). Each card says how many panels it holds.
+
+| Template | What for |
+| --- | --- |
+| **Article figure, 2 × 2** | Four panels with letters inside and a single legend on top. |
+| **One column** | Wide, low panels, stacked: a journal column or a report. |
+| **Side by side** | Two results to compare, letters above and the legend below. |
+| **One featured** | The main result across the whole width and two supporting ones below. |
+| **Slide strip** | Three panels in a row and the legend on the right: fits 16:9. |
+| **Poster** | The figure with title, authors, notes, logo and footer. |
+| **Portrait poster** (9) | For an upright A0: the main result on top, full width, and eight panels in two columns. |
+| **Poster 3 × 3** (9) | The four techniques and their details in an even grid. |
+| **Poster 4 × 3** (12) | One column per technique: the result, a close-up and the starting signal. |
+| **Poster by sample, 4 × 4** (16) | One row per technique: the samples together, then each one alone. |
+| **Large poster, 6 × 4** (24) | Each technique with its comparison, its details and each sample. |
+| **Full poster, 6 × 5** (30) | For the poster that shows it all: peaks up close, raw signals and each sample. |
+
+**Many panels do not need many files.** The large posters are built from
+the example's same four files seen in several ways: a peak up close, one
+sample alone, all of them overlaid, the raw signal before treatment. Your
+posters work the same way: a panel can use the same file as another with
+another zoom, other columns or another treatment (in the YAML, two panels
+with the same `file`).
+
+
+
+
+
+
+
+
+
+ to (ad).")
+
+## With your own plots
+
+1. In **Figure**, open a file and get its figure the way you want it:
+   treatment, axes, samples, [annotations](annotations.md).
+2. **Add to the infographic** (in the **More** tab). The figure
+   becomes a panel, as it is exported, together with its file and recipe.
+3. Repeat with other files and go to the **Infographic** tab. In the
+   centre is the infographic as it will be exported, redrawn on every
+   change.
+
+
+On the left:
+
+| Section | What it does |
+| --- | --- |
+| **Panels** | up, down, **On a row of its own**, **Edit** (opens its file in Figure as it was; there **Update panel**) and remove; **Redraw panels** draws them all again from their files, e.g. after changing a sample's colour |
+| **Layout** | columns, letters, letter position, legend (each panel's or one shared), gap ([mosaic](mosaic.md)) |
+| **Poster** | title, subtitle, authors, notes (one per line), footer, colour, logo |
+| **Export** | name, format, dpi and print width (PNG/JPEG); **YAML** and **Folder (.zip)** |
+
+**The folder (.zip)** holds the YAML, the data files and the logo. Unzip
+it and drag it onto Vispectra: the infographic builds and exports itself.
+That is how it is shared or automated. Panels and their files are kept in
+the browser between sessions.
+
+Texts take LaTeX-style formatting: `E_{g}`, `cm^{-1}`, `\textbf{…}`, `\alpha` (see [Making the figure](guide/figure.md)).
+
+## Batches: the same infographic for every sample
+
+"Same sample, different techniques", for many samples. The infographic
+you have built is the **template**: each panel is a technique, with its
+recipe.
+
+1. Name your files `{sample}_{technique}`: `TiO2-SG_xrd.csv`,
+   `TiO2-SG_raman.csv`, `P25_xrd.csv`… (change the pattern under
+   *Names*; it takes the [file-name metadata](science/batch-and-automation.md) fields).
+2. Under **Batch**, choose the files of every sample. Each panel takes
+   its technique from its file's name, or you choose it. A table shows
+   which file there is for each sample and technique.
+3. **Run the batch** downloads one `.zip` with:
+   - **one sheet per sample**: each panel drawn again from that sample's
+     file, with the same recipe (treatment, axes, focus, annotations);
+   - **a comparison sheet**: in each panel, every sample together (their
+     curves in one table, interpolated onto the first one's x), with the
+     panel's recipe. If the recipe stacks (`series.stack`), they stack;
+   - `data/comparison_<technique>.csv`: the comparison tables.
+
+Samples not yet in the [project](samples.md) are added with a colour and
+marker of their own, so each sample looks the same on its sheet and in
+the comparison. In the poster, `{sample}` becomes the sample's name:
+`title: '{sample}: characterisation sheet'`. A sample missing a technique
+gets its sheet without that panel, and the message says so. **Batch
+YAML** saves all of this to repeat it (below).
+
+Example: [`examples/batch/`](../examples/batch/).
+
+## Automation: a folder and a YAML
+
+A folder with your data files and **one YAML** that says what to do with
+each. When it is opened (drag the folder onto the window, or select all
+its files), Vispectra loads the samples, opens each file with its recipe,
+lays the panels out, exports what the YAML asks for, and leaves it all
+open in the Infographic tab to keep editing. The YAML is written by the
+app (the **YAML** button), or by hand.
+
+Full example: [`examples/infographic/`](../examples/infographic/) (three
+TiO₂ seen by XRD, Tauc, Raman and photocatalysis).
+
+### The YAML
+
+```yaml
+vispectra: infographic
+infographic: {name: Figure 3, description: …, author: …}
+
+# The samples, as in a project (samples.md)
+project: Photocatalysts
+legend: sample
+samples:
+  TiO2-SG: {name: TiO₂ sol-gel, color: '#2b6cb0', marker: circle}
+
+# What every panel shares (any section of a recipe)
+style:
+  frame: {width: 560, height: 400}
+  graph: {fontFamily: cm, legendFrame: none}
+
+mosaic: {columns: 2, gap: 18, letters: '(a)', letter_position: inside, legend: top}
+
+panels:
+  - file: '^xrd'            # the file: a regex on its name
+    span: 1                 # columns it takes (optional)
+    recipe:                 # a recipe (recipes.md), over `style`
+      data: {x_unit: deg2theta, y_quantity: intensity}
+      pipeline: [{type: baseline.asls}, {type: normalize.max}, {type: series.stack}]
+      axis: {y: {label: 'Intensity (a.u.)', format: none}}
+      focus: {x: [20, 80]}
+      annotations:
+        - {type: text, space: data, p1: [25.3, 3.3], text: '(101)', align: middle}
+
+export:
+  - {name: Figure_3, format: pdf}
+  - {name: poster, format: pdf, poster: true}          # vector: for print
+  - {name: poster, format: png, poster: true, width_cm: 60, dpi: 300}
+
+poster:
+  title: A title that states the result
+  subtitle: …
+  authors: …
+  logo: 'logo'              # a file of the folder (PNG, JPG or SVG)
+  accent: '#1f4e79'
+  notes: ['One idea per note.', 'E_{g} and cm^{-1} are written like this.']
+  footer: 'Plain text: underscores stay as they are here.'
+```
+
+- **A recipe by file.** `recipe: xrd.yaml` takes a recipe of the folder
+  (the same that opens those files alone). It owns the **data**: columns,
+  treatment, focus, axis titles, notes. The poster's `style` owns the
+  **look** and wins over it; each key it overrules is said when the
+  poster is ready ("graph.fontSize 12 → 9"). `override: {…}` goes last,
+  for what changes only in this panel. The recipe's `files`, `source`
+  and `export` are left out, and its `per_file` applies to the panel's
+  file.
+
+  ```yaml
+  panels:
+    - {file: '^xrd', recipe: xrd.yaml, override: {focus: {x: [20, 60]}}}
+    - {file: '^raman', recipe: raman.yaml}
+  ```
+- **The QR of the data.** `source: {doi: 10.5281/zenodo.…}` says where
+  the folder lives (also typed in the Infographic tab, under the
+  poster); `poster: {qr: true}` prints at the poster's foot the QR that
+  opens that deposit in Vispectra, with the DOI under it, in every
+  export (vector in PDF and SVG). **Link and QR**, under Export, gives
+  the same link and the QR alone in SVG, PDF, EPS, PNG or JPEG.
+- **`style`** is merged with each panel's recipe, key by key: the panel
+  wins. Size, font and axes are written once.
+- **`file`** is looked up among the opened files (any case); each file
+  serves one panel. If one is missing nothing is exported and the message
+  says which.
+- A panel's own **`export`** is ignored: the infographic is exported.
+- **For print:** the PDF is vector, sharp at any size. A PNG or JPEG is
+  made for a size: `width_cm` (print width) and `dpi` (300 by default).
+  Without `width_cm`, the figure's own size (1 px = 1/96 in). The dpi is
+  written in the file. Browsers draw at most ~120 million pixels; past
+  that the dpi is lowered and a message says so.
+- **Text:** LaTeX-style formatting (`E_{g}`, `cm^{-1}`, `\textbf{…}`,
+  `\alpha`) works in annotations, notes, title and axes; on axes and series
+  names, `_` only lowers inside `$…$` (file names use `_`). The footer is
+  plain text.
+
+### A batch in the YAML
+
+```yaml
+batch:
+  pattern: '{sample}_{technique}'   # quoted: it starts with {
+  sheets: true                      # one sheet per sample
+  comparison: true                  # and the comparison one
+panels:
+  - technique: xrd                  # instead of file:
+    recipe: {…}
+export:
+  - {name: sheet, format: pdf, poster: true}   # sheet_<sample>.pdf, sheet_comparison.pdf
+poster:
+  title: '{sample}: characterisation sheet'
+```
+
+Opening the folder runs the batch and leaves the first sheet in the
+Infographic tab.
+
+### Tools that help
+
+| For | Use |
+| --- | --- |
+| Several samples in one XRD or Raman plot | `series.stack` and the axis format *No numbers* |
+| Showing the Tauc plot | `optical.tauc` (measures Eg), then `optical.tauc_plot` (draws it) |
+| Marking peaks, regions, values | [annotations](annotations.md) in the YAML |
+| Points with error bars | `series: {1: {style: points, errorColumn: 4}}` |
+
+Code: `src/services/infographic.js` (reading the YAML; pure),
+the tab in `src/ui/infographicPanel.js`, `runInfographic` in
+`src/ui.js`, the poster in `composeMosaic`
+(`src/services/mosaic.js`).
+
+---
+
+<!-- https://ecast-foundry.github.io/Vispectra/docs/annotations.md -->
+
+# Annotations
+
+> English · [Español](annotations.es.md) · [Português](annotations.pt.md)
+
+In **Figure** mode, the **Notes** tab adds what is usually drawn by hand on
+a figure: a text, an arrow to a peak, a brace over a region, a shaded band,
+the line x = 664 nm, a logo or the structures of the molecules. Notes are
+part of the drawing: they are exported (SVG, PNG, PDF) and go into a
+[mosaic](mosaic.md) or an [infographic](infographic.md).
+
+
+## The tools
+
+
+| Tool | Placed with | Options |
+| --- | --- | --- |
+| Text | a click | several lines, LaTeX-style formatting, size, colour, bold, italic, alignment |
+| Arrow, Line | a drag | width, dash, heads (none, end, start, both), head size |
+| Curved arrow | a drag; the middle handle bends it | heads, full or half head (one electron), bend |
+| Brace, Bracket | a drag from one end to the other | depth, side, a label |
+| Rectangle, Ellipse | a drag | stroke, fill and its opacity, behind the data |
+| Vertical line, Horizontal line | a click | a label (`λ = {x} nm`) that moves along, changes side, stands off and turns |
+| Image | choose the file and drag (one click: its own proportions) | opacity, behind the data |
+| Structures | the button makes the box at once | molecules from SMILES or InChI, in a grid; see below |
+
+## Editing
+
+**Edit on the figure** (or choosing a tool) turns the pointer into an
+editor; zoom and pinning points are off until **Done editing** or `Esc`.
+Click (or tap) a note to choose it and drag it. Its **handles** are blue
+squares set off the figure on a short stem, so the tip of an arrow or a
+corner stays in sight while you move it with a finger: drag a handle to
+move that end. `Shift` while dragging: steps of 45°.
+
+Keys: `Delete` removes, the arrows move it (with `Shift`, 10 px), `Ctrl` +
+`Z` undoes, `Esc` drops the tool, then the selection, then editing. The
+panel edits the chosen note, its exact coordinates included; **Duplicate**
+and **To front** are at the end.
+
+## Text
+
+Text understands a little LaTeX, and the bar of buttons over the field
+writes it for you (see [Making the figure](guide/figure.md)):
+
+| You type | It shows |
+|---|---|
+| `TiO_2`, `cm^{-1}`, `E_(g)` | TiO₂, cm⁻¹, E with subscript g |
+| `\textbf{Methylene blue}` | bold |
+| `$\lambda_{max}$ = 664 nm` | λ with subscript max, in italic |
+| `\varepsilon \approx 7.4\times10^{4}` | ε ≈ 7.4×10⁴ |
+
+`{x}` and `{y}` are the note's position in data units: so `λ = {x} nm`
+follows the line when you move it.
+
+
+## Reference lines
+
+A vertical or horizontal line marks a value and carries a label. Its label
+has four settings:
+
+- **Label height** (or **Label position**, on a horizontal one): where along
+  the line.
+- **Side**: right or left (above or below).
+- **Distance from the line**, in px.
+- **Turn**: horizontal, upward or downward, to read along the line.
+
+In the figure above, `λ_(max) = {x} nm` is turned upward, half way up;
+`A = {y}` sits under its line, on the left.
+
+## Curved arrow (mechanisms)
+
+It is drawn like an arrow: drag from one end to the other. Then the **middle
+handle** bends it to one side or the other. The head can be **full** (an
+electron pair) or **half**, with a single barb (one electron), as in
+reaction mechanisms.
+
+## Chemical structures
+
+The **Structures** button makes a box of molecules and opens its panel: no
+need to aim at the plot.
+
+ from the radical to the sulfur.")
+
+Each molecule is given by its **SMILES** or its **InChI**, with an optional name (the name
+takes formatting: `MB^{+}`, `\textbf{•OH}`). So that you need not know
+SMILES, **Add a molecule** searches by name in a catalogue of some 60
+common molecules: dyes (methylene blue, rhodamine B, methyl orange…),
+pollutants and drugs, solvents, aromatics, precursors (TTIP, TEOS, urea,
+melamine…) and reactive species. **Own SMILES or InChI** adds one pasted
+from PubChem or ChemSpider; if it cannot be read, it is marked red with the
+reason.
+
+**InChI.** Paste the whole identifier, from `InChI=1S/`. It is read by the
+official IUPAC library, included in Vispectra (nothing is looked up on the
+internet), and drawn as a SMILES. The first time takes a moment: the
+library (about 600 KB) loads only when you write an InChI. The drawing
+shows the skeleton, without stereo wedges; a reaction is written as SMILES.
+
+, the catalogue by groups, and the position on the 3 × 3 grid.")
+
+**How they are laid out.** The molecules share a grid inside the box, all
+at the same scale (their bonds are the same length, so they compare).
+**Columns**: automatic (the number that draws them largest) or as many as
+you say. Names go on one line under each row.
+
+**Where the box goes.** Like the legend: a click on the 3 × 3 sketch puts it
+at that spot of the plot; **Automatic** puts it where the curves leave room,
+clear of the legend and other boxes; **Free** is wherever you drag it
+(dragging it makes it free).
+
+**How they look.** One colour or **by element** (O red, N blue, S
+yellow…), bond width, spacing and name size. Atom labels use the figure's
+font.
+
+**Reactions.** A SMILES with `>` is a reaction: `CCO.O=O>[Pt]>CC(=O)O`
+draws ethanol + O₂ → acetic acid, with Pt over the arrow.
+
+> **What it does not cover.** SMILES describes organic molecules and ions
+> well. Coordination complexes and organometallics (dative bonds, η⁵,
+> ferrocene) have no single drawing from SMILES: draw them in your chemical
+> editor and bring them in as explained below.
+
+## Drawings from other programs
+
+A mechanism from ChemDraw, a structure from Ketcher or MarvinSketch, a
+scheme from Inkscape: Vispectra does not draw them, it takes them in. In
+**Figure** mode, with a figure on screen:
+
+- **Paste** (`Ctrl` + `V`): a copied picture, or SVG copied as text.
+- **Drop** the file (PNG, JPEG, GIF, WebP or SVG) on the figure: it lands
+  where you drop it.
+- Or use the **Image** tool and choose the file.
+
+The picture comes in as a note, anchored to the frame, a third of the plot
+wide and with its own proportions; move and resize it with its handles.
+
+**An SVG comes out as vectors.** On export, the drawing of an SVG goes into
+the figure as lines and texts, not as a picture: the PDF stays sharp at any
+size and can be edited in Inkscape or Illustrator. First, anything that
+could run something or reach the internet (scripts, external links,
+embedded HTML) is taken out, and its styles are fenced in so they do not
+touch the rest of the figure. So export from your editor as **SVG** rather
+than PNG.
+
+Dropping only pictures makes them notes; dropping data or a YAML with them
+(an infographic folder with its logo) opens everything as files, as
+always.
+
+## Anchoring
+
+To **the data** (the default): the note follows zoom and axis changes, and
+is clipped at the frame like the curves (a text shows while its anchor is
+in view). To **the frame**: it stays at the same place of the plot area and
+is never clipped (a logo, a note). Structures are anchored to the frame.
+Changing a note's anchoring leaves it where it is.
+
+## Saving
+
+Notes belong to the data they point at: a new file starts without them.
+They are saved in the configuration YAML (`annotations:`), with images
+included (as `data:` URLs, up to 3 MB each). For example:
+
+```yaml
+annotations:
+  - {type: vline, space: data, p1: [664, 0], labelAt: 0.55, labelRotate: -90, text: 'λ_(max) = {x} nm'}
+  - {type: text, space: frame, p1: [0.64, 0.19], text: '\textbf{•OH}', size: 14}
+  - {type: curve, space: frame, p1: [0.640, 0.168], p2: [0.516, 0.160], bend: -0.42, barb: half}
+  - type: molecules
+    space: frame
+    p1: [0.03, 0.04]
+    p2: [0.40, 0.40]
+    place: top-center
+    colors: element
+    items:
+      - {smiles: 'CN(C)C1=CC2=C(C=C1)N=C3C=CC(=[N+](C)C)C=C3S2', name: 'MB^{+}'}
+      # An InChI goes in the same key:
+      - {smiles: 'InChI=1S/C6H6O/c7-6-4-2-1-3-5-6/h1-5,7H', name: 'Phenol'}
+```
+
+The PDF embeds Unicode fonts (Greek letters, ≈, −, sub- and superscripts,
+bold and italic): see *PDF fonts* in [architecture](architecture.md).
+
+Code: `src/plot/annotations.js` (types, geometry, drawing),
+`src/plot/annotationEditor.js` (pointer), `src/ui/annotationsPanel.js`
+(panel, keys), `src/chem/` (structures and catalogue),
+`src/plot/richText.js` (formatting).
+
+---
+
+<!-- https://ecast-foundry.github.io/Vispectra/docs/samples.md -->
+
+# Samples and projects
+
+> English · [Español](samples.es.md) · [Português](samples.pt.md)
+
+A **project** holds the samples of a work. Each sample has an id (like a
+LaTeX `\label`), a name and a style: colour, marker and line. A series
+that belongs to a sample is drawn in that style in every figure, so the
+same sample looks the same in its UV-vis, its Raman and its XRD, and in
+any comparison with other samples.
+
+ and the buttons to create, save and open.")
+
+## How a series is linked
+
+1. **By hand:** *Sample* in the series' style panel (or *None* to keep it
+   out). **New sample from this series** makes one with its name and
+   colour.
+2. **By the series name:** the sample's id, its name (3 characters or
+   more) or one of its *words* appears in it, case ignored. Between
+   slashes a word is a regular expression: `/fese.?0?1/`.
+3. **By the file name**, when the file has a single series:
+   `raman_TiO2-A.csv` is sample `TiO2-A`.
+
+Series of no sample take the palette without the samples' colours, so a
+comparison never borrows the colour of one of your samples. Several
+series of one sample in a figure share its colour and take the next line
+styles. The legend shows the sample's name (or the series' own name:
+*Legend* in the panel; always the series' names when a sample has
+several series in the figure). The sample's marker is used whenever the
+figure draws shapes (*Markers on the curves*, *Points only*).
+
+## The project file
+
+Saved from the panel (*Save project*), opened from it or dropped with the
+data files. The browser also keeps the last project between sessions; a
+new file does not reset it.
+
+```yaml
+vispectra: project
+project: Photocatalysis thesis
+legend: sample          # or: series
+samples:
+  TiO2-A:
+    name: TiO2 anatase (sol-gel)
+    color: '#2ca02c'
+    marker: diamond     # circle square triangle diamond triangle_down cross plus star
+    line: solid         # solid dashed dotted dashdot
+    match: [anatase, anatasa]
+  P25:
+    name: P25 (commercial)
+    color: '#9467bd'
+```
+
+A colour or marker left out is given one no other sample has.
+
+Code: `src/services/samples.js` (linking and styles, pure),
+`src/ui/samplesPanel.js` (panel).
+
+---
+
+<!-- https://ecast-foundry.github.io/Vispectra/docs/science/single-spectrum.md -->
+
+# Single-spectrum analysis
+
+> English · [Español](single-spectrum.es.md) · [Português](single-spectrum.pt.md)
+
+Operations that extract information from one spectrum (`analyze` kind,
+ADR-0104). They return a **result** (table, parameters with uncertainties,
+overlays to draw) and never modify the spectrum.
+
+**In the app.** These operations are in the **4 Measure** stage of the
+table of operations (in **Analysis**, on the right). Pressing a tile adds
+it as a step; open it to see its parameters. What it found is drawn on the
+plot (peak marks, tangent, fitted bands); the step's eye button turns that
+off. The **Results** tab shows one card per series, each value with its
+standard error; **Copy** puts them on the clipboard as a table for a
+spreadsheet. Suggested regions and seeds appear as notes on the step: write
+them in the step to fix them.
+
+
+
+---
+
+## Peaks and features
+
+
+### `peaks.find` — Peak detection with prominence
+
+- **What it is.** Finds local maxima and keeps those that stand out enough.
+  **Prominence** is how far a peak rises above the higher of the two valleys
+  that separate it from taller neighbours. It is the same definition as
+  `scipy.signal.find_peaks`.
+- **What it does to your data.** Returns a table: position (in the native
+  axis and in eV), height, prominence, FWHM (width at half prominence),
+  integrated area, and left/right bases. Peaks are marked on the plot.
+- **Use it when.** Locating λmax, following band positions, counting bands,
+  and seeding initial guesses for deconvolution.
+- **Watch out.** Noise creates false peaks. Set the prominence threshold
+  relative to the noise. If you give none, Vispectra uses the larger of 10σ
+  of the noise and 0.5 % of the data range, and shows the value it used:
+  over a long flat stretch the noise alone can reach about 7σ of
+  prominence, so 5σ still lets noise through, and after smoothing σ looks
+  much smaller than it is. The area is measured above the line joining the
+  two bases: on a curved background correct the baseline first. The position
+  is refined beyond the grid step with a least-squares parabola over the top
+  of the peak (points within 10 % of its prominence), and is reported
+  **± its standard error**, from the residuals of the fit. A top of only
+  three points (a sharp band on a coarse grid) is fitted exactly and has no
+  residuals: its error is propagated from the noise measured on the whole
+  spectrum. When the top is flat, the position is the grid point's, with
+  the resolution's uncertainty: step/√12 (GUM, type B). Distance and width thresholds are in x units, so
+  they also work on uneven grids.
+- **Phase:** S2 · **Ref.** SciPy `find_peaks` documentation; Du, Kibbe & Lin,
+  *Bioinformatics* 22 (2006) 2059 (CWT variant).
+
+### `peaks.shoulders` — Hidden bands from the second derivative
+
+- **What it is.** A shoulder is a band hidden in the flank of a larger one.
+  It shows up as a minimum in the second derivative.
+- **What it does to your data.** Returns positions of candidate hidden
+  components.
+- **Use it when.** Before deconvolution, to decide how many components there
+  really are. Also in composites, for example a dye band on a catalyst
+  absorption edge.
+- **Phase:** S2.
+
+### `derivative.savgol` — Derivative spectroscopy (orders 1–4)
+
+- **What it is.** Derivatives computed from the local polynomials of
+  Savitzky–Golay. They are much less noisy than finite differences.
+- **What it does to your data.** 1st derivative: crosses zero at band
+  maxima and removes constant offsets. 2nd derivative: negative minima at
+  band centres, narrower than the original bands, and removes linear
+  baselines.
+- **Use it when.** Resolving overlapping bands, finding precise maxima, and
+  **quantifying in turbid samples**, because derivatives cancel smooth
+  scattering backgrounds.
+- **Watch out.** Each order amplifies noise. Smooth first, or use a wider
+  window. Derivative amplitude depends on band width, so quantitative use
+  needs a derivative calibration curve.
+- **Phase:** S2 · **Ref.** Talsky, *Derivative Spectrophotometry* (VCH, 1994).
+
+### `integrate.area` — Integrated absorbance, centroid, oscillator strength
+
+- **What it is.** Area under the curve over a range (trapezoid, or Simpson on
+  uniform grids). The centroid is the area-weighted mean position.
+- **What it does to your data.** Returns the area ± uncertainty and the
+  centroid. If ε and the energy axis are available, it also returns the
+  oscillator strength f ≈ 4.32 × 10⁻⁹ ∫ε dν̃ (ν̃ in cm⁻¹).
+- **Use it when.** The band changes shape or shifts during a reaction: area
+  is more robust than height at a single wavelength. Also for comparing with
+  computed oscillator strengths.
+- **Watch out.** It depends entirely on the baseline. Fix the baseline first.
+- **Phase:** S2.
+
+### `optical.absorption_onset` — Absorption edge by tangent
+
+- **What it is.** Draws the tangent at the steepest point of the absorption
+  edge and intersects it with the baseline.
+- **Use it when.** You want a quick estimate of the optical edge, or a
+  cross-check of a Tauc band gap.
+- **Phase:** S2.
+
+---
+
+## Band gap and sub-gap absorption
+
+### `optical.kubelka_munk` — Diffuse reflectance to absorption
+
+- **What it is.** F(R) = (1 − R)² / (2R), proportional to the ratio of
+  absorption to scattering coefficients (K/S), for an optically thick powder
+  layer.
+- **What it does to your data.** Turns a reflectance spectrum of a powder
+  into a quantity proportional to absorption, which can then be used in a Tauc
+  plot.
+- **Use it when.** **Catalyst powders measured with an integrating sphere
+  (DRS).**
+- **Watch out.** It assumes an infinitely thick layer and S independent of
+  wavelength. For strongly absorbing samples, dilute in BaSO₄. R must be a
+  fraction relative to the white standard.
+- **Phase:** S2 · **Ref.** Kubelka & Munk, *Z. Tech. Phys.* 12 (1931) 593.
+
+### `optical.tauc` — Tauc plot
+
+- **What it is.** For a semiconductor near its band edge,
+  (αhν)^(1/n) ∝ (hν − Eg). Here n = ½ for direct allowed transitions and n = 2
+  for indirect allowed ones. For powders, F(R) replaces α.
+- **What it does to your data.** Builds the Tauc plot, *suggests* the linear
+  region, extrapolates to zero, and returns **Eg ± uncertainty** from the fit
+  covariance. The suggestion starts from the steepest straight window
+  (R² ≥ 0.99) and grows it while each new point stays within 3 residual
+  standard deviations of the line. It is shown as a message; write it as
+  `fit_range` (always in eV) to fix it, and it is saved with the pipeline.
+- **Use it when.** Reporting the optical band gap of a semiconductor
+  photocatalyst.
+- **Watch out.** Tauc assumes a single semiconducting phase with parabolic
+  bands. Dopants, defects, sensitizers, plasmonic metals or a second phase add
+  sub-gap absorption that drags the intercept down. For composites use
+  `optical.tauc_baseline_corrected`. Always state n and justify it.
+- **Phase:** S2 · **Ref.** Tauc, Grigorovici & Vancu, *Phys. Status Solidi*
+  15 (1966) 627.
+
+### `optical.tauc_plot` — The Tauc plot as the figure
+
+- **What it is.** The same curve as `optical.tauc`, (y·E)^(1/n) against E in
+  eV, but as a transform: the figure itself becomes the Tauc plot.
+- **Use it when.** The plot is for showing (a paper figure, a panel of an
+  infographic). Put `optical.tauc` *before* it to measure Eg, and mark it
+  with a vertical reference line.
+- **Watch out.** After it, y is no longer an absorbing quantity: analyses
+  that need F(R) or α must come first.
+- **Phase:** S2.
+
+### `optical.tauc_baseline_corrected` — Tauc with sub-gap baseline
+
+- **What it is.** Fits a straight line to the sub-gap absorption in the Tauc
+  plot too. Eg is where the edge line meets that baseline instead of zero.
+- **Use it when.** **Modified or composite photocatalysts** (doped TiO₂,
+  g-C₃N₄ heterojunctions, dye-sensitized or plasmonic systems), where the
+  classic Tauc systematically underestimates Eg.
+- **Phase:** S2 · **Ref.** Makuła, Pacia & Macyk, *J. Phys. Chem. Lett.* 9
+  (2018) 6814.
+
+### `optical.urbach` — Urbach energy
+
+- **What it is.** Below the gap, absorption decays exponentially:
+  α = α₀·exp((E − Eg)/Eu). The Urbach energy Eu is the width of that tail.
+- **What it does to your data.** Fits ln α vs E in the tail and returns
+  Eu ± uncertainty.
+- **Use it when.** Comparing disorder and defect density between samples, for
+  example annealing temperature, doping level or amorphous vs crystalline
+  material.
+- **Phase:** S2 · **Ref.** Urbach, *Phys. Rev.* 92 (1953) 1324.
+
+---
+
+## Deconvolution and convolution
+
+### `fit.deconvolve` — Peak fitting (band decomposition)
+
+- **What it is.** Represents the spectrum as a sum of band profiles plus an
+  optional baseline, and finds the parameters by nonlinear least squares
+  (Levenberg–Marquardt).
+- **Profiles available.**
+
+| Profile | Shape | Typical origin |
+|---|---|---|
+| Gaussian | Symmetric, fast-decaying tails | Inhomogeneous broadening; electronic bands in solution and solids |
+| Lorentzian | Long tails | Lifetime (homogeneous) broadening |
+| Pseudo-Voigt | η·L + (1 − η)·G | Practical mix; fast |
+| Voigt | Exact G ⊗ L convolution | When both broadenings matter |
+| Skewed Gaussian | Asymmetric | Vibronic progressions, charge-transfer bands |
+
+- **What it does to your data.** Returns each component's position (eV and
+  nm), width, height and area, all **± standard error**. It also returns the
+  parameter correlation matrix, R², reduced χ², AIC and BIC, and the
+  residuals, which are drawn under the plot. Components are drawn as overlays.
+- **How a fit is set up.**
+  - Initial guesses come from `peaks.find` and `peaks.shoulders`. You can edit
+    them.
+  - Constraints available now: fix the centers (`fix_centers`) and share one
+    width between all components (`share_width`). Physical limits are always
+    applied (heights ≥ 0, 0 ≤ η ≤ 1, γ ≥ 0, centers inside the range).
+    Planned: per-component bounds and linked areas.
+  - The fit works **in energy** by default (ADR-0109).
+- **Choosing the number of components.** `suggest.components` fits 1…N and
+  compares AIC and BIC. Adding a component always lowers the residual, but
+  that doesn't prove the component exists.
+- **Use it when.** Separating overlapping bands, for example the monomer and
+  H-dimer bands of methylene blue (~664 and ~610 nm), a dye band on a catalyst
+  edge, or d–d and charge-transfer bands in doped oxides.
+- **Watch out.** Deconvolution is **not unique**. Strongly correlated
+  parameters (|r| > 0.95) mean the data cannot tell them apart, and Vispectra
+  flags them. Every component should have a physical justification you can
+  defend.
+- **Phase:** S2 · **Ref.** Marquardt, *J. SIAM* 11 (1963) 431; Newville
+  et al., *lmfit* (Zenodo, 2014–).
+
+### `fit.convolve` — Instrument function
+
+- **What it is.** Convolution blurs a spectrum with a line shape. Here the
+  line shape is the instrument's: a triangular slit function (or a Gaussian)
+  whose FWHM is the spectral bandwidth.
+- **What it does to your data.** Blurs a reference, literature or theoretical
+  spectrum so it can be compared fairly with your measurement. It works on
+  uneven grids, keeps constants constant at the edges and leaves missing
+  points missing.
+- **Use it when.** Comparing with literature spectra recorded at a different
+  resolution, or with a simulated spectrum.
+- **Phase:** S2.
+
+### `fit.sticks` — Broadening calculated transitions
+
+- **What it is.** Turns calculated transitions (TD-DFT excitation energies
+  and oscillator strengths, a "stick spectrum") into a continuous spectrum:
+  each stick becomes a Gaussian or Lorentzian band in wavenumber with the
+  FWHM you choose (in eV).
+- **What it does to your data.** Returns the simulated spectrum on your x
+  axis as a curve to overlay. With scale `epsilon` it is the absolute molar
+  absorptivity, ε(ν̃) = Σ fₖ / 4.32×10⁻⁹ · gₖ(ν̃). With scale `fit` it is
+  multiplied by the single factor that best matches your data (± SE, with
+  R²), so you can compare shapes.
+- **Use it when.** Assigning bands with the help of calculations.
+- **Watch out.** Calculated energies are often shifted by 0.1–0.3 eV. A good
+  match of shape matters more than of absolute position.
+- **Phase:** S2.
+
+### `fit.trend` — Regression on the curve (trendline)
+
+- **What it is.** A least-squares model fitted to the plotted curve over a
+  range: linear, linear through the origin, polynomial (degree 2–6),
+  logarithmic (y = a + b·ln x), exponential (y = a·e^(b·x)) or power
+  (y = a·x^b).
+- **What it does to your data.** Nothing; it reports. The equation, each
+  parameter ± SE with its confidence interval and the p of H₀: θ = 0, R²,
+  adjusted R², s_y/x, the correlation of the parameters, Durbin–Watson and
+  the runs test on the residuals, and the residual plot. On the figure: the
+  curve, named by its equation and R², with a confidence or prediction band.
+  *Draw over* extends it beyond the data (extrapolation, flagged).
+- **How it fits.** Every model is fitted to y itself, as
+  `scipy.optimize.curve_fit` does; the nonlinear ones by Levenberg–Marquardt
+  from the log-linear fit. Spreadsheet trendlines fit ln y for exponential
+  and power models, which weighs the points differently: their numbers are
+  not the same. Matches `scipy.stats.linregress`, NumPy least squares and
+  `curve_fit` (tests).
+- **Watch out.** A high R² does not mean the model has the right shape. When
+  the residuals run in long blocks of one sign (runs test, p < 0.01),
+  Vispectra says so whatever R² is. For signal vs concentration across
+  spectra, use the calibration operations, which add LOD/LOQ and the inverse
+  prediction.
+- **Phase:** S4 · **Ref.** Draper & Smith, *Applied Regression Analysis*,
+  3rd ed. (1998); Montgomery, Peck & Vining, *Introduction to Linear
+  Regression Analysis*, 5th ed. (2012).
+
+### `fit.fsd` — Fourier self-deconvolution
+
+- **What it is.** Narrows all bands mathematically by dividing out an assumed
+  line shape in the Fourier domain, then apodizing to keep noise under
+  control.
+- **Use it when.** You need to *see* how many components are hidden under a
+  broad envelope before fitting.
+- **Watch out.** Over-narrowing creates side lobes that look like false
+  bands. It is an exploratory tool, not a quantitative one.
+- **Phase:** S4 · **Ref.** Kauppinen et al., *Appl. Spectrosc.* 35 (1981) 271.
+
+---
+
+<!-- https://ecast-foundry.github.io/Vispectra/docs/science/preprocessing.md -->
+
+# Preprocessing
+
+> English · [Español](preprocessing.es.md) · [Português](preprocessing.pt.md)
+
+Operations that take a spectrum and return a cleaner or re-expressed spectrum
+(`transform` kind, ADR-0104). They are applied before any analysis.
+
+> **Golden rule.** Preprocessing changes the numbers you will later report.
+> Use the mildest correction that solves the problem. Always look at what was
+> removed: Vispectra plots the baseline and smoothing residuals as overlays.
+
+---
+
+
+## Smoothing
+
+### `smooth.savgol` — Savitzky–Golay
+
+- **What it is.** At each point, fit a low-order polynomial to the
+  surrounding window by least squares and keep the value at the centre.
+- **What it does to your data.** Reduces random noise while keeping peak
+  height, position and width much better than a moving average. It can also
+  return derivatives directly (see `derivative.savgol`).
+- **Use it when.** You have white-ish detector noise on bands that are
+  several data points wide. This is the default choice for UV-Vis.
+- **Watch out.** A window wider than the narrowest band (counted in points)
+  flattens and broadens it. Higher polynomial order keeps more shape but
+  removes less noise. Typical choices are order 2–3 with an odd window
+  covering ≲ the FWHM of the narrowest band. The ends of the spectrum are
+  handled by local polynomial extrapolation, so treat the first and last
+  half-window with care.
+- **Uneven x.** The filter needs even spacing. With `grid: auto` (default)
+  an uneven grid is resampled internally (linear, same number of points),
+  filtered and interpolated back onto your x; the step shows an info note
+  (`SCI_GRID_RESAMPLED`). `grid: strict` refuses instead. Same for
+  `derivative.savgol`.
+- **Phase:** S1 · **Ref.** Savitzky & Golay, *Anal. Chem.* 36 (1964) 1627;
+  Schafer, *IEEE Signal Process. Mag.* 28 (2011) 111.
+
+### `smooth.whittaker` — Whittaker–Eilers smoother
+
+- **What it is.** Finds the curve *z* that balances closeness to the data
+  against roughness: minimise Σ wᵢ(yᵢ − zᵢ)² + λ Σ (Δᵈ z)². One parameter, λ,
+  sets the strength.
+- **What it does to your data.** Smooths with no window, no edge artefacts,
+  and fills gaps naturally (missing points get zero weight). λ can be
+  *suggested* by cross-validation.
+- **Use it when.** The spectrum has gaps, uneven spacing, or noisy edges. Also
+  when you want an objective, data-driven smoothing strength to report.
+- **Watch out.** Very large λ smooths away real features. Always compare
+  against the raw data overlay.
+- **Phase:** S1 · **Ref.** Eilers, *Anal. Chem.* 75 (2003) 3631.
+
+### `smooth.median` — Median filter (despiking)
+
+- **What it is.** Replaces each point with the median of its window.
+- **What it does to your data.** Removes isolated spikes (bubbles, electrical
+  glitches, cosmic rays on CCD-based instruments) without smearing them into
+  their neighbours.
+- **Use it when.** There are one- or two-point outliers, before any other
+  smoothing.
+- **Watch out.** It is not a noise reducer for smooth data and it will clip
+  sharp genuine peaks. Use the smallest window that removes the spikes.
+- **Phase:** S1 · **Ref.** Tukey, *Exploratory Data Analysis* (1977).
+
+### `smooth.fourier` — Fourier low-pass
+
+- **What it is.** Transforms to the frequency domain, attenuates high
+  frequencies with a smooth window, and transforms back.
+- **What it does to your data.** Removes noise above a cut-off frequency.
+- **Use it when.** The noise has a clear frequency separation from the signal,
+  for example periodic interference.
+- **Watch out.** Sharp cut-offs create ringing (Gibbs oscillations) near
+  steep features. Requires a complete, evenly spaced grid (ADR-0108).
+- **Phase:** S2.
+
+### `smooth.gaussian` — Gaussian kernel *(existing)*
+
+- **What it is.** A weighted moving average with Gaussian weights.
+- **What it does to your data.** Simple, robust smoothing that preserves
+  missing data.
+- **Watch out.** It always lowers and broadens peaks more than
+  Savitzky–Golay. It is kept for continuity, not recommended for
+  quantitative work.
+- **Phase:** already present; migrated in S1.
+
+### `noise.estimate` — Noise and SNR
+
+- **What it is.** Estimates the noise σ from the high-frequency part of the
+  signal, using the median absolute deviation of differences, which ignores
+  real peaks.
+- **What it does to your data.** Nothing. It returns σ and the signal-to-noise
+  ratio of the main band.
+- **Use it when.** You need to choose a smoothing strength or a peak
+  prominence threshold objectively, or to report data quality.
+- **Phase:** S1.
+
+---
+
+## Baseline correction
+
+The baseline is the part of the signal that does not come from the
+absorption you want to analyse: scattering, reflection losses, a cuvette
+mismatch, instrument drift. All methods return the corrected spectrum **and**
+the estimated baseline as an overlay.
+
+### `baseline.offset` — Zero at a reference point
+
+- **What it is.** Subtracts the value (or the mean over a range) at a region
+  where the sample is known not to absorb, for example 750–800 nm for most dyes.
+- **Use it when.** Small cuvette or blank mismatch that shifts the whole
+  spectrum.
+- **Watch out.** Only valid if the region truly does not absorb. Many
+  catalysts and composites absorb into the NIR.
+- **Phase:** S1.
+
+### `baseline.polynomial` — Polynomial (ModPoly / IModPoly)
+
+- **What it is.** Fits a polynomial, then iteratively replaces the points
+  above it by the fit, so that peaks stop pulling the baseline up.
+- **Use it when.** A smooth, broad baseline under well-separated bands.
+- **Watch out.** High orders (> 5) follow the bands and eat them. ModPoly
+  tends to sit too low near the ends of the spectrum; IModPoly (the default)
+  corrects this.
+- **Phase:** S1 · **Ref.** Lieber & Mahadevan-Jansen, *Appl. Spectrosc.* 57
+  (2003) 1363; Zhao et al., *Appl. Spectrosc.* 61 (2007) 1225.
+
+### `baseline.asls` / `baseline.arpls` / `baseline.airpls` — Penalized least squares
+
+- **What it is.** A Whittaker smoother with *asymmetric* weights: points above
+  the curve (peaks) get almost no weight, points below get full weight.
+  AsLS uses a fixed asymmetry *p*. arPLS and airPLS update the weights
+  automatically from the residuals.
+- **What it does to your data.** Finds a flexible baseline that follows broad
+  trends but passes under the bands. Few parameters, and no manual anchors.
+- **Use it when.** The baseline is curved or irregular, as with films on
+  substrates, turbid samples or fluorescence background in Raman. arPLS is the
+  recommended default.
+- **Watch out.** Very broad bands, like a whole visible envelope, can be
+  partly taken as baseline when λ is too small. Inspect the overlay.
+- **Phase:** S1 · **Ref.** Eilers & Boelens, *Leiden Univ. Med. Centre
+  report* (2005); Baek et al., *Analyst* 140 (2015) 250; Zhang, Chen & Liang,
+  *Analyst* 135 (2010) 1138.
+
+### `baseline.rubberband` — Convex hull
+
+- **What it is.** Stretches a "rubber band" under the spectrum: the lower
+  convex hull.
+- **Use it when.** Quick, parameter-free correction of concave-up
+  backgrounds.
+- **Watch out.** Fails when the baseline is not convex.
+- **Phase:** S1.
+
+### `baseline.spline` — Interactive anchors
+
+- **What it is.** You click points on the plot that you know are baseline. A
+  smooth spline through them is subtracted.
+- **Use it when.** Expert knowledge beats any algorithm, for example when you
+  know exactly where your material does not absorb.
+- **Watch out.** The result is only as good as the anchors. They are saved in
+  the YAML, so they are reproducible and reviewable.
+- **Phase:** S1.
+
+### `baseline.scatter` — Scattering (λ⁻ⁿ) correction
+
+- **What it is.** Fits A_scat = a·λ⁻ⁿ (+ c) over a region where the solute does
+  not absorb, extrapolates it, and subtracts it. Small particles give n ≈ 4
+  (Rayleigh). Larger particles give smaller n.
+- **What it does to your data.** Removes the baseline that rises towards the
+  UV, caused by suspended particles.
+- **Use it when.** **Photocatalysis aliquots with residual catalyst** (TiO₂,
+  ZnO, g-C₃N₄ fines that survived centrifugation or filtration), colloids,
+  nanoparticle dispersions. Without this correction the absorbance and the
+  apparent dye concentration are overestimated, and the rate constant is
+  biased.
+- **Watch out.** It needs a clearly non-absorbing region, usually at long
+  wavelengths. Even the tail of a band inside the region biases n upward,
+  and the error grows when extrapolating far into the UV. Report n ± SE. If n varies wildly between aliquots, improve the
+  separation step rather than relying on the correction.
+- **Phase:** S1.
+
+### `correct.step` — Lamp / detector changeover step
+
+- **What it is.** Detects and removes the small jump that double-beam
+  instruments produce where they switch lamp (deuterium ↔ tungsten, typically
+  around 320–350 nm) or detector (PMT ↔ InGaAs/PbS in UV-Vis-NIR, typically
+  around 800–900 nm). It shifts one side to match the other.
+- **Use it when.** You see a vertical step at a fixed wavelength in every
+  spectrum.
+- **Watch out.** Single-lamp instruments (for example xenon flash) don't
+  have this artefact. Don't apply it to a real absorption edge.
+- **Phase:** S1.
+
+---
+
+## Normalization
+
+> **Never normalize before quantitation.** Normalizing removes the
+> concentration information. Use it to compare **shapes**, not amounts.
+
+| id | Divides by / maps to | Use it to |
+|---|---|---|
+| `normalize.max` *(existing)* | Maximum → 1 | Compare band shapes of different samples |
+| `normalize.minmax` *(existing)* | Range → [0, 1] | Visual overlays |
+| `normalize.at` | Value at a chosen x → 1 | Compare relative to a reference band |
+| `normalize.area` | Integral over a range → 1 | Compare shapes when maxima shift or broaden |
+| `normalize.vector` | L2 norm → 1 | Input for PCA and similarity measures |
+| `normalize.snv` | (y − mean) / sd | Remove multiplicative scatter effects (reflectance) |
+
+**Phase:** S1 · **Ref. (SNV):** Barnes, Dhanoa & Lister, *Appl. Spectrosc.* 43
+(1989) 772.
+
+---
+
+## Resampling
+
+### `interpolate.uniform` — Evenly spaced grid
+
+- **What it is.** Resamples the spectrum onto an evenly spaced grid (step
+  of your choice, default: the mean step) by linear or natural cubic spline
+  interpolation.
+- **What it does to your data.** Makes it usable by methods that assume even
+  spacing (Savitzky–Golay, derivatives, FFT). Gaps wider than `max_gap`
+  steps stay missing instead of being bridged.
+- **Use it when.** Vispectra refuses an operation with `SCI_NONUNIFORM_GRID`,
+  or you want to choose the grid yourself (step, cubic interpolation, a grid
+  shared by several spectra). Savitzky–Golay resamples on its own.
+  Real instruments do this: the Cary 60 export in `examples/uv-vis/instrument/` varies by ±3 %
+  in step.
+- **Watch out.** Interpolation slightly smooths sharp features. Choose a
+  step close to the original one.
+- **Phase:** S1.
+
+---
+
+## Conversions
+
+### `convert.axis` — nm ↔ eV ↔ cm⁻¹
+
+- **What it is.** E (eV) = 1239.841984 / λ (nm); ν̃ (cm⁻¹) = 10⁷ / λ (nm).
+- **What it does to your data.** Re-expresses the x axis. For **absorbance,
+  transmittance and reflectance** only the axis changes, because these are
+  ratios measured at each point. For **spectral densities** (emission, photon
+  flux per nm) the y values are also multiplied by the Jacobian λ²/hc, so that
+  areas are preserved.
+- **Use it when.** Band-gap analysis, deconvolution (ADR-0109), comparison with
+  calculations.
+- **Watch out.** Conversion makes the grid uneven. Methods that need uniform
+  spacing will ask you to resample (`series.align`).
+- **Phase:** S1 · **Ref.** Mooney & Kambhampati, *J. Phys. Chem. Lett.* 4
+  (2013) 3316.
+
+### `convert.transmittance_to_absorbance` / `convert.absorbance_to_transmittance`
+
+- A = 2 − log₁₀(%T) = −log₁₀(T). Points with T ≤ 0 become missing, with a
+  diagnostic.
+- **Watch out.** Above about A = 2–3, stray light makes absorbance unreliable.
+  Vispectra flags those regions.
+- **Phase:** S1.
+
+### `convert.reflectance_pct_to_fraction`
+
+- R = %R / 100, relative to the white standard (BaSO₄, Spectralon) used to
+  measure it. A prerequisite for Kubelka–Munk.
+- **Phase:** S1.
+
+### `convert.absorbance_to_alpha` — Absorption coefficient
+
+- α (cm⁻¹) = 2.303·A / d, with d the film thickness. For thin films, ahead of
+  Tauc and Urbach analysis.
+- **Watch out.** It ignores reflection losses at the interfaces. For accurate
+  α, measure T and R and use α ≈ (1/d)·ln[(1 − R)²/T].
+- **Phase:** S1.
+
+### `convert.absorbance_to_epsilon` — Molar absorptivity
+
+- ε = A / (l·c). Needs path length and concentration in the spectrum's
+  metadata.
+- **Phase:** S1.
+
+---
+
+## Spectrum arithmetic (single spectra)
+
+| id | Operation | Use it to |
+|---|---|---|
+| `series.subtract` | Sample − blank (or − reference) | Remove solvent, substrate, or the bare catalyst |
+| `series.divide` | Sample / reference | Relative transmittance; ratio spectra |
+| `series.mean` | Mean ± sd of replicates | Report replicate variability as a band |
+| `series.align` | Resample to a common grid | Required before any of the above if grids differ |
+
+These live in the `series` family because they take more than one spectrum.
+See [series-and-kinetics.md](series-and-kinetics.md). **Phase:** S1.
+
+---
+
+<!-- https://ecast-foundry.github.io/Vispectra/docs/science/series-and-kinetics.md -->
+
+# Series and kinetics
+
+> English · [Español](series-and-kinetics.es.md) · [Português](series-and-kinetics.pt.md)
+
+Operations on **many spectra at once**: time series of a degradation, a
+concentration series, replicates, samples against controls (`series` kind,
+ADR-0104).
+
+## How a series is built
+
+Vispectra accepts every way the lab produces data:
+
+| Your data | How it becomes a series |
+|---|---|
+| One file per time point (`MB_t00.csv`, `MB_t15.csv`, …) | `batch.filename_meta` reads time, sample and replicate from the name, using a pattern you confirm |
+| One wide file, one column per time point | The compiler already reads wide files. Column headers are mapped to times |
+| Several files with different wavelength grids | `series.align` resamples them to a common grid |
+
+Each spectrum in the series carries its metadata (time, concentration,
+replicate, light on/off). That metadata drives the analyses below.
+
+### Available now (engine)
+
+`series.subtract`, `series.mean`, `series.track_maximum`,
+`series.isosbestic`, `series.svd`, `kinetics.conversion`,
+`kinetics.pseudo_first_order`, `kinetics.pseudo_second_order`,
+`kinetics.zero_order` and `kinetics.langmuir_hinshelwood`. How they work:
+
+- **Signal for kinetics.** `signal: max` (band maximum inside `range`,
+  the default), `area` (area inside `range`) or `at_x` (value at `at`).
+  With `calibration_slope` and `calibration_intercept` the signal becomes a
+  concentration; without them C ∝ signal.
+- **Dark phase.** `light_on` (default 0) separates it. C₀ is the value at
+  light-on. Equilibrium is judged from the last three points up to light-on.
+- **Rate constants.** `k_app ± SE` from a nonlinear fit with C₀ free (same
+  numbers as `scipy.optimize.curve_fit`, golden-tested), plus the linear form
+  against the measured C₀. Every kinetics result also compares orders 0, 1
+  and 2 by AIC and warns when another order fits better (ΔAIC > 2). Each
+  order has its units: first order, min⁻¹; zero order, signal (or
+  concentration) per minute; second order, per signal per minute (A⁻¹·min⁻¹).
+- **Isosbestic points.** Found from the largest difference spectrum. The
+  position is the median crossing of the early spectra. A spectrum whose value
+  there moves away from the first one by more than `k_sigma`·σ·√2 has lost the
+  point, and the time it happens is reported.
+- **SVD.** Singular values agree with `numpy.linalg.svd`. The noise level is
+  the larger of two estimates, from the spectra and from the smallest
+  singular value. When they disagree (smoothed data), Vispectra warns that the
+  number of species may be overestimated: run the SVD on unsmoothed data.
+- `series.align`, `kinetics.compare` and the dye-sensitization check are
+  still to come.
+
+### In the app
+
+Series and kinetics steps appear at the end of the operation menu. They use
+every selected Y column as one spectrum of the series. The **Time of each
+spectrum** panel holds one time per column and the time unit. When the file
+header labels each scan (`t_0`, `t_5s`, `t_2min`, `15 min`, `3h`), Vispectra
+offers those times; nothing is filled in until you accept. Kinetics leaves out
+the columns without a time (for example a baseline scan) and names them.
+Times are saved with the series in the YAML, and the unit as `data.time_unit`.
+
+---
+
+## Building blocks
+
+### `series.align` — Common grid
+
+- **What it is.** Resamples every spectrum onto one wavelength (or energy)
+  grid, using linear, cubic-spline or monotone interpolation.
+- **Use it when.** Before subtracting, averaging or analysing a matrix of
+  spectra recorded with different steps or ranges.
+- **Watch out.** It never extrapolates. The common grid is the overlap of all
+  the ranges.
+- **Phase:** S1.
+
+### `series.subtract`, `series.divide`, `series.mean`
+
+- Blank or control subtraction, ratio spectra, and replicate mean ± sd. See
+  [preprocessing.md](preprocessing.md#spectrum-arithmetic-single-spectra).
+- **Difference spectra** (`series.subtract` with reference = the first
+  spectrum) show *only what changes* during the reaction. They are the
+  clearest way to see intermediates appear.
+- **Phase:** S1.
+
+### `series.stack` — Stacked plot
+
+- **What it is.** Each spectrum is raised by k · gap · R (R: the largest
+  range among them; k counted from the top or the bottom), so they do not
+  overlap.
+- **Use it when.** Comparing diffractograms, Raman or IR spectra of
+  several samples in one figure.
+- **Watch out.** It is for showing: the y values are no longer comparable
+  between curves. Put it after any treatment or measurement, hide the y
+  numbers (axis format *No numbers*) and label the axis "a.u., offset".
+- **Phase:** S1.
+
+### `series.track_maximum` — Following a band across the series
+
+- **What it is.** Locates a band's maximum (with sub-grid precision) and its
+  area in every spectrum.
+- **What it does to your data.** Returns a table over time: λmax, A(λmax), area,
+  FWHM. When the spectra have no time but do have a temperature (a batch with
+  `{temp:K}`), the table and its plot go against temperature.
+- **Use it when.** Bands that **shift** during degradation. Example:
+  Rhodamine B is N-de-ethylated stepwise under some conditions, and its
+  maximum moves from ~554 nm towards ~498 nm. Reading A at 554 nm alone then
+  measures a mixture, and the rate constant is wrong. Tracking reveals the
+  mechanism.
+- **Phase:** S3.
+
+### `series.isosbestic` — Isosbestic points
+
+- **What it is.** Wavelengths where all spectra of the series cross. They
+  happen when one absorbing species converts into another with fixed
+  stoichiometry.
+- **What it does to your data.** Returns the detected points with their
+  sharpness, meaning the spread of crossings compared with the noise.
+- **Use it when.** Testing whether the process is a clean A → B conversion.
+  **Losing an isosbestic point** during the run indicates intermediates, side
+  reactions, or a drifting scattering baseline.
+- **Phase:** S3.
+
+---
+
+## Photocatalytic kinetics
+
+
+
+### `kinetics.conversion` — C/C₀ and degradation %
+
+- **What it is.** Converts the signal (A at λmax, tracked maximum, or area) to
+  concentration through a calibration (see [calibration.md](calibration.md)),
+  then computes C/C₀ and degradation % = (C₀ − C)/C₀ × 100.
+- **Dark phase handled explicitly.** Spectra before the light is switched on
+  (t < 0) are the adsorption–desorption phase. Vispectra reports:
+  - **adsorption %**, measured against the initial solution;
+  - **C₀ = concentration when the light is switched on**, the correct
+    reference for photocatalytic kinetics;
+  - whether adsorption reached equilibrium, judged by the slope of the last
+    dark points.
+- **Watch out.** Using A instead of C is valid only inside the linear
+  Beer–Lambert range. Vispectra warns when A exceeds the calibrated range.
+- **Phase:** S3.
+
+### `kinetics.pseudo_first_order`
+
+- **What it is.** ln(C₀/C) = k_app·t, the standard model for dilute pollutants.
+- **What it does to your data.** Returns **k_app ± SE**, t½ = ln 2/k_app ± SE, R²,
+  and the residuals. It fits both the linearized form and a nonlinear fit of
+  C = C₀·e^(−kt), and reports both. The nonlinear fit weights the data
+  correctly. The linear form is what most papers report.
+- **Use it when.** Comparing catalysts. Report k_app ± SE, not the % degraded
+  at one time, which depends on when you stopped.
+- **Watch out.** Systematic curvature in the residuals means the model does
+  not apply, for example because of catalyst deactivation, intermediates
+  competing for sites, or light limitation.
+- **Phase:** S3.
+
+### `kinetics.pseudo_second_order` and `kinetics.zero_order`
+
+- 1/C − 1/C₀ = k·t and C₀ − C = k·t. They are compared against first order with
+  AIC so the best-supported model is reported.
+- **Phase:** S3.
+
+### `kinetics.langmuir_hinshelwood` — Surface-reaction model
+
+- **What it is.** r = k_r·K·C / (1 + K·C), where K is the adsorption constant
+  and k_r the surface rate constant. At low C it reduces to pseudo-first
+  order with k_app = k_r·K.
+- **What it does to your data.** Needs **initial rates at several initial
+  concentrations**, which is a series of runs. It fits k_r and K ± SE by
+  nonlinear least squares, and shows the linearized 1/r₀ vs 1/C₀ plot for
+  comparison.
+- **Use it when.** Making mechanistic claims about adsorption-controlled
+  kinetics.
+- **Phase:** S3 · **Ref.** Ollis, *J. Phys. Chem. B* 109 (2005) 2439.
+
+### `kinetics.compare` — Controls and comparison
+
+- **What it is.** Places sample, **photolysis** (light, no catalyst) and
+  **adsorption** (catalyst, dark) controls together, subtracts the controls'
+  contribution, and compares k between catalysts with a statistical test on
+  the difference.
+- **Watch out — a known reviewer concern.** Dyes absorb visible light. Their
+  disappearance under visible illumination can come from **dye
+  sensitization**, not from photocatalysis by the semiconductor. Vispectra
+  flags visible-light dye experiments and recommends confirming with a
+  colourless probe (phenol, a drug, a pesticide) or with action spectra.
+- **Phase:** S3 · **Ref.** Barbero & Vione, *Environ. Sci. Technol.* 50
+  (2016) 2130; Ohtani, *Chem. Lett.* 37 (2008) 216.
+
+### `kinetics.apparent_quantum_yield` — AQY
+
+- **What it is.** AQY = (molecules reacted per second) / (photons per second
+  incident or absorbed) × 100 %.
+- **What it does to your data.** Combines the initial rate with a photon flux
+  that you provide, measured by chemical actinometry (for example potassium
+  ferrioxalate) or a calibrated radiometer.
+- **Use it when.** Comparing your efficiency with other labs. Rate constants
+  depend on lamp, geometry and reactor, but AQY corrects for the light.
+- **Phase:** S4 · **Ref.** Braslavsky et al., *Pure Appl. Chem.* 83 (2011)
+  931 (IUPAC glossary).
+
+---
+
+## Multivariate analysis of the whole series
+
+The analyses above use one wavelength or one band. Those below use **every
+wavelength of every spectrum** at once, as a matrix D (spectra × wavelengths).
+
+### `series.svd` — How many species are there?
+
+- **What it is.** Singular value decomposition of D. The number of singular
+  values clearly above the noise level estimates how many independent
+  absorbing species change during the run.
+- **What it does to your data.** Returns the singular values with a noise
+  threshold, and the first components (spectral and temporal) for inspection.
+  It can also return a denoised series rebuilt from the significant
+  components.
+- **Use it when.** Deciding objectively whether there are intermediates: rank 1
+  means just disappearance, rank 2 means A → B, rank ≥ 3 means more species.
+  Always do this before MCR-ALS or global fitting.
+- **Phase:** S3.
+
+### `series.mcr_als` — Multivariate curve resolution
+
+- **What it is.** Factorizes D ≈ C·Sᵀ into *pure-species spectra* S and their
+  *concentration profiles* C over time, by alternating least squares under
+  physical constraints: non-negativity, closure (mass balance) and
+  unimodality.
+- **What it does to your data.** Recovers spectra and kinetic profiles of
+  species you never isolated, such as degradation intermediates, without a
+  kinetic model.
+- **Use it when.** Overlapping bands make single-wavelength kinetics
+  unreliable. It is the state of the art in chemometric reaction monitoring.
+- **Watch out.** Solutions have **rotational ambiguity**: more than one C,S
+  pair fits equally well. Vispectra reports the feasible band of solutions
+  when it can, and the constraints must be justified. Initialize from SVD or
+  from known spectra.
+- **Phase:** S4 · **Ref.** Tauler, *Chemom. Intell. Lab. Syst.* 30 (1995) 133;
+  de Juan & Tauler, *Anal. Chim. Acta* 500 (2003) 195.
+
+### `series.global_fit` — Global / target kinetic analysis
+
+- **What it is.** Fits a **kinetic model** (A → B, A → B → C, parallel paths)
+  to the whole matrix D at once. The rate constants are shared across all
+  wavelengths, and the species spectra are solved linearly at each iteration.
+- **What it does to your data.** Returns rate constants ± SE and the
+  species-associated spectra.
+- **Use it when.** You have a mechanistic hypothesis and want it tested with
+  all the data, not just one wavelength. Compare models with AIC/BIC.
+- **Phase:** S4 · **Ref.** van Stokkum, Larsen & van Grondelle, *Biochim.
+  Biophys. Acta* 1657 (2004) 82.
+
+---
+
+<!-- https://ecast-foundry.github.io/Vispectra/docs/science/calibration.md -->
+
+# Calibration
+
+> English · [Español](calibration.es.md) · [Português](calibration.pt.md)
+
+Turning a signal (absorbance, area, derivative amplitude) into a
+concentration, and stating how well that can be done. Input: a series of
+standards with known concentrations. Output: a calibration result that other
+operations, such as `kinetics.conversion`, can use.
+
+> **Calibrate under the sample's conditions.** Same solvent, pH, ionic
+> strength, temperature and cuvette. Methyl orange is a pH indicator: its
+> spectrum and ε change with pH. Methylene blue forms dimers at higher
+> concentrations (band near 610 nm), so the curve bends.
+
+### Available now
+
+`calibration.linear`, `calibration.weighted`, `calibration.quadratic`,
+`calibration.figures_of_merit`, `calibration.inverse` (with `model: linear` or
+`quadratic`) and `calibration.cls`. In the app, add a calibration step
+and type the concentration of each standard in **Data of each spectrum**.
+Spectra with a concentration are the standards; spectra without one are the
+unknowns. The signal of each spectrum is read as in kinetics: the band
+maximum in `range` (default), the area, or the value at one x.
+
+- Lines, weighted lines, Mandel's test, t and F distributions, and CLS give the
+  same numbers as SciPy/NumPy (golden tests). The line and the inverse
+  prediction reproduce the worked example in Miller & Miller §5.3–5.6.
+- The confidence and prediction bands are drawn with the line. The table of
+  standards gives each residual divided by s; a standard beyond 3 s is flagged.
+- `calibration.quadratic` fits signal = a + b·C + c·C² (golden-tested
+  against `curve_fit`). It says when the quadratic term is not needed
+  (Mandel) and when the curve turns over inside the standards. The inverse
+  takes the root inside the calibrated range, with its SE by the delta method.
+
+---
+
+### `calibration.linear` — Beer–Lambert line
+
+- **What it is.** Ordinary least squares fit of signal = m·C + b.
+- **What it does to your data.** Returns slope and intercept ± SE, R²,
+  residual standard deviation s_y/x, the residual plot, and ε = m / l when
+  the signal is absorbance.
+- **Variants.**
+  - `through_origin: true` fits signal = m·C. Use it only when a test shows
+    the intercept is not significantly different from zero, and Vispectra
+    runs that test.
+  - `calibration.quadratic`: for mild, explained non-linearity.
+- **Watch out.** R² > 0.99 does **not** prove linearity. Look at the residuals.
+- **Phase:** S3 · **Ref.** Miller & Miller, *Statistics and Chemometrics for
+  Analytical Chemistry*, 6th ed. (2010), ch. 5.
+
+### `calibration.weighted` — Weighted least squares
+
+- **What it is.** Each standard is weighted by 1/s², where s comes from
+  replicate measurements or from a variance model.
+- **Use it when.** Error grows with concentration (heteroscedasticity), which
+  is common over wide ranges. Without weights, the high standards dominate and
+  the low end, where the LOD lives, is poorly described.
+- **Phase:** S3.
+
+### `calibration.figures_of_merit` — LOD, LOQ, bands, linear range
+
+- **What it does to your data.**
+  - LOD = 3.3·s_y/x / m and LOQ = 10·s_y/x / m. The blank-based variant is
+    used when replicate blanks are provided.
+  - Confidence band of the line, and prediction band for new measurements.
+  - Linearity check: residual pattern and the **Mandel fitting test**
+    (linear vs quadratic).
+  - **Upper linear limit**, flagged where residuals become systematic. For
+    UV-Vis this is often around A ≈ 1–1.5, because of stray light, aggregation
+    or polychromatic effects.
+- **Phase:** S3 · **Ref.** ICH Q2(R2) (2023); Mandel, *The Statistical Analysis
+  of Experimental Data* (1964).
+
+### `calibration.inverse` — Concentration of an unknown, with error bar
+
+- **What it is.** From a measured signal y₀ (mean of k replicates), computes
+  x₀ = (y₀ − b)/m and its standard deviation:
+  s(x₀) = (s_y/x / m)·√(1/k + 1/n + (y₀ − ȳ)² / (m²·Σ(xᵢ − x̄)²)).
+- **What it does to your data.** Every concentration that kinetics uses
+  carries its uncertainty. The uncertainty is larger far from the centre of
+  the calibration.
+- **Use it when.** Always, when reporting concentrations. Measuring replicates
+  of the unknown (larger k) is the cheapest way to shrink the error bar.
+- **Phase:** S3 · **Ref.** Miller & Miller (2010), §5.6.
+
+### `calibration.cls` — Multicomponent (full-spectrum) quantitation
+
+- **What it is.** Classical least squares: the mixture spectrum is a linear
+  combination of the pure-component spectra, A(λ) = Σ cᵢ·εᵢ(λ)·l. It is solved
+  over all wavelengths.
+- **What it does to your data.** Returns each component's concentration
+  ± SE from one spectrum, along with the residual spectrum, which reveals
+  components you didn't include.
+- **Use it when.** Mixtures of dyes, or a dye plus a known intermediate or
+  product, when a single wavelength is contaminated by overlap.
+- **Watch out.** Every absorbing species must be included. A structured
+  residual means one is missing.
+- **Phase:** S3. Inverse methods (PLS) are left for later, for when pure spectra
+  are not available.
+
+---
+
+<!-- https://ecast-foundry.github.io/Vispectra/docs/science/batch-and-automation.md -->
+
+# Batch processing and automation
+
+> English · [Español](batch-and-automation.es.md) · [Português](batch-and-automation.pt.md)
+
+Applying one reproducible treatment to many files, letting Vispectra
+*suggest* parameters, and (later) producing publication figures
+automatically.
+
+---
+
+## Batch
+
+
+### Available now
+
+**Batch…** in the top bar runs the current processing (pipeline, data units,
+X/Y columns) on many files:
+
+- **File-name pattern** (`batch.filename_meta`), e.g.
+  `{sample}_{time:min}min_r{replicate}`: fields in braces, `{name:unit}` for a
+  number with its unit, `*` for any text. A preview shows what every name
+  gives; a name that doesn't match gets no metadata and is reported.
+- **Mode.** *Separate samples*: each file on its own. In a wide file, its
+  columns can still form a series (`batch.wide_to_series` is the
+  *Data of each spectrum* panel, with times read from the header).
+  *One series*: all files together, with time, concentration or
+  temperature from the names (`{temp:K}`). Spectra on another x grid are interpolated onto the first file's grid,
+  and that is reported. The series can then be opened in the workbench.
+- **Output.** A tidy results table in long form (`file, sample, time,
+  replicate, column, step, op, field, value, stderr, unit`), a diagnostics
+  table, and the processed spectra (`file, column, x, y`). A file that can't
+  be read is reported, and the rest continue.
+- Files are processed one after another in the page, which stays responsive
+  between files. Web Workers (ADR-0111) are left for when batches get large.
+
+### `batch.run` — One YAML, many files
+
+- **What it is.** You drop a folder of raw files plus a YAML with `pipeline:`
+  and `analysis:` blocks. Every file is compiled, processed and analysed the
+  same way, in parallel Web Workers (ADR-0111).
+- **What it does to your data.** Produces:
+  - the processed spectra (one file each, or one long-format table);
+  - a **tidy results table**, one row per file × analysis, ready for Excel,
+    Origin, R or Python (columns such as `file, sample, time_min, replicate,
+    lambda_max_nm, area, k_app, k_app_se, Eg_eV, Eg_se`);
+  - a diagnostics report per file. A file that fails is reported and the rest
+    continue;
+  - provenance for every number (ADR-0110).
+- **Use it when.** A full degradation campaign, a set of catalysts under the
+  same protocol, or reprocessing an old dataset with a corrected baseline.
+- **Phase:** S3.
+
+### `batch.filename_meta` — Metadata from file names
+
+- **What it is.** A pattern you write once, for example
+  `{sample}_{time:min}min_r{replicate}.csv`, that extracts time, sample and
+  replicate from each file name.
+- **What it does to your data.** Fills the metadata that series and kinetics
+  need. A preview table shows what was parsed before anything runs. If a name
+  doesn't match, Vispectra reports it and doesn't guess.
+- **Phase:** S3.
+
+### `batch.wide_to_series` — Wide files as series
+
+- **What it is.** Maps the columns of one wide file (one column per time or
+  concentration) to series rows. The values come from the headers, or from a
+  list you provide.
+- **Phase:** S3.
+
+---
+
+## Suggestions (assisted, never silent — ADR-0107)
+
+### Available now
+
+A **Suggest** button in the editor of these steps computes a value on the
+step's own input (the steps before it, on the first selected series). It shows
+the criterion, the curve it was read from and the close alternatives.
+**Use** writes the concrete value into the step, and so into the YAML. Nothing
+is applied by itself.
+
+| Step | Suggests | Criterion |
+|---|---|---|
+| `smooth.savgol` | window | Largest window whose residual (robust σ of y − smoothed) is still at the noise level σ (discrepancy principle). Beyond it, the smoother removes signal. |
+| `smooth.whittaker` | λ | Same criterion, on a quarter-decade λ grid |
+| `baseline.arpls`, `asls`, `airpls` | λ | Most stable baseline: the λ where the baseline changes least between neighbouring λ (half-decade grid, 10²…10⁹) |
+| `peaks.find` | prominence in σ | Start of the longest plateau of the peak count against the threshold (3…40 σ) |
+| `fit.deconvolve` | number of bands | AIC for 1…6 bands; the fewest within ΔAIC ≤ 2 of the best |
+| `optical.tauc` | fit region | The steepest linear window the operation finds by itself, made explicit so it can be reviewed and fixed |
+
+The number of species in a series (`suggest.rank`) is already reported by
+`series.svd` (singular values against the noise). The noise σ is the MAD of
+second differences. The suggestions are tested on synthetic spectra with a
+known truth (`tests/science/suggest.test.js`).
+
+### Plan
+
+| id | Suggests | How |
+|---|---|---|
+| `suggest.smoothing` | Whittaker λ or Savitzky–Golay window | Generalized cross-validation; noise vs narrowest-band width |
+| `suggest.baseline` | arPLS λ | Stability of the baseline across λ; residual-based criteria |
+| `suggest.peak_threshold` | Prominence for `peaks.find` | Multiple of the estimated noise σ |
+| `suggest.components` | Number of bands for `fit.deconvolve` | AIC/BIC across 1…N components, with the criterion curve shown |
+| `suggest.tauc_region` | Linear region for `optical.tauc` | Best linearity at maximum slope |
+| `suggest.rank` | Number of species in a series | SVD singular values vs noise |
+
+Each suggestion returns its justification (curve, chosen value, close
+alternatives). Accepting it writes the **concrete value** into the YAML.
+**Phase:** S2–S3, each with its operation.
+
+---
+
+## Figure automation (future)
+
+### `figure.auto_layout` — Legends and labels that don't cover data (available)
+
+- **Legend.** With the position *Auto*, the legend goes where its box covers
+  the least drawn data. Curves are traced segment by segment (a line crossing
+  a corner counts even between two points) and markers count as discs. It
+  tries the four corners first, then the centres of the edges.
+- **Labels of marked points.** The peaks, shoulders and onsets that a step
+  marks (in its preview, with the step's eye) are labelled with their position, e.g. `255 nm`.
+  Each label goes to the free spot nearest its marker. If the near spots are
+  taken, it goes further away with a thin leader line. It is left out rather
+  than drawn over another label or the legend. The same position on several
+  spectra gets one label, in grey.
+- Markers of one step share one legend entry (*Peaks · 5 spectra*).
+  **Appearance → Label peaks and marked points** turns labels off; it is saved
+  in the YAML (`graph.pointLabels`).
+- Marker size and stroke follow the template's sizes.
+- **What it does to your data.** Nothing. It only arranges the figure.
+- Not yet: moving the legend outside the frame when the plot is full. That
+  would change the figure's size, which a template fixes.
+
+
+### `figure.template` — Publication templates (available)
+
+**Canvas & Frame → Template** sets the frame at its real size, the text sizes
+and the curve widths at once:
+
+| Template | Frame | Text (ticks–axis titles) | Curves |
+|---|---|---|---|
+| Screen | follows the window (exports 800 × 500 px) | 9–10.5 pt | 0.6 pt |
+| Journal: single column | 8.5 × 6.5 cm | 7–8 pt | 1 pt |
+| Journal: double column | 17.8 × 10 cm | 8–9 pt | 1 pt |
+| Presentation (16:9) | 25.4 × 14.29 cm | 16–18 pt | 2.5 pt |
+
+- Sizes are in points. The figure is drawn at 96 px per inch, the size SVG
+  and PDF readers assume: a single-column SVG is 8.5 cm wide in Word,
+  Inkscape or Illustrator, with no scaling. PNG/JPEG are exported at 300 dpi
+  of that size.
+- Margins grow and shrink with the text, so small figures keep their space
+  for the data.
+- **Appearance → Sizes (pt)** edits each size (tick labels, axis titles, title,
+  legend, axis lines, tick length). A manual change of sizes or frame turns
+  the template into *Custom*.
+- The template and the sizes are saved in the YAML (`graph.template`,
+  `graph.sizes`), explicitly, so a saved figure looks the same later.
+- Batches of figures are made in the Infographic tab: one sheet per
+  sample with the same recipe, and a comparison sheet
+  ([infographic → batches](../infographic.md#batches-the-same-infographic-for-every-sample)).
+
+---
+
+# Example recipes
+
+## drs_band_gap_tauc.yaml
+
+```yaml
+# Band gap de un semiconductor en polvo por reflectancia difusa (DRS).
+# Ejemplo: examples/reflectance/public/drs_TiO2_300C_no_header_eu.csv
+# (TiO₂ calcinado a 300 °C; Kuzhir, Maltanava y Belko, 2025, CC BY 4.0).
+recipe:
+  name: Band gap por Tauc (DRS)
+  description: Pasa %R a fracción, calcula Kubelka–Munk F(R) y ajusta Tauc con transición indirecta, cortando contra la línea base de la absorción bajo el gap (Makuła et al., 2018).
+
+data:
+  x_unit: nm
+  y_quantity: reflectance_pct
+
+pipeline:
+  - {type: convert.reflectance_pct_to_fraction}
+  - {type: optical.kubelka_munk}
+  - {type: optical.tauc_baseline_corrected, transition: indirect}
+```
+
+## figura_una_columna.yaml
+
+```yaml
+# Sólo formato y exportación: la figura lista para una revista.
+# Sirve con cualquier archivo y cualquier tratamiento.
+recipe:
+  name: Figura una columna
+
+graph:
+  template: single_column
+  fontFamily: serif
+  tickDirection: in
+  mirrorTicks: true
+  legendFrame: none
+
+export:
+  format: pdf
+  name: '{file}_fig'
+```
+
+## ftir_carbonilo_envejecimiento.yaml
+
+```yaml
+# FTIR de películas poliméricas: ¿cuánto carbonilo produjo el envejecimiento?
+# Ejemplo: examples/ftir/synthetic/ftir_polymer_films_eu.csv (formato europeo, x decreciente)
+recipe:
+  name: FTIR — carbonilo
+  description: Pasa %T a absorbancia, corrige la línea base, invierte el eje como es costumbre en IR y enfoca la banda de carbonilo.
+
+expect:
+  x_range: [400, 4000]        # cm-1: abrir un UV-Vis con esta receta pregunta
+
+data:
+  x_unit: cm-1
+  y_quantity: transmittance_pct
+
+columns:
+  x: 'wavenumber|cm-1|número de onda'
+  y: {match: 'PE', exclude: 'PET'}       # sólo polietileno, nuevo y envejecido
+
+pipeline:
+  - {type: convert.transmittance_to_absorbance}
+  - {type: baseline.rubberband}
+  - {type: integrate.area, range: [1650, 1800]}
+
+axis:
+  x: {label: 'Número de onda (cm⁻¹)', invert: true}
+  y: {label: 'Absorbancia'}
+
+focus:
+  x: {around: 1715, width: 300}
+  y: {from: 0}
+
+highlight:
+  series: aged
+```
+
+## impedancia_bode.yaml
+
+```yaml
+# Impedancia: diagrama de Bode con ejes logarítmicos.
+# Ejemplo: examples/electrochemistry/synthetic/abstract_impedance_randles.csv
+# Nada de espectroscopía: demuestra que la receta habla de columnas y
+# ejes, no de un formato conocido.
+recipe:
+  name: Bode |Z|
+
+columns:
+  x: 'freq'
+  y: {match: '\|Z\|'}
+
+axis:
+  x: {scale: log10, label: 'Frecuencia (Hz)'}
+  y: {scale: log10, label: '|Z| (Ω)'}
+```
+
+## impedancia_nyquist.yaml
+
+```yaml
+# Impedancia: diagrama de Nyquist (x = Z', que no es monótona).
+# Ejemplo: examples/electrochemistry/synthetic/abstract_impedance_randles.csv
+recipe:
+  name: Nyquist
+
+columns:
+  x: {match: "^Z'/", monotonic: false}
+  y: {match: "^-Z''"}
+
+axis:
+  x: {label: "Z' (Ω)"}
+  y: {label: "−Z'' (Ω)"}
+
+frame:
+  width: 600
+  height: 600
+```
+
+## lote_png_automatico.yaml
+
+```yaml
+# Automatización: suelta esta receta y luego varios archivos.
+# Cada archivo se trata, se enfoca y se exporta solo como PNG.
+recipe:
+  name: Lote PNG
+
+pipeline:
+  - {type: smooth.savgol, window: 11, order: 2}
+  - {type: normalize.max}
+
+focus:
+  x: {signal: 0.05}
+  y: {from: 0, pad: 0.05}
+
+export:
+  format: png
+  width: 1600
+  height: 1000
+  name: '{file}_{date}'
+  auto: true
+```
+
+## pl_temperatura.yaml
+
+```yaml
+# Fotoluminiscencia contra temperatura (CCD, malla en nm irregular).
+# Ejemplo: examples/fluorescence/synthetic/pl_temperature_ccd.txt
+recipe:
+  name: PL vs temperatura
+  description: Mediana contra el píxel caliente, SG (remuestrea la malla sola), normaliza al máximo; enfoca donde hay señal y resalta las tres curvas más intensas.
+
+data:
+  x_unit: nm
+  y_quantity: intensity
+
+columns:
+  x: 'wavelength|nm'
+  y: {match: '^T='}
+labels: {replace: '^T=(\d+)K$', with: '$1 K'}
+
+pipeline:
+  - {type: smooth.median, window: 5}
+  - {type: smooth.savgol, window: 21, order: 3}
+  - {type: baseline.offset, range: [760, 780]}
+
+focus:
+  x: {signal: 0.08}           # donde alguna curva pasa del 8 % de su pico
+  y: {from: 0}
+
+highlight:
+  top: 3
+  by: area                    # las de mayor área (bajas temperaturas)
+```
+
+## raman_area_banda.yaml
+
+```yaml
+# Área de una banda Raman, con el fondo restado.
+# Ejemplo: examples/raman/public/NiOH2_raw_with_rayleigh.txt
+# (Ni(OH)₂; Abd El-salam, 2026, CC BY 4.0).
+recipe:
+  name: Raman — área de una banda
+  description: Recorta 150–1200 cm⁻¹ (fuera la línea Rayleigh), quita picos de un solo punto con un filtro de mediana, resta el fondo con arPLS e integra la banda de 400–520 cm⁻¹.
+
+data:
+  x_unit: cm-1
+  y_quantity: intensity
+
+pipeline:
+  - {type: interpolate.uniform, range: [150, 1200]}
+  - {type: smooth.median}
+  - {type: baseline.arpls}
+  - {type: integrate.area, range: [400, 520]}
+  - {type: peaks.find}
+
+focus:
+  x: [150, 1200]
+```
+
+## raman_minerales.yaml
+
+```yaml
+# Raman de minerales con fluorescencia y rayos cósmicos.
+# Ejemplo: examples/raman/synthetic/raman_minerals_fluorescence.csv (6201 puntos por espectro)
+recipe:
+  name: Raman — minerales
+  description: Quita picos de rayo cósmico con mediana, resta la fluorescencia con arPLS, normaliza y busca picos; enfoca la región de huellas digitales.
+
+data:
+  x_unit: cm-1
+  y_quantity: intensity
+
+columns:
+  x: 'shift|raman|cm-1'
+  y: all
+
+pipeline:
+  - {type: smooth.median, window: 5}          # rayos cósmicos: 1–2 píxeles
+  - {type: baseline.arpls, lambda: 1000000}
+  - {type: normalize.max}
+  - {type: peaks.find, prominence: 0.05, range: [100, 1800]}
+
+axis:
+  x: {label: 'Desplazamiento Raman (cm⁻¹)'}
+  y: {label: 'Intensidad normalizada'}
+
+focus:
+  x: [100, 1200]
+  y: {from: 0, pad: 0.05}
+
+highlight:
+  series: 'calcite|quartz'                    # si no existen, pregunta cuál resaltar
+```
+
+## solo_tratamiento.yaml
+
+```yaml
+# Sólo el tratamiento: lo que un compañero te pasa por chat.
+# Suéltalo en Vispectra (o «Receta…») con cualquier espectro abierto:
+# suaviza y lleva cada curva a 0–1. No usa ninguna x fija, así sirve
+# para cualquier archivo; no toca columnas, ejes ni estilo, y queda
+# activo para los siguientes archivos.
+pipeline:
+  - {type: smooth.savgol, window: 11, order: 2}   # la malla irregular se remuestrea sola
+  - {type: normalize.minmax}
+```
+
+## uvvis_cinetica_fotodegradacion.yaml
+
+```yaml
+# Cinética de fotodegradación UV-Vis (p. ej. azul de metileno).
+# Ejemplo: examples/uv-vis/synthetic/uvvis_kinetics_MB_photobleaching.csv
+recipe:
+  name: Cinética UV-Vis
+  description: Corrige el salto de lámpara, suaviza, resta la línea base en 790 nm, ajusta pseudo-primer orden a la banda principal y resalta el primer y el último espectro.
+  author: Laboratorio de fotocatálisis
+
+expect:                     # si el archivo no se parece a esto, pregunta
+  x_range: [190, 1100]      # nm
+  min_series: 3
+
+data:
+  x_unit: nm
+  y_quantity: absorbance
+
+columns:
+  x: 'wavelength|longitud|nm'          # por nombre, no por número de columna
+  y: {match: '^t_', drop_flat: true}   # sólo los espectros con tiempo; fuera los planos
+times: header                          # t_30s → 30 s, sin teclear
+labels: {replace: '^t_(\d+)s$', with: '$1 s'}
+
+pipeline:
+  - {type: correct.step, at: 350, side: left, points: 5}
+  - {type: smooth.savgol, window: 15, order: 2}
+  - {type: baseline.offset, at: 790}
+  - {type: kinetics.pseudo_first_order, signal: max, range: [600, 700]}
+
+axis:
+  x: {label: 'Longitud de onda (nm)'}
+  y: {label: 'Absorbancia'}
+
+focus:                                  # enfoca la banda principal, no todo el barrido
+  x: {around: max, in: [400, 800], width: 320}
+  y: {from: 0, pad: 0.06}
+
+highlight:
+  series: ends                          # primero y último; el resto en gris
+  others: fade
+
+export:
+  format: png
+  width: 1200
+  height: 750
+  name: '{file}_cinetica'
+```
+
+## xrd_patron.yaml
+
+```yaml
+# Difracción de rayos X: fondo, picos y la región de interés.
+# Ejemplo: examples/xrd/synthetic/xrd_nacl_kcl_cuka.xy (sin encabezado: x se adivina)
+recipe:
+  name: XRD — patrón
+  description: Resta el fondo (halo amorfo incluido) con arPLS y marca los picos; enfoca 25–60°.
+
+data:
+  x_unit: deg2theta
+  y_quantity: intensity
+
+pipeline:
+  - {type: baseline.arpls, lambda: 10000000}
+  - {type: peaks.find, prominence: 150, range: [20, 85]}
+
+axis:
+  x: {label: '2θ (°)'}
+  y: {label: 'Intensidad (cuentas)'}
+
+focus:
+  x: [25, 60]
+  y: {from: 0}
+```

@@ -143,7 +143,8 @@ numbers in columns. **Languages:** English, Español, Português.
 
 - Everything runs on your device: no server, no account, **no telemetry**.
 - No request to any other site: fonts, libraries and examples are in this
-  repository; the app works offline.
+  repository; the app works offline. It downloads only data you choose to
+  open from a link (a Zenodo deposit), after asking.
 - Nothing is applied without your click: suggestions say why, and what
   was decided is written down.
 
@@ -159,6 +160,12 @@ The guide is inside the app (**Guide**, or `F1`) and on the web:
 [Recipes](https://ecast-foundry.github.io/Vispectra/docs.html#/recipes).
 Real instrument files to try are in [`examples/`](examples/) (what each one
 covers: [`examples/COVERAGE.md`](examples/COVERAGE.md)).
+
+**With an AI assistant:** point it at
+[`llms.txt`](https://ecast-foundry.github.io/Vispectra/llms.txt) (what
+Vispectra does, the recipe format and its rules, every operation; all in
+one file: [`llms-full.txt`](https://ecast-foundry.github.io/Vispectra/llms-full.txt)).
+It writes a recipe for your data; you drop it on the app with them.
 
 ## Something not working?
 

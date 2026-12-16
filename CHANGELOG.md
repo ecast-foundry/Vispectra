@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **For AI assistants:** `llms.txt` on the site (llmstxt.org v2.1): what
+  Vispectra does, how an assistant drives it (it writes a recipe; there is
+  no API), the rules it should keep, and links to the guide in Markdown.
+  `docs/operations.md` lists every operation with its parameters and
+  defaults, and `llms-full.txt` gathers it all in one file. All three are
+  generated from the code (`tools/llms.mjs`) and checked by a test, with
+  every recipe they show validated against the schema. The pages point to
+  it (`rel="describedby"`), and so do the READMEs.
+
+### Fixed
+
+- The science catalogue no longer says its operations are not implemented.
+
 ## [0.3.0] - 2026-12-16
 
 ### Added

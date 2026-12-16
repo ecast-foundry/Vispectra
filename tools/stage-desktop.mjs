@@ -28,6 +28,8 @@ export const DESKTOP_FILES = [
   ...tryCaseFiles(),
   // The guide links to these.
   'README.md', 'README.es.md', 'README.pt.md', 'ROADMAP.md', 'CHANGELOG.md', 'LICENSE', 'CITATION.cff',
+  // The page names it for AI assistants (rel=describedby).
+  'llms.txt',
 ];
 
 /** Inside those, what the app never loads (the README's pictures). */

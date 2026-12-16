@@ -2,8 +2,10 @@
 
 > English · [Español](README.es.md)
 
-> **Status:** objectives. Nothing in this folder is implemented yet. This is
-> the target toolset of the scientific module (`src/science/`), written for
+> **Status:** implemented since v0.2.0 (`src/science/`). The exact list of
+> operations, with their parameters and defaults, is generated from the
+> code in [`../operations.md`](../operations.md). This catalogue explains
+> them, written for
 > the **experimentalist** who will use it. Architectural decisions live in
 > [`../adr/`](../adr/README.md) (ADR-0101 onwards). Planning lives in
 > [`../../ROADMAP.md`](../../ROADMAP.md) (Area 3).

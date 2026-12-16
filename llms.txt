@@ -1,0 +1,95 @@
+# Vispectra
+
+> Vispectra turns spectroscopy files from any instrument into treated data, numbers with their uncertainties, and publication figures and posters. It runs entirely in the browser (and as a desktop app for Windows and Linux), offline, with no account and no server: the user's data never leave their computer. What it does with a file can be written as a YAML **recipe**, which is how an assistant drives it.
+
+Base URL: https://ecast-foundry.github.io/Vispectra/
+
+Version 0.3.0. Open source (AGPL-3.0), citable: DOI 10.5281/zenodo.23177821. App: https://ecast-foundry.github.io/Vispectra/ · Code: https://github.com/ecast-foundry/Vispectra
+
+### What it reads
+
+CSV, TSV, TXT, DAT, ASC, XY, PRN, Excel (.xlsx), JCAMP-DX, Galactic SPC, Thermo OMNIC SPA, Bruker OPUS (.0, .1…), Shimadzu UVProbe (.spc, .kin), and archives (.zip, .tar, .tar.gz). It infers the layout itself (decimal commas, preambles, spectra in rows, x/y pairs) and asks the user, showing a real line, when a file is truly ambiguous. Techniques: UV-Vis, diffuse reflectance, fluorescence and photoluminescence, IR/FTIR, Raman, XRD, XPS, electrochemistry (CV, EIS), and any numbers in columns.
+
+### What it does
+
+- Treatments: smoothing, baselines (arPLS, AsLS, airPLS, polynomial, rubber band, scattering), normalisation, unit conversions (%T ↔ absorbance, Kubelka–Munk…).
+- Analyses with standard errors: peaks, areas, band gap (Tauc, Kubelka–Munk, absorption onset), Urbach energy, band deconvolution, kinetics (zero, pseudo-first and second order, Langmuir–Hinshelwood), calibration with LOD/LOQ, isosbestic points, SVD.
+- Figures: journal sizes, LaTeX-like text (`E_{g}`, `cm^{-1}`), annotations, chemical structures from SMILES or InChI, stacked panels over one X with a Y axis each, log axes; SVG and PDF in vector, PNG/JPEG at a chosen dpi.
+- Infographics and posters of up to 30 panels, and batches (one sheet per sample).
+- Sharing: a recipe can list its data (with SHA-256) and where they live (a Zenodo DOI). A link `https://ecast-foundry.github.io/Vispectra/#doi=10.5281/zenodo.N` (or its QR) opens the deposit, downloads the recipe and the data after asking the user, checks them and makes the same figure.
+
+### How an assistant helps with Vispectra
+
+There is no API to call and no server: the assistant writes YAML (a recipe), the user drops it on the app together with the data, and Vispectra applies it. To write one:
+
+1. Ask what the data are (technique, x unit, what y is) and what the user wants (a figure, a number, a batch).
+2. Write only the sections needed: `columns`, `data`, `pipeline`, `focus`, `highlight`, `axis`, `graph`, `frame`, `export`, `files`, `source`. Every key is optional.
+3. Use only operation ids and parameters from [operations.md](docs/operations.md); check the whole recipe against [recipe.schema.json](docs/recipe.schema.json). Vispectra checks it again and lists what it could not follow, with a suggestion ("fontFamly → fontFamily").
+4. Give it as a `.yaml` file. The user drops it on the app with the data files (or a folder, or a .zip); it applies to every file opened after it.
+
+A minimal recipe:
+
+```yaml
+recipe: {name: Raman — minerals}
+data: {x_unit: cm-1}
+pipeline:
+  - {type: smooth.median, window: 5}        # cosmic rays out
+  - {type: baseline.arpls, lambda: 100000}  # fluorescence background
+  - {type: normalize.max}
+  - {type: peaks.find, prominence: 0.05}
+focus: {x: [100, 1200]}
+axis: {x: {label: 'Raman shift (cm^{-1})'}, y: {label: 'Intensity (a.u.)'}}
+export: {format: pdf}
+```
+
+### Rules an assistant should keep
+
+- Do not invent operations, parameters or keys: what is not in the schema is not done (it is reported and left out).
+- Do not claim Vispectra uploads, syncs or stores anything online: it does not. It downloads only a link the user agrees to open; on the web only from zenodo.org, raw.githubusercontent.com, huggingface.co.
+- Numbers come with their standard error; report them with it, and say which method produced them (the recipe names it).
+- Patterns in a recipe (`columns`, `labels`, `highlight`) are regular expressions, case-insensitive; keep them simple (no nested repetitions: they are refused).
+- A recipe is data, never code: Vispectra runs nothing from it but its own operations.
+
+## Start here
+
+- [Getting started](docs/guide/start.md): opening files, the three modes (Analysis, Figure, Infographic), installing it.
+- [Recipes](docs/recipes.md): the recipe format, section by section, choosing columns by criteria, waiting for data, archives, many files with a few recipes, links and QR, packaging for Zenodo.
+- [Operations](docs/operations.md): every treatment and analysis with its id, parameters and defaults (generated from the code).
+- [Recipe JSON Schema](docs/recipe.schema.json): the whole recipe format, machine-readable, for writing and checking recipes.
+
+## Making figures
+
+- [Making the figure](docs/guide/figure.md): size, fonts, axes, legend, stacked panels, export.
+- [Annotations](docs/annotations.md): text, arrows, braces, reference lines, chemical structures.
+- [Infographic](docs/infographic.md): panels and posters, the infographic YAML, batches, the QR of the data on a poster.
+- [Samples](docs/samples.md): one colour and marker per sample across figures.
+- [Shortcuts](docs/guide/shortcuts.md): keyboard shortcuts.
+
+## Science: methods and when to use them
+
+- [Single spectrum](docs/science/single-spectrum.md): peaks, areas, band gap, Urbach, deconvolution.
+- [Preprocessing](docs/science/preprocessing.md): smoothing, baselines, normalisation, conversions; what each can distort.
+- [Series and kinetics](docs/science/series-and-kinetics.md): kinetic models, isosbestic points, SVD.
+- [Calibration](docs/science/calibration.md): linear and weighted fits, LOD/LOQ, inverse prediction.
+- [Batches and automation](docs/science/batch-and-automation.md): many files, metadata from file names.
+
+## Example recipes
+
+- [drs_band_gap_tauc.yaml](examples/recipes/drs_band_gap_tauc.yaml): Band gap of a powder from diffuse reflectance: %R to fraction, Kubelka–Munk, Tauc (indirect) with the baseline-corrected intercept.
+- [figura_una_columna.yaml](examples/recipes/figura_una_columna.yaml): Only the look: a one-column journal figure (size, font, axes), applied to any file.
+- [ftir_carbonilo_envejecimiento.yaml](examples/recipes/ftir_carbonilo_envejecimiento.yaml): FTIR: %T to absorbance, baseline, reversed axis, focus on the carbonyl band.
+- [impedancia_bode.yaml](examples/recipes/impedancia_bode.yaml): Impedance as a Bode plot: |Z| on log axes against frequency.
+- [impedancia_nyquist.yaml](examples/recipes/impedancia_nyquist.yaml): Impedance as a Nyquist plot: −Z″ against Z′, equal scales.
+- [lote_png_automatico.yaml](examples/recipes/lote_png_automatico.yaml): A batch: every file opened with it is exported as PNG by itself.
+- [pl_temperatura.yaml](examples/recipes/pl_temperatura.yaml): Photoluminescence against temperature: hot pixels out, smoothing, normalised; the three strongest curves highlighted.
+- [raman_area_banda.yaml](examples/recipes/raman_area_banda.yaml): Raman: crop, spikes out, arPLS background, the area of one band.
+- [raman_minerales.yaml](examples/recipes/raman_minerales.yaml): Raman of minerals: cosmic rays out, fluorescence removed (arPLS), normalised, peaks marked.
+- [solo_tratamiento.yaml](examples/recipes/solo_tratamiento.yaml): Only a treatment (no style), to apply to any figure.
+- [uvvis_cinetica_fotodegradacion.yaml](examples/recipes/uvvis_cinetica_fotodegradacion.yaml): UV-Vis photodegradation kinetics: lamp step corrected, smoothing, baseline, pseudo-first-order fit of the main band.
+- [xrd_patron.yaml](examples/recipes/xrd_patron.yaml): XRD pattern: background (amorphous halo) removed with arPLS, peaks marked.
+- [Infographic example](examples/infographic/infografia_TiO2.yaml): three TiO₂ samples by XRD, Tauc, Raman and photocatalysis, in one YAML.
+- [Batch example](examples/batch/lote_TiO2.yaml): one sheet per sample and a comparison sheet.
+
+## Everything in one file
+
+- [llms-full.txt](llms-full.txt): this index and the pages above, in one file.

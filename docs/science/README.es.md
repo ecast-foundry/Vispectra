@@ -2,9 +2,10 @@
 
 > [English](README.md) · Español
 
-> **Estado:** objetivos. Nada de esta carpeta está implementado todavía. Este
-> es el conjunto de herramientas que se busca para el módulo científico
-> (`src/science/`), escrito para el **experimental** que lo va a usar. Las
+> **Estado:** implementado desde v0.2.0 (`src/science/`). La lista exacta de
+> operaciones, con sus parámetros y valores por omisión, se genera del
+> código en [`../operations.md`](../operations.md) (en inglés). Este
+> catálogo las explica, escrito para el **experimental** que las va a usar. Las
 > decisiones de arquitectura están en [`../adr/`](../adr/README.es.md) (del
 > ADR-0101 en adelante). La planeación está en
 > [`../../ROADMAP.md`](../../ROADMAP.md) (Área 3).

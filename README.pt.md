@@ -146,7 +146,8 @@ sejam números em colunas. **Idiomas:** English, Español, Português.
 
 - Tudo roda no seu dispositivo: sem servidor, sem conta, **sem telemetria**.
 - Nenhuma requisição a outros sites: fontes, bibliotecas e exemplos estão
-  neste repositório; o app funciona sem internet.
+  neste repositório; o app funciona sem internet. Só baixa dados que você
+  decide abrir a partir de um link (um depósito do Zenodo), após perguntar.
 - Nada é aplicado sem o seu clique: as sugestões dizem por quê, e o que foi
   decidido fica escrito.
 
@@ -163,6 +164,13 @@ O guia está dentro do app (**Guia**, ou `F1`) e na web:
 Há arquivos reais de equipamentos para experimentar em
 [`examples/`](examples/) (o que cada um cobre:
 [`examples/COVERAGE.md`](examples/COVERAGE.md)).
+
+**Com um assistente de IA:** aponte-o para
+[`llms.txt`](https://ecast-foundry.github.io/Vispectra/llms.txt) (o que o
+Vispectra faz, o formato das receitas e suas regras, cada operação; tudo
+num arquivo: [`llms-full.txt`](https://ecast-foundry.github.io/Vispectra/llms-full.txt)).
+Ele escreve uma receita para os seus dados; você a arrasta para o app com
+eles.
 
 ## Algo não funciona?
 
