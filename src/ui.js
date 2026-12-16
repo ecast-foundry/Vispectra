@@ -60,6 +60,7 @@ import { createHistory, historySnapshot } from './ui/history.js';
 import { applyConfigPatch } from './plot/state.js';
 import { stateToConfig, configToStatePatch } from './services/config.js';
 import { parseYAML, stringifyYAML } from './services/yaml.js';
+import { validateRecipe } from './services/recipeSchema.js';
 import {
   isRecipe, recipeFromConfig, resolveColumns, yFromAnswer, relabel, resolveFocus, resolveHighlight,
   highlightFromAnswer, highlightStyles, checkExpect, exportPlan, stateToRecipe,
@@ -895,7 +896,8 @@ export function initUI(procesarFn, graficarFn) {
       return { recipe: false };
     }
     const recipe = recipeFromConfig(config);
-    activeRecipe = { recipe, source, notes: [] };
+    // What the recipe says that Vispectra cannot follow: left out, and said.
+    activeRecipe = { recipe, source, notes: [], problems: validateRecipe(config) };
     renderRecipeChip();
     if (applyToCurrent) await applyRecipeToCurrent(activeRecipe);
     else { const patch = { ...recipe.patch }; delete patch.columnConfig; applyConfigPatch(patch); refreshPanels(); }
@@ -918,7 +920,8 @@ export function initUI(procesarFn, graficarFn) {
     label.replaceChildren(icon('recipe'), document.createTextNode(recipeName(activeRecipe)));
     chipName.replaceChildren(label);
     chipName.title = `${recipeName(activeRecipe)} — ${t('recipe.chip_help')}`;
-    const warn = (notes || []).some((n) => n.severity === 'warn');
+    const problems = activeRecipe.problems || [];
+    const warn = problems.length > 0 || (notes || []).some((n) => n.severity === 'warn');
     chip.dataset.kind = warn ? 'warn' : '';
     if (!chipReport) return;
     chipReport.innerHTML = '';
@@ -935,6 +938,20 @@ export function initUI(procesarFn, graficarFn) {
     }
     chipReport.appendChild(tags);
     const ul = document.createElement('ul');
+    for (const p of problems) {
+      const li = document.createElement('li');
+      li.dataset.kind = 'warn';
+      const params = { path: p.path || '—' };
+      for (const [k, v] of Object.entries(p.params)) params[k] = Array.isArray(v) ? v.join(', ') : (v ?? '—');
+      if (p.params.format) params.format = t(`recipe.problem.format.${p.params.format}`);
+      // What an operation's parameter expects, as registry.js words it.
+      const exp = String(p.params.expected ?? '');
+      const EXPECTED = { 'odd integer': 'odd', integer: 'integer', number: 'number', boolean: 'boolean', 'list of numbers': 'numbers' };
+      if (EXPECTED[exp]) params.expected = t(`recipe.problem.expected.${EXPECTED[exp]}`);
+      else if (exp.startsWith('one of ')) params.expected = t('recipe.problem.expected.one_of', { values: exp.slice(7) });
+      li.textContent = t(`recipe.problem.${p.code}`, params) + (p.params.suggestion ? ` ${t('recipe.problem.suggest', params)}` : '');
+      ul.appendChild(li);
+    }
     for (const n of notes || []) {
       const li = document.createElement('li');
       li.textContent = t(n.key, n.params);

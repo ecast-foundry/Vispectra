@@ -185,6 +185,41 @@ necesitan.
 Con `auto: true`, soltar la receta junto con varios archivos da una figura
 por archivo: cada uno se abre, se trata, se enfoca y se exporta en turno.
 
+### `files` y `source`: los datos para los que se hizo
+
+Una receta puede decir qué datos espera, y dónde están:
+
+```yaml
+files:
+  - muestra_01.csv
+  - name: blanco.csv
+    size: 2048
+    sha256: 3f2a9c0b1d4e5f60      # los 64 dígitos hex, o los primeros 16 o más
+    url: https://zenodo.org/records/…/files/blanco.csv
+  - {match: "t_*.csv", count: 40} # un grupo, por patrón
+source:
+  doi: 10.5281/zenodo.14170891     # o url: https://…
+```
+
+La huella SHA-256 dice si un archivo es exactamente el que se usó al hacer la
+receta, aunque tenga otro nombre. Vispectra usará esta sección para esperar
+los archivos y comprobarlos (ver el roadmap); hoy la lee, la revisa y la
+lista en el informe.
+
+## Revisar una receta
+
+Lo que una receta dice y Vispectra no puede seguir se omite y se dice en el
+informe, con dónde está y, si es una errata, qué se quiso decir:
+`graph.fontFamly: Vispectra no conoce «fontFamly»; se omite. ¿Quisiste decir
+«fontFamily»?`, `pipeline[1].type: no existe la operación «Sg»… ¿Quisiste
+decir «smooth.savgol»?`. El resto de la receta se aplica igual.
+
+Cada clave, cada operación y sus parámetros, con sus límites, están en
+[`docs/recipe.schema.json`](recipe.schema.json) (JSON Schema): los editores
+que lo leen (VS Code con la extensión de YAML, por ejemplo) completan y
+revisan una receta mientras se escribe, y los asistentes pueden escribir
+recetas correctas a partir de él.
+
 ## Cuando un criterio no puede decidir
 
 Nada se adivina en silencio (ADR-0107). Cada elección hecha a partir de

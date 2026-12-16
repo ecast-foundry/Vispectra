@@ -1,0 +1,149 @@
+// ============================================================
+// SERVICES — CONFIG SPEC: what each setting of a figure accepts
+// ============================================================
+// The values a saved config or a recipe may give to the figure and the
+// data, declared once. services/config.js reads a YAML with them
+// (configToStatePatch), and services/recipeSchema.js builds the schema
+// and the validator from them: a setting added here is read, checked
+// and documented at once, and the three cannot disagree.
+// The treatment (pipeline) is not here: each operation declares its own
+// parameters (science/pipeline/builtins.js).
+// Pure data.
+// ============================================================
+
+import { X_UNITS, Y_QUANTITIES } from '../science/index.js';
+import { TEMPLATE_IDS, DEFAULT_SIZES, SIZE_LIMITS } from '../plot/sizes.js';
+
+export const FRAME_MODES = ['stretch', 'extend', 'crop'];
+export const AXIS_SCALES = ['linear', 'log10'];
+export const AXIS_MODES = ['auto', 'count', 'step', 'nice'];
+export const AXIS_FORMATS = ['auto', 'fixed', 'scientific', 'none'];
+export const FONT_FAMILIES = ['cm', 'serif', 'sans'];
+export const TICK_DIRECTIONS = ['in', 'out', 'inout'];
+export const GRIDS = ['none', 'major', 'both'];
+export const LEGEND_FRAMES = ['none', 'thin', 'default'];
+export const LEGEND_POSITIONS = ['auto', 'top-right', 'top-left', 'bottom-right', 'bottom-left', 'right', 'bottom'];
+export const LEGEND_LAYOUTS = ['vertical', 'horizontal'];
+export const TEMPLATES = [...TEMPLATE_IDS, 'custom'];
+export const MARKERS = ['none', 'auto'];
+export const MARKER_FILLS = ['filled', 'open'];
+export const MARKER_COUNT = { min: 1, max: 200 };
+export const LINE_STYLES = ['solid', 'dashed', 'dotted', 'dashdot'];
+export const TIME_UNITS = ['s', 'min', 'h'];
+export const CONC_UNITS = ['mol/L', 'mmol/L', 'µmol/L', 'mg/L'];
+export { X_UNITS, Y_QUANTITIES };
+
+const num = (desc, more = {}) => ({ type: 'number', desc, ...more });
+const int = (desc, more = {}) => ({ type: 'integer', desc, ...more });
+const bool = (desc) => ({ type: 'boolean', desc });
+const str = (desc, more = {}) => ({ type: 'string', desc, ...more });
+const oneOf = (values, desc) => ({ type: 'string', enum: values, desc });
+const nullable = (node) => ({ ...node, nullable: true });
+
+const axis = {
+  type: 'object', desc: 'An axis: scale, ticks, number format, title.',
+  props: {
+    scale: oneOf(AXIS_SCALES, 'Linear or logarithmic.'),
+    mode: oneOf(AXIS_MODES, 'How the major ticks are placed: automatic, a count, a step, or nice numbers.'),
+    count: num('Number of major ticks (mode: count).', { min: 1 }),
+    step: num('Distance between major ticks (mode: step).', { exclusiveMin: 0 }),
+    format: oneOf(AXIS_FORMATS, 'How tick numbers are written.'),
+    minor: int('Minor ticks between two major ones.', { min: 0 }),
+    label: str('The axis title (TeX-like markup: _{sub}, ^{sup}, \\alpha).'),
+    showMinorLabels: bool('Numbers on the minor ticks too.'),
+    invert: bool('Runs right to left (or top to bottom), as wavenumbers are often drawn.'),
+  },
+};
+
+/** The figure and the data: the sections a saved config writes (services/config.js). */
+export const CONFIG_SECTIONS = {
+  version: int('Version of the config format.', { min: 1 }),
+  frame: {
+    type: 'object', desc: 'The size of the figure.',
+    props: {
+      width: num('Width on screen (px).', { exclusiveMin: 0 }),
+      height: num('Height on screen (px).', { exclusiveMin: 0 }),
+      mode: oneOf(FRAME_MODES, 'How the plot fills a fixed frame.'),
+      fit: bool('The frame follows the window (true) or keeps width and height (false).'),
+      export_width: num('Width of exported figures (px at 96 dpi).', { exclusiveMin: 0 }),
+      export_height: num('Height of exported figures (px at 96 dpi).', { exclusiveMin: 0 }),
+    },
+  },
+  axis: { type: 'object', desc: 'The two axes.', props: { x: axis, y: axis } },
+  graph: {
+    type: 'object', desc: 'The look of the figure.',
+    props: {
+      fontFamily: oneOf(FONT_FAMILIES, 'Computer Modern (as LaTeX), a serif or a sans-serif font.'),
+      frame: bool('A box around the plot.'),
+      tickDirection: oneOf(TICK_DIRECTIONS, 'Ticks inside, outside or across the axis.'),
+      mirrorTicks: bool('Ticks on the top and right sides too.'),
+      grid: oneOf(GRIDS, 'Grid lines: none, at major ticks, or at both.'),
+      legendFrame: oneOf(LEGEND_FRAMES, 'The box around the legend.'),
+      useSuperExponent: bool('Powers of ten as 10³ rather than 1e3.'),
+      title: str('The title over the plot.', { maxLength: 500 }),
+      legend: {
+        type: 'object', desc: 'The legend.',
+        props: {
+          show: bool('Show the legend.'),
+          position: oneOf(LEGEND_POSITIONS, 'Where the legend goes.'),
+          layout: oneOf(LEGEND_LAYOUTS, 'Entries one under another, or side by side.'),
+        },
+      },
+      template: oneOf(TEMPLATES, 'A publication template (sizes for a journal column, a slide…).'),
+      sizes: {
+        type: 'object', desc: 'Sizes in points; out-of-range values are brought within the limits.',
+        props: Object.fromEntries(Object.keys(DEFAULT_SIZES).map((k) => [k,
+          num(`Size of ${k} (pt), ${SIZE_LIMITS[k][0]}–${SIZE_LIMITS[k][1]}.`, { min: SIZE_LIMITS[k][0], max: SIZE_LIMITS[k][1], default: DEFAULT_SIZES[k] })])),
+      },
+      pointLabels: bool('Labels next to marked points (peaks…).'),
+      markers: oneOf(MARKERS, 'Markers on the curves.'),
+      markerFill: oneOf(MARKER_FILLS, 'Filled or open markers.'),
+      markerCount: int('Markers per curve.', MARKER_COUNT),
+      seriesWidthLocked: bool('Every curve takes the master line width.'),
+      masterWidth: num('Line width of every curve (pt) when locked.', { exclusiveMin: 0 }),
+    },
+  },
+  columns: {
+    type: 'object', desc: 'The columns by index, as a saved config writes them.',
+    props: {
+      x: nullable(int('The X column (index from 0).', { min: 0 })),
+      discard: { type: 'array', items: int('A column left out.', { min: 0 }), desc: 'Columns left out.' },
+      selected_y: { anyOf: [{ type: 'null' }, oneOf(['all', 'first'], ''), { type: 'array', items: int('', { min: 0 }) }], desc: 'The Y columns shown.' },
+    },
+  },
+  series: {
+    type: 'map', desc: 'The style of each curve, by column index.',
+    values: {
+      type: 'object', open: true, desc: 'A curve.',
+      props: {
+        label: str('Its name in the legend.'),
+        color: str('Its colour (#rrggbb or a CSS name).'),
+        width: num('Line width (pt).', { exclusiveMin: 0 }),
+        style: oneOf(LINE_STYLES, 'Line style.'),
+        marker: str('Marker shape.'),
+        errorColumn: nullable(int('The column with its error bars.', { min: 0 })),
+        time: num('Its time, for kinetics.'),
+        conc: num('Its concentration, for calibrations.'),
+        temp: num('Its temperature, for series by temperature.'),
+      },
+    },
+  },
+  series_locked: bool('Keep the curves\' styles when another file is opened.'),
+  view: {
+    type: 'object', desc: 'The zoom: the limits shown (null: all the data).',
+    props: {
+      minX: nullable(num('')), maxX: nullable(num('')), minY: nullable(num('')), maxY: nullable(num('')),
+      home: nullable({ type: 'object', desc: 'The view a reset returns to.', props: { minX: nullable(num('')), maxX: nullable(num('')), minY: nullable(num('')), maxY: nullable(num('')) } }),
+    },
+  },
+  annotations: { type: 'array', items: { type: 'object', open: true, desc: 'A text, arrow or shape over the figure.', props: {} }, desc: 'Text, arrows and shapes over the figure.' },
+  data: {
+    type: 'object', desc: 'What the data are: units of X and the quantity in Y.',
+    props: {
+      x_unit: oneOf(X_UNITS, 'Unit of X.'),
+      y_quantity: oneOf(Y_QUANTITIES, 'What Y is.'),
+      time_unit: oneOf(TIME_UNITS, 'Unit of the series\' times.'),
+      conc_unit: oneOf(CONC_UNITS, 'Unit of the series\' concentrations.'),
+    },
+  },
+};

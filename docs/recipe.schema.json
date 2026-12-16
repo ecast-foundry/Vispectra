@@ -1,0 +1,3179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ecast-foundry.github.io/Vispectra/docs/recipe.schema.json",
+  "title": "Vispectra recipe",
+  "description": "A YAML that says what to do with spectroscopy files: which columns, the treatment, the figure, what to export, and which data it expects. Every key is optional.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "description": "Version of the config format.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "frame": {
+      "description": "The size of the figure.",
+      "type": "object",
+      "properties": {
+        "width": {
+          "description": "Width on screen (px).",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "description": "Height on screen (px).",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "mode": {
+          "description": "How the plot fills a fixed frame.",
+          "type": "string",
+          "enum": [
+            "stretch",
+            "extend",
+            "crop"
+          ]
+        },
+        "fit": {
+          "description": "The frame follows the window (true) or keeps width and height (false).",
+          "type": "boolean"
+        },
+        "export_width": {
+          "description": "Width of exported figures (px at 96 dpi).",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "export_height": {
+          "description": "Height of exported figures (px at 96 dpi).",
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "axis": {
+      "description": "The two axes.",
+      "type": "object",
+      "properties": {
+        "x": {
+          "description": "An axis: scale, ticks, number format, title.",
+          "type": "object",
+          "properties": {
+            "scale": {
+              "description": "Linear or logarithmic.",
+              "type": "string",
+              "enum": [
+                "linear",
+                "log10"
+              ]
+            },
+            "mode": {
+              "description": "How the major ticks are placed: automatic, a count, a step, or nice numbers.",
+              "type": "string",
+              "enum": [
+                "auto",
+                "count",
+                "step",
+                "nice"
+              ]
+            },
+            "count": {
+              "description": "Number of major ticks (mode: count).",
+              "type": "number",
+              "minimum": 1
+            },
+            "step": {
+              "description": "Distance between major ticks (mode: step).",
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "format": {
+              "description": "How tick numbers are written.",
+              "type": "string",
+              "enum": [
+                "auto",
+                "fixed",
+                "scientific",
+                "none"
+              ]
+            },
+            "minor": {
+              "description": "Minor ticks between two major ones.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "label": {
+              "description": "The axis title (TeX-like markup: _{sub}, ^{sup}, \\alpha).",
+              "type": "string"
+            },
+            "showMinorLabels": {
+              "description": "Numbers on the minor ticks too.",
+              "type": "boolean"
+            },
+            "invert": {
+              "description": "Runs right to left (or top to bottom), as wavenumbers are often drawn.",
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "y": {
+          "description": "An axis: scale, ticks, number format, title.",
+          "type": "object",
+          "properties": {
+            "scale": {
+              "description": "Linear or logarithmic.",
+              "type": "string",
+              "enum": [
+                "linear",
+                "log10"
+              ]
+            },
+            "mode": {
+              "description": "How the major ticks are placed: automatic, a count, a step, or nice numbers.",
+              "type": "string",
+              "enum": [
+                "auto",
+                "count",
+                "step",
+                "nice"
+              ]
+            },
+            "count": {
+              "description": "Number of major ticks (mode: count).",
+              "type": "number",
+              "minimum": 1
+            },
+            "step": {
+              "description": "Distance between major ticks (mode: step).",
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "format": {
+              "description": "How tick numbers are written.",
+              "type": "string",
+              "enum": [
+                "auto",
+                "fixed",
+                "scientific",
+                "none"
+              ]
+            },
+            "minor": {
+              "description": "Minor ticks between two major ones.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "label": {
+              "description": "The axis title (TeX-like markup: _{sub}, ^{sup}, \\alpha).",
+              "type": "string"
+            },
+            "showMinorLabels": {
+              "description": "Numbers on the minor ticks too.",
+              "type": "boolean"
+            },
+            "invert": {
+              "description": "Runs right to left (or top to bottom), as wavenumbers are often drawn.",
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "graph": {
+      "description": "The look of the figure.",
+      "type": "object",
+      "properties": {
+        "fontFamily": {
+          "description": "Computer Modern (as LaTeX), a serif or a sans-serif font.",
+          "type": "string",
+          "enum": [
+            "cm",
+            "serif",
+            "sans"
+          ]
+        },
+        "frame": {
+          "description": "A box around the plot.",
+          "type": "boolean"
+        },
+        "tickDirection": {
+          "description": "Ticks inside, outside or across the axis.",
+          "type": "string",
+          "enum": [
+            "in",
+            "out",
+            "inout"
+          ]
+        },
+        "mirrorTicks": {
+          "description": "Ticks on the top and right sides too.",
+          "type": "boolean"
+        },
+        "grid": {
+          "description": "Grid lines: none, at major ticks, or at both.",
+          "type": "string",
+          "enum": [
+            "none",
+            "major",
+            "both"
+          ]
+        },
+        "legendFrame": {
+          "description": "The box around the legend.",
+          "type": "string",
+          "enum": [
+            "none",
+            "thin",
+            "default"
+          ]
+        },
+        "useSuperExponent": {
+          "description": "Powers of ten as 10³ rather than 1e3.",
+          "type": "boolean"
+        },
+        "title": {
+          "description": "The title over the plot.",
+          "type": "string",
+          "maxLength": 500
+        },
+        "legend": {
+          "description": "The legend.",
+          "type": "object",
+          "properties": {
+            "show": {
+              "description": "Show the legend.",
+              "type": "boolean"
+            },
+            "position": {
+              "description": "Where the legend goes.",
+              "type": "string",
+              "enum": [
+                "auto",
+                "top-right",
+                "top-left",
+                "bottom-right",
+                "bottom-left",
+                "right",
+                "bottom"
+              ]
+            },
+            "layout": {
+              "description": "Entries one under another, or side by side.",
+              "type": "string",
+              "enum": [
+                "vertical",
+                "horizontal"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "template": {
+          "description": "A publication template (sizes for a journal column, a slide…).",
+          "type": "string",
+          "enum": [
+            "screen",
+            "single_column",
+            "double_column",
+            "presentation",
+            "custom"
+          ]
+        },
+        "sizes": {
+          "description": "Sizes in points; out-of-range values are brought within the limits.",
+          "type": "object",
+          "properties": {
+            "tick": {
+              "description": "Size of tick (pt), 4–48.",
+              "type": "number",
+              "minimum": 4,
+              "maximum": 48,
+              "default": 9
+            },
+            "label": {
+              "description": "Size of label (pt), 4–48.",
+              "type": "number",
+              "minimum": 4,
+              "maximum": 48,
+              "default": 10.5
+            },
+            "title": {
+              "description": "Size of title (pt), 4–64.",
+              "type": "number",
+              "minimum": 4,
+              "maximum": 64,
+              "default": 12
+            },
+            "legend": {
+              "description": "Size of legend (pt), 4–48.",
+              "type": "number",
+              "minimum": 4,
+              "maximum": 48,
+              "default": 9
+            },
+            "minor": {
+              "description": "Size of minor (pt), 3–36.",
+              "type": "number",
+              "minimum": 3,
+              "maximum": 36,
+              "default": 6.75
+            },
+            "axis": {
+              "description": "Size of axis (pt), 0.1–6.",
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 6,
+              "default": 0.75
+            },
+            "tickLength": {
+              "description": "Size of tickLength (pt), 0–20.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 20,
+              "default": 3.75
+            }
+          },
+          "additionalProperties": false
+        },
+        "pointLabels": {
+          "description": "Labels next to marked points (peaks…).",
+          "type": "boolean"
+        },
+        "markers": {
+          "description": "Markers on the curves.",
+          "type": "string",
+          "enum": [
+            "none",
+            "auto"
+          ]
+        },
+        "markerFill": {
+          "description": "Filled or open markers.",
+          "type": "string",
+          "enum": [
+            "filled",
+            "open"
+          ]
+        },
+        "markerCount": {
+          "description": "Markers per curve.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "seriesWidthLocked": {
+          "description": "Every curve takes the master line width.",
+          "type": "boolean"
+        },
+        "masterWidth": {
+          "description": "Line width of every curve (pt) when locked.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "columns": {
+      "description": "Which columns are X and Y: by index, or by criteria resolved on each file.",
+      "type": "object",
+      "properties": {
+        "x": {
+          "description": "The X column: an index, a name pattern, or {match, monotonic}.",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "description": "A name pattern (regular expression, any case).",
+              "type": "string"
+            },
+            {
+              "description": "X by its name.",
+              "type": "object",
+              "properties": {
+                "match": {
+                  "description": "A name pattern (regular expression, any case).",
+                  "type": "string"
+                },
+                "monotonic": {
+                  "description": "Only a column that always grows or always falls.",
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "y": {
+          "description": "The Y columns: all, first, indices, a name pattern, or criteria.",
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "all",
+                "first"
+              ]
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            {
+              "description": "A name pattern (regular expression, any case).",
+              "type": "string"
+            },
+            {
+              "description": "Y columns by criteria.",
+              "type": "object",
+              "properties": {
+                "match": {
+                  "description": "A name pattern (regular expression, any case).",
+                  "type": "string"
+                },
+                "exclude": {
+                  "description": "Columns whose name matches this are left out.",
+                  "type": "string"
+                },
+                "drop_flat": {
+                  "description": "Leave out columns that do not change.",
+                  "type": "boolean"
+                },
+                "min_range": {
+                  "description": "Leave out columns whose range is smaller.",
+                  "type": "number",
+                  "minimum": 0
+                },
+                "top": {
+                  "description": "Keep only the first N by the metric.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "by": {
+                  "description": "The metric for top.",
+                  "type": "string",
+                  "enum": [
+                    "max",
+                    "range",
+                    "area",
+                    "mean",
+                    "last"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "discard": {
+          "description": "Columns left out.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "selected_y": {
+          "description": "The Y columns shown (as a saved config writes them).",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "all",
+                "first"
+              ]
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "series": {
+      "description": "The style of each curve, by column index.",
+      "type": "object",
+      "additionalProperties": {
+        "description": "A curve.",
+        "type": "object",
+        "properties": {
+          "label": {
+            "description": "Its name in the legend.",
+            "type": "string"
+          },
+          "color": {
+            "description": "Its colour (#rrggbb or a CSS name).",
+            "type": "string"
+          },
+          "width": {
+            "description": "Line width (pt).",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "style": {
+            "description": "Line style.",
+            "type": "string",
+            "enum": [
+              "solid",
+              "dashed",
+              "dotted",
+              "dashdot"
+            ]
+          },
+          "marker": {
+            "description": "Marker shape.",
+            "type": "string"
+          },
+          "errorColumn": {
+            "description": "The column with its error bars.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "time": {
+            "description": "Its time, for kinetics.",
+            "type": "number"
+          },
+          "conc": {
+            "description": "Its concentration, for calibrations.",
+            "type": "number"
+          },
+          "temp": {
+            "description": "Its temperature, for series by temperature.",
+            "type": "number"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "series_locked": {
+      "description": "Keep the curves' styles when another file is opened.",
+      "type": "boolean"
+    },
+    "view": {
+      "description": "The zoom: the limits shown (null: all the data).",
+      "type": "object",
+      "properties": {
+        "minX": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "maxX": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minY": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "maxY": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "home": {
+          "description": "The view a reset returns to.",
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "minX": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxX": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "minY": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxY": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "description": "Text, arrows and shapes over the figure.",
+      "type": "array",
+      "items": {
+        "description": "A text, arrow or shape over the figure.",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": true
+      }
+    },
+    "data": {
+      "description": "What the data are: units of X and the quantity in Y.",
+      "type": "object",
+      "properties": {
+        "x_unit": {
+          "description": "Unit of X.",
+          "type": "string",
+          "enum": [
+            "nm",
+            "eV",
+            "cm-1",
+            "deg2theta",
+            "unknown"
+          ]
+        },
+        "y_quantity": {
+          "description": "What Y is.",
+          "type": "string",
+          "enum": [
+            "absorbance",
+            "transmittance_pct",
+            "transmittance",
+            "reflectance_pct",
+            "reflectance",
+            "kubelka_munk",
+            "alpha",
+            "epsilon",
+            "intensity",
+            "derivative",
+            "tauc",
+            "unknown"
+          ]
+        },
+        "time_unit": {
+          "description": "Unit of the series' times.",
+          "type": "string",
+          "enum": [
+            "s",
+            "min",
+            "h"
+          ]
+        },
+        "conc_unit": {
+          "description": "Unit of the series' concentrations.",
+          "type": "string",
+          "enum": [
+            "mol/L",
+            "mmol/L",
+            "µmol/L",
+            "mg/L"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "recipe": {
+      "description": "The recipe's name, description and author.",
+      "anyOf": [
+        {
+          "description": "Its name.",
+          "type": "string"
+        },
+        {
+          "description": "What the recipe is: shown, not applied.",
+          "type": "object",
+          "properties": {
+            "name": {
+              "description": "Its name.",
+              "type": "string"
+            },
+            "description": {
+              "description": "What it does.",
+              "type": "string"
+            },
+            "author": {
+              "description": "Who wrote it.",
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "labels": {
+      "description": "Legend names rewritten from the column names.",
+      "type": "object",
+      "properties": {
+        "replace": {
+          "description": "A regular expression on the column name.",
+          "type": "string"
+        },
+        "with": {
+          "description": "What replaces it ($1, $2… for its groups).",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "times": {
+      "description": "header: take the times written in the column names (t_30s, 15 min…).",
+      "type": "string",
+      "enum": [
+        "header"
+      ]
+    },
+    "layout": {
+      "description": "For tables that need one more step (spectra in rows…): take the proposed reading, keep the table, or ask.",
+      "type": "string",
+      "enum": [
+        "apply",
+        "keep",
+        "ask"
+      ]
+    },
+    "focus": {
+      "description": "The view window, found on the treated data.",
+      "type": "object",
+      "properties": {
+        "x": {
+          "description": "X limits: [from, to], {around, width, in}, or {signal}.",
+          "anyOf": [
+            {
+              "description": "Fixed limits. [from, to]",
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "description": "Limits found on the data.",
+              "type": "object",
+              "properties": {
+                "around": {
+                  "description": "Centred on the maximum, the minimum, or an x.",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "max",
+                        "min"
+                      ]
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "width": {
+                  "description": "Width of the window around it.",
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "in": {
+                  "description": "Where to look for it. [from, to]",
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "signal": {
+                  "description": "Where any curve is above this fraction of its peak.",
+                  "type": "number",
+                  "maximum": 1,
+                  "exclusiveMinimum": 0
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "y": {
+          "description": "Y limits: auto, [from, to], or {pad, from}.",
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "auto"
+              ]
+            },
+            {
+              "description": "Fixed limits. [from, to]",
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "description": "Y from the data with a margin.",
+              "type": "object",
+              "properties": {
+                "pad": {
+                  "description": "Margin, as a fraction of the range.",
+                  "type": "number",
+                  "minimum": 0
+                },
+                "from": {
+                  "description": "Start Y here (often 0).",
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "highlight": {
+      "description": "Curves that stand out; the rest fade or hide.",
+      "anyOf": [
+        {
+          "description": "A name pattern (regular expression, any case).",
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        {
+          "description": "Which curves stand out.",
+          "type": "object",
+          "properties": {
+            "series": {
+              "description": "By name pattern or by index.",
+              "anyOf": [
+                {
+                  "description": "A name pattern (regular expression, any case).",
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              ]
+            },
+            "top": {
+              "description": "The first N by the metric.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "by": {
+              "description": "The metric for top.",
+              "type": "string",
+              "enum": [
+                "max",
+                "range",
+                "area",
+                "mean",
+                "last"
+              ]
+            },
+            "others": {
+              "description": "What happens to the rest.",
+              "type": "string",
+              "enum": [
+                "fade",
+                "hide"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "expect": {
+      "description": "What the recipe was written for: a file that does not look like it is asked about first.",
+      "type": "object",
+      "properties": {
+        "x_range": {
+          "description": "The X range it expects. [from, to]",
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "min_series": {
+          "description": "At least this many curves.",
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "export": {
+      "description": "How the figure is exported.",
+      "type": "object",
+      "properties": {
+        "format": {
+          "description": "File format.",
+          "type": "string",
+          "enum": [
+            "svg",
+            "png",
+            "jpeg",
+            "pdf",
+            "SVG",
+            "PNG",
+            "JPEG",
+            "PDF"
+          ]
+        },
+        "transparent": {
+          "description": "Transparent background (PNG, SVG).",
+          "type": "boolean"
+        },
+        "width": {
+          "description": "Width (px at 96 dpi).",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "description": "Height (px at 96 dpi).",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "dpi": {
+          "description": "Resolution of PNG or JPEG.",
+          "type": "number",
+          "minimum": 72,
+          "maximum": 2400
+        },
+        "name": {
+          "description": "File name: {file}, {recipe} and {date} are replaced.",
+          "type": "string"
+        },
+        "auto": {
+          "description": "Export each file right after the recipe is applied.",
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "files": {
+      "description": "The data the recipe expects. Vispectra waits for them, and checks they are the same ones by their SHA-256.",
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "description": "A file name.",
+            "type": "string"
+          },
+          {
+            "description": "A file, or a group of files by pattern.",
+            "type": "object",
+            "properties": {
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              },
+              "size": {
+                "description": "Its size in bytes.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "sha256": {
+                "description": "Its SHA-256 in hex: all 64 digits, or the first 16 or more.",
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{16,64}$"
+              },
+              "url": {
+                "description": "Where to download it (https).",
+                "type": "string",
+                "pattern": "^https://\\S+$"
+              },
+              "match": {
+                "description": "Instead of a name: a pattern (*.csv, muestra_*.txt).",
+                "type": "string"
+              },
+              "count": {
+                "description": "With match: how many files.",
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "source": {
+      "description": "Where the data live as a whole: a deposit with its DOI, or an address.",
+      "type": "object",
+      "properties": {
+        "doi": {
+          "description": "The deposit's DOI (10.5281/zenodo.…).",
+          "type": "string",
+          "pattern": "^10\\.\\d{4,9}/\\S+$"
+        },
+        "url": {
+          "description": "An address (https) of the deposit or of a .zip.",
+          "type": "string",
+          "pattern": "^https://\\S+$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "pipeline": {
+      "description": "The treatment: steps applied in order; each type is an operation and its parameters are its own.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "step": {
+      "oneOf": [
+        {
+          "title": "Sg — Savitzky–Golay",
+          "description": "Local polynomial fit. Keeps peak height and width. Uneven x is resampled internally.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "smooth.savgol"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "window": {
+              "type": "integer",
+              "minimum": 3,
+              "description": "An odd integer.",
+              "default": 11
+            },
+            "order": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 3
+            },
+            "grid": {
+              "enum": [
+                "auto",
+                "strict"
+              ],
+              "default": "auto"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Wh — Whittaker–Eilers",
+          "description": "Penalized smoother: one parameter (λ), no edge artefacts, bridges gaps.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "smooth.whittaker"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "lambda": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 1000
+            },
+            "order": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3,
+              "default": 2
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Md — Median (despike)",
+          "description": "Removes isolated spikes without smearing them.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "smooth.median"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "window": {
+              "type": "integer",
+              "minimum": 3,
+              "description": "An odd integer.",
+              "default": 5
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Ga — Gaussian kernel",
+          "description": "Weighted moving average. Lowers and broadens peaks; prefer Savitzky–Golay.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "smooth.gaussian"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "window": {
+              "type": "integer",
+              "minimum": 3,
+              "default": 5
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Dv — Derivative (Savitzky–Golay)",
+          "description": "1st: zero at maxima. 2nd: minima at band centres, reveals shoulders.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "derivative.savgol"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "deriv": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4,
+              "default": 1
+            },
+            "window": {
+              "type": "integer",
+              "minimum": 3,
+              "description": "An odd integer.",
+              "default": 11
+            },
+            "order": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 3
+            },
+            "grid": {
+              "enum": [
+                "auto",
+                "strict"
+              ],
+              "default": "auto"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Ns — Noise estimate",
+          "description": "Estimates the noise σ and the signal-to-noise ratio.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "noise.estimate"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Bo — Offset (zero at a point)",
+          "description": "Subtracts the value at a point or the mean over a range where nothing absorbs.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "baseline.offset"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "at": {
+              "type": "number"
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Bp — Polynomial (ModPoly / IModPoly)",
+          "description": "Iterative polynomial that ignores peaks. For smooth, broad baselines.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "baseline.polynomial"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "method": {
+              "enum": [
+                "modpoly",
+                "imodpoly"
+              ],
+              "default": "imodpoly"
+            },
+            "order": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10,
+              "default": 2
+            },
+            "tol": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 0.001
+            },
+            "max_iter": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 250
+            },
+            "num_std": {
+              "type": "number",
+              "minimum": 0,
+              "default": 1
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "As — AsLS",
+          "description": "Asymmetric least squares: a flexible curve that passes under the bands.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "baseline.asls"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "lambda": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 1000000
+            },
+            "p": {
+              "type": "number",
+              "maximum": 0.5,
+              "exclusiveMinimum": 0,
+              "default": 0.01
+            },
+            "order": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3,
+              "default": 2
+            },
+            "max_iter": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 50
+            },
+            "tol": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 0.001
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Ar — arPLS (recommended)",
+          "description": "Like AsLS, with automatic weights. Good default for curved baselines.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "baseline.arpls"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "lambda": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 100000
+            },
+            "order": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3,
+              "default": 2
+            },
+            "max_iter": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 50
+            },
+            "tol": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 0.001
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Ai — airPLS",
+          "description": "Adaptive iterative weights. Alternative to arPLS.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "baseline.airpls"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "lambda": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 1000000
+            },
+            "order": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3,
+              "default": 2
+            },
+            "max_iter": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 50
+            },
+            "tol": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 0.001
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Rb — Rubber band",
+          "description": "Lower convex envelope. No parameters.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "baseline.rubberband"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Bs — Spline through anchors",
+          "description": "A smooth curve through x positions you know are baseline.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "baseline.spline"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "anchors": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "kind": {
+              "enum": [
+                "cubic",
+                "linear"
+              ],
+              "default": "cubic"
+            },
+            "half_width": {
+              "type": "number",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          "required": [
+            "type",
+            "anchors"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Sc — Scattering (λ⁻ⁿ)",
+          "description": "Fits a·λ⁻ⁿ in a non-absorbing region and subtracts it. For suspended catalyst fines.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "baseline.scatter"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "region": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "offset": {
+              "type": "boolean",
+              "default": false
+            },
+            "n_min": {
+              "type": "number",
+              "minimum": 0,
+              "default": 0
+            },
+            "n_max": {
+              "type": "number",
+              "minimum": 0,
+              "default": 8
+            }
+          },
+          "required": [
+            "type",
+            "region"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "St — Lamp/detector step",
+          "description": "Removes the jump where the instrument changes lamp or detector.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "correct.step"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "at": {
+              "type": "number"
+            },
+            "side": {
+              "enum": [
+                "left",
+                "right"
+              ],
+              "default": "left"
+            },
+            "points": {
+              "type": "integer",
+              "minimum": 2,
+              "default": 5
+            }
+          },
+          "required": [
+            "type",
+            "at"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Nm — Normalize to maximum",
+          "description": "Divides by the maximum. Compares shapes, removes concentration.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "normalize.max"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Mm — Normalize to [0, 1]",
+          "description": "Maps the range to [0, 1]. For visual overlays.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "normalize.minmax"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Nx — Normalize at x",
+          "description": "Divides by the value at a chosen x.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "normalize.at"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "at": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "at"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Na — Normalize to area",
+          "description": "Divides by the integrated area (whole spectrum or a range).",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "normalize.area"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Nv — Vector (L2) normalization",
+          "description": "Unit Euclidean norm. Input for PCA and similarity.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "normalize.vector"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Sv — SNV",
+          "description": "Standard normal variate: (y − mean) / sd. Removes multiplicative scatter.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "normalize.snv"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Iu — Resample to uniform grid",
+          "description": "Puts the data on evenly spaced x. Needed by Savitzky–Golay on uneven files.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "interpolate.uniform"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "step": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "method": {
+              "enum": [
+                "linear",
+                "cubic"
+              ],
+              "default": "linear"
+            },
+            "max_gap": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 3
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Cx — Convert x axis",
+          "description": "nm ↔ eV ↔ cm⁻¹. Absorbance keeps its values; densities need the Jacobian.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "convert.axis"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "to": {
+              "enum": [
+                "nm",
+                "eV",
+                "cm-1"
+              ]
+            },
+            "density": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          "required": [
+            "type",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Ta — %T → absorbance",
+          "description": "A = −log₁₀ T. Flags A above 3 (stray light).",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "convert.transmittance_to_absorbance"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "At — Absorbance → %T",
+          "description": "%T = 100 · 10⁻ᴬ.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "convert.absorbance_to_transmittance"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Rf — %R → R",
+          "description": "Reflectance as a fraction, needed by Kubelka–Munk.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "convert.reflectance_pct_to_fraction"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Al — Absorbance → α",
+          "description": "α = ln10 · A / d for films (ignores reflection losses).",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "convert.absorbance_to_alpha"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "thickness_cm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "type",
+            "thickness_cm"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Ep — Absorbance → ε",
+          "description": "ε = A / (l · c).",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "convert.absorbance_to_epsilon"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "path_cm": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 1
+            },
+            "concentration_M": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "type",
+            "concentration_M"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Pk — Find peaks",
+          "description": "Maxima that stand out by their prominence (as SciPy find_peaks): position ± error, height, FWHM, area.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "peaks.find"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "prominence": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "prominence_sigma": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 10
+            },
+            "prominence_floor": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.005
+            },
+            "height": {
+              "type": "number"
+            },
+            "distance": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "width": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "rel_height": {
+              "type": "number",
+              "maximum": 1,
+              "exclusiveMinimum": 0,
+              "default": 0.5
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Sh — Shoulders (2nd derivative)",
+          "description": "Hidden bands on the flank of a larger one, from minima of the 2nd derivative.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "peaks.shoulders"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "window": {
+              "type": "integer",
+              "minimum": 5,
+              "description": "An odd integer.",
+              "default": 15
+            },
+            "order": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 6,
+              "default": 3
+            },
+            "min_sigma": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 3
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Tr — Regression (trendline)",
+          "description": "Fits a model to the curve over the range: equation, each parameter ± SE with its interval and p, R², s_y/x, and the runs test, which warns when the residuals have a pattern. Fitted on y, as SciPy does.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "fit.trend"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "model": {
+              "enum": [
+                "linear",
+                "linear_origin",
+                "polynomial",
+                "logarithmic",
+                "exponential",
+                "power"
+              ],
+              "default": "linear"
+            },
+            "degree": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 6,
+              "default": 2
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "band": {
+              "enum": [
+                "confidence",
+                "prediction",
+                "none"
+              ],
+              "default": "confidence"
+            },
+            "level": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 0.999,
+              "default": 0.95
+            },
+            "draw_range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "max_iter": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 200
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "In — Integrated area",
+          "description": "Area ± error and centroid; oscillator strength when y is ε.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "integrate.area"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "method": {
+              "enum": [
+                "trapezoid",
+                "simpson"
+              ],
+              "default": "trapezoid"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "On — Absorption onset (tangent)",
+          "description": "Tangent at the steepest point of the edge, intersected with the baseline.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "optical.absorption_onset"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "window": {
+              "type": "integer",
+              "minimum": 3,
+              "default": 7
+            },
+            "baseline_range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Km — Kubelka–Munk F(R)",
+          "description": "Diffuse reflectance of a powder → F(R) ∝ absorption. For DRS of catalysts.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "optical.kubelka_munk"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Tc — Tauc band gap",
+          "description": "(y·E)^(1/n) vs E; Eg ± error from the linear region. State the transition type.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "optical.tauc"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "transition": {
+              "enum": [
+                "direct",
+                "indirect",
+                "direct_forbidden",
+                "indirect_forbidden"
+              ]
+            },
+            "fit_range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "min_r2": {
+              "type": "number",
+              "maximum": 1,
+              "exclusiveMinimum": 0,
+              "default": 0.99
+            },
+            "min_points": {
+              "type": "integer",
+              "minimum": 3,
+              "default": 8
+            }
+          },
+          "required": [
+            "type",
+            "transition"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Tp — Tauc plot (as the figure)",
+          "description": "Puts the Tauc plot on the figure: x in eV, y = (y·E)^(1/n). To measure Eg, put optical.tauc before this step.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "optical.tauc_plot"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "transition": {
+              "enum": [
+                "direct",
+                "indirect",
+                "direct_forbidden",
+                "indirect_forbidden"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "transition"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Tb — Tauc with sub-gap baseline",
+          "description": "Eg where the edge meets the sub-gap line (Makuła 2018). For doped or composite photocatalysts.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "optical.tauc_baseline_corrected"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "transition": {
+              "enum": [
+                "direct",
+                "indirect",
+                "direct_forbidden",
+                "indirect_forbidden"
+              ]
+            },
+            "fit_range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "baseline_range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "min_r2": {
+              "type": "number",
+              "maximum": 1,
+              "exclusiveMinimum": 0,
+              "default": 0.99
+            },
+            "min_points": {
+              "type": "integer",
+              "minimum": 3,
+              "default": 8
+            }
+          },
+          "required": [
+            "type",
+            "transition"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Ub — Urbach energy",
+          "description": "Width of the exponential tail below the gap: disorder and defects.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "optical.urbach"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "fit_range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "min_r2": {
+              "type": "number",
+              "maximum": 1,
+              "exclusiveMinimum": 0,
+              "default": 0.98
+            },
+            "min_points": {
+              "type": "integer",
+              "minimum": 3,
+              "default": 8
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Dc — Deconvolution (band fitting)",
+          "description": "Sum of bands + baseline by Levenberg–Marquardt, in eV. Each parameter ± error, areas, AIC/BIC, correlations.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "fit.deconvolve"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "profile": {
+              "enum": [
+                "gaussian",
+                "lorentzian",
+                "pseudo_voigt",
+                "voigt",
+                "skew_gaussian"
+              ],
+              "default": "gaussian"
+            },
+            "centers": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "fwhm_guess": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "n_components": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "fix_centers": {
+              "type": "boolean",
+              "default": false
+            },
+            "share_width": {
+              "type": "boolean",
+              "default": false
+            },
+            "baseline": {
+              "enum": [
+                "none",
+                "constant",
+                "linear"
+              ],
+              "default": "none"
+            },
+            "domain": {
+              "enum": [
+                "energy",
+                "native"
+              ],
+              "default": "energy"
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "max_iter": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 200
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Cv — Instrument convolution",
+          "description": "Blurs the spectrum with the slit function (FWHM = spectral bandwidth) to compare with another resolution.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "fit.convolve"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "bandwidth": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "shape": {
+              "enum": [
+                "triangular",
+                "gaussian"
+              ],
+              "default": "triangular"
+            }
+          },
+          "required": [
+            "type",
+            "bandwidth"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Sk — Broaden calculated transitions",
+          "description": "TD-DFT energies and oscillator strengths → band spectrum to overlay on your data.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "fit.sticks"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "energies": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "strengths": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "fwhm": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 0.3
+            },
+            "shape": {
+              "enum": [
+                "gaussian",
+                "lorentzian"
+              ],
+              "default": "gaussian"
+            },
+            "scale": {
+              "enum": [
+                "fit",
+                "epsilon"
+              ],
+              "default": "fit"
+            }
+          },
+          "required": [
+            "type",
+            "energies",
+            "strengths"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Su — Difference spectra",
+          "description": "Each spectrum minus a reference (the first by default): shows only what changes.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "series.subtract"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "reference": {
+              "enum": [
+                "first",
+                "last",
+                "index"
+              ],
+              "default": "first"
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Sa — Stack (offset in y)",
+          "description": "Moves each spectrum up so they do not overlap, as diffractograms or Raman spectra of several samples are compared. The y values are no longer comparable: hide its numbers.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "series.stack"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "gap": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10,
+              "default": 1
+            },
+            "order": {
+              "enum": [
+                "first_top",
+                "first_bottom"
+              ],
+              "default": "first_top"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Mn — Mean ± SD of the spectra",
+          "description": "Point-by-point mean and standard deviation, e.g. of replicates.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "series.mean"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Tm — Follow the band maximum",
+          "description": "Position ± error, height and area of the maximum in every spectrum: shows bands that shift.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "series.track_maximum"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Is — Isosbestic points",
+          "description": "Where all spectra cross (A → B); reports when a spectrum stops crossing.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "series.isosbestic"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "window": {
+              "type": "integer",
+              "minimum": 2,
+              "default": 5
+            },
+            "k_sigma": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 4
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Sd — How many species? (SVD)",
+          "description": "Singular values against the noise: 1 = disappearance only, 2 = A → B, 3+ = more species. Use unsmoothed data.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "series.svd"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "components": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 3
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Cn — C/C₀ and degradation %",
+          "description": "C₀ at light-on, adsorption % in the dark and whether it reached equilibrium.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "kinetics.conversion"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "signal": {
+              "enum": [
+                "at_x",
+                "max",
+                "area"
+              ],
+              "default": "max"
+            },
+            "at": {
+              "type": "number"
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "light_on": {
+              "type": "number",
+              "default": 0
+            },
+            "calibration_slope": {
+              "type": "number"
+            },
+            "calibration_intercept": {
+              "type": "number",
+              "default": 0
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "K1 — Pseudo-first order",
+          "description": "ln(C₀/C) = k·t: k_app ± error, half-life, and comparison with orders 0 and 2 (AIC).",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "kinetics.pseudo_first_order"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "signal": {
+              "enum": [
+                "at_x",
+                "max",
+                "area"
+              ],
+              "default": "max"
+            },
+            "at": {
+              "type": "number"
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "light_on": {
+              "type": "number",
+              "default": 0
+            },
+            "calibration_slope": {
+              "type": "number"
+            },
+            "calibration_intercept": {
+              "type": "number",
+              "default": 0
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "K2 — Pseudo-second order",
+          "description": "1/C − 1/C₀ = k·t, compared with orders 0 and 1 (AIC).",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "kinetics.pseudo_second_order"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "signal": {
+              "enum": [
+                "at_x",
+                "max",
+                "area"
+              ],
+              "default": "max"
+            },
+            "at": {
+              "type": "number"
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "light_on": {
+              "type": "number",
+              "default": 0
+            },
+            "calibration_slope": {
+              "type": "number"
+            },
+            "calibration_intercept": {
+              "type": "number",
+              "default": 0
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "K0 — Zero order",
+          "description": "C₀ − C = k·t, compared with orders 1 and 2 (AIC).",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "kinetics.zero_order"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "signal": {
+              "enum": [
+                "at_x",
+                "max",
+                "area"
+              ],
+              "default": "max"
+            },
+            "at": {
+              "type": "number"
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "light_on": {
+              "type": "number",
+              "default": 0
+            },
+            "calibration_slope": {
+              "type": "number"
+            },
+            "calibration_intercept": {
+              "type": "number",
+              "default": 0
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Lh — Langmuir–Hinshelwood",
+          "description": "r₀ = k_r·K·C₀/(1 + K·C₀) from initial rates at several initial concentrations.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "kinetics.langmuir_hinshelwood"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "c0": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "r0": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "type",
+            "c0",
+            "r0"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Cl — Calibration line",
+          "description": "signal = m·C + b from the standards (spectra with a concentration): slope ± SE, intercept test, bands, ε.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "calibration.linear"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "signal": {
+              "enum": [
+                "at_x",
+                "max",
+                "area"
+              ],
+              "default": "max"
+            },
+            "at": {
+              "type": "number"
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "through_origin": {
+              "type": "boolean",
+              "default": false
+            },
+            "weighting": {
+              "enum": [
+                "none"
+              ],
+              "default": "none"
+            },
+            "path_length": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 1
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Cw — Weighted calibration line",
+          "description": "Same line when the error grows with C: weights from replicates or 1/x, 1/x².",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "calibration.weighted"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "signal": {
+              "enum": [
+                "at_x",
+                "max",
+                "area"
+              ],
+              "default": "max"
+            },
+            "at": {
+              "type": "number"
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "through_origin": {
+              "type": "boolean",
+              "default": false
+            },
+            "weighting": {
+              "enum": [
+                "replicates",
+                "1/x",
+                "1/x2"
+              ],
+              "default": "replicates"
+            },
+            "path_length": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 1
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Fm — LOD, LOQ and linear range",
+          "description": "LOD = 3.3·σ/m, LOQ = 10·σ/m; Mandel test and the highest standard still on the line.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "calibration.figures_of_merit"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "signal": {
+              "enum": [
+                "at_x",
+                "max",
+                "area"
+              ],
+              "default": "max"
+            },
+            "at": {
+              "type": "number"
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "through_origin": {
+              "type": "boolean",
+              "default": false
+            },
+            "weighting": {
+              "enum": [
+                "none",
+                "replicates",
+                "1/x",
+                "1/x2"
+              ],
+              "default": "none"
+            },
+            "path_length": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 1
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Cq — Quadratic calibration",
+          "description": "signal = a + b·C + c·C², for a mild, explained curvature (e.g. above A ≈ 1). Check that it is needed (Mandel).",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "calibration.quadratic"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "signal": {
+              "enum": [
+                "at_x",
+                "max",
+                "area"
+              ],
+              "default": "max"
+            },
+            "at": {
+              "type": "number"
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "weighting": {
+              "enum": [
+                "none",
+                "replicates",
+                "1/x",
+                "1/x2"
+              ],
+              "default": "none"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Ci — Concentration of unknowns",
+          "description": "Spectra without a concentration are unknowns: C ± SE and 95 % interval from the line.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "calibration.inverse"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "signal": {
+              "enum": [
+                "at_x",
+                "max",
+                "area"
+              ],
+              "default": "max"
+            },
+            "at": {
+              "type": "number"
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "through_origin": {
+              "type": "boolean",
+              "default": false
+            },
+            "weighting": {
+              "enum": [
+                "none",
+                "replicates",
+                "1/x",
+                "1/x2"
+              ],
+              "default": "none"
+            },
+            "path_length": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 1
+            },
+            "model": {
+              "enum": [
+                "linear",
+                "quadratic"
+              ],
+              "default": "linear"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Cs — Mixture of known spectra (CLS)",
+          "description": "Each other spectrum as a sum of the pure spectra you choose; a structured residual means a missing component.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "calibration.cls"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "pure": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "offset": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "required": [
+            "type",
+            "pure"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

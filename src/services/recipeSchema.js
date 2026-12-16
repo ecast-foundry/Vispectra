@@ -1,0 +1,428 @@
+// ============================================================
+// SERVICES — RECIPE SCHEMA: what a recipe may say, and checking it
+// ============================================================
+// Every section of a recipe (services/recipe.js) and of a saved config
+// (services/config.js), with what each key accepts:
+//   - the figure and the data come from services/configSpec.js, the same
+//     lists config.js reads with;
+//   - the treatment comes from the operations themselves: each step's
+//     type is an operation id, and its parameters are the ones that
+//     operation declares (science/pipeline/builtins.js);
+//   - files: the data a recipe expects (name, size, SHA-256, where to
+//     get them), and source: where the whole set lives (a DOI, a URL).
+// From it:
+//   validateRecipe(config) → problems, each with where it is (path), a
+//     code and its parameters; a misspelt key or operation gets a
+//     suggestion. A recipe with problems still applies: what is wrong
+//     is left out, and said (no silent guesses, ADR-0107).
+//   recipeJsonSchema() → the same as a JSON Schema (2020-12), for
+//     editors and for assistants that write recipes
+//     (docs/recipe.schema.json, written by tools/recipe-schema.mjs).
+// Pure: no DOM, no state.
+// ============================================================
+
+import { CONFIG_SECTIONS } from './configSpec.js';
+import { listOperations, getOperation, resolveParams } from '../science/pipeline/registry.js';
+import { METRICS, FORMATS } from './recipe.js';
+import { symbolOf } from '../ui/elements.js';
+import scienceEn from '../../locales/science.en.js';
+
+// ── The recipe's own sections ──
+
+const num = (desc, more = {}) => ({ type: 'number', desc, ...more });
+const int = (desc, more = {}) => ({ type: 'integer', desc, ...more });
+const bool = (desc) => ({ type: 'boolean', desc });
+const str = (desc, more = {}) => ({ type: 'string', desc, ...more });
+const oneOf = (values, desc) => ({ type: 'string', enum: values, desc });
+const range = (desc) => ({ type: 'array', items: num(''), minItems: 2, maxItems: 2, desc: `${desc} [from, to]` });
+const indices = (desc) => ({ type: 'array', items: int('', { min: 0 }), desc });
+
+const pattern = str('A name pattern (regular expression, any case).');
+
+/** Hex digits of a SHA-256: the whole 64, or its first 16 or more (enough to tell files apart). */
+export const SHA256_PATTERN = '^[0-9a-fA-F]{16,64}$';
+const DOI_PATTERN = '^10\\.\\d{4,9}/\\S+$';
+const HTTPS_PATTERN = '^https://\\S+$';
+
+export const RECIPE_SECTIONS_SPEC = {
+  recipe: {
+    anyOf: [str('Its name.'), {
+      type: 'object', desc: 'What the recipe is: shown, not applied.',
+      props: { name: str('Its name.'), description: str('What it does.'), author: str('Who wrote it.') },
+    }],
+    desc: 'The recipe\'s name, description and author.',
+  },
+  columns: {
+    type: 'object', desc: 'Which columns are X and Y: by index, or by criteria resolved on each file.',
+    props: {
+      x: {
+        anyOf: [{ type: 'null' }, int('', { min: 0 }), pattern, {
+          type: 'object', desc: 'X by its name.',
+          props: { match: pattern, monotonic: bool('Only a column that always grows or always falls.') },
+        }],
+        desc: 'The X column: an index, a name pattern, or {match, monotonic}.',
+      },
+      y: {
+        anyOf: [oneOf(['all', 'first'], ''), indices(''), pattern, {
+          type: 'object', desc: 'Y columns by criteria.',
+          props: {
+            match: pattern,
+            exclude: str('Columns whose name matches this are left out.'),
+            drop_flat: bool('Leave out columns that do not change.'),
+            min_range: num('Leave out columns whose range is smaller.', { min: 0 }),
+            top: int('Keep only the first N by the metric.', { min: 1 }),
+            by: oneOf(METRICS, 'The metric for top.'),
+          },
+        }],
+        desc: 'The Y columns: all, first, indices, a name pattern, or criteria.',
+      },
+      discard: indices('Columns left out.'),
+      selected_y: { anyOf: [{ type: 'null' }, oneOf(['all', 'first'], ''), indices('')], desc: 'The Y columns shown (as a saved config writes them).' },
+    },
+  },
+  labels: {
+    type: 'object', desc: 'Legend names rewritten from the column names.',
+    props: { replace: str('A regular expression on the column name.'), with: str('What replaces it ($1, $2… for its groups).') },
+  },
+  times: oneOf(['header'], 'header: take the times written in the column names (t_30s, 15 min…).'),
+  layout: oneOf(['apply', 'keep', 'ask'], 'For tables that need one more step (spectra in rows…): take the proposed reading, keep the table, or ask.'),
+  focus: {
+    type: 'object', desc: 'The view window, found on the treated data.',
+    props: {
+      x: {
+        anyOf: [range('Fixed limits.'), {
+          type: 'object', desc: 'Limits found on the data.',
+          props: {
+            around: { anyOf: [oneOf(['max', 'min'], ''), num('')], desc: 'Centred on the maximum, the minimum, or an x.' },
+            width: num('Width of the window around it.', { exclusiveMin: 0 }),
+            in: range('Where to look for it.'),
+            signal: num('Where any curve is above this fraction of its peak.', { exclusiveMin: 0, max: 1 }),
+          },
+        }],
+        desc: 'X limits: [from, to], {around, width, in}, or {signal}.',
+      },
+      y: {
+        anyOf: [oneOf(['auto'], ''), range('Fixed limits.'), {
+          type: 'object', desc: 'Y from the data with a margin.',
+          props: { pad: num('Margin, as a fraction of the range.', { min: 0 }), from: num('Start Y here (often 0).') },
+        }],
+        desc: 'Y limits: auto, [from, to], or {pad, from}.',
+      },
+    },
+  },
+  highlight: {
+    anyOf: [pattern, indices(''), {
+      type: 'object', desc: 'Which curves stand out.',
+      props: {
+        series: { anyOf: [pattern, indices('')], desc: 'By name pattern or by index.' },
+        top: int('The first N by the metric.', { min: 1 }),
+        by: oneOf(METRICS, 'The metric for top.'),
+        others: oneOf(['fade', 'hide'], 'What happens to the rest.'),
+      },
+    }],
+    desc: 'Curves that stand out; the rest fade or hide.',
+  },
+  expect: {
+    type: 'object', desc: 'What the recipe was written for: a file that does not look like it is asked about first.',
+    props: { x_range: range('The X range it expects.'), min_series: int('At least this many curves.', { min: 1 }) },
+  },
+  export: {
+    type: 'object', desc: 'How the figure is exported.',
+    props: {
+      format: { ...oneOf(FORMATS, 'File format.'), caseInsensitive: true },
+      transparent: bool('Transparent background (PNG, SVG).'),
+      width: num('Width (px at 96 dpi).', { exclusiveMin: 0 }),
+      height: num('Height (px at 96 dpi).', { exclusiveMin: 0 }),
+      dpi: num('Resolution of PNG or JPEG.', { min: 72, max: 2400 }),
+      name: str('File name: {file}, {recipe} and {date} are replaced.'),
+      auto: bool('Export each file right after the recipe is applied.'),
+    },
+  },
+  files: {
+    type: 'array', desc: 'The data the recipe expects. Vispectra waits for them, and checks they are the same ones by their SHA-256.',
+    items: {
+      anyOf: [str('A file name.'), {
+        type: 'object', desc: 'A file, or a group of files by pattern.',
+        props: {
+          name: str('Its name.'),
+          size: int('Its size in bytes.', { min: 0 }),
+          sha256: str('Its SHA-256 in hex: all 64 digits, or the first 16 or more.', { pattern: SHA256_PATTERN, format: 'sha256' }),
+          url: str('Where to download it (https).', { pattern: HTTPS_PATTERN, format: 'https' }),
+          match: str('Instead of a name: a pattern (*.csv, muestra_*.txt).'),
+          count: int('With match: how many files.', { min: 1 }),
+        },
+      }],
+    },
+  },
+  source: {
+    type: 'object', desc: 'Where the data live as a whole: a deposit with its DOI, or an address.',
+    props: {
+      doi: str('The deposit\'s DOI (10.5281/zenodo.…).', { pattern: DOI_PATTERN, format: 'doi' }),
+      url: str('An address (https) of the deposit or of a .zip.', { pattern: HTTPS_PATTERN, format: 'https' }),
+    },
+  },
+  pipeline: { type: 'pipeline', desc: 'The treatment: steps applied in order; each type is an operation and its parameters are its own.' },
+};
+
+/** Every section: the figure and data ones and the recipe's own. */
+export const RECIPE_SPEC = { ...CONFIG_SECTIONS, ...RECIPE_SECTIONS_SPEC };
+
+// ── Suggestions ──
+
+function distance(a, b) {
+  const m = a.length, n = b.length;
+  const d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
+  for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+  }
+  return d[m][n];
+}
+
+/** The closest of `known` to `word` when it is close enough (a typo), else null. */
+export function suggest(word, known) {
+  const w = String(word).toLowerCase();
+  let best = null, bestD = Infinity;
+  for (const k of known) {
+    const kk = String(k).toLowerCase();
+    if (kk === w) return k;
+    const d = distance(w, kk);
+    if (d < bestD) { best = k; bestD = d; }
+  }
+  return bestD <= Math.max(1, Math.floor(w.length / 3)) ? best : null;
+}
+
+/** An operation for what someone wrote as a type: its id, its symbol (Ar), its English name, or a typo of them. */
+export function suggestOperation(word) {
+  const ids = listOperations().map((o) => o.id);
+  const w = String(word).trim();
+  const bySymbol = ids.find((id) => symbolOf(id) === w);
+  if (bySymbol) return bySymbol;
+  const byName = ids.find((id) => String(scienceEn[`sci.op.${id}`] || '').toLowerCase().startsWith(w.toLowerCase()) && w.length >= 3);
+  if (byName) return byName;
+  const tail = suggest(w, ids.map((id) => id.split('.')[1]));
+  if (tail) return ids.find((id) => id.split('.')[1] === tail);
+  return suggest(w, ids);
+}
+
+// ── Validating ──
+
+const typeName = (v) => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
+
+/** Problems of `value` against `node`, appended to `out`. */
+function check(node, value, path, out) {
+  if (value === null || value === undefined) {
+    const allowsNull = (n) => n.nullable || n.type === 'null' || (n.anyOf || []).some(allowsNull);
+    if (value === undefined || allowsNull(node)) return;
+    out.push({ path, code: 'RECIPE_BAD_TYPE', params: { expected: describe(node), got: 'null' } });
+    return;
+  }
+  if (node.anyOf) {
+    // The branch with the fewest problems speaks for the rest.
+    let best = null;
+    for (const branch of node.anyOf) {
+      const found = [];
+      check(branch, value, path, found);
+      if (!found.length) return;
+      const wrongType = found.length === 1 && found[0].code === 'RECIPE_BAD_TYPE' && found[0].path === path;
+      const score = wrongType ? 1000 : found.length;
+      if (!best || score < best.score) best = { score, found };
+    }
+    if (best.score >= 1000) out.push({ path, code: 'RECIPE_BAD_TYPE', params: { expected: describe(node), got: typeName(value) } });
+    else out.push(...best.found);
+    return;
+  }
+  switch (node.type) {
+    case 'null':
+      out.push({ path, code: 'RECIPE_BAD_TYPE', params: { expected: 'null', got: typeName(value) } });
+      return;
+    case 'string': {
+      if (typeof value !== 'string') { out.push({ path, code: 'RECIPE_BAD_TYPE', params: { expected: describe(node), got: typeName(value) } }); return; }
+      if (node.enum) {
+        const ok = node.caseInsensitive ? node.enum.includes(value.toLowerCase()) : node.enum.includes(value);
+        if (!ok) out.push({ path, code: 'RECIPE_BAD_VALUE', params: { value, allowed: node.enum, suggestion: suggest(value, node.enum) } });
+      }
+      if (node.pattern && !new RegExp(node.pattern).test(value)) out.push({ path, code: 'RECIPE_BAD_FORMAT', params: { value, format: node.format } });
+      if (node.maxLength && value.length > node.maxLength) out.push({ path, code: 'RECIPE_TOO_LONG', params: { max: node.maxLength } });
+      return;
+    }
+    case 'number':
+    case 'integer': {
+      if (typeof value !== 'number' || !Number.isFinite(value)) { out.push({ path, code: 'RECIPE_BAD_TYPE', params: { expected: node.type, got: typeName(value) } }); return; }
+      if (node.type === 'integer' && !Number.isInteger(value)) { out.push({ path, code: 'RECIPE_BAD_TYPE', params: { expected: 'integer', got: String(value) } }); return; }
+      if ((node.min !== undefined && value < node.min) || (node.max !== undefined && value > node.max)
+        || (node.exclusiveMin !== undefined && !(value > node.exclusiveMin))) {
+        out.push({ path, code: 'RECIPE_OUT_OF_RANGE', params: { value, range: rangeText(node) } });
+      }
+      return;
+    }
+    case 'boolean':
+      if (typeof value !== 'boolean') out.push({ path, code: 'RECIPE_BAD_TYPE', params: { expected: 'true | false', got: typeName(value) } });
+      return;
+    case 'array': {
+      if (!Array.isArray(value)) { out.push({ path, code: 'RECIPE_BAD_TYPE', params: { expected: describe(node), got: typeName(value) } }); return; }
+      if ((node.minItems && value.length < node.minItems) || (node.maxItems && value.length > node.maxItems)) {
+        out.push({ path, code: 'RECIPE_BAD_LENGTH', params: { length: value.length, expected: describe(node) } });
+      }
+      value.forEach((v, i) => check(node.items, v, `${path}[${i}]`, out));
+      return;
+    }
+    case 'object': {
+      if (typeName(value) !== 'object') { out.push({ path, code: 'RECIPE_BAD_TYPE', params: { expected: 'a mapping (key: value)', got: typeName(value) } }); return; }
+      for (const [k, v] of Object.entries(value)) {
+        const child = node.props[k];
+        const at = path ? `${path}.${k}` : k;
+        if (child) check(child, v, at, out);
+        else if (!node.open) out.push({ path: at, code: 'RECIPE_UNKNOWN_KEY', params: { key: k, suggestion: suggest(k, Object.keys(node.props)) } });
+      }
+      if (path === 'files' || /^files\[\d+\]$/.test(path)) {
+        if (!('name' in value) && !('match' in value)) out.push({ path, code: 'RECIPE_FILE_UNNAMED', params: {} });
+      }
+      return;
+    }
+    case 'map': {
+      if (typeName(value) !== 'object') { out.push({ path, code: 'RECIPE_BAD_TYPE', params: { expected: 'a mapping (key: value)', got: typeName(value) } }); return; }
+      for (const [k, v] of Object.entries(value)) check(node.values, v, `${path}.${k}`, out);
+      return;
+    }
+    case 'pipeline':
+      checkPipeline(value, path, out);
+      return;
+    default:
+  }
+}
+
+function checkPipeline(steps, path, out) {
+  if (!Array.isArray(steps)) { out.push({ path, code: 'RECIPE_BAD_TYPE', params: { expected: 'a list of steps', got: typeName(steps) } }); return; }
+  steps.forEach((step, i) => {
+    const at = `${path}[${i}]`;
+    if (typeName(step) !== 'object' || typeof step.type !== 'string') {
+      out.push({ path: at, code: 'RECIPE_STEP_WITHOUT_TYPE', params: {} });
+      return;
+    }
+    const op = getOperation(step.type);
+    if (!op) {
+      out.push({ path: `${at}.type`, code: 'RECIPE_UNKNOWN_OPERATION', params: { type: step.type, suggestion: suggestOperation(step.type) } });
+      return;
+    }
+    const { type, enabled, ...given } = step;
+    if (enabled !== undefined && typeof enabled !== 'boolean') out.push({ path: `${at}.enabled`, code: 'RECIPE_BAD_TYPE', params: { expected: 'true | false', got: typeName(enabled) } });
+    for (const d of resolveParams(op, given).diagnostics) {
+      const param = d.params.param;
+      const where = `${at}.${param}`;
+      if (d.code === 'SCI_UNKNOWN_PARAM') out.push({ path: where, code: 'RECIPE_UNKNOWN_PARAM', params: { key: param, suggestion: suggest(param, Object.keys(op.params)) } });
+      else if (d.code === 'SCI_MISSING_PARAM') out.push({ path: where, code: 'RECIPE_MISSING', params: { key: param } });
+      else out.push({ path: where, code: 'RECIPE_BAD_PARAM', params: { value: d.params.value, expected: d.params.expected } });
+    }
+  });
+}
+
+/** The limits of a number as symbols, the same in every language: "72 … 2400", "≥ 0", "> 0". */
+function rangeText(n) {
+  const lo = n.exclusiveMin !== undefined ? `> ${n.exclusiveMin}` : n.min !== undefined ? `≥ ${n.min}` : '';
+  if (n.max === undefined) return lo;
+  if (n.min !== undefined && n.exclusiveMin === undefined) return `${n.min} … ${n.max}`;
+  return lo ? `${lo}, ≤ ${n.max}` : `≤ ${n.max}`;
+}
+
+/** A short text of what a node accepts, for messages. */
+function describe(node) {
+  if (node.anyOf) return node.anyOf.map(describe).join(' | ');
+  if (node.enum) return node.enum.join(' | ');
+  if (node.type === 'array') return node.minItems === 2 && node.maxItems === 2 ? '[from, to]' : `a list of ${describe(node.items)}`;
+  if (node.type === 'object' || node.type === 'map') return 'a mapping';
+  if (node.type === 'string' && node.pattern) return 'text';
+  return node.type || 'value';
+}
+
+/**
+ * The problems of a recipe or saved config (parsed YAML): each
+ * { path, code, params }, in the order they appear. Empty when all is right.
+ */
+export function validateRecipe(config) {
+  const out = [];
+  if (typeName(config) !== 'object') {
+    out.push({ path: '', code: 'RECIPE_NOT_A_MAPPING', params: { got: typeName(config) } });
+    return out;
+  }
+  check({ type: 'object', props: RECIPE_SPEC }, config, '', out);
+  return out;
+}
+
+// ── As a JSON Schema ──
+
+function toJson(node) {
+  const desc = node.desc ? { description: node.desc } : {};
+  let s;
+  if (node.anyOf) s = { anyOf: node.anyOf.map(toJson) };
+  else if (node.type === 'null') s = { type: 'null' };
+  else if (node.type === 'string') {
+    s = { type: 'string' };
+    if (node.enum) s.enum = node.caseInsensitive ? [...node.enum, ...node.enum.map((v) => v.toUpperCase())] : [...node.enum];
+    if (node.pattern) s.pattern = node.pattern;
+    if (node.maxLength) s.maxLength = node.maxLength;
+  } else if (node.type === 'number' || node.type === 'integer') {
+    s = { type: node.type };
+    if (node.min !== undefined) s.minimum = node.min;
+    if (node.max !== undefined) s.maximum = node.max;
+    if (node.exclusiveMin !== undefined) s.exclusiveMinimum = node.exclusiveMin;
+    if (node.default !== undefined) s.default = node.default;
+  } else if (node.type === 'boolean') s = { type: 'boolean' };
+  else if (node.type === 'array') {
+    s = { type: 'array', items: toJson(node.items) };
+    if (node.minItems) s.minItems = node.minItems;
+    if (node.maxItems) s.maxItems = node.maxItems;
+  } else if (node.type === 'object') {
+    s = { type: 'object', properties: Object.fromEntries(Object.entries(node.props).map(([k, v]) => [k, toJson(v)])), additionalProperties: !!node.open };
+  } else if (node.type === 'map') s = { type: 'object', additionalProperties: toJson(node.values) };
+  else if (node.type === 'pipeline') s = { type: 'array', items: { $ref: '#/$defs/step' } };
+  else s = {};
+  if (node.nullable && s.type) s = { anyOf: [s, { type: 'null' }] };
+  return { ...desc, ...s };
+}
+
+function paramJson(spec) {
+  const s = {};
+  switch (spec.type) {
+    case 'number': case 'integer':
+      s.type = spec.type;
+      if (spec.min !== undefined) s.minimum = spec.min;
+      if (spec.max !== undefined) s.maximum = spec.max;
+      if (spec.exclusiveMin !== undefined) s.exclusiveMinimum = spec.exclusiveMin;
+      if (spec.odd) s.description = 'An odd integer.';
+      break;
+    case 'boolean': s.type = 'boolean'; break;
+    case 'enum': s.enum = [...spec.values]; break;
+    case 'range': Object.assign(s, { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2 }); break;
+    case 'numbers': Object.assign(s, { type: 'array', items: { type: 'number' }, minItems: 1 }); break;
+    default:
+  }
+  if (spec.default !== undefined) s.default = spec.default;
+  return s;
+}
+
+/** The recipe format as a JSON Schema (2020-12): every section, and every operation with its parameters. */
+export function recipeJsonSchema() {
+  const steps = listOperations().map((op) => ({
+    title: `${symbolOf(op.id)} — ${scienceEn[`sci.op.${op.id}`] || op.id}`,
+    description: scienceEn[`sci.op.${op.id}.help`] || '',
+    type: 'object',
+    properties: {
+      type: { const: op.id },
+      enabled: { type: 'boolean', description: 'false: kept, not applied.' },
+      ...Object.fromEntries(Object.entries(op.params || {}).map(([k, v]) => [k, paramJson(v)])),
+    },
+    required: ['type', ...Object.entries(op.params || {}).filter(([, v]) => v.required).map(([k]) => k)],
+    additionalProperties: false,
+  }));
+  return {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    $id: 'https://ecast-foundry.github.io/Vispectra/docs/recipe.schema.json',
+    title: 'Vispectra recipe',
+    description: 'A YAML that says what to do with spectroscopy files: which columns, the treatment, the figure, what to export, and which data it expects. Every key is optional.',
+    ...toJson({ type: 'object', props: RECIPE_SPEC }),
+    $defs: { step: { oneOf: steps } },
+  };
+}

@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Recipes are checked: what a recipe says and Vispectra cannot follow is
+  listed in its report, with where it is and what was probably meant
+  (`graph.fontFamly` → `fontFamily`, `Sg` → `smooth.savgol`); the rest
+  still applies. The whole format, with every operation and its
+  parameters, is in `docs/recipe.schema.json` (JSON Schema), for editors
+  and AI assistants.
+- `files:` and `source:` in a recipe: the data it was made for (name or
+  pattern, size, SHA-256, download address) and where they live (a DOI).
 - Bruker OPUS files (`.0`, `.1`, `.001`…, from ALPHA, TENSOR, INVENIO,
   VERTEX, MPA, Tango…) are read: the spectrum OPUS computed (absorbance,
   transmittance, reflectance, Kubelka–Munk, Raman…), named by the

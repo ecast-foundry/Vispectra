@@ -1,6 +1,10 @@
 import { parseYAML, stringifyYAML } from './yaml.js';
-import { X_UNITS, Y_QUANTITIES } from '../science/index.js';
-import { resolveSizes, TEMPLATE_IDS } from '../plot/sizes.js';
+import { resolveSizes } from '../plot/sizes.js';
+import {
+  X_UNITS, Y_QUANTITIES, FRAME_MODES, AXIS_SCALES, AXIS_MODES, AXIS_FORMATS, FONT_FAMILIES, TICK_DIRECTIONS,
+  GRIDS, LEGEND_FRAMES, LEGEND_POSITIONS, LEGEND_LAYOUTS, TEMPLATES, MARKERS, MARKER_FILLS, MARKER_COUNT,
+  TIME_UNITS, CONC_UNITS,
+} from './configSpec.js';
 import { sanitizeAnnotations } from '../plot/annotations.js';
 
 /**
@@ -90,7 +94,7 @@ export function configToStatePatch(config) {
     patch.frame = {};
     if (Number.isFinite(config.frame.width))  patch.frame.width  = config.frame.width;
     if (Number.isFinite(config.frame.height)) patch.frame.height = config.frame.height;
-    if (['stretch', 'extend', 'crop'].includes(config.frame.mode)) patch.frame.mode = config.frame.mode;
+    if (FRAME_MODES.includes(config.frame.mode)) patch.frame.mode = config.frame.mode;
     // A fixed size in an older file (no `fit`) stays fixed; a recipe
     // that only sets the export size leaves `fit` alone.
     if ('fit' in config.frame) patch.frame.fit = config.frame.fit === true;
@@ -106,11 +110,11 @@ export function configToStatePatch(config) {
       const src = config.axis[ax];
       if (!src) continue;
       const dst = {};
-      if (['linear', 'log10'].includes(src.scale))              dst.scale = src.scale;
-      if (['auto', 'count', 'step', 'nice'].includes(src.mode))  dst.mode  = src.mode;
+      if (AXIS_SCALES.includes(src.scale))                       dst.scale = src.scale;
+      if (AXIS_MODES.includes(src.mode))                         dst.mode  = src.mode;
       if (Number.isFinite(src.count))                            dst.count = src.count;
       if (Number.isFinite(src.step))                             dst.step  = src.step;
-      if (['auto', 'fixed', 'scientific', 'none'].includes(src.format)) dst.format = src.format;
+      if (AXIS_FORMATS.includes(src.format))                     dst.format = src.format;
       if (Number.isFinite(src.minor))                            dst.minor = src.minor;
       if (typeof src.label === 'string')                         dst.label = src.label;
       if (typeof src.showMinorLabels === 'boolean')              dst.showMinorLabels = src.showMinorLabels;
@@ -123,28 +127,27 @@ export function configToStatePatch(config) {
     const g = config.graph;
     patch.graphConfig = {};
     const gc = patch.graphConfig;
-    if (['cm', 'serif', 'sans'].includes(g.fontFamily))          gc.fontFamily       = g.fontFamily;
+    if (FONT_FAMILIES.includes(g.fontFamily))                    gc.fontFamily       = g.fontFamily;
     if (typeof g.frame === 'boolean')                            gc.frame            = g.frame;
-    if (['in', 'out', 'inout'].includes(g.tickDirection))        gc.tickDirection    = g.tickDirection;
+    if (TICK_DIRECTIONS.includes(g.tickDirection))               gc.tickDirection    = g.tickDirection;
     if (typeof g.mirrorTicks === 'boolean')                      gc.mirrorTicks      = g.mirrorTicks;
-    if (['none', 'major', 'both'].includes(g.grid))              gc.grid             = g.grid;
-    if (['none', 'thin', 'default'].includes(g.legendFrame))     gc.legendFrame      = g.legendFrame;
+    if (GRIDS.includes(g.grid))                                  gc.grid             = g.grid;
+    if (LEGEND_FRAMES.includes(g.legendFrame))                   gc.legendFrame      = g.legendFrame;
     if (typeof g.useSuperExponent === 'boolean')                 gc.useSuperExponent = g.useSuperExponent;
     if (typeof g.title === 'string')                             gc.title            = g.title.slice(0, 500);
     if (g.legend && typeof g.legend === 'object') {
-      const POS = ['auto', 'top-right', 'top-left', 'bottom-right', 'bottom-left', 'right', 'bottom'];
       gc.legend = {
         show:     g.legend.show === true,
-        position: POS.includes(g.legend.position) ? g.legend.position : 'auto',
-        layout:   ['vertical', 'horizontal'].includes(g.legend.layout) ? g.legend.layout : 'vertical',
+        position: LEGEND_POSITIONS.includes(g.legend.position) ? g.legend.position : 'auto',
+        layout:   LEGEND_LAYOUTS.includes(g.legend.layout) ? g.legend.layout : 'vertical',
       };
     }
-    if (TEMPLATE_IDS.includes(g.template) || g.template === 'custom') gc.template      = g.template;
+    if (TEMPLATES.includes(g.template))                          gc.template         = g.template;
     if (g.sizes && typeof g.sizes === 'object')                  gc.sizes            = resolveSizes(g.sizes);
     if (typeof g.pointLabels === 'boolean')                      gc.pointLabels      = g.pointLabels;
-    if (['none', 'auto'].includes(g.markers))                    gc.markers          = g.markers;
-    if (['filled', 'open'].includes(g.markerFill))               gc.markerFill       = g.markerFill;
-    if (Number.isInteger(g.markerCount) && g.markerCount >= 1 && g.markerCount <= 200) gc.markerCount = g.markerCount;
+    if (MARKERS.includes(g.markers))                             gc.markers          = g.markers;
+    if (MARKER_FILLS.includes(g.markerFill))                     gc.markerFill       = g.markerFill;
+    if (Number.isInteger(g.markerCount) && g.markerCount >= MARKER_COUNT.min && g.markerCount <= MARKER_COUNT.max) gc.markerCount = g.markerCount;
 
     // These two live on state root, not on graphConfig
     if (typeof g.seriesWidthLocked === 'boolean') patch.seriesWidthLocked = g.seriesWidthLocked;
@@ -180,8 +183,8 @@ export function configToStatePatch(config) {
     const sc = {};
     if (X_UNITS.includes(config.data?.x_unit))          sc.xUnit = config.data.x_unit;
     if (Y_QUANTITIES.includes(config.data?.y_quantity)) sc.yQuantity = config.data.y_quantity;
-    if (['s', 'min', 'h'].includes(config.data?.time_unit)) sc.timeUnit = config.data.time_unit;
-    if (['mol/L', 'mmol/L', 'µmol/L', 'mg/L'].includes(config.data?.conc_unit)) sc.concUnit = config.data.conc_unit;
+    if (TIME_UNITS.includes(config.data?.time_unit)) sc.timeUnit = config.data.time_unit;
+    if (CONC_UNITS.includes(config.data?.conc_unit)) sc.concUnit = config.data.conc_unit;
     if (Array.isArray(config.pipeline)) {
       // Unknown ids are kept: the science module reports them as diagnostics.
       sc.pipeline = config.pipeline

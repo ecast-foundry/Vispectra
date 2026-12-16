@@ -19,9 +19,14 @@ Last updated: 2026-12-16.
   installed as an app on phones and computers (offline), and as a desktop
   app for Windows and Linux (Tauri).
 - **Compiler:** stable (phases 00-09). American, European, mixed-notation,
-  sparse and wide files; JCAMP-DX, SPC (Galactic) and OMNIC SPA by their
-  formats; tables that need one
-  more step (spectra in rows, X in the header, x/y pairs).
+  sparse and wide files; JCAMP-DX, SPC (Galactic), OMNIC SPA, Bruker OPUS
+  and Shimadzu (UVProbe `.spc`, instrument `.spc`, `.kin`) by their
+  formats; tables that need one more step (spectra in rows, X in the
+  header, x/y pairs).
+- **Recipes:** YAML that says which columns, the treatment, the figure,
+  what to export and which data it expects (`files:`, `source:`); checked
+  against a schema made from the code (`docs/recipe.schema.json`), with
+  where each problem is and what was probably meant.
 - **Scientific module:** S1 preprocessing, S2 single-spectrum analysis and
   band fitting, S3 series, photocatalytic kinetics, calibration and
   batches, S4 publication templates and automatic layout; parameter
@@ -30,12 +35,13 @@ Last updated: 2026-12-16.
   structures (SMILES, InChI), pictures from other programs as vectors,
   mosaic, infographic and posters of up to 30 panels, batches per sample.
 - **Languages:** English, Spanish, Portuguese (interface and guide).
-- **Tests:** 600+ (`npm test`) and the desktop side's (`cargo test`).
+- **Tests:** 670+ (`npm test`) and the desktop side's (`cargo test`).
 
-**Next:** technique recipes and tutorials (XRD crystallite size, Raman
-I_D/I_G, fluorescence Stern–Volmer, cyclic voltammetry), "Share to
-Vispectra" and "Open with", interactive baseline anchors, multi-technique
-validation.
+**Next:** release `v0.2.3` (the desktop app does not have OPUS, Shimadzu,
+double-click opening or Ctrl+K until then); then Area 6 in order: waiting
+for a recipe's files and reading archives, the packer for Zenodo, links
+and QR. Still waiting from before: technique recipes and tutorials,
+interactive baseline anchors, multi-technique validation.
 
 ## How to read this roadmap
 
@@ -169,8 +175,15 @@ There are no dates. Milestones are completed when they are ready.
 - [x] Take Vispectra to a phone: published on GitHub Pages; the QR opens
       it there and it installs (manifest + service worker, offline). From
       a phone, the same QR and the share sheet pass it to another phone.
-- [ ] "Share to Vispectra" (Android share target) and "Open with" (file
-      handlers, desktop file associations).
+- [x] "Open with" and double click in the desktop app: Windows (NSIS
+      hooks; the default only for extensions nobody else claims) and Linux
+      (`.desktop`, MIME types with magic so `.spc`, `.0`, `.1` are told
+      apart from other programs' files). The Windows installer builds;
+      **not yet tried on a real Windows install.**
+- [ ] "Share to Vispectra" (Android share target) and file handlers of the
+      installed web app.
+- [x] Ctrl+K: find an operation by its number, symbol or name (three
+      languages, accents ignored) and the app's actions.
 - [ ] Desktop app (Tauri): optionally serve the app on the local network
       with a QR (same Wi-Fi), to use it on a phone without internet.
 - [x] Undo / redo of the whole work (Ctrl+Z, Ctrl+Shift+Z): treatment,
@@ -330,6 +343,158 @@ architecture.
 author's assistance, with complete documentation and a citable DOI per
 release.
 
+### Area 6 - Recipes as a language: sharing, links and automation
+**Effort: large**
+
+One idea under all of it: **everything Vispectra does can be written as a
+recipe**, and a recipe is enough to redo it. A person, a colleague, a batch
+or an AI assistant all go through the same YAML; the numbers are always
+Vispectra's, never the assistant's. Every new setting (analysis or figure)
+is born as a recipe key first and a control in the interface second, so it
+is at once available to people, batches and assistants.
+
+Rules that do not bend:
+- The app stays offline and sends nothing. It downloads only what a link
+  points at, after asking, and never uploads the user's data.
+- No API keys or connections to AI services inside the app. The link to an
+  assistant lives outside it (a link, a local MCP server).
+- Nothing is guessed in silence: what a recipe says and cannot be followed
+  is left out and said (ADR-0107).
+- No sessions kept in the browser: a waiting recipe lives while the tab
+  is open; the same link or QR builds it again.
+- Everything in JavaScript, the same code in the web, the desktop app,
+  batches and the MCP server, so they give the same numbers. Rust stays
+  in the Tauri shell (and, if a calculation is ever too slow, compiled to
+  WebAssembly and called from the same JavaScript).
+
+**1. Schema and checking (done):**
+- [x] `src/services/configSpec.js`: what each figure and data setting
+      accepts, declared once; `services/config.js` reads with it.
+- [x] `src/services/recipeSchema.js`: `validateRecipe()` (where, what, and
+      the closest key or operation to a typo; an operation also by its
+      symbol or English name) and `recipeJsonSchema()`.
+- [x] `docs/recipe.schema.json` (JSON Schema 2020-12, made by
+      `tools/recipe-schema.mjs`; a test fails if it is out of date): every
+      section and every operation with its parameters, limits and
+      defaults. For editors and for assistants.
+- [x] The recipe's report in the app lists its problems first.
+- [x] `files:` (expected data: name or `match` + `count`, `size`,
+      `sha256` of 16–64 hex digits, `url`) and `source:` (`doi` or `url`).
+      Read and listed; not acted on yet.
+
+**2. Waiting for the files, and archives:**
+- [ ] Waiting mode: a recipe with `files:` shows what is missing ("2 of 3:
+      blanco.csv…"), ticks each file as it arrives, and goes on by itself
+      when all are there.
+- [ ] Matching by name, then by SHA-256 (renamed downloads such as
+      `muestra_01 (1).csv` still match); `crypto.subtle`, offline.
+- [ ] "✓ The same data this figure was made with" / "⚠ blanco.csv is not
+      the original".
+- [ ] Archives: `.zip` (the inflate already used for `.xlsx`), `.tar`,
+      `.tar.gz`/`.tgz`, `.gz` (the browser's `DecompressionStream`). Inside
+      one, only the files the recipe expects are taken. `.rar` and `.7z`
+      are not read (proprietary or too heavy): the app says to unpack them
+      or pack them again as `.zip`.
+
+**3. Packing a work for Zenodo (or any cloud):**
+- [ ] "Package for sharing": one `.zip` with the data files as they were
+      opened, `vispectra.yaml` (the recipe, with `files:` and their
+      SHA-256 filled in), a `README.txt` that says how to open it, and the
+      figure. Made in the browser, offline.
+- [ ] Zenodo is the recommended home, and the app says why: free (50 GB per
+      deposit), permanent, a DOI that can be cited in the paper, it does
+      not use the space of the user's own email or cloud account, and
+      Vispectra can download from it directly (it allows it; Google Drive
+      and OneDrive do not). Other places work too (GitHub, Figshare,
+      Hugging Face directly; Drive, Dropbox, OneDrive through the waiting
+      mode).
+- [ ] The canonical deposit: data + `vispectra.yaml`. Its link is only
+      `#doi=10.5281/zenodo.…` (about 60 characters, whatever the size of
+      the data): Vispectra asks Zenodo for the record's files, finds the
+      recipe and takes the data.
+- [ ] A plain warning when packing: data in a public deposit are public.
+
+**4. Links and QR:**
+- [ ] The app reads its link: `#doi=…`, `#data=<https url>`, and a short
+      recipe inline. The part after `#` never reaches the server.
+- [ ] A dialog before any download: "This link wants to open 3 files
+      (2.1 MB) from zenodo.org. Download and open them?". `https` only,
+      a size limit, the recipe checked before it is applied, the files read
+      by the same readers that already stand damaged files.
+- [ ] Clouds that do not allow it (Drive, OneDrive): the waiting mode with
+      their download links. The desktop app can download them itself.
+- [ ] "Share this analysis": the link of the current work and its QR (the
+      QR code generator is already here), also on the infographic.
+- [ ] `vispectra://` links open the desktop app.
+
+**5. A compact notation (for links, QR and tokens):**
+- [ ] The same recipe in a short form, from the operations' symbols:
+      `v1:Rf>Km>Tb(indirect)` instead of 427 characters of YAML. Defaults
+      left out; a version at the start so old links keep working; YAML
+      stays the canonical, readable form.
+- [ ] A round-trip test (YAML → short → YAML) over every recipe.
+- Measured: deflate + base64url of the YAML saves only ~10 % (427 → 383
+  characters); the words are what make it long, not redundancy.
+  Encryption makes nothing shorter.
+
+**6. Working with AI assistants (outside the app):**
+- [ ] "Copy summary": the recipe and the results with their uncertainties
+      as text, to paste back to an assistant.
+- [ ] `llms.txt` on the site: what Vispectra is, the recipe format, where
+      the schema is, how to build a link. An assistant that reads the web
+      learns from it.
+- [ ] A command line, `vispectra run recipe.yaml data/*` (Node), for
+      results and tables.
+- [ ] Drawing the figure without a browser: split `src/plot/renderer.js`
+      (about 40 uses of the DOM) into a layer that writes the SVG as text
+      and one that puts it on the page; text measured from the bundled
+      fonts' metrics instead of `getBBox`. The same figure from the app,
+      the PDF, batches and the server; export becomes more predictable.
+- [ ] A local MCP server in JavaScript (stdin/stdout JSON-RPC, written
+      here, no SDK): read files, check and apply recipes, give results and
+      the figure.
+- [ ] One executable for Windows and Linux (Deno or Bun), optionally
+      installed with the desktop app.
+
+**7. Finer settings:**
+- [ ] An inventory, with the author, of the analysis and figure settings
+      still missing; each added first to `configSpec.js` or to an
+      operation's parameters, then to the interface.
+
+**Open decisions:**
+- The link's keys: English (`#recipe=`, `#data=`, `#doi=`), Spanish, or
+  English with aliases.
+- The compact notation's syntax: separators, how parameters and units are
+  written, and freezing the symbols (once used in links they cannot
+  change, even if the table is reordered).
+- The default hash length in `files:` (16 hex digits identify a file; 64
+  are needed only to prove it).
+- The size limit for downloads from a link, and whether any `https` host is
+  allowed or only a list.
+- The recipe's name inside a deposit (`vispectra.yaml` proposed) and
+  whether the packer also adds the treated data as CSV and a license
+  suggestion (CC BY 4.0).
+- The format of "Copy summary" (Markdown table, YAML, both).
+- Deno or Bun for the single executable; shipped with the desktop app or
+  apart.
+- The MCP server written here or on the official SDK (here: no
+  dependencies, but its protocol updates are ours to follow).
+
+**Area closure criteria:** a paper can say "data and figure:
+10.5281/zenodo.X" with a QR, and whoever opens it sees the same spectra,
+treatment, figure and results; an assistant can write a recipe that is
+checked before it runs, and get the results back.
+
+## Further out
+
+- Validation of the Windows "Open with" on a real install; serving the
+  desktop app on the local network with a QR (phones on the same Wi-Fi).
+- Large data (Raman maps, hundreds of thousands of spectra): the heavy
+  calculation in Rust compiled to WebAssembly, if JavaScript is too slow.
+- More vendor formats by demand (each one with openly licensed samples and
+  checked against the vendor's own export).
+- Tutorial videos in English and Portuguese (the Spanish ones are made).
+
 ## Public Releases
 
 Versions are published when a coherent set of features is ready. Numbering
@@ -342,7 +507,8 @@ follows [SemVer](https://semver.org/).
 | `v0.2.0` | Scientific module (S1–S4), calibration and batches, figures and posters, web + installable + desktop app, EN/ES/PT | **Released** 2026-12-13 |
 | `v0.2.1` | Excel workbooks (.xlsx) read; empty cells no longer drop rows; every peak position with its error | **Released** 2026-12-14 |
 | `v0.2.2` | SPC (Galactic/GRAMS) and OMNIC SPA read; solved cases on the empty screen; kinetic k units per order; batch series by temperature | **Released** 2026-12-16 |
-| `v0.3.0` | Technique recipes and tutorials, share to / open with, interactive baseline anchors | planned |
+| `v0.2.3` | Bruker OPUS and Shimadzu read; double click / "Open with" in the desktop app; Ctrl+K; recipe schema and checking | next |
+| `v0.3.0` | Recipes as a language (Area 6: waiting for files, archives, packer for Zenodo, links and QR), technique recipes and tutorials, interactive baseline anchors | planned |
 | `v0.4.0-alpha` | Multi-technique validation (XRD, Raman, IR, XPS) | planned |
 | `v1.0.0` | Stable, public API, full docs, DOI per release | planned |
 

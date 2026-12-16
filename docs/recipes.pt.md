@@ -186,6 +186,41 @@ imprimir, PDF e SVG são vetoriais e não precisam disso.
 Com `auto: true`, soltar a receita junto com vários arquivos dá uma figura
 por arquivo: cada um é aberto, tratado, enquadrado e exportado na sua vez.
 
+### `files` e `source`: os dados para os quais foi feita
+
+Uma receita pode dizer quais dados espera, e onde estão:
+
+```yaml
+files:
+  - muestra_01.csv
+  - name: blanco.csv
+    size: 2048
+    sha256: 3f2a9c0b1d4e5f60      # os 64 dígitos hex, ou os primeiros 16 ou mais
+    url: https://zenodo.org/records/…/files/blanco.csv
+  - {match: "t_*.csv", count: 40} # um grupo, por padrão
+source:
+  doi: 10.5281/zenodo.14170891     # ou url: https://…
+```
+
+A impressão digital SHA-256 diz se um arquivo é exatamente o usado ao fazer
+a receita, mesmo com outro nome. O Vispectra usará esta seção para esperar
+os arquivos e conferi-los (veja o roadmap); hoje ele a lê, a confere e a
+lista no relatório.
+
+## Conferir uma receita
+
+O que uma receita diz e o Vispectra não consegue seguir é omitido e dito no
+relatório, com onde está e, se é um erro de digitação, o que se quis dizer:
+`graph.fontFamly: o Vispectra não conhece «fontFamly»; omitido. Você quis
+dizer «fontFamily»?`, `pipeline[1].type: não existe a operação «Sg»… Você
+quis dizer «smooth.savgol»?`. O resto da receita é aplicado do mesmo jeito.
+
+Cada chave, cada operação e seus parâmetros, com seus limites, estão em
+[`docs/recipe.schema.json`](recipe.schema.json) (JSON Schema): editores que
+o leem (VS Code com a extensão de YAML, por exemplo) completam e conferem
+uma receita enquanto ela é escrita, e assistentes podem escrever receitas
+corretas a partir dele.
+
 ## Quando um critério não consegue decidir
 
 Nada é adivinhado em silêncio (ADR-0107). Cada escolha feita a partir de um

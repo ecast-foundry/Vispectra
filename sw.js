@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = 'b2d871e76a5b';
+const VERSION = 'fe9783607c92';
 const SHELL = [
   './',
   'index.html',
@@ -93,6 +93,7 @@ const SHELL = [
   'src/ui/history.js',
   'src/services/config.js',
   'src/services/yaml.js',
+  'src/services/recipeSchema.js',
   'src/services/recipe.js',
   'src/ui/askModal.js',
   'src/plot/renderer.js',
@@ -137,6 +138,7 @@ const SHELL = [
   'src/services/bugReport.js',
   'src/services/qr.js',
   'src/chem/inchi.js',
+  'src/services/configSpec.js',
   'src/plot/axes.js',
   'src/plot/layout.js',
   'src/plot/downsampler.js',

@@ -32,6 +32,8 @@ export const DEFAULT_SIZES = Object.freeze({
 });
 
 const LIMITS = { tick: [4, 48], label: [4, 48], title: [4, 64], legend: [4, 48], minor: [3, 36], axis: [0.1, 6], tickLength: [0, 20] };
+/** [min, max] of each size (pt), for the recipe schema. */
+export const SIZE_LIMITS = LIMITS;
 
 /** Sizes with defaults and limits applied (pt). */
 export function resolveSizes(sizes = {}) {

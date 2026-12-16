@@ -37,6 +37,12 @@
 //   export:    format, transparent, width, height, dpi (PNG/JPEG, 72–2400),
 //              name ("{file}_{recipe}"),
 //              auto (export each file right after the recipe is applied)
+//   files:     the data it expects, so that it can wait for them and
+//              check them: a name, or {name, size, sha256, url}, or
+//              {match: "*.csv", count: 40}
+//   source:    where those data live: {doi: 10.5281/zenodo.…} or {url}
+// What each key accepts, and the check of a whole recipe, are in
+// services/recipeSchema.js.
 //
 // Nothing here guesses in silence: every choice made from a criterion
 // becomes a note ("Y: 6 columns match ^t_"), and a criterion that
@@ -50,7 +56,7 @@ import { configToStatePatch } from './config.js';
 import { columnProfile, isUninformative, isMonotonic, guessXColumn } from './columns.js';
 
 /** Sections that only a recipe has (a saved config never writes them). */
-const RECIPE_SECTIONS = ['recipe', 'focus', 'highlight', 'expect', 'export', 'labels', 'times', 'layout'];
+const RECIPE_SECTIONS = ['recipe', 'focus', 'highlight', 'expect', 'export', 'labels', 'times', 'layout', 'files', 'source'];
 export const METRICS = ['max', 'range', 'area', 'mean', 'last'];
 const FADE_COLOR = '#b9b9b9';
 
@@ -135,6 +141,8 @@ export function recipeFromConfig(config) {
     highlight: config.highlight ?? null,
     expect: config.expect && typeof config.expect === 'object' ? config.expect : null,
     export: config.export && typeof config.export === 'object' ? config.export : null,
+    files: expectedFiles(config.files),
+    source: sourceOf(config.source),
   };
   recipe.contents = describeRecipe(recipe);
   return recipe;
@@ -156,7 +164,42 @@ export function describeRecipe(r) {
   if (p.annotations?.length) out.push('annotations');
   if (r.expect) out.push('expect');
   if (r.export) out.push('export');
+  if (r.files?.length) out.push('files');
   return out;
+}
+
+/**
+ * The files a recipe expects, each { name } or { match, count }, with
+ * size, sha256 (lower case) and url when given. Entries that name no
+ * file are left out (the schema reports them).
+ */
+export function expectedFiles(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const f of list) {
+    if (typeof f === 'string' && f.trim()) { out.push({ name: f.trim() }); continue; }
+    if (!f || typeof f !== 'object') continue;
+    const e = {};
+    if (typeof f.name === 'string' && f.name.trim()) e.name = f.name.trim();
+    else if (typeof f.match === 'string' && f.match.trim()) {
+      e.match = f.match.trim();
+      if (Number.isInteger(f.count) && f.count > 0) e.count = f.count;
+    } else continue;
+    if (Number.isInteger(f.size) && f.size >= 0) e.size = f.size;
+    if (typeof f.sha256 === 'string' && /^[0-9a-f]{16,64}$/i.test(f.sha256)) e.sha256 = f.sha256.toLowerCase();
+    if (typeof f.url === 'string' && /^https:\/\/\S+$/.test(f.url)) e.url = f.url;
+    out.push(e);
+  }
+  return out;
+}
+
+/** Where a recipe's data live: { doi } and/or { url }, or null. */
+export function sourceOf(s) {
+  if (!s || typeof s !== 'object') return null;
+  const out = {};
+  if (typeof s.doi === 'string' && /^10\.\d{4,9}\/\S+$/.test(s.doi.trim())) out.doi = s.doi.trim();
+  if (typeof s.url === 'string' && /^https:\/\/\S+$/.test(s.url.trim())) out.url = s.url.trim();
+  return Object.keys(out).length ? out : null;
 }
 
 // ── Columns ──
@@ -619,7 +662,7 @@ export function checkExpect(expect, data) {
 
 // ── Export ──
 
-const FORMATS = ['svg', 'png', 'jpeg', 'pdf'];
+export const FORMATS = ['svg', 'png', 'jpeg', 'pdf'];
 
 /** Export settings of a recipe for one file: { format, transparent, width, height, name, auto }. */
 export function exportPlan(spec, { file = '', recipe = '', date = new Date() } = {}) {

@@ -180,6 +180,40 @@ With `auto: true`, dropping the recipe together with several files gives
 one figure per file. Each file is opened, treated, focused and exported in
 turn.
 
+### `files` and `source`: the data it was made for
+
+A recipe can say which data it expects, and where they live:
+
+```yaml
+files:
+  - muestra_01.csv
+  - name: blanco.csv
+    size: 2048
+    sha256: 3f2a9c0b1d4e5f60      # all 64 hex digits, or the first 16 or more
+    url: https://zenodo.org/records/…/files/blanco.csv
+  - {match: "t_*.csv", count: 40} # a group, by pattern
+source:
+  doi: 10.5281/zenodo.14170891     # or url: https://…
+```
+
+The SHA-256 tells whether a file is exactly the one the recipe was made
+with, even under another name. Vispectra will use this section to wait for
+the files and check them (see the roadmap); today it is read, checked and
+listed in the report.
+
+## Checking a recipe
+
+What a recipe says that Vispectra cannot follow is left out and said in the
+report, with where it is and, for a typo, what was probably meant:
+`graph.fontFamly: Vispectra does not know “fontFamly”; left out. Did you
+mean “fontFamily”?`, `pipeline[1].type: there is no operation “Sg”… Did you
+mean “smooth.savgol”?`. The rest of the recipe still applies.
+
+Every key, every operation and its parameters, with their limits, are in
+[`docs/recipe.schema.json`](recipe.schema.json) (JSON Schema): editors that
+read it (VS Code with the YAML extension, for one) complete and check a
+recipe as it is written, and assistants can write correct ones from it.
+
 ## When a criterion cannot decide
 
 Nothing is guessed in silence (ADR-0107). Each choice made from a
