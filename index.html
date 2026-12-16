@@ -73,6 +73,8 @@
     <link rel="modulepreload" href="src/ui/waitPanel.js">
     <link rel="modulepreload" href="src/ui/routePanel.js">
     <link rel="modulepreload" href="src/services/route.js">
+    <link rel="modulepreload" href="src/services/link.js">
+    <link rel="modulepreload" href="src/ui/linkPanel.js">
     <link rel="modulepreload" href="src/services/zip.js">
     <link rel="modulepreload" href="src/services/archive.js">
     <link rel="modulepreload" href="src/services/expected.js">
@@ -141,6 +143,7 @@
     <link rel="modulepreload" href="src/services/filenameMeta.js">
     <link rel="modulepreload" href="src/ui/controls.js">
     <link rel="modulepreload" href="src/plot/ticks.js">
+    <link rel="modulepreload" href="src/services/qr.js">
     <link rel="modulepreload" href="src/plot/legendLayout.js">
     <link rel="modulepreload" href="src/services/sheets.js">
     <link rel="modulepreload" href="src/services/tryCases.js">
@@ -148,7 +151,6 @@
     <link rel="modulepreload" href="src/chem/catalog.js">
     <link rel="modulepreload" href="src/citation.js">
     <link rel="modulepreload" href="src/services/bugReport.js">
-    <link rel="modulepreload" href="src/services/qr.js">
     <link rel="modulepreload" href="src/chem/inchi.js">
     <link rel="modulepreload" href="src/services/configSpec.js">
     <link rel="modulepreload" href="src/plot/axes.js">
@@ -225,6 +227,7 @@
     <button id="btnGuide" type="button" class="btn-shell" data-i18n-title="btn_guide_help" title="Open the guide"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-book"/></svg><span data-i18n="btn_guide">Guide</span></button>
     <span id="recipeChip" class="recipe-chip" hidden>
       <button id="recipeChipName" type="button" class="recipe-chip__name" data-i18n-title="recipe.chip_help" title="Active recipe"></button>
+      <button id="recipeChipShare" type="button" class="recipe-chip__off recipe-chip__share" data-i18n-title="share_help" data-i18n-aria-label="share_title" title="Link and QR" aria-label="Link and QR" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-link"/></svg></button>
       <button id="recipeChipOff" type="button" class="recipe-chip__off" data-i18n-title="recipe.chip_off" data-i18n-aria-label="recipe.chip_off" title="Deactivate" aria-label="Deactivate"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
       <div id="recipeReport" class="recipe-report" hidden></div>
     </span>
@@ -569,6 +572,49 @@
     </div>
   </form>
   <form method="dialog"><button id="phoneClose" type="submit" data-i18n="close">Close</button></form>
+</dialog>
+<!-- A link (#doi=…) asks before downloading (src/ui/linkPanel.js) -->
+<dialog id="linkDialog" class="phone-dialog" aria-labelledby="linkTitle">
+  <form method="dialog" class="link-form">
+    <h2 id="linkTitle" data-i18n="link_title">Open from a link</h2>
+    <p><strong id="linkWhat" class="link-what"></strong></p>
+    <p id="linkText"></p>
+    <p id="linkSafe" class="phone-note" data-i18n="link_safe">Only https; at most 512 MB. Nothing of yours is sent: only the requests for the files.</p>
+    <p><a id="linkDoiOrg" href="#" target="_blank" rel="noopener noreferrer" data-i18n="link_doi_org" hidden>See it at doi.org</a></p>
+    <div class="phone-actions link-actions">
+      <button id="linkOpen" type="submit" value="open" class="btn-primary" data-i18n="link_open">Download and open</button>
+      <button id="linkCancel" type="submit" value="cancel" class="btn-secondary" data-i18n="link_cancel">Not now</button>
+    </div>
+  </form>
+</dialog>
+<!-- The link and QR of the deposit on screen -->
+<dialog id="shareDialog" class="phone-dialog" aria-labelledby="shareTitle">
+  <h2 id="shareTitle" data-i18n="share_title">Link and QR</h2>
+  <p data-i18n="share_text">Whoever opens it gets this recipe with these data, downloaded from the deposit, and the same figure. For a poster, a slide or a paper.</p>
+  <p><strong id="shareWhat" class="link-what"></strong></p>
+  <div id="shareQr" class="phone-qr"></div>
+  <label class="phone-url"><span class="sr-only" data-i18n="phone_link">Link</span>
+    <input id="shareUrl" type="text" readonly></label>
+  <div class="phone-actions">
+    <button id="shareCopy" type="button" data-i18n="phone_copy">Copy link</button>
+    <button id="shareNative" type="button" data-i18n="phone_share" hidden>Share…</button>
+  </div>
+  <div class="share-save">
+    <label><span data-i18n="share_format">Save the QR as</span>
+      <select id="shareFormat">
+        <option value="svg">SVG</option>
+        <option value="pdf">PDF</option>
+        <option value="eps">EPS</option>
+        <option value="png">PNG (600 dpi)</option>
+        <option value="jpeg">JPEG (600 dpi)</option>
+      </select></label>
+    <label><span data-i18n="share_size">Size (cm)</span>
+      <input id="shareCm" type="number" min="1" max="100" step="0.5" value="4"></label>
+    <button id="shareSave" type="button" data-i18n="share_save">Save QR</button>
+  </div>
+  <p class="phone-note phone-note--quiet" data-i18n="share_print">On a poster, at least 3–4 cm, so that a phone reads it from a metre away. SVG, PDF and EPS stay sharp at any size.</p>
+  <p id="shareStatus" class="phone-status" role="status"></p>
+  <form method="dialog"><button type="submit" data-i18n="close">Close</button></form>
 </dialog>
 <!-- Keyboard shortcuts ("?" opens it) -->
 <dialog id="shortcutsDialog" class="shortcuts" aria-labelledby="shortcutsTitle">

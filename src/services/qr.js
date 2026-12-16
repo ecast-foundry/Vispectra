@@ -61,6 +61,50 @@ export function qrSvg(lib, text, { margin = 4, level = 'M' } = {}) {
     + `<rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#14202B"/></svg>`;
 }
 
+/**
+ * The QR for print, in vector forms of a given size: SVG (its width and
+ * height in cm, so a drawing program places it at that size) and EPS
+ * (what print shops ask for). Dark modules joined per row.
+ * @param {boolean[][]} m  qrMatrix()
+ */
+export function qrForPrint(m, { cm = 4, margin = 4, format = 'svg' } = {}) {
+  const n = m.length, size = n + margin * 2;
+  const runs = [];
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (!m[r][c]) continue;
+      let e = c;
+      while (e + 1 < n && m[r][e + 1]) e++;
+      runs.push([c + margin, r + margin, e - c + 1]);
+      c = e;
+    }
+  }
+  if (format === 'eps') {
+    const pt = (cm / 2.54) * 72, k = pt / size, f = (v) => +(v * k).toFixed(3);
+    const box = Math.ceil(pt);
+    return ['%!PS-Adobe-3.0 EPSF-3.0', `%%BoundingBox: 0 0 ${box} ${box}`, `%%HiResBoundingBox: 0 0 ${pt.toFixed(3)} ${pt.toFixed(3)}`,
+      '%%Creator: Vispectra', '%%EndComments',
+      `1 1 1 setrgbcolor 0 0 ${pt.toFixed(3)} ${pt.toFixed(3)} rectfill`, '0.078 0.125 0.169 setrgbcolor',
+      ...runs.map(([x, y, w]) => `${f(x)} ${f(size - y - 1)} ${f(w)} ${f(1)} rectfill`),
+      'showpage', '%%EOF', ''].join('\n');
+  }
+  const d = runs.map(([x, y, w]) => `M${x} ${y}h${w}v1h-${w}z`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${cm}cm" height="${cm}cm" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges">`
+    + `<rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#14202B"/></svg>`;
+}
+
+/**
+ * Pixels for a raster QR: whole pixels per module (sharp edges), the
+ * nearest to `cm` at `dpi`; the dpi written is the one that gives that
+ * size exactly.
+ */
+export function qrRaster(n, { cm = 4, dpi = 600, margin = 4 } = {}) {
+  const size = n + margin * 2;
+  const module = Math.max(1, Math.round(((cm / 2.54) * dpi) / size));
+  const pixels = module * size;
+  return { module, pixels, dpi: Math.round(pixels / (cm / 2.54)) };
+}
+
 /** The modules of the QR (for tests): boolean rows. */
 export function qrMatrix(lib, text, level = 'M') {
   const qr = lib(0, level);

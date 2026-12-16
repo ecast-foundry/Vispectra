@@ -267,6 +267,33 @@ per_file:                           # lo que cambia en algunos archivos
 el resto de la receta, en orden. Un patrón que empieza con `*` va entre
 comillas.
 
+## Un vínculo y un QR
+
+Pon los datos y la receta en un depósito de Zenodo, y su vínculo abre el
+análisis completo:
+
+```
+https://ecast-foundry.github.io/Vispectra/#doi=10.5281/zenodo.1234567
+```
+
+Unos 70 caracteres, sin importar el tamaño de los datos: cabe en un QR
+de un cartel. A quien lo abre se le pregunta una vez («Descargar y
+abrir»; antes no se le pide nada a Zenodo), y Vispectra lista los
+archivos del depósito, toma su receta, descarga los datos que lista (por
+nombre, por patrón, o de dentro de los comprimidos del depósito),
+comprueba cada uno con su SHA-256 y arma la figura. Un depósito con
+varias recetas, o sin ninguna, entra completo (cada archivo a su receta,
+como arriba). `#zenodo=1234567` es lo mismo; `#url=https://…` abre un
+archivo (un `.zip`, una receta, un archivo de datos) de un sitio que lo
+permita.
+
+Con la receta en pantalla, el botón de vínculo de su etiqueta da el
+vínculo y su QR (copiar, compartir, o guardar el QR en SVG, PDF, EPS,
+PNG o JPEG al tamaño en cm que quieras, para el cartel). Por
+ahora solo se abren desde un vínculo los DOI de Zenodo; para otros, y
+para Google Drive u OneDrive, la receta espera los archivos arrastrados
+a mano.
+
 ## Revisar una receta
 
 Lo que una receta dice y Vispectra no puede seguir se omite y se dice en el

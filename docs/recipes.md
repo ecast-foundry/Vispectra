@@ -260,6 +260,31 @@ per_file:                           # what changes for some files
 of the recipe, in order. A pattern that starts with `*` is written in
 quotes.
 
+## A link and a QR
+
+Put the data and the recipe in a Zenodo deposit, and its link opens the
+whole analysis:
+
+```
+https://ecast-foundry.github.io/Vispectra/#doi=10.5281/zenodo.1234567
+```
+
+About 70 characters, whatever the size of the data: it fits a QR on a
+poster. Whoever opens it is asked once ("Download and open"; nothing is
+asked of Zenodo before), then Vispectra lists the deposit's files, takes
+its recipe, downloads the data it lists (by name, by pattern, or from
+inside the deposit's archives), checks each by its SHA-256 and makes the
+figure. A deposit with several recipes, or none, comes in whole (each
+file to its recipe, as above). `#zenodo=1234567` is the same;
+`#url=https://…` opens one file (a `.zip`, a recipe, a data file) from a
+site that allows it.
+
+With the recipe on screen, the link button on its chip gives the link
+and its QR (copy, share, or save the QR in SVG, PDF, EPS, PNG or JPEG
+at a size in cm, for the poster). Only Zenodo
+DOIs open from a link for now; for others, and for Google Drive or
+OneDrive, the recipe waits for the files dropped by hand.
+
 ## Checking a recipe
 
 What a recipe says that Vispectra cannot follow is left out and said in the

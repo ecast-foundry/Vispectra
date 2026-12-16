@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **A link opens an analysis:** `…/Vispectra/#doi=10.5281/zenodo.N`
+  (about 70 characters, whatever the data) asks once, then lists the
+  deposit's files, takes its recipe, downloads the data it lists (also
+  from inside its archives), checks them by SHA-256 and makes the
+  figure. `#zenodo=N` too; `#url=https://…` opens one file. **Link and
+  QR** on the recipe chip: copy, share, or save the QR for print in SVG,
+  PDF, EPS, PNG or JPEG (600 dpi, whole pixels per module) at a size in
+  cm. Only Zenodo DOIs for now; nothing is sent but the requests for the
+  files.
 - Many files and a few recipes (one per kind of measurement): each file
   goes to its recipe by name, by pattern (the most specific), by content
   (its X range against the recipe's `expect`, for headerless files and

@@ -444,23 +444,33 @@ Rules that do not bend:
       and OneDrive do not). Other places work too (GitHub, Figshare,
       Hugging Face directly; Drive, Dropbox, OneDrive through the waiting
       mode).
-- [ ] The canonical deposit: data + `vispectra.yaml`. Its link is only
+- [x] The canonical deposit: data + `vispectra.yaml`. Its link is only
       `#doi=10.5281/zenodo.…` (about 60 characters, whatever the size of
       the data): Vispectra asks Zenodo for the record's files, finds the
       recipe and takes the data.
 - [ ] A plain warning when packing: data in a public deposit are public.
 
 **4. Links and QR:**
-- [ ] The app reads its link: `#doi=…`, `#data=<https url>`, and a short
-      recipe inline. The part after `#` never reaches the server.
-- [ ] A dialog before any download: "This link wants to open 3 files
-      (2.1 MB) from zenodo.org. Download and open them?". `https` only,
-      a size limit, the recipe checked before it is applied, the files read
-      by the same readers that already stand damaged files.
-- [ ] Clouds that do not allow it (Drive, OneDrive): the waiting mode with
-      their download links. The desktop app can download them itself.
-- [ ] "Share this analysis": the link of the current work and its QR (the
-      QR code generator is already here), also on the infographic.
+- [x] The app reads its link: `#doi=10.5281/zenodo.…` (also `#zenodo=N`,
+      and a `https://doi.org/…` form), `#url=<https>` for one file (a .zip,
+      a recipe, data). The part after `#` never reaches the server
+      (`services/link.js`). A recipe that lists its data takes them from
+      the deposit (by name, pattern, or inside its archives); otherwise
+      the deposit comes in whole.
+- [ ] A short recipe inline in the link (needs the compact notation, 5).
+- [x] One question before any download, saying from where and what is
+      sent (nothing of the user's); nothing is asked of Zenodo before it.
+      `https` only, 512 MB, each file checked by its SHA-256 and read by
+      the same readers. (It does not say the number and size of the files:
+      knowing them would mean asking Zenodo first.)
+- [x] Clouds that do not allow it (Drive, OneDrive): the waiting mode with
+      their download links. A DOI that is not Zenodo says so, with its
+      doi.org link.
+- [ ] The desktop app downloads them itself (Rust).
+- [x] "Link and QR" on the recipe chip: the link of the deposit on screen
+      and its QR (copy, share; the QR saved in SVG, PDF, EPS, PNG or JPEG
+      at a size in cm, raster at 600 dpi with whole pixels per module).
+- [ ] The same on the infographic.
 - [ ] `vispectra://` links open the desktop app.
 
 **5. A compact notation (for links, QR and tokens):**
@@ -626,8 +636,8 @@ early so that later work is not ad hoc.
 - [ ] Vendored libraries listed with their versions and checksums.
 
 **Open decisions:**
-- The link's keys: English (`#recipe=`, `#data=`, `#doi=`), Spanish, or
-  English with aliases.
+- ~~The link's keys~~: English (`#doi=`, `#zenodo=`, `#url=`), decided
+  with the first links (2026-12-16).
 - The compact notation's syntax: separators, how parameters and units are
   written, and freezing the symbols (once used in links they cannot
   change, even if the table is reordered).

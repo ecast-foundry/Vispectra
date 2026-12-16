@@ -266,6 +266,31 @@ per_file:                           # o que muda em alguns arquivos
 `per_file` pega padrões sobre o nome do arquivo; suas chaves vão sobre o
 resto da receita, em ordem. Um padrão que começa com `*` vai entre aspas.
 
+## Um link e um QR
+
+Ponha os dados e a receita num depósito do Zenodo, e seu link abre a
+análise inteira:
+
+```
+https://ecast-foundry.github.io/Vispectra/#doi=10.5281/zenodo.1234567
+```
+
+Uns 70 caracteres, qualquer que seja o tamanho dos dados: cabe num QR de
+um pôster. Quem o abre recebe uma pergunta («Baixar e abrir»; antes nada
+é pedido ao Zenodo), e o Vispectra lista os arquivos do depósito, pega
+sua receita, baixa os dados que ela lista (pelo nome, por padrão, ou de
+dentro dos compactados do depósito), confere cada um pelo SHA-256 e
+monta a figura. Um depósito com várias receitas, ou nenhuma, entra
+inteiro (cada arquivo para sua receita, como acima). `#zenodo=1234567` é
+o mesmo; `#url=https://…` abre um arquivo (um `.zip`, uma receita, um
+arquivo de dados) de um site que permita.
+
+Com a receita na tela, o botão de link da sua etiqueta dá o link e seu
+QR (copiar, compartilhar, ou salvar o QR em SVG, PDF, EPS, PNG ou JPEG
+no tamanho em cm que quiser, para o pôster). Por enquanto só
+DOIs do Zenodo abrem a partir de um link; para outros, e para Google
+Drive ou OneDrive, a receita espera os arquivos arrastados à mão.
+
 ## Conferir uma receita
 
 O que uma receita diz e o Vispectra não consegue seguir é omitido e dito no

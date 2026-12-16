@@ -1,0 +1,70 @@
+// ============================================================
+// SERVICES — A LINK THAT OPENS AN ANALYSIS
+// ============================================================
+// https://…/Vispectra/#doi=10.5281/zenodo.N opens the deposit: its
+// recipes and its data, downloaded after one question, and the figure
+// made. #url=https://… does the same with one file (a .zip, a recipe, a
+// data file). The link is short whatever the size of the data, so it
+// fits a QR on a poster. Only Zenodo DOIs for now (their API lists the
+// files and lets a page download them); a #url must be https and from a
+// site that allows it (services/remote.js).
+// The hash is never sent to a server: only the app reads it.
+// Pure.
+// ============================================================
+import { zenodoId, isDirect } from './remote.js';
+import { archiveKind } from './archive.js';
+
+/** A DOI as written in a link or a citation: bare, doi:…, or https://doi.org/… */
+export function cleanDoi(text) {
+  return String(text || '').trim()
+    .replace(/^https?:\/\/(dx\.)?doi\.org\//i, '')
+    .replace(/^doi:\s*/i, '');
+}
+
+/**
+ * What a page's hash asks to open.
+ * @returns {{ doi: string } | { url: string } | { error: 'LINK_DOI_NOT_ZENODO'|'LINK_URL_NOT_DIRECT', value: string } | null}
+ */
+export function parseLink(hash) {
+  const h = String(hash || '').replace(/^#/, '');
+  if (!h) return null;
+  let params;
+  try { params = new URLSearchParams(h); } catch { return null; }
+  // #zenodo=N: the record number alone.
+  const zen = params.get('zenodo');
+  if (zen && /^\d+$/.test(zen.trim())) return { doi: `10.5281/zenodo.${zen.trim()}` };
+  const doi = params.get('doi');
+  if (doi) {
+    const d = cleanDoi(doi);
+    return zenodoId(d) ? { doi: d } : { error: 'LINK_DOI_NOT_ZENODO', value: d };
+  }
+  const url = params.get('url');
+  if (url) return isDirect(url.trim()) ? { url: url.trim() } : { error: 'LINK_URL_NOT_DIRECT', value: url.trim() };
+  return null;
+}
+
+/** The link that opens a deposit or a file, on the public page. */
+export function linkFor(base, { doi, url } = {}) {
+  const b = String(base).replace(/#.*$/, '');
+  if (doi) return `${b}#doi=${cleanDoi(doi)}`;
+  if (url) return `${b}#url=${encodeURIComponent(url)}`;
+  return b;
+}
+
+const isYaml = (n) => /\.ya?ml$/i.test(n);
+
+/**
+ * What to download first from a deposit's files ([{ name, size, url }]).
+ * @returns {{ recipes: Array, data: Array, archives: Array }}
+ *   recipes: its YAMLs; data: the other files (not archives); archives:
+ *   archives that can be opened (they may hold the recipe or the data)
+ */
+export function sortDeposit(listing) {
+  const recipes = [], data = [], archives = [];
+  for (const f of listing || []) {
+    if (isYaml(f.name)) recipes.push(f);
+    else if (archiveKind(f.name)) { if (archiveKind(f.name) !== 'unread') archives.push(f); }
+    else data.push(f);
+  }
+  return { recipes, data, archives };
+}

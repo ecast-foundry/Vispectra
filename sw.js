@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = 'ecfe2942e529';
+const VERSION = 'ac4b499972cb';
 const SHELL = [
   './',
   'index.html',
@@ -71,6 +71,8 @@ const SHELL = [
   'src/ui/waitPanel.js',
   'src/ui/routePanel.js',
   'src/services/route.js',
+  'src/services/link.js',
+  'src/ui/linkPanel.js',
   'src/services/zip.js',
   'src/services/archive.js',
   'src/services/expected.js',
@@ -139,6 +141,7 @@ const SHELL = [
   'src/services/filenameMeta.js',
   'src/ui/controls.js',
   'src/plot/ticks.js',
+  'src/services/qr.js',
   'src/plot/legendLayout.js',
   'src/services/sheets.js',
   'src/services/tryCases.js',
@@ -146,7 +149,6 @@ const SHELL = [
   'src/chem/catalog.js',
   'src/citation.js',
   'src/services/bugReport.js',
-  'src/services/qr.js',
   'src/chem/inchi.js',
   'src/services/configSpec.js',
   'src/plot/axes.js',

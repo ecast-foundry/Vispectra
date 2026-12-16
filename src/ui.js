@@ -22,6 +22,8 @@ import { updateStackHint, updateLogHint } from './ui/stackPanel.js';
 import { renderWait, describeFiles, orderedFiles, matchExpected } from './ui/waitPanel.js';
 import { renderRoutes } from './ui/routePanel.js';
 import { routeFiles, configForFile } from './services/route.js';
+import { parseLink, sortDeposit } from './services/link.js';
+import { askLink, openShare, initLinkPanel } from './ui/linkPanel.js';
 import { makeZip } from './services/zip.js';
 import { archiveKind, unpack } from './services/archive.js';
 import { isExpectedName } from './services/expected.js';
@@ -116,6 +118,8 @@ let waiting = null;
 let routing = null;
 // While "Export all" runs: where each exported figure goes (a .zip).
 let exportSink = null;
+// The deposit (or file) a link opened: its link and QR can be shared.
+let openedFrom = null;
 
 /**
  * A section header that opens and closes its body: a button with
@@ -931,6 +935,8 @@ export function initUI(procesarFn, graficarFn) {
     const chipReport = document.getElementById('recipeReport');
     if (!chip) return;
     chip.hidden = !activeRecipe;
+    const shareBtn = document.getElementById('recipeChipShare');
+    if (shareBtn) shareBtn.hidden = !shareTarget();
     if (!activeRecipe) { if (chipReport) chipReport.hidden = true; return; }
     const { recipe, notes } = activeRecipe;
     // A span inside the button: buttons do not ellipsize their own text.
@@ -998,8 +1004,18 @@ export function initUI(procesarFn, graficarFn) {
     foot.append(again, off);
     chipReport.appendChild(foot);
   }
+  /** What the link and QR of the recipe on screen open: its deposit, or the link that opened it. */
+  function shareTarget() {
+    const src = activeRecipe?.recipe.source;
+    if (src?.doi && zenodoId(src.doi)) return { doi: src.doi };
+    if (openedFrom) return openedFrom;
+    if (src?.url) return { url: src.url };
+    return null;
+  }
+
   function deactivateRecipe() {
     activeRecipe = null;
+    openedFrom = null;
     waiting = null;
     renderWait(null);
     state.exportName = null;
@@ -1010,6 +1026,8 @@ export function initUI(procesarFn, graficarFn) {
     const chipReport = document.getElementById('recipeReport');
     document.getElementById('recipeChipName')?.addEventListener('click', () => { if (chipReport) chipReport.hidden = !chipReport.hidden; });
     document.getElementById('recipeChipOff')?.addEventListener('click', deactivateRecipe);
+    document.getElementById('recipeChipShare')?.addEventListener('click', () => openShare(shareTarget()));
+    initLinkPanel();
     document.addEventListener('click', (e) => {
       if (chipReport && !chipReport.hidden && chip && !chip.contains(e.target)) chipReport.hidden = true;
     });
@@ -1529,6 +1547,68 @@ export function initUI(procesarFn, graficarFn) {
   });
   // Opened with files (double click, "Open with"): they open as if dropped.
   launchedFiles().then((files) => { if (files.length) takeFiles(files); });
+
+  /**
+   * A link (#doi=…, #zenodo=…, #url=…) opens an analysis: one question,
+   * then its recipes and data downloaded (services/link.js, remote.js) and
+   * taken as if dropped. A recipe that lists its data waits for them and
+   * downloads them from the deposit; otherwise the deposit's files come
+   * in whole (archives opened by takeFiles).
+   */
+  async function openFromLink(target) {
+    if (!(await askLink(target)) || target.error) return;
+    const say = (key, params) => setStatus(key, params);
+    try {
+      if (target.url) {
+        say('link_fetching', { host: hostOf(target.url) });
+        const name = decodeURIComponent(new URL(target.url).pathname.split('/').pop() || 'file');
+        const f = await fetchFile(target.url, name, { limit: MAX_BYTES });
+        openedFrom = { url: target.url };
+        await takeFiles([f]);
+        if (waiting && !waiting.busy) await downloadMissing();
+        renderRecipeChip();
+        return;
+      }
+      say('link_fetching', { host: 'zenodo.org' });
+      const r = await fetch(zenodoApi(zenodoId(target.doi)), { credentials: 'omit', referrerPolicy: 'no-referrer' });
+      if (!r.ok) throw Object.assign(new Error('REMOTE_STATUS'), { code: 'REMOTE_STATUS', params: { status: r.status } });
+      const listing = zenodoFilesOf(await r.json());
+      const { recipes, data, archives } = sortDeposit(listing);
+      if (!recipes.length && !data.length && !archives.length) { setStatus('link_empty', { doi: target.doi }, { kind: 'warn' }); return; }
+      openedFrom = { doi: target.doi };
+      let budget = MAX_BYTES;
+      const get = async (list) => {
+        const out = [];
+        for (const [i, d] of list.entries()) {
+          say('link_downloading', { i: i + 1, n: list.length, name: d.name });
+          const f = await fetchFile(d.url, d.name, { limit: budget });
+          budget -= f.size;
+          out.push(f);
+        }
+        return out;
+      };
+      const yamls = await get(recipes);
+      // One recipe that lists its data: it waits for them and takes them
+      // from the deposit (by name, pattern, or inside its archives).
+      const configs = await Promise.all(yamls.map(async (f) => { try { return parseYAML(await f.text()) || {}; } catch { return {}; } }));
+      const lists = configs.filter((c) => isRecipe(c) && !isInfographic(c) && !isProjectConfig(c));
+      if (lists.length === 1 && expectedFiles(lists[0].files).length) {
+        await takeFiles(yamls);
+        if (waiting) { waiting.listing = listing; await downloadMissing(); }
+      } else {
+        // Otherwise the deposit whole: recipes, data and archives.
+        await takeFiles([...yamls, ...(await get([...data, ...archives]))]);
+      }
+      renderRecipeChip();
+    } catch (err) {
+      setStatus(`remote.${err.code || 'REMOTE_REFUSED'}`, { host: target.doi ? 'zenodo.org' : hostOf(target.url), name: err.params?.name || '', status: err.params?.status || '' }, { kind: 'error' });
+    }
+  }
+  {
+    const fromHash = () => { const target = parseLink(window.location.hash); if (target) openFromLink(target); };
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
+  }
 
   function receiveDropped(files, at) {
     // Only pictures, over a figure in Figure mode: notes (a scheme from
