@@ -21,7 +21,7 @@ assistant decides what to do; the numbers are always Vispectra's.
 
 Last updated: 2026-12-16.
 
-- **Current release:** `v0.2.2` (2026-12-16).
+- **Current release:** `v0.2.3` (2026-12-16).
 - **Where it runs:** on the web (<https://ecast-foundry.github.io/Vispectra/>),
   installed as an app on phones and computers (offline), and as a desktop
   app for Windows and Linux (Tauri).
@@ -44,10 +44,10 @@ Last updated: 2026-12-16.
 - **Languages:** English, Spanish, Portuguese (interface and guide).
 - **Tests:** 670+ (`npm test`) and the desktop side's (`cargo test`).
 
-**Next:** release `v0.2.3` (the desktop app does not have OPUS, Shimadzu,
-double-click opening or Ctrl+K until then); then Area 6 in order: waiting
-for a recipe's files and reading archives, the packer for Zenodo, links
-and QR. Still waiting from before: technique recipes and tutorials,
+**Next:** Area 6 in order: what is left of the axes (a common factor,
+log axes, measuring at the export size), stacked panels over one X,
+waiting for a recipe's files and reading archives, the packer for Zenodo,
+links and QR. Still waiting from before: technique recipes and tutorials,
 interactive baseline anchors, multi-technique validation.
 
 ## How to read this roadmap
@@ -191,14 +191,10 @@ There are no dates. Milestones are completed when they are ready.
       installed web app.
 - [x] Ctrl+K: find an operation by its number, symbol or name (three
       languages, accents ignored) and the app's actions.
-- [ ] The web app does not say there is a desktop app: an entry (in About
-      or the top bar, not shown inside the desktop app) that links to the
-      latest release and says what it adds (double click and "Open with",
-      native save, works without a browser); today only the README says it.
-- [ ] The desktop app and the installed app on a phone: a link to the
-      online documentation and to the project (the guide inside works
-      offline, but the way to the site, the releases and the citation
-      should be one click away there too).
+- [x] The web app says there is a desktop app: an icon in the top bar
+      (before ORCID) that leads to the latest release and says what it
+      adds. The desktop app and the installed app (phone, computer) show
+      instead a link to the site and its guide (`src/ui/aboutPanel.js`).
 - [ ] Desktop app (Tauri): optionally serve the app on the local network
       with a QR (same Wi-Fi), to use it on a phone without internet.
 - [x] Undo / redo of the whole work (Ctrl+Z, Ctrl+Shift+Z): treatment,
@@ -350,6 +346,7 @@ architecture.
 - [x] `v0.2.0` (2026-12-13): the first release with the desktop installers (version DOI `10.5281/zenodo.25170382`)
 - [x] `v0.2.1` (2026-12-14): Excel workbooks read; fixes (empty cells, peak errors) (version DOI `10.5281/zenodo.25219647`)
 - [x] `v0.2.2` (2026-12-16): SPC and OMNIC SPA read; solved cases on the empty screen; kinetic units per order; series by temperature (version DOI `10.5281/zenodo.25300311`)
+- [x] `v0.2.3` (2026-12-16): OPUS and Shimadzu read; double click and "Open with"; Ctrl+K; recipes checked; finer legend; axis numbers that never touch
 - [ ] Update Zenodo description to reflect the parser being operational
       (currently says "does not yet parse files")
 - [ ] Stable version `v1.0.0` published in Zenodo without embargo
@@ -515,6 +512,15 @@ defaults draw what was drawn before.
   for Positioning Tick Labels on Axes* (IEEE TVCG 2010); Nature's figure
   guide (labels must not overlap each other or the data); 3–5 labelled
   ticks on a small figure, more on a large one.
+- [ ] **Stacked panels over one X:** several Y segments one over another
+      sharing the X axis (numbers only at the bottom), each with its own
+      Y axis, numbers and title; which curves go in each segment; height
+      ratio of each, with or without space between them; one legend or one
+      per segment; the corner rule in each. Striking on a poster; common
+      for XRD/Raman/FTIR of several samples, or a spectrum with its
+      derivative. Today there is the **Stack** operation (curves moved up
+      in one frame, Y numbers hidden) and the infographic's mosaic
+      (separate figures). Also, later: a broken axis.
 - [ ] **A review of figure design practice** (Cleveland, Tufte, Wilke's
       *Fundamentals of Data Visualization*, journals' figure guides)
       turned into a checklist of what Vispectra must allow, and checked
@@ -621,7 +627,7 @@ follows [SemVer](https://semver.org/).
 | `v0.2.0` | Scientific module (S1–S4), calibration and batches, figures and posters, web + installable + desktop app, EN/ES/PT | **Released** 2026-12-13 |
 | `v0.2.1` | Excel workbooks (.xlsx) read; empty cells no longer drop rows; every peak position with its error | **Released** 2026-12-14 |
 | `v0.2.2` | SPC (Galactic/GRAMS) and OMNIC SPA read; solved cases on the empty screen; kinetic k units per order; batch series by temperature | **Released** 2026-12-16 |
-| `v0.2.3` | Bruker OPUS and Shimadzu read; double click / "Open with" in the desktop app; Ctrl+K; recipe schema and checking | next |
+| `v0.2.3` | Bruker OPUS and Shimadzu read; double click / "Open with" in the desktop app; Ctrl+K; recipes checked against a schema; finer legend; axis numbers that never touch | **Released** 2026-12-16 |
 | `v0.3.0` | Recipes as a language (Area 6: waiting for files, archives, packer for Zenodo, links and QR), technique recipes and tutorials, interactive baseline anchors | planned |
 | `v0.4.0-alpha` | Multi-technique validation (XRD, Raman, IR, XPS) | planned |
 | `v1.0.0` | Stable, public API, full docs, DOI per release | planned |

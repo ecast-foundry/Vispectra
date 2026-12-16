@@ -585,6 +585,8 @@ export default {
   docs_ops_title: "Referencia de operaciones",
   docs_ops_intro: "Todas las operaciones del panel Tratamiento, por etapa, en el orden en que se aplican. Haz clic en una ficha para ver qué hace y sus parámetros.",
   docs_ops_details: "Cada operación",
+  desktop_link: "App de escritorio para Windows y Linux: abre los archivos con doble clic, guarda donde eliges y funciona sin navegador",
+  site_link: "Vispectra en la web: la guía, la versión más reciente y las descargas",
   btn_guide: "Guía",
   btn_guide_help: "Abrir la guía: cómo usar Vispectra, con buscador",
   docs_close: "Cerrar la guía",

@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-16
+
 ### Added
+
+- The web page says there is a desktop app (an icon next to ORCID that
+  leads to the downloads); the desktop app and the app installed on a
+  phone lead to the site and its guide instead.
 
 - The numbers of an axis never touch and are never turned: in automatic
   mode they are chosen knowing each one's width and the axis length
