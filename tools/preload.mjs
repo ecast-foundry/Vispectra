@@ -20,6 +20,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { tryCaseFiles } from '../src/services/tryCases.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PAGES = { 'index.html': 'src/main.js', 'docs.html': 'src/docs/app.js' };
@@ -88,6 +89,8 @@ export function shellFiles(root = ROOT) {
   const manifest = JSON.parse(readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
   for (const icon of manifest.icons) files.add(icon.src);
   files.add('assets/vendor/qrcode.js');
+  // The cases of the empty screen open without a connection too.
+  for (const f of tryCaseFiles()) files.add(f);
   return [...files];
 }
 

@@ -1,0 +1,20 @@
+# Área de una banda Raman, con el fondo restado.
+# Ejemplo: examples/raman/public/NiOH2_raw_with_rayleigh.txt
+# (Ni(OH)₂; Abd El-salam, 2026, CC BY 4.0).
+recipe:
+  name: Raman — área de una banda
+  description: Recorta 150–1200 cm⁻¹ (fuera la línea Rayleigh), quita picos de un solo punto con un filtro de mediana, resta el fondo con arPLS e integra la banda de 400–520 cm⁻¹.
+
+data:
+  x_unit: cm-1
+  y_quantity: intensity
+
+pipeline:
+  - {type: interpolate.uniform, range: [150, 1200]}
+  - {type: smooth.median}
+  - {type: baseline.arpls}
+  - {type: integrate.area, range: [400, 520]}
+  - {type: peaks.find}
+
+focus:
+  x: [150, 1200]

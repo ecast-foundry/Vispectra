@@ -1040,7 +1040,9 @@ button.panel-toggle:hover:not(:disabled) { background: transparent; color: var(-
 }
 .sci-kv dt { color: var(--c-text-2); }
 .sci-kv dd { margin: 0; font-family: var(--f-mono); min-width: 0; overflow-wrap: anywhere; }
-.sci-table-wrap { overflow-x: auto; }
+/* A wide table (peaks) scrolls inside the panel; without the containment
+   its width would size the panel's column and squeeze the plot. */
+.sci-table-wrap { overflow-x: auto; contain: inline-size; }
 .sci-table { border-collapse: collapse; font-size: 0.74rem; }
 .sci-table th, .sci-table td { padding: 2px 8px; border-bottom: 1px solid var(--c-border); text-align: right; white-space: nowrap; }
 .sci-table th { color: var(--c-text-2); font-weight: 600; }
@@ -1399,6 +1401,35 @@ body:not(.has-data) .inspector { display: none; }
 }
 .drop-zone:hover { border-color: var(--c-primary); background: var(--c-primary-light); color: var(--c-primary); }
 body.has-data .drop-zone { display: none; }
+
+/* Under the drop zone, before a file: cases to open with one click
+   (src/ui/tryCasesPanel.js). Hidden once there are data or while a
+   file is dragged over the window. */
+.try-cases { align-self: stretch; flex: none; display: flex; flex-direction: column; gap: var(--s-2); }
+body.has-data .try-cases,
+body.is-dragging .try-cases,
+.plot-stage:fullscreen > .try-cases { display: none; }
+.try-cases__title { margin: var(--s-2) 0 0; font-size: 0.95rem; font-weight: 600; color: var(--c-text); }
+.try-cases__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s-2); }
+.try-case {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit; text-align: left; cursor: pointer;
+  transition: border-color 160ms ease-out, background-color 160ms ease-out;
+}
+.try-case:hover { border-color: var(--c-primary); background: var(--c-primary-light); }
+.try-case:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }
+.try-case[aria-busy="true"] { cursor: progress; border-color: var(--c-primary); }
+.try-cases__list[data-busy] .try-case:not([aria-busy]) { opacity: 0.55; cursor: default; }
+.try-case__title { font-weight: 600; font-size: 1rem; }
+.try-case__what { color: var(--c-text-2); font-size: 0.875rem; line-height: 1.4; }
+.try-case__src { color: var(--c-text-3); font-size: 0.78rem; margin-top: 2px; }
+/* On a phone a file is chosen, not dragged: the zone shrinks so the cases show. */
+@media (max-width: 700px) { body:not(.has-data):not(.is-dragging) .drop-zone { min-height: 140px; } }
 body.is-dragging .drop-zone {
   display: flex;
   position: fixed;
@@ -1471,7 +1502,7 @@ body.is-dragging .drop-zone {
   .app-layout > .sidebar { padding-right: var(--s-2); }
   .main-plot { min-height: 0; }
   .plot-stage { flex: 1 1 auto; overflow: hidden; }
-  .drop-zone { min-height: 100%; }
+  .drop-zone { min-height: 0; flex: 1 1 auto; }
   #rangePanel { flex: none; }
   /* Long series lists scroll inside their box */
   #checkboxesY { max-height: 34vh; overflow-y: auto; }

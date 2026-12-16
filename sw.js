@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = '3e8e2ba5a1d9';
+const VERSION = '0c4632a46664';
 const SHELL = [
   './',
   'index.html',
@@ -67,6 +67,7 @@ const SHELL = [
   'src/ui/samplesPanel.js',
   'src/ui/infographicPanel.js',
   'src/services/infographicTemplates.js',
+  'src/ui/tryCasesPanel.js',
   'src/ui/annotationsPanel.js',
   'src/services/samples.js',
   'src/services/infographic.js',
@@ -123,6 +124,7 @@ const SHELL = [
   'src/ui/controls.js',
   'src/services/zip.js',
   'src/services/sheets.js',
+  'src/services/tryCases.js',
   'src/plot/annotations.js',
   'src/chem/catalog.js',
   'src/citation.js',
@@ -192,6 +194,12 @@ const SHELL = [
   'assets/brand/vispectra-maskable-192.png',
   'assets/brand/vispectra-maskable-512.png',
   'assets/vendor/qrcode.js',
+  'examples/reflectance/public/drs_TiO2_300C_no_header_eu.csv',
+  'examples/recipes/drs_band_gap_tauc.yaml',
+  'examples/raman/public/NiOH2_raw_with_rayleigh.txt',
+  'examples/recipes/raman_area_banda.yaml',
+  'examples/uv-vis/synthetic/uvvis_kinetics_MB_photobleaching.csv',
+  'examples/recipes/uvvis_cinetica_fotodegradacion.yaml',
 ];
 // precache:end
 const CACHE = `vispectra-${VERSION}`;

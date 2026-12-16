@@ -69,6 +69,7 @@
     <link rel="modulepreload" href="src/ui/samplesPanel.js">
     <link rel="modulepreload" href="src/ui/infographicPanel.js">
     <link rel="modulepreload" href="src/services/infographicTemplates.js">
+    <link rel="modulepreload" href="src/ui/tryCasesPanel.js">
     <link rel="modulepreload" href="src/ui/annotationsPanel.js">
     <link rel="modulepreload" href="src/services/samples.js">
     <link rel="modulepreload" href="src/services/infographic.js">
@@ -125,6 +126,7 @@
     <link rel="modulepreload" href="src/ui/controls.js">
     <link rel="modulepreload" href="src/services/zip.js">
     <link rel="modulepreload" href="src/services/sheets.js">
+    <link rel="modulepreload" href="src/services/tryCases.js">
     <link rel="modulepreload" href="src/plot/annotations.js">
     <link rel="modulepreload" href="src/chem/catalog.js">
     <link rel="modulepreload" href="src/citation.js">
@@ -462,6 +464,11 @@
     <div id="plotStage" class="plot-stage">
       <!-- Empty state before a file is loaded; full-page overlay while dragging a file -->
       <div id="zonaDrop" class="drop-zone" data-i18n="drop_zone">Drag your spectra here or click to browse</div>
+      <!-- No file at hand: a real case, opened with its recipe (src/ui/tryCasesPanel.js) -->
+      <section id="tryCases" class="try-cases" aria-labelledby="tryCasesTitle">
+        <h2 id="tryCasesTitle" class="try-cases__title" data-i18n="try_title">No file at hand? Open a case</h2>
+        <div id="tryCasesList" class="try-cases__list"></div>
+      </section>
       <div id="plotWrapper" style="position: relative; width: 100%; overflow: hidden;">
         <svg id="spectrumSvg" xmlns="http://www.w3.org/2000/svg" style="display: block; width: 100%; height: 100%;"></svg>
         <!-- Full screen: only the plot; drag pans, the wheel zooms (src/plot/interaction.js) -->

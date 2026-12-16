@@ -2,8 +2,9 @@
 // TOOLS — STAGE THE DESKTOP APP: the files the window loads, in dist/
 // ============================================================
 // The desktop app (src-tauri/) embeds the same files as the website, but
-// only those the app uses: not the tests, the tools, the example data or
-// the service worker (the desktop app has its files on disk already).
+// only those the app uses: not the tests, the tools, the example data
+// (but the few files the app opens itself) or the service worker (the
+// desktop app has its files on disk already).
 //
 //   node tools/stage-desktop.mjs     (Tauri runs it before each build)
 //
@@ -13,6 +14,7 @@
 import { cpSync, rmSync, mkdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { tryCaseFiles } from '../src/services/tryCases.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -22,6 +24,8 @@ export const DESKTOP_FILES = [
   'css', 'src', 'locales', 'assets', 'docs',
   // The poster and figure templates the app opens.
   'examples/infographic',
+  // The cases offered on the empty screen (src/services/tryCases.js).
+  ...tryCaseFiles(),
   // The guide links to these.
   'README.md', 'README.es.md', 'README.pt.md', 'ROADMAP.md', 'CHANGELOG.md', 'LICENSE', 'CITATION.cff',
 ];

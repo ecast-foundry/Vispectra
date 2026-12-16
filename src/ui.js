@@ -23,6 +23,7 @@ import { initAppearancePanel } from './ui/appearancePanel.js';
 import { initSamplesPanel } from './ui/samplesPanel.js';
 import { initInfographicPanel, logoFromFile } from './ui/infographicPanel.js';
 import { TEMPLATE_EXAMPLE, templateConfig } from './services/infographicTemplates.js';
+import { initTryCases } from './ui/tryCasesPanel.js';
 import { initAnnotationsPanel, isPictureFile } from './ui/annotationsPanel.js';
 import { applySamples, isProjectConfig, projectFromConfig, completeProject, projectToConfig, emptyProject, newSample } from './services/samples.js';
 import { isInfographic, parseInfographic, assignFiles, panelRecipe } from './services/infographic.js';
@@ -519,6 +520,7 @@ export function initUI(procesarFn, graficarFn) {
       translateDOM();
       renderStatus();
       renderRecipeChip();
+      initTryCases();
       fitTopbarNow();
       batch.render();
       initAxesPanel(() => actualizarGrafico());
@@ -1113,11 +1115,29 @@ export function initUI(procesarFn, graficarFn) {
       return;
     }
     freshFile = true;
-    procesar();
+    return procesar();
   };
   input.addEventListener('change', (e) => {
     takeFiles(e.target.files);
     input.value = '';
+  });
+  // A case from the empty screen: its data file and recipe, as if dropped together.
+  initTryCases(async (c) => {
+    setStatus('try_loading', { name: t(`try_${c.id}_title`) });
+    let files;
+    try {
+      files = await Promise.all([c.file, c.recipe].map(async (p) => {
+        const r = await fetch(new URL(p, document.baseURI));
+        if (!r.ok) throw new Error(p);
+        return new File([await r.blob()], p.split('/').pop(), { type: p.endsWith('.yaml') ? 'application/yaml' : 'text/plain' });
+      }));
+    } catch (err) {
+      setStatus('tpl_failed', { file: err.message }, { kind: 'error' });
+      return;
+    }
+    await takeFiles(files);
+    // The result first: that is what the case shows.
+    if (columnasGlobales) document.querySelector('.inspector__tab[data-tab="results"]')?.click();
   });
   let dragDepth = 0;
   const hasFiles = (e) => Array.from(e.dataTransfer?.types || []).includes('Files');

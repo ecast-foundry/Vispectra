@@ -7,7 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The empty screen offers three solved cases, opened with one click
+  and without a connection: the band gap of a real TiO₂ (diffuse
+  reflectance, Kubelka–Munk, Tauc against the baseline), the area of a
+  real Raman band of Ni(OH)₂, and a photodegradation kinetics
+  (simulated). Each is a data file of the repository opened with its
+  recipe, as if both had been dropped together, and shows its result.
+  New recipes: `examples/recipes/drs_band_gap_tauc.yaml` and
+  `raman_area_banda.yaml`.
+
 ### Fixed
+
+- A wide result table (the peaks) widened the results panel and
+  squeezed the plot to a strip; it now scrolls inside the panel.
 
 - Kinetics: k was labelled «min⁻¹» for every order. Only the first order
   is per time; zero order is concentration per time (A·min⁻¹, or
