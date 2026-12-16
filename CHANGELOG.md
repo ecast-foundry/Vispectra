@@ -26,6 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   diffuse reflectance, photodegradation kinetics) that a test validates and
   that were run on the example data. `docs/recipe-keys.md` lists every key
   of a recipe with its values, generated from the schema.
+- **Copy summary.** Results → **Copy summary** (or **.md** to save it)
+  gives the whole analysis as Markdown: the file and its units, the steps
+  in order with their parameters, every result with its standard error and
+  method (many series as one table), what Vispectra warned about, and the
+  recipe that redoes it. For a lab notebook, a report, or an AI assistant
+  to explain; `llms.txt` tells assistants how to read it.
 - **Baseline anchors chosen on the plot.** In a step with anchors
   (`baseline.spline`), the target button starts choosing: each click on
   the plot adds an anchor in order, a click on one takes it out, Esc ends

@@ -56,6 +56,7 @@ export default {
   select_x: "Eixo X:",
   select_y: "Séries Y:",
   only_mode: "Modo só",
+  summary_shape: "{cols} colunas · {rows} linhas",
   col_prefix: "Coluna",
   alert_select_y: "Selecione pelo menos uma série Y.",
   show_empty: "Mostrar vazias/constantes",

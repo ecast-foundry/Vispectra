@@ -2432,3 +2432,7 @@ html.booting .boot-splash {
 /* Choosing positions on the plot for a step's field (sciencePanel pickButton) */
 .sci-field__pick.is-on { background: var(--c-primary); color: #fff; border-color: var(--c-primary); }
 body.is-picking #spectrumSvg { cursor: copy; }
+
+/* Copy or save the whole analysis as text (ui/summary.js) */
+.sci-results__summary { display: flex; gap: 6px; margin: 0 0 10px; }
+.sci-copy--summary { font-weight: 600; }

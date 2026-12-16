@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = '507a1e0a059e';
+const VERSION = '5d2e805b4238';
 const SHELL = [
   './',
   'index.html',
@@ -91,6 +91,7 @@ const SHELL = [
   'src/ui/tryCasesPanel.js',
   'src/ui/annotationsPanel.js',
   'src/util/dom.js',
+  'src/ui/summary.js',
   'src/services/samples.js',
   'src/services/infographic.js',
   'src/services/mosaic.js',

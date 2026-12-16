@@ -43,6 +43,7 @@ import { TEMPLATE_EXAMPLE, templateConfig } from './services/infographicTemplate
 import { initTryCases } from './ui/tryCasesPanel.js';
 import { initAnnotationsPanel, isPictureFile } from './ui/annotationsPanel.js';
 import { downloadBlob } from './util/dom.js';
+import { buildSummary } from './ui/summary.js';
 import { applySamples, isProjectConfig, projectFromConfig, completeProject, projectToConfig, emptyProject, newSample } from './services/samples.js';
 import { isInfographic, parseInfographic, assignFiles, panelRecipe } from './services/infographic.js';
 import { panelLetter } from './services/mosaic.js';
@@ -313,7 +314,55 @@ export function initUI(procesarFn, graficarFn) {
       return createSpectrum({ x: pts.map((p) => p[0]), y: pts.map((p) => Number(p[1])), xUnit: r.units.xUnit, yQuantity: r.units.yQuantity });
     },
   });
-  const resultsPanel = initResultsPanel();
+  // The last full run of the pipeline, for the summary (ui/summary.js).
+  let lastRun = null;
+  const summaryText = () => {
+    if (!columnasGlobales || !lastRun) return null;
+    const { full, xIndex, yIndices } = lastRun;
+    const recipe = stateToRecipe(stateToConfig(state), { name: activeRecipe ? recipeName(activeRecipe) : '', xName: currentNames?.[xIndex] || '' });
+    // Only what the analysis needs: the columns, times and names a recipe
+    // chose, the units, and the steps (not the figure's style). A time or
+    // concentration unit only where a step uses it.
+    const from = activeRecipe?.config || {};
+    const uses = (re) => (recipe.pipeline || []).some((s) => re.test(s.type));
+    const data = recipe.data ? { ...recipe.data } : null;
+    if (data && !uses(/^(kinetics|series)\./)) delete data.time_unit;
+    if (data && !uses(/^calibration\./)) delete data.conc_unit;
+    const redo = {
+      recipe: recipe.recipe,
+      ...(from.columns || recipe.columns ? { columns: from.columns || recipe.columns } : {}),
+      ...(from.times ? { times: from.times } : {}),
+      ...(from.labels ? { labels: from.labels } : {}),
+      ...(data ? { data } : {}),
+      ...(recipe.pipeline ? { pipeline: recipe.pipeline } : {}),
+    };
+    return buildSummary({
+      file: currentFileName,
+      shape: t('summary_shape', { cols: columnasGlobales.length, rows: columnasGlobales[0]?.length || 0 }),
+      recipeName: activeRecipe ? recipeName(activeRecipe) : '',
+      x: currentNames?.[xIndex] || `${t('col_prefix')} ${xIndex}`,
+      series: yIndices.map(seriesLabel),
+      units: { xUnit: state.science.xUnit, yQuantity: state.science.yQuantity },
+      outUnits: full.units,
+      pipeline: state.science.pipeline,
+      results: full.results,
+      diagnostics: full.diagnostics,
+      columnLabel: resultLabel,
+      recipeYaml: stringifyYAML(redo),
+      date: new Date().toISOString().slice(0, 10),
+    });
+  };
+  const resultsPanel = initResultsPanel({
+    summary: {
+      text: summaryText,
+      save: () => {
+        const text = summaryText();
+        if (!text) return;
+        const base = currentFileName ? currentFileName.replace(/\.[^.]+$/, '') : 'vispectra';
+        downloadBlob(text, `${base}_summary.md`, 'text/markdown;charset=utf-8');
+      },
+    },
+  });
   const seriesLabel = (i) => state.seriesConfig[i]?.label || `${t('col_prefix')} ${i}`;
   const scienceOptions = () => ({
     xUnit: state.science.xUnit, yQuantity: state.science.yQuantity,
@@ -2079,6 +2128,7 @@ export function initUI(procesarFn, graficarFn) {
       ? [...(shown.figureOverlays || []), ...full.overlays.filter((o) => o.step === k)]
       : (full.figureOverlays || []);
 
+    lastRun = { full, xIndex, yIndices };
     science.setDiagnostics(full.diagnostics);
     science.setResults(full.results);
     science.setOutputUnits(previewing ? null : full.units);

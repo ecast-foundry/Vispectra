@@ -51,7 +51,7 @@ export function unitSymbol(unit) {
   return parts.map((p) => (p === '·' || p === '/' ? p : one(p))).join('');
 }
 
-const isEstimate = (v) => v && typeof v === 'object' && 'value' in v && 'stderr' in v;
+export const isEstimate = (v) => v && typeof v === 'object' && 'value' in v && 'stderr' in v;
 
 const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
 const superscript = (n) => String(n).split('').map((c) => SUP[c] ?? c).join('');
@@ -88,9 +88,9 @@ export function formatNumber(value, se = null) {
   return String(Number(value.toPrecision(5)));
 }
 
-const label = (key) => (hasTranslation(`sci.result.${key}`) ? t(`sci.result.${key}`) : key);
+export const resultLabel = (key) => (hasTranslation(`sci.result.${key}`) ? t(`sci.result.${key}`) : key);
 
-function formatValue(v) {
+export function formatValue(v) {
   if (isEstimate(v)) {
     const u = unitSymbol(v.unit);
     return `${formatNumber(v.value, v.stderr)}${u ? ` ${u}` : ''}`;
@@ -126,7 +126,7 @@ function keyValues(values) {
     if (text === null) continue;
     const dd = el('dd', null, text);
     if (k === 'equation') setHtmlRichText(dd, text);
-    dl.append(el('dt', null, label(k)), dd);
+    dl.append(el('dt', null, resultLabel(k)), dd);
   }
   return dl;
 }
@@ -139,7 +139,7 @@ function table(rows) {
   cols.splice(0, cols.length, ...cols.filter(filled));
   const tbl = el('table', 'sci-table');
   const head = el('tr');
-  cols.forEach((c) => head.append(el('th', null, label(c))));
+  cols.forEach((c) => head.append(el('th', null, resultLabel(c))));
   tbl.append(head);
   rows.forEach((r) => {
     const tr = el('tr');
@@ -196,8 +196,29 @@ export function miniPlot({ x, y, lines = [], region = null, xLabel = '', yLabel 
   return svg;
 }
 
-export function initResultsPanel({ ids = {} } = {}) {
+export function initResultsPanel({ ids = {}, summary = null } = {}) {
   const id = { ...RESULTS_PANEL_IDS, ...ids };
+  // The whole analysis as text (ui/summary.js), from the page: copy or save.
+  const summaryButtons = () => {
+    if (!summary?.text) return null;
+    const box = el('span', 'sci-results__summary');
+    const copy = el('button', 'sci-copy sci-copy--summary', t('sci.summary.copy'));
+    copy.type = 'button';
+    copy.title = t('sci.summary.copy_help');
+    copy.addEventListener('click', async () => {
+      const text = summary.text();
+      if (!text) return;
+      try { await navigator.clipboard.writeText(text); copy.textContent = t('sci.summary.copied'); } catch { copy.textContent = t('sci.ui.copy_failed'); }
+      setTimeout(() => { copy.textContent = t('sci.summary.copy'); }, 1500);
+    });
+    const save = el('button', 'sci-copy', '.md');
+    save.type = 'button';
+    save.title = t('sci.summary.save');
+    save.setAttribute('aria-label', t('sci.summary.save'));
+    save.addEventListener('click', () => summary.save?.());
+    box.append(copy, save);
+    return box;
+  };
   const box = () => document.getElementById(id.results);
   let last = { results: [], columnLabel: (i) => `Col ${i}`, step: null };
   let showAll = false;
@@ -212,6 +233,8 @@ export function initResultsPanel({ ids = {} } = {}) {
     const results = filtered ? mine : last.results;
     if (!results.length) {
       root.append(el('div', 'sci-empty', t('sci.ui.no_results')));
+      const b = summaryButtons();
+      if (b) root.append(b);
       return;
     }
 
@@ -224,6 +247,8 @@ export function initResultsPanel({ ids = {} } = {}) {
       title.append(all);
     }
     root.append(title);
+    const sb = summaryButtons();
+    if (sb) root.append(sb);
     const bySteps = new Map();
     results.forEach((r) => { if (!bySteps.has(r.step)) bySteps.set(r.step, []); bySteps.get(r.step).push(r); });
 
@@ -257,7 +282,7 @@ export function initResultsPanel({ ids = {} } = {}) {
         }
         col.append(keyValues(scalars));
         for (const [k, rows] of tables) {
-          col.append(el('div', 'sci-result__sub', label(k)), table(rows));
+          col.append(el('div', 'sci-result__sub', resultLabel(k)), table(rows));
         }
         if (r.result.plot) {
           const p = r.result.plot;
@@ -270,7 +295,7 @@ export function initResultsPanel({ ids = {} } = {}) {
         }
         if (v.correlation) {
           const det = el('details', 'sci-result__corr');
-          det.append(el('summary', null, label('correlation')));
+          det.append(el('summary', null, resultLabel('correlation')));
           const rows = v.correlation.names.map((n, i) => {
             const row = { '': n };
             v.correlation.names.forEach((m, j) => { row[m] = v.correlation.matrix[i][j]; });

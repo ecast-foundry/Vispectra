@@ -496,8 +496,11 @@ Rules that do not bend:
   Encryption makes nothing shorter.
 
 **6. Working with AI assistants (outside the app):**
-- [ ] "Copy summary": the recipe and the results with their uncertainties
-      as text, to paste back to an assistant.
+- [x] "Copy summary": the recipe and the results with their uncertainties
+      as text, to paste back to an assistant. (Results → Copy summary or
+      .md: the data, the steps with their parameters, every result ± SE
+      with its method, the warnings, the recipe that redoes it;
+      `src/ui/summary.js`. `llms.txt` tells assistants how to read it.)
 - [x] `llms.txt` on the site: what Vispectra is, the recipe format, where
       the schema is, how to build a link. An assistant that reads the web
       learns from it. (`tools/llms.mjs`: `llms.txt`, `llms-full.txt` and
@@ -673,8 +676,9 @@ early so that later work is not ad hoc.
 - ~~The recipe's name inside a deposit~~: `vispectra.yaml`; CC BY 4.0
   suggested in the dialog; the treated data as CSV not added (the recipe
   makes them again). Decided 2026-12-16.
-- The format of "Copy summary" (Markdown table, YAML, both): it follows
-  from the report model (8).
+- ~~The format of "Copy summary"~~: Markdown, with tables for many series
+  and the recipe as YAML; the report model (8) adds JSON later.
+  Decided 2026-12-16.
 - The project file: its keys, and whether a recipe's own `files:` is
   enough for the simple case (one recipe, one folder).
 - How a report is made by default: with the figure export, on its own

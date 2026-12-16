@@ -55,6 +55,7 @@ export default {
   select_x: "X-Axis:",
   select_y: "Y-Series:",
   only_mode: "Only Mode",
+  summary_shape: "{cols} columns · {rows} rows",
   col_prefix: "Column",
   alert_select_y: "Select at least one Y-series.",
   show_empty: "Show empty/constant",

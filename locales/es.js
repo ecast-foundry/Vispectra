@@ -55,6 +55,7 @@ export default {
   select_x: "Eje X:",
   select_y: "Series Y:",
   only_mode: "Modo Solo",
+  summary_shape: "{cols} columnas · {rows} filas",
   col_prefix: "Columna",
   alert_select_y: "Selecciona al menos una serie Y.",
   show_empty: "Mostrar vacías/constantes",
