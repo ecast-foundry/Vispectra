@@ -9,8 +9,10 @@
 //     file is not a table of text (the diagnostics say why).
 //   - sheet: an Excel workbook's sheet, decoded ({ rows, name }; text
 //     is null): main.js lays it out without the text compiler.
-//   - spc: a Galactic SPC file, decoded (formats/spc.js: { series,
-//     diagnostics }; text is null): main.js puts its spectra in columns.
+//   - decoded: an instrument's binary file read by its format — Galactic
+//     SPC (formats/spc.js) or OMNIC SPA/SPG (formats/spa.js): { format,
+//     series, diagnostics }; text is null. main.js puts the spectra in
+//     columns.
 //   - diagnostics:
 //       BOM_DETECTED (info)       a BOM was detected
 //       ENCODING (info)           not UTF-8: UTF-16 by its BOM, or
@@ -31,6 +33,7 @@
 
 import { isZip, isOle2, isXlsx, readXlsx } from '../formats/xlsx.js';
 import { isSpc, parseSpc } from '../formats/spc.js';
+import { isSpa, parseSpa } from '../formats/spa.js';
 
 const BOM_UTF8 = '﻿';
 
@@ -68,7 +71,8 @@ export async function readFile(file) {
   if (isOle2(bytes)) return fail(/\.spc$/i.test(file.name || '') ? 'READ_SPC_SHIMADZU' : 'READ_XLS_LEGACY');
   // An instrument's SPC file: sniffed by its bytes, not its extension
   // (after ZIP: "PK" has the same second byte as an SPC file).
-  if (!isZip(bytes) && isSpc(bytes)) return { text: null, spc: parseSpc(bytes), diagnostics: [] };
+  if (!isZip(bytes) && isSpc(bytes)) return { text: null, decoded: { format: 'spc', ...parseSpc(bytes) }, diagnostics: [] };
+  if (isSpa(bytes)) return { text: null, decoded: { format: 'spa', ...parseSpa(bytes) }, diagnostics: [] };
   if (isZip(bytes)) {
     if (!isXlsx(bytes)) return fail('READ_BINARY');
     try {

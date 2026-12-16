@@ -73,7 +73,7 @@ sistema.
 
 ### Lê o arquivo como o equipamento o escreveu
 
-CSV, TXT, DAT, ASC, XY, JCAMP-DX, SPC, Excel: vírgulas decimais, preâmbulos,
+CSV, TXT, DAT, ASC, XY, JCAMP-DX, SPC, OMNIC SPA, Excel: vírgulas decimais, preâmbulos,
 metadados, espectros em linhas, pares x/y em malhas diferentes. O
 Vispectra deduz a estrutura do próprio arquivo, e quando algo é realmente
 ambíguo ele **pergunta**, mostrando uma linha real. Nunca adivinha em
@@ -206,7 +206,7 @@ execução além das bibliotecas incluídas em `assets/vendor/`.
 | Camada | Pasta | O que faz |
 |---|---|---|
 | Compilador | `src/compiler/` | Fases puras 00–09: amostragem, léxico, cânone, desambiguação, parser, diagnósticos |
-| Formatos | `src/formats/` | Padrões publicados decodificados como tais (JCAMP-DX, SPC; ADR-0113) |
+| Formatos | `src/formats/` | Padrões publicados decodificados como tais (JCAMP-DX, SPC, SPA; ADR-0113) |
 | Ciência | `src/science/` | Pipeline tipado, núcleo numérico sem dependências, cada operação (ADR-0101–0113) |
 | Gráfico | `src/plot/` | Desenho híbrido SVG/Canvas, subamostragem MinMaxLTTB, anotações, texto formatado |
 | Serviços | `src/services/` | Lógica pura: receitas, YAML, exportação, mosaico, infográfico, amostras |

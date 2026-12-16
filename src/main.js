@@ -40,13 +40,13 @@ export async function compile(file, options = {}) {
   };
 
   // --- Phase 00 ---
-  const { text, sheet, spc, diagnostics: d00 } = await readFile(file);
+  const { text, sheet, decoded, diagnostics: d00 } = await readFile(file);
   collect(d00, { phase: '00_reading', fileName: file.name });
 
   // An Excel sheet says what each cell is: decoded, not inferred.
   if (sheet) return compileSheet(sheet, log, diagnostics);
-  // So does an instrument's SPC file (formats/spc.js).
-  if (spc) return compileSeries(spc.series, spc.diagnostics, 'spc', collect, file, log, diagnostics);
+  // So does an instrument's binary file read by its format (SPC, SPA).
+  if (decoded) return compileSeries(decoded.series, decoded.diagnostics, decoded.format, collect, file, log, diagnostics);
 
   // Not a table of text (an old .xls, an image, an instrument's binary
   // format…): the reading diagnostics say what it was.
@@ -293,7 +293,7 @@ function compileJcamp(text, collect, file, log, diagnostics) {
 }
 
 /**
- * Spectra decoded by a format (JCAMP-DX, SPC) as a compile result: in
+ * Spectra decoded by a format (JCAMP-DX, SPC, SPA) as a compile result: in
  * columns (toTable), with the units they declare. xUnit/yQuantity come
  * already mapped (SPC) or from the file's XUNITS/YUNITS (JCAMP-DX).
  */
@@ -302,7 +302,7 @@ function compileSeries(series, dj, format, collect, file, log, diagnostics) {
   const table = toTable(series);
   const rows = table.columns[0]?.length ?? 0;
   const failed = !rows || dj.some((d) => d.severity === 'error');
-  collect([{ severity: 'info', code: format === 'jcamp' ? 'JCAMP_READ' : 'SPC_READ', params: { series: series.length, points: rows, layout: table.layout } }], { phase: format, fileName: file.name });
+  collect([{ severity: 'info', code: `${format.toUpperCase()}_READ`, params: { series: series.length, points: rows, layout: table.layout } }], { phase: format, fileName: file.name });
   const first = series[0];
   return finalize({
     status: failed ? 'failed' : 'ok',

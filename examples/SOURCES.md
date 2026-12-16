@@ -35,6 +35,9 @@ downloads them into `examples/<technique>/public/_large/` (ignored by git).
 | `raman/public/plants_spectra_in_rows.csv` | `AllSpectraRaw.csv` | [12] | CC BY 4.0 |
 | `ftir/public/diesel_additive_transmittance_pct.csv` | `DIA280126    T%.CSV` | [3] | CC BY 4.0 |
 | `ftir/public/plasticulture_film_aging_triplicates.csv` | `ESR06_17.csv` | [13] | CC BY 4.0 |
+| `ftir/public/omnic_atr_calcite.spa`, `.csv` | `ATR/Calcite spar_Brazil.SPA`, `.CSV` | [21] | CC BY 4.0 |
+| `ftir/public/omnic_atr_gypsum.spa`, `.csv` | `ATR/Gypsum_Dead Sea_Israel.SPA`, `.CSV` | [21] | CC BY 4.0 |
+| `ftir/public/omnic_transmission_amber.spa`, `.csv` | `Transmission/Amber_Lithuania.SPA`, `.CSV` | [21] | CC BY 4.0 |
 | `xrd/public/CdO.xy` | same | [14] | CC BY 4.0 |
 | `xrd/public/GCN_CdO_In2O3_weak.xy` | `GCN CdO In2O3.xy` | [14] | CC BY 4.0 |
 | `xrd/public/rigaku_miniflex_CdO_In2O3.asc` | `CdO-In2O3.asc` | [14] | CC BY 4.0 |
@@ -94,3 +97,4 @@ those readers' text output of the same files.
 18. Dahl, J. C.; Wang, X.; Chan, E. M. et al. (2020). *High-throughput Synthesis and Transformations of CsPbBr nanocrystals characterized by UV-Vis Absorption and Fluorescence*. Dryad. [doi:10.6078/D1XT4F](https://doi.org/10.6078/D1XT4F)
 19. Schokker, D.; Vervoort, J.; Jansman, A.; te Pas, M. (2020). *Fecal and Blood Metabolites of Pigs*. Zenodo. [doi:10.5281/zenodo.4043154](https://doi.org/10.5281/zenodo.4043154)
 20. Castro, V.; Quintana, J. B.; López-Vázquez, J.; Carro, N.; Cobas, J.; Bilbao, D. et al. (2021). *EI-HRMS library of spectra aquired on a GC-QTOF. Available in Agilent PCDL and JCAMP formats*. Zenodo. [doi:10.5281/zenodo.5647960](https://doi.org/10.5281/zenodo.5647960)
+21. Toffolo, M. (2024). *FTIR spectral library of the major components of archaeological sediments*. Zenodo. [doi:10.5281/zenodo.14170891](https://doi.org/10.5281/zenodo.14170891) — each spectrum as OMNIC's `.SPA` and the `.CSV` OMNIC exports from it.

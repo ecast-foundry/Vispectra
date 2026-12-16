@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   UVProbe `.spc` (another format under the same extension) is named as
   such. Sample files from Renishaw, Thermo, Agilent, Horiba, WITec and
   Andor in `examples/spc/`.
+- OMNIC files (Thermo Nicolet `.spa`, and `.spg` groups) are read:
+  checked against the CSV that OMNIC itself exports for 148 spectra of a
+  public FTIR library (Toffolo, 2024), three of them in
+  `examples/ftir/public/`. The units are offered as with SPC.
 - The empty screen offers three solved cases, opened with one click
   and without a connection: the band gap of a real TiO₂ (diffuse
   reflectance, Kubelka–Munk, Tauc against the baseline), the area of a
