@@ -693,6 +693,111 @@ early so that later work is not ad hoc.
 treatment, figure and results; an assistant can write a recipe that is
 checked before it runs, and get the results back.
 
+### Area 7 - Design workbench: posters, figures and abstracts
+**Effort: large (planned; asked 2026-12-16)**
+
+Today the poster is a fixed flow: a header (title, subtitle, authors,
+logo), the grid of panels, one-line notes, and a footer with the QR. It
+cannot take a picture, a paragraph, a table or a box, nor be laid out by
+hand: it is half a design tool. The workbench makes it a whole one,
+without losing what makes Vispectra different: the panels stay live (drawn
+from their data and recipes), everything is saved as YAML (so an
+assistant can write a poster too, Area 6), and it works offline.
+
+**1. The page:**
+- [ ] Real formats with their sizes: A0–A5 and ARCH/ANSI (portrait or
+      landscape), 36 × 48 in and the usual conference boards, 16:9 and
+      4:3 slides, journal figures (single and double column, by
+      publisher), graphical abstracts and TOC graphics (Elsevier, ACS,
+      RSC, Wiley sizes), a social-media card, and any size. Units: cm, mm,
+      in, pt, px.
+- [ ] Margins, a safe area, and bleed with crop marks for the print shop.
+- [ ] A layout grid (columns, rows, gutters) and guides; elements snap to
+      them. A baseline grid for text, optional.
+- [ ] Background: a colour, a gradient, or a picture; bands and boxes
+      behind sections.
+- [ ] Seen at real size: a preview of how it reads at 1–2 m (and the
+      smallest text, in pt at print size).
+
+**2. Blocks: everything on the page is one:**
+- [ ] **Figure panel** (today's panels): live, with its letter and recipe.
+- [ ] **Text**: headings and paragraphs with rich text (bold, italic,
+      sub/superscripts, colour, links), bulleted and numbered lists,
+      columns of text that flow, our TeX-like markup kept. Fit text to its
+      box, or warn when it overflows.
+- [ ] **Picture**: PNG, JPEG, WebP, SVG (micrographs, a scheme, a photo
+      of the setup, logos): crop, fit (contain/cover), border, caption,
+      credit and licence, alt text. A scale bar for micrographs.
+- [ ] **Key number**: one big result bound to the analysis ("E_g =
+      3.21 ± 0.02 eV"), redrawn when the data change (the summary's
+      results, Area 6).
+- [ ] **Table**: typed, or from results (peaks, a model comparison).
+- [ ] **Chemical structure** (SMILES/InChI, as in annotations),
+      **equation**, **QR** (any link, not only the data's).
+- [ ] **Authors and affiliations** with superscripts, ORCID, contact;
+      **logo strip** for several institutions.
+- [ ] **References**: typed or pasted BibTeX, numbered in the text, in a
+      chosen style (offline: no lookup).
+- [ ] **Shapes**: lines, arrows, boxes, dividers, callouts that point at
+      a panel.
+
+**3. Placing and arranging:**
+- [ ] On the grid (row, column, span) by default; free position and size
+      (in mm) when wanted. Both saved in the YAML.
+- [ ] On the canvas: select, drag, resize, nudge with the arrows, align
+      and distribute, same width/height, lock, group, order (front/back),
+      duplicate, copy style. Undo for all of it.
+- [ ] Sections that flow (Introduction → Methods → Results →
+      Conclusions) for the classic column poster.
+- [ ] Master parts: header and footer shared by every sheet of a batch.
+
+**4. Type and colour:**
+- [ ] A theme: named styles (title, heading, body, caption, label) with
+      family, size, weight, line spacing, colour; change once, everywhere.
+      Panels follow it (font and sizes of their axes).
+- [ ] More open fonts, vendored and embedded in the PDF (offline): a few
+      good families, not a hundred.
+- [ ] Palettes: the poster's (accent, background, text, boxes) and the
+      samples' (Area 2); institution colours saved; contrast checked
+      (WCAG) and a colour-blind preview.
+
+**5. Checks before printing (preflight):**
+- [ ] Text too small for the format; pictures below 150 dpi at print
+      size; anything outside the safe area or over another block; low
+      contrast; a picture without alt text; a panel older than its data.
+- [ ] Each with "show me" and, where it can, "fix it".
+
+**6. Export:**
+- [ ] PDF at real size with fonts embedded, crop marks and bleed when
+      asked; SVG; PNG/JPEG at a dpi; tiles on A4/Letter to print at home
+      and tape together; a thumbnail for the conference site; each panel
+      also as its own file.
+- [ ] The folder (.zip) carries the pictures, fonts used and data, so it
+      opens the same elsewhere.
+
+**7. Templates, rebuilt on blocks:**
+- [ ] Conference posters: classic three-column A0 (portrait), four-column
+      landscape, a "one message" poster (the finding big in the middle, the
+      details at the sides), a poster per sample (batch).
+- [ ] For papers: journal figures at the exact widths, graphical
+      abstracts and TOC graphics by publisher.
+- [ ] Slides (16:9) and a one-page lab report or sample sheet.
+- [ ] Each template with the example's data, as today, and real text in
+      it that says what goes there.
+- [ ] Today's posters open in the workbench unchanged (the old `poster:`
+      keys become blocks).
+
+**Decided 2026-12-16:**
+- The grid first, free placement (in mm) allowed; both in the YAML.
+- A few good open font families, vendored, not a hundred.
+- Text edited on the canvas, saved in our TeX-like markup.
+- It is v0.4.0, after the technique recipes of v0.3.1 (XRD and Raman
+  first); multi-technique validation moves to v0.5.0.
+
+**Area closure criteria:** a scientist makes a conference poster and a
+graphical abstract in Vispectra alone, with their pictures and text, that
+a print shop accepts, and that redraws itself when the data change.
+
 ## Further out
 
 - Validation of the Windows "Open with" on a real install; serving the
@@ -717,8 +822,9 @@ follows [SemVer](https://semver.org/).
 | `v0.2.2` | SPC (Galactic/GRAMS) and OMNIC SPA read; solved cases on the empty screen; kinetic k units per order; batch series by temperature | **Released** 2026-12-16 |
 | `v0.2.3` | Bruker OPUS and Shimadzu read; double click / "Open with" in the desktop app; Ctrl+K; recipes checked against a schema; finer legend; axis numbers that never touch | **Released** 2026-12-16 |
 | `v0.3.0` | Recipes as a language: a recipe waits for its data, opens archives and downloads them (Zenodo; Drive and OneDrive in the desktop app); many files with a few recipes; links and QR (`#doi=`, `vispectra://`), the QR on posters; package for Zenodo; stacked panels, common factor ×10ⁿ, log axes; safer links (pattern checks, a web CSP) | **Released** 2026-12-16 |
-| `v0.3.1` | Technique recipes and tutorials, interactive baseline anchors | planned |
-| `v0.4.0-alpha` | Multi-technique validation (XRD, Raman, IR, XPS) | planned |
+| `v0.3.1` | Technique recipes and tutorials (XRD and Raman first: d-spacing, Scherrer, Williamson–Hall, anatase/rutile, Kα₂, band ratios), interactive baseline anchors, copy summary | planned |
+| `v0.4.0` | Design workbench: posters, figures and graphical abstracts made of blocks (text, pictures, key numbers, tables) on real formats, with preflight and print-ready PDF (Area 7) | planned |
+| `v0.5.0` | Multi-technique validation (XRD, Raman, IR, XPS) | planned |
 | `v1.0.0` | Stable, public API, full docs, DOI per release | planned |
 
 Releases are **snapshots in time**, not development phases. A release can
