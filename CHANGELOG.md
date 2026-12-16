@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-16
+
 ### Added
 
 - SPC files (Thermo Galactic / GRAMS), the binary format that OMNIC,
@@ -36,7 +38,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A wide result table (the peaks) widened the results panel and
   squeezed the plot to a strip; it now scrolls inside the panel.
-
+- The citation (**Cite**, `CITATION.cff`, the READMEs) gave the DOI of a
+  record deleted on Zenodo; it now gives the concept DOI
+  (10.5281/zenodo.23177821, always the latest version). Zenodo archived
+  every release as v0.1.1-alpha (a version fixed in `.zenodo.json`);
+  each release now takes its own name.
 - Kinetics: k was labelled «min⁻¹» for every order. Only the first order
   is per time; zero order is concentration per time (A·min⁻¹, or
   mg/L·min⁻¹ with a calibration) and second order per concentration per

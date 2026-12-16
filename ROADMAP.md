@@ -12,14 +12,15 @@ not the limit of the project.
 
 ## Current Status
 
-Last updated: 2026-12-14.
+Last updated: 2026-12-16.
 
-- **Current release:** `v0.2.1` (2026-12-14).
+- **Current release:** `v0.2.2` (2026-12-16).
 - **Where it runs:** on the web (<https://ecast-foundry.github.io/Vispectra/>),
   installed as an app on phones and computers (offline), and as a desktop
   app for Windows and Linux (Tauri).
 - **Compiler:** stable (phases 00-09). American, European, mixed-notation,
-  sparse and wide files; JCAMP-DX by the standard; tables that need one
+  sparse and wide files; JCAMP-DX, SPC (Galactic) and OMNIC SPA by their
+  formats; tables that need one
   more step (spectra in rows, X in the header, x/y pairs).
 - **Scientific module:** S1 preprocessing, S2 single-spectrum analysis and
   band fitting, S3 series, photocatalytic kinetics, calibration and
@@ -320,6 +321,7 @@ architecture.
 - [x] GitHub Release for `v0.1.1-alpha` (version DOI `10.5281/zenodo.24153400`)
 - [x] `v0.2.0` (2026-12-13): the first release with the desktop installers (version DOI `10.5281/zenodo.25170382`)
 - [x] `v0.2.1` (2026-12-14): Excel workbooks read; fixes (empty cells, peak errors) (version DOI `10.5281/zenodo.25219647`)
+- [x] `v0.2.2` (2026-12-16): SPC and OMNIC SPA read; solved cases on the empty screen; kinetic units per order; series by temperature
 - [ ] Update Zenodo description to reflect the parser being operational
       (currently says "does not yet parse files")
 - [ ] Stable version `v1.0.0` published in Zenodo without embargo
@@ -339,6 +341,7 @@ follows [SemVer](https://semver.org/).
 | `v0.1.1-alpha` | Parser robustness (R107, R16, R109), bilingüe README | **Released** 2026-11-11 |
 | `v0.2.0` | Scientific module (S1–S4), calibration and batches, figures and posters, web + installable + desktop app, EN/ES/PT | **Released** 2026-12-13 |
 | `v0.2.1` | Excel workbooks (.xlsx) read; empty cells no longer drop rows; every peak position with its error | **Released** 2026-12-14 |
+| `v0.2.2` | SPC (Galactic/GRAMS) and OMNIC SPA read; solved cases on the empty screen; kinetic k units per order; batch series by temperature | **Released** 2026-12-16 |
 | `v0.3.0` | Technique recipes and tutorials, share to / open with, interactive baseline anchors | planned |
 | `v0.4.0-alpha` | Multi-technique validation (XRD, Raman, IR, XPS) | planned |
 | `v1.0.0` | Stable, public API, full docs, DOI per release | planned |
