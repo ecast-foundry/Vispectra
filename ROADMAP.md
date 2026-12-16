@@ -321,7 +321,7 @@ architecture.
 - [x] GitHub Release for `v0.1.1-alpha` (version DOI `10.5281/zenodo.24153400`)
 - [x] `v0.2.0` (2026-12-13): the first release with the desktop installers (version DOI `10.5281/zenodo.25170382`)
 - [x] `v0.2.1` (2026-12-14): Excel workbooks read; fixes (empty cells, peak errors) (version DOI `10.5281/zenodo.25219647`)
-- [x] `v0.2.2` (2026-12-16): SPC and OMNIC SPA read; solved cases on the empty screen; kinetic units per order; series by temperature
+- [x] `v0.2.2` (2026-12-16): SPC and OMNIC SPA read; solved cases on the empty screen; kinetic units per order; series by temperature (version DOI `10.5281/zenodo.25300311`)
 - [ ] Update Zenodo description to reflect the parser being operational
       (currently says "does not yet parse files")
 - [ ] Stable version `v1.0.0` published in Zenodo without embargo
