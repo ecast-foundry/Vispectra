@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = '165c8504631f';
+const VERSION = '7c5cc90d2433';
 const SHELL = [
   './',
   'index.html',
@@ -68,6 +68,11 @@ const SHELL = [
   'src/services/layout.js',
   'src/ui/axesPanel.js',
   'src/ui/stackPanel.js',
+  'src/ui/waitPanel.js',
+  'src/services/archive.js',
+  'src/services/expected.js',
+  'src/services/remote.js',
+  'src/services/recipe.js',
   'src/ui/framePanel.js',
   'src/ui/configPanel.js',
   'src/ui/rangePanel.js',
@@ -95,7 +100,6 @@ const SHELL = [
   'src/services/config.js',
   'src/services/yaml.js',
   'src/services/recipeSchema.js',
-  'src/services/recipe.js',
   'src/ui/askModal.js',
   'src/plot/renderer.js',
   'src/plot/sizes.js',

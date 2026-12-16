@@ -2119,6 +2119,19 @@ button.direct-pop__more:hover:not(:disabled) { background: transparent; text-dec
 .stack-hint { display: flex; align-items: center; gap: var(--s-3); margin: 0 0 var(--s-2); padding: var(--s-2) var(--s-3);
   border: 1px solid var(--c-border); border-left: 3px solid var(--c-primary); background: var(--c-surface); }
 .stack-hint[hidden] { display: none; }
+.wait { margin: 0 0 var(--s-2); padding: var(--s-2) var(--s-3); border: 1px solid var(--c-border); border-left: 3px solid var(--c-primary); background: var(--c-surface); font-size: 0.85rem; }
+.wait[hidden] { display: none; }
+.wait.is-done { border-left-color: var(--c-success); }
+.wait.is-differs { border-left-color: var(--c-warning); }
+.wait__head { margin: 0 0 var(--s-1); font-weight: 600; }
+.wait__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.wait__item.is-missing { color: var(--c-text-3); }
+.wait__item.is-differs { color: var(--c-warning); }
+.wait__item.is-same > span:first-child, .wait__item.is-renamed > span:first-child { color: var(--c-success); }
+.wait__note { color: var(--c-text-2); font-size: 0.8rem; }
+.wait__extra, .wait__src, .wait__hint { margin: var(--s-1) 0 0; color: var(--c-text-2); font-size: 0.8rem; }
+.wait__actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+.wait__busy { margin: var(--s-1) 0 0; color: var(--c-primary); font-size: 0.8rem; }
 .stack-hint__text { flex: 1; margin: 0; font-size: 0.85rem; }
 .stack-hint__go { white-space: nowrap; }
 .stack-hint__close { border: 0; background: none; font-size: 1.2rem; line-height: 1; padding: 4px 8px; cursor: pointer; color: var(--c-text-2); }

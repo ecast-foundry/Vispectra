@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A recipe waits for its data:** with `files:`, a panel over the plot
+  lists them ("waiting for its data, 1 of 2"), ticks each one as it
+  arrives (by name, or by SHA-256 for a renamed download), says whether
+  each is the original, and goes on by itself when they are all there
+  (or with those here, on request). What is missing is downloaded with
+  one click when its site allows it: the files' `url`, and the files of
+  a Zenodo deposit (`source: {doi}`), the deposit's archives opened for
+  the rest; each checked by its SHA-256. Google Drive, OneDrive, Dropbox
+  stay as links. (Web; the desktop app connects to no site yet.)
+- **Archives:** `.zip`, `.tar`, `.tar.gz`/`.tgz` and `.gz` open with the
+  files inside; with a recipe that lists its data, only those are taken.
+  `.rar` and `.7z` are named and not read. At most 2000 files and 512 MB
+  unpacked, checked before and while unpacking.
+
 - **One X, several Y** (Figure → Axes → Stack in segments): the curves one
   over another, each segment with its own Y axis, numbers and title, on
   the same X (numbers and title only at the bottom). Which curves go in

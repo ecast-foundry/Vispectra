@@ -21,7 +21,9 @@ De uma pasta do Excel é lida a primeira planilha com números (se outras
 também têm, ele diz quais). O Excel antigo (`.xls`, 97–2003) não: salve
 como `.xlsx` ou `.csv`. Um `.spc` é reconhecido pelo conteúdo, não pela
 extensão: SPC da Galactic, o do UVProbe ou o que um equipamento Shimadzu salva.
-Um arquivo com vários espectros abre com todos eles.
+Um arquivo com vários espectros abre com todos eles. Um `.zip`,
+`.tar.gz` ou `.gz` abre com os arquivos que traz (`.rar` e `.7z` não:
+descompacte-os antes).
 
 Se algo for realmente ambíguo, ele **pergunta** em vez de adivinhar. O caso
 típico é uma vírgula que pode ser decimal ou separador:

@@ -48,10 +48,11 @@ function entries(b) {
     if (p + 46 > b.length || u32(b, p) !== SIG_CENTRAL) throw new Error('zip');
     const method = u16(b, p + 10);
     const size = u32(b, p + 20);
+    const usize = u32(b, p + 24);
     const nameLen = u16(b, p + 28), extraLen = u16(b, p + 30), commentLen = u16(b, p + 32);
     const local = u32(b, p + 42);
     const name = new TextDecoder().decode(b.subarray(p + 46, p + 46 + nameLen));
-    out.push({ name, method, size, local });
+    out.push({ name, method, size, usize, local });
     p += 46 + nameLen + extraLen + commentLen;
   }
   return out;
@@ -61,6 +62,16 @@ async function inflateRaw(data) {
   if (typeof DecompressionStream === 'undefined') throw new Error('inflate');
   const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
   return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/**
+ * The entries of a ZIP with their unpacked size (as declared), each read
+ * only when asked: [{ name, size, read() → Promise<Uint8Array> }].
+ * For archives of data (services/archive.js), which check the sizes first.
+ */
+export function zipEntries(b) {
+  const map = unzip(b);
+  return entries(b).map((e) => ({ name: e.name, size: e.usize, read: map.get(e.name) }));
 }
 
 /** name → () => Promise<Uint8Array>; entries are inflated only when asked. */

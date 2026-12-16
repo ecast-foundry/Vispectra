@@ -197,9 +197,36 @@ source:
 ```
 
 The SHA-256 tells whether a file is exactly the one the recipe was made
-with, even under another name. Vispectra will use this section to wait for
-the files and check them (see the roadmap); today it is read, checked and
-listed in the report.
+with, even under another name.
+
+**Waiting for the files.** A recipe with `files:` waits for its data: a
+panel over the plot lists them ("waiting for its data, 1 of 2"), ticks
+each one as it arrives, by name or, for a renamed download such as
+`muestra_01 (1).csv`, by its SHA-256, and goes on by itself when they are
+all there. Each file is said to be the original ("same SHA-256") or not
+("its SHA-256 or its size does not match"). They can come in several
+drops, or inside an archive; **Go on with those here** does not wait for
+the rest. A pattern without `count` takes every file that matches it.
+
+**Downloading them.** When a missing file has a `url`, or the recipe's
+`source` is a Zenodo DOI, the panel offers **Download what is missing from
+zenodo.org** (one click: a recipe from someone else could point anywhere,
+so the app asks once). From a Zenodo deposit it lists the record's files,
+takes those the recipe names and, if some are still missing, opens the
+deposit's archives for them. Each file is checked against its SHA-256
+like a dropped one. Google Drive, OneDrive, Dropbox and the like do not
+let another page download their files: those stay as links, and the file
+downloaded by hand is dropped on the page. Only https, at most 512 MB in
+all. In the desktop app, which connects to no site, downloads will go
+through the app itself (see the roadmap); today its links are followed by
+hand.
+
+**Archives.** `.zip`, `.tar`, `.tar.gz`/`.tgz` and `.gz` are opened in the
+browser: a deposit with its data and its `vispectra.yaml` opens with one
+drop. When the recipe lists its files, only those are taken from the
+archive (the rest is left out and said). `.rar` and `.7z` are not read:
+unpack them, or pack them again as `.zip`. At most 2000 files and 512 MB
+unpacked (archives built to explode are not opened).
 
 ## Checking a recipe
 

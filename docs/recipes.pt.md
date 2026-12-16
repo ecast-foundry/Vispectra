@@ -203,9 +203,37 @@ source:
 ```
 
 A impressão digital SHA-256 diz se um arquivo é exatamente o usado ao fazer
-a receita, mesmo com outro nome. O Vispectra usará esta seção para esperar
-os arquivos e conferi-los (veja o roadmap); hoje ele a lê, a confere e a
-lista no relatório.
+a receita, mesmo com outro nome.
+
+**Esperar os arquivos.** Uma receita com `files:` espera seus dados: um
+painel sobre o gráfico os lista («esperando seus dados, 1 de 2»), marca
+cada um ao chegar, pelo nome ou, se for um download renomeado como
+`muestra_01 (1).csv`, pelo SHA-256, e segue sozinha quando estão todos.
+De cada arquivo diz se é o original («mesmo SHA-256») ou não («o SHA-256
+ou o tamanho não coincidem»). Podem chegar em várias vezes ou dentro de
+um arquivo compactado; **Seguir com os que há** não espera o resto. Um
+padrão sem `count` pega todos os arquivos que coincidem.
+
+**Baixá-los.** Se um arquivo que falta tem `url`, ou a `source` da
+receita é um DOI do Zenodo, o painel oferece **Baixar o que falta de
+zenodo.org** (um clique: uma receita de outra pessoa poderia apontar para
+qualquer lugar, então o app pergunta uma vez). De um depósito do Zenodo
+lista seus arquivos, pega os que a receita nomeia e, se ainda faltarem,
+abre os compactados do depósito para procurá-los. Cada arquivo é
+conferido pelo SHA-256 como um arrastado. Google Drive, OneDrive, Dropbox
+e afins não deixam outra página baixar seus arquivos: esses ficam como
+links, e o arquivo baixado à mão é arrastado para a página. Só https, no
+máximo 512 MB no total. No app de desktop, que não se conecta a nenhum
+site, os downloads irão pelo próprio app (veja o roadmap); hoje seus
+links são seguidos à mão.
+
+**Arquivos compactados.** `.zip`, `.tar`, `.tar.gz`/`.tgz` e `.gz` são
+abertos no navegador: um depósito com seus dados e seu `vispectra.yaml`
+abre com um só arrasto. Se a receita lista seus arquivos, do compactado
+só esses são pegos (o resto fica de fora, e é dito). `.rar` e `.7z` não
+são lidos: descompacte-os ou compacte de novo como `.zip`. No máximo 2000
+arquivos e 512 MB descompactados (compactados feitos para explodir ao
+abrir não são abertos).
 
 ## Conferir uma receita
 

@@ -21,7 +21,9 @@ De un libro de Excel se lee la primera hoja con números (si otras también
 tienen, te dice cuáles). El Excel antiguo (`.xls`, 97–2003) no: guárdalo
 como `.xlsx` o `.csv`. Un `.spc` se reconoce por su contenido, no por su
 extensión: SPC de Galactic, el de UVProbe o el que guarda un equipo Shimadzu.
-Un archivo con varios espectros se abre con todos ellos.
+Un archivo con varios espectros se abre con todos ellos. Un `.zip`,
+`.tar.gz` o `.gz` se abre con los archivos que trae (`.rar` y `.7z` no:
+descomprímelos antes).
 
 Si algo es de verdad ambiguo, **te pregunta** en lugar de adivinar. El caso
 típico es una coma que puede ser decimal o separador:

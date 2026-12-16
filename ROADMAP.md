@@ -395,18 +395,36 @@ Rules that do not bend:
       Read and listed; not acted on yet.
 
 **2. Waiting for the files, and archives:**
-- [ ] Waiting mode: a recipe with `files:` shows what is missing ("2 of 3:
+- [x] Waiting mode: a recipe with `files:` shows what is missing ("2 of 3:
       blanco.csv…"), ticks each file as it arrives, and goes on by itself
       when all are there.
-- [ ] Matching by name, then by SHA-256 (renamed downloads such as
+- [x] Matching by name, then by SHA-256 (renamed downloads such as
       `muestra_01 (1).csv` still match); `crypto.subtle`, offline.
-- [ ] "✓ The same data this figure was made with" / "⚠ blanco.csv is not
+- [x] "✓ The same data this figure was made with" / "⚠ blanco.csv is not
       the original".
-- [ ] Archives: `.zip` (the inflate already used for `.xlsx`), `.tar`,
+- [x] Archives: `.zip` (the inflate already used for `.xlsx`), `.tar`,
       `.tar.gz`/`.tgz`, `.gz` (the browser's `DecompressionStream`). Inside
       one, only the files the recipe expects are taken. `.rar` and `.7z`
       are not read (proprietary or too heavy): the app says to unpack them
       or pack them again as `.zip`.
+      Done (`services/archive.js`, `services/expected.js`,
+      `ui/waitPanel.js`): the waiting panel lists each file (○ missing,
+      ✓ here, ✓ renamed by SHA-256, ⚠ not the original), goes on by
+      itself when all are there, or with those here; a pattern without
+      `count` takes every match. Still to do: a recipe with several files
+      and no `export.auto` opens the first (the others wait in the list):
+      open them as samples of one figure, or one figure each.
+- [x] Downloading what is missing (web), one click: the files' `url`, and
+      a Zenodo deposit (`source: {doi}`) listed through its API, its
+      archives opened for files still missing; checked by SHA-256
+      (`services/remote.js`). Checked against the real v0.2.3 deposit: a
+      CSV taken from inside its 32 MB archive, same SHA-256.
+- [ ] Desktop downloads through Rust (the window's CSP connects to no
+      site, and a test keeps it so): https only, size limit, also Drive
+      and OneDrive links.
+- [ ] A folder or archive with several data files, each with its own
+      recipe (`muestra1.csv` + `muestra1.yaml`): paired by name and run,
+      one figure each; with one recipe for all, the same recipe on each.
 
 **3. Packing a work for Zenodo (or any cloud):**
 - [ ] "Package for sharing": one `.zip` with the data files as they were
@@ -587,8 +605,10 @@ early so that later work is not ad hoc.
       with a time limit, before recipes arrive by link.
 - [ ] A link never runs an export or a download by itself: `export.auto`
       and `#data=` ask first; https only; size and file-count limits.
-- [ ] Archives: limits to the unpacked size and to the number of files
-      (zip bombs); names never used as paths on disk.
+- [x] Archives: limits to the unpacked size and to the number of files
+      (zip bombs); names never used as paths on disk. (2000 files, 512 MB,
+      checked from the declared sizes and again while unpacking; only the
+      last part of a name is kept.)
 - [ ] The web app: a Content-Security-Policy (the desktop app has one;
       the web page has none), `connect-src` open only to the hosts the
       user approves.

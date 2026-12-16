@@ -21,7 +21,9 @@ From an Excel workbook the first sheet with numbers is read (if others have
 numbers too, it tells you which). The old Excel (`.xls`, 97–2003) is not:
 save it as `.xlsx` or `.csv`. A `.spc` is told by its content, not its
 extension: Galactic SPC, UVProbe's or the one a Shimadzu instrument saves.
-A file with several spectra opens with all of them.
+A file with several spectra opens with all of them. A `.zip`, `.tar.gz`
+or `.gz` opens with the files inside (`.rar` and `.7z` do not: unpack
+them first).
 
 When something is truly ambiguous, it **asks** instead of guessing. The
 usual case is a comma that could be a decimal mark or a separator:

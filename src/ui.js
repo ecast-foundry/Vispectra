@@ -19,6 +19,12 @@ import { guessColumnTimes, guessColumnNames } from './services/seriesTimes.js';
 import { detectLayouts, applyLayout, layoutQuestion, layoutChoice, layoutNames } from './services/layout.js';
 import { initAxesPanel } from './ui/axesPanel.js';
 import { updateStackHint, updateLogHint } from './ui/stackPanel.js';
+import { renderWait, describeFiles, orderedFiles, matchExpected } from './ui/waitPanel.js';
+import { archiveKind, unpack } from './services/archive.js';
+import { isExpectedName } from './services/expected.js';
+import { MAX_BYTES } from './services/archive.js';
+import { zenodoId, zenodoApi, zenodoFilesOf, planDownloads, fetchFile, hostOf } from './services/remote.js';
+import { expectedFiles } from './services/recipe.js';
 import { initFramePanel } from './ui/framePanel.js';
 import { initConfigPanel } from './ui/configPanel.js';
 import { initRangePanel } from './ui/rangePanel.js';
@@ -98,6 +104,9 @@ let currentFileName = '';
 // The recipe that is applied to every file opened (services/recipe.js):
 // { recipe, source, notes: [{ key, params, severity }] }.
 let activeRecipe = null;
+// A recipe that lists its data, waiting for them (ui/waitPanel.js):
+// { recipe, files: File[] } while some are missing.
+let waiting = null;
 
 /**
  * A section header that opens and closes its body: a button with
@@ -982,6 +991,8 @@ export function initUI(procesarFn, graficarFn) {
   }
   function deactivateRecipe() {
     activeRecipe = null;
+    waiting = null;
+    renderWait(null);
     state.exportName = null;
     renderRecipeChip();
   }
@@ -1113,12 +1124,169 @@ export function initUI(procesarFn, graficarFn) {
 
   // A YAML among the files is a recipe: it is read first, so the data
   // files that come with it are opened with it.
+  /**
+   * Archives (.zip, .tar, .tar.gz, .gz) give their files. Inside one, when
+   * a recipe lists its data (in the archive, in the drop, or active), only
+   * those and the recipes are taken; the rest is left out and said.
+   */
+  async function openArchives(all) {
+    const out = [];
+    const unpacked = new Set();
+    for (const f of all) {
+      const kind = archiveKind(f.name);
+      if (!kind) { out.push(f); continue; }
+      if (kind === 'unread') { setStatus('archive.ARCHIVE_UNREAD', { name: f.name }, { kind: 'warn' }); continue; }
+      try {
+        setStatus('archive_opening', { name: f.name });
+        const { files } = await unpack(f);
+        for (const g of files) { unpacked.add(g); out.push(g); }
+      } catch (err) {
+        const code = err?.code || 'ARCHIVE_BROKEN';
+        setStatus(`archive.${code}`, { name: f.name, ...(err?.params || {}) }, { kind: 'error' });
+      }
+    }
+    if (!unpacked.size) return out;
+    let expected = [];
+    for (const y of out.filter((f) => /\.ya?ml$/i.test(f.name))) {
+      try {
+        const config = parseYAML(await y.text()) || {};
+        if (isRecipe(config)) expected = expected.concat(expectedFiles(config.files));
+      } catch { /* read again, and said, below */ }
+    }
+    if (!expected.length) expected = activeRecipe?.recipe.files || [];
+    if (!expected.length) return out;
+    const kept = out.filter((f) => !unpacked.has(f) || /\.ya?ml$/i.test(f.name) || isExpectedName(expected, f.name));
+    const left = out.length - kept.length;
+    if (left) setStatus('archive_left', { n: left });
+    return kept;
+  }
+
+  /**
+   * Where the wait stands: the files all here (or `force`: the ones here)
+   * in the recipe's order, or null while it goes on waiting.
+   */
+  async function checkWaiting({ force = false } = {}) {
+    if (!waiting) return null;
+    const rec = waiting.recipe;
+    const expected = rec.recipe.files || [];
+    const m = matchExpected(expected, await describeFiles(waiting.files, expected));
+    const name = recipeName(rec);
+    if (m.complete || force) {
+      const files = orderedFiles(m, waiting.files);
+      renderWait(m, { name, done: true });
+      waiting = null;
+      return files.length ? files : null;
+    }
+    const total = m.entries.reduce((a, en) => a + en.need, 0);
+    // What can be downloaded: asked once, by a button.
+    const failedNames = new Set((waiting.failed || []).map((f) => f.name));
+    const plan = planDownloads(m, { listing: waiting.listing || [] });
+    const direct = [...plan.direct, ...plan.archives].filter((d) => !failedNames.has(d.name));
+    const zen = zenodoId(rec.recipe.source?.doi);
+    const ask = zen && !waiting.listing && m.entries.some((en) => en.need > en.have && !en.expect.url);
+    const hosts = [...new Set([...direct.map((d) => hostOf(d.url)), ...(ask ? ['zenodo.org'] : [])].filter(Boolean))];
+    const bytes = direct.every((d) => Number.isFinite(d.size)) ? direct.reduce((a, d) => a + d.size, 0) : 0;
+    renderWait(m, {
+      name, source: rec.recipe.source,
+      busy: waiting.busy || '',
+      download: hosts.length ? { hosts, bytes, onDownload: () => downloadMissing() } : null,
+      manual: plan.manual.map((d) => d.name),
+      failed: waiting.failed || [],
+      onGo: async () => {
+        const files = await checkWaiting({ force: true });
+        if (files) { archivos = files; await runFiles(); }
+      },
+      onStop: () => { waiting = null; },
+    });
+    setStatus('wait_status', { name, have: total - m.missing, total });
+    return null;
+  }
+
+  /**
+   * Downloads what is missing and can be (services/remote.js): the files
+   * the recipe links, and those of its Zenodo deposit (its record listed
+   * first); archives of the deposit are opened for the files still
+   * missing. Each one is checked like a dropped file.
+   */
+  async function downloadMissing() {
+    const w = waiting;
+    if (!w || w.busy) return;
+    const rec = w.recipe;
+    const expected = rec.recipe.files || [];
+    const zen = zenodoId(rec.recipe.source?.doi);
+    const say = async (text) => { w.busy = text; await checkWaiting(); };
+    try {
+      if (zen && !w.listing) {
+        await say(t('wait_fetching', { host: 'zenodo.org' }));
+        try {
+          const r = await fetch(zenodoApi(zen), { credentials: 'omit', referrerPolicy: 'no-referrer' });
+          if (!r.ok) throw Object.assign(new Error('REMOTE_STATUS'), { code: 'REMOTE_STATUS', params: { status: r.status } });
+          w.listing = zenodoFilesOf(await r.json());
+        } catch (err) {
+          w.listing = [];
+          setStatus(`remote.${err.code || 'REMOTE_REFUSED'}`, { host: 'zenodo.org', ...(err.params || {}) }, { kind: 'error' });
+        }
+      }
+      const m = matchExpected(expected, await describeFiles(w.files, expected));
+      const failed = new Set((w.failed || []).map((f) => f.name));
+      const plan = planDownloads(m, { listing: w.listing || [] });
+      const queue = [...plan.direct, ...plan.archives].filter((d) => !failed.has(d.name));
+      let budget = MAX_BYTES;
+      for (const [i, d] of queue.entries()) {
+        if (waiting !== w) return;
+        await say(t('wait_downloading', { i: i + 1, n: queue.length, name: d.name, host: hostOf(d.url) }));
+        try {
+          const f = await fetchFile(d.url, d.name, { limit: budget });
+          budget -= f.size;
+          const got = archiveKind(f.name)
+            ? (await unpack(f, { want: (p, n) => isExpectedName(expected, n) })).files
+            : [f];
+          for (const g of got) {
+            w.files = w.files.filter((x) => x.name !== g.name);
+            w.files.push(g);
+          }
+        } catch (err) {
+          w.failed = [...(w.failed || []), { name: d.name, host: hostOf(d.url), code: err.code || 'REMOTE_REFUSED' }];
+        }
+      }
+    } finally {
+      w.busy = '';
+    }
+    if (waiting !== w) return;
+    const ready = await checkWaiting();
+    if (ready) { archivos = ready; await runFiles(); }
+  }
+
+  // The files taken: one figure, or one per file when the recipe exports.
+  async function runFiles() {
+    setStatus('status_files_ready', { n: archivos.length });
+    // A recipe that exports turns several files into several figures:
+    // each one is opened, treated, focused and exported in turn.
+    if (archivos.length > 1 && activeRecipe?.recipe.export?.auto) {
+      const all = archivos;
+      for (const f of all) {
+        archivos = [f];
+        freshFile = true;
+        await procesar();
+        await new Promise((r) => setTimeout(r, 400));
+      }
+      archivos = all;
+      setStatus('recipe_batch_done', { n: all.length, name: recipeName(activeRecipe) }, { kind: 'ok' });
+      return;
+    }
+    freshFile = true;
+    return procesar();
+  }
+
   const takeFiles = async (files) => {
-    const all = Array.from(files || []);
+    let all = Array.from(files || []);
     // Nothing chosen (a picker closed without a file: Safari still says
     // "change"): what is open stays open.
     if (!all.length) return;
+    all = await openArchives(all);
+    if (!all.length) return;
     const yamls = all.filter((f) => /\.ya?ml$/i.test(f.name));
+    let recipeArrived = false;
     archivos = all.filter((f) => !/\.ya?ml$/i.test(f.name));
     pendingConfigPatch = null;
     // An infographic takes the whole folder.
@@ -1143,30 +1311,29 @@ export function initUI(procesarFn, graficarFn) {
         }
         const config = archivos.length ? (parseYAML(text) || {}) : null;
         if (config && !isRecipe(config)) { pendingConfigPatch = configToStatePatch(config); continue; }
-        await activateRecipeText(text, f.name, { applyToCurrent: !archivos.length });
+        const r = await activateRecipeText(text, f.name, { applyToCurrent: !archivos.length });
+        if (r?.recipe !== false) recipeArrived = true;
       } catch (err) {
         setStatus('recipe_invalid', { name: f.name, message: err.message }, { kind: 'error' });
         return;
       }
     }
-    if (!archivos.length) { if (!yamls.length) setStatus('status_waiting'); return; }
-    setStatus('status_files_ready', { n: archivos.length });
-    // A recipe that exports turns several files into several figures:
-    // each one is opened, treated, focused and exported in turn.
-    if (archivos.length > 1 && activeRecipe?.recipe.export?.auto) {
-      const all = archivos;
-      for (const f of all) {
-        archivos = [f];
-        freshFile = true;
-        await procesar();
-        await new Promise((r) => setTimeout(r, 400));
+    // A recipe that lists its data waits for them: from the drop that
+    // brought it, and the drops that follow until they are all here.
+    const expected = activeRecipe?.recipe.files || [];
+    if (recipeArrived && !expected.length) { waiting = null; renderWait(null); }
+    if (expected.length && (recipeArrived || waiting?.recipe === activeRecipe)) {
+      if (recipeArrived || !waiting) waiting = { recipe: activeRecipe, files: [] };
+      for (const f of archivos) {
+        waiting.files = waiting.files.filter((g) => g.name !== f.name);
+        waiting.files.push(f);
       }
-      archivos = all;
-      setStatus('recipe_batch_done', { n: all.length, name: recipeName(activeRecipe) }, { kind: 'ok' });
-      return;
+      const ready = await checkWaiting();
+      if (!ready) { archivos = []; return; }
+      archivos = ready;
     }
-    freshFile = true;
-    return procesar();
+    if (!archivos.length) { if (!yamls.length) setStatus('status_waiting'); return; }
+    return runFiles();
   };
   input.addEventListener('change', (e) => {
     takeFiles(e.target.files);

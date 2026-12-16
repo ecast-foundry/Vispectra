@@ -70,6 +70,11 @@
     <link rel="modulepreload" href="src/services/layout.js">
     <link rel="modulepreload" href="src/ui/axesPanel.js">
     <link rel="modulepreload" href="src/ui/stackPanel.js">
+    <link rel="modulepreload" href="src/ui/waitPanel.js">
+    <link rel="modulepreload" href="src/services/archive.js">
+    <link rel="modulepreload" href="src/services/expected.js">
+    <link rel="modulepreload" href="src/services/remote.js">
+    <link rel="modulepreload" href="src/services/recipe.js">
     <link rel="modulepreload" href="src/ui/framePanel.js">
     <link rel="modulepreload" href="src/ui/configPanel.js">
     <link rel="modulepreload" href="src/ui/rangePanel.js">
@@ -97,7 +102,6 @@
     <link rel="modulepreload" href="src/services/config.js">
     <link rel="modulepreload" href="src/services/yaml.js">
     <link rel="modulepreload" href="src/services/recipeSchema.js">
-    <link rel="modulepreload" href="src/services/recipe.js">
     <link rel="modulepreload" href="src/ui/askModal.js">
     <link rel="modulepreload" href="src/plot/renderer.js">
     <link rel="modulepreload" href="src/plot/sizes.js">
@@ -474,6 +478,8 @@
     </div>
     <p class="direct-hint" data-mode="figure" data-needs-data data-i18n="direct_hint">Click a title, a curve or the legend to change it here; drag the legend to move it.</p>
     <div id="infoStage" class="info-stage" data-mode="infographic"></div>
+    <!-- A recipe waiting for its data (src/ui/waitPanel.js) -->
+    <div id="recipeWait" class="wait" role="status" aria-live="polite" hidden></div>
     <!-- Several quantities on one X: an offer to stack them (src/ui/stackPanel.js) -->
     <div id="stackHint" class="stack-hint" role="status" data-needs-data hidden></div>
     <!-- An X spread over decades: an offer of a log scale (src/ui/stackPanel.js) -->

@@ -202,9 +202,37 @@ source:
 ```
 
 La huella SHA-256 dice si un archivo es exactamente el que se usó al hacer la
-receta, aunque tenga otro nombre. Vispectra usará esta sección para esperar
-los archivos y comprobarlos (ver el roadmap); hoy la lee, la revisa y la
-lista en el informe.
+receta, aunque tenga otro nombre.
+
+**Esperar los archivos.** Una receta con `files:` espera sus datos: un
+panel sobre la gráfica los lista («esperando sus datos, 1 de 2»), marca
+cada uno al llegar, por su nombre o, si es una descarga renombrada como
+`muestra_01 (1).csv`, por su huella SHA-256, y sigue sola cuando están
+todos. De cada archivo dice si es el original («misma huella SHA-256») o
+no («su huella o su tamaño no coinciden»). Pueden llegar en varias veces o
+dentro de un archivo comprimido; **Seguir con los que hay** no espera al
+resto. Un patrón sin `count` toma todos los archivos que coinciden.
+
+**Descargarlos.** Si un archivo que falta tiene `url`, o la `source` de la
+receta es un DOI de Zenodo, el panel ofrece **Descargar lo que falta de
+zenodo.org** (un clic: una receta de otra persona podría apuntar a
+cualquier lado, así que la app pregunta una vez). De un depósito de Zenodo
+lista sus archivos, toma los que nombra la receta y, si aún faltan, abre
+los comprimidos del depósito para buscarlos. Cada archivo se comprueba con
+su huella SHA-256 como uno arrastrado. Google Drive, OneDrive, Dropbox y
+similares no dejan que otra página descargue sus archivos: esos quedan
+como vínculos, y el archivo descargado a mano se arrastra a la página.
+Solo https, a lo más 512 MB en total. En la app de escritorio, que no se
+conecta a ningún sitio, las descargas irán por la propia app (ver el
+roadmap); hoy sus vínculos se siguen a mano.
+
+**Archivos comprimidos.** `.zip`, `.tar`, `.tar.gz`/`.tgz` y `.gz` se
+abren en el navegador: un depósito con sus datos y su `vispectra.yaml` se
+abre arrastrándolo una vez. Si la receta lista sus archivos, del
+comprimido se toman solo esos (el resto se deja fuera y se dice). `.rar` y
+`.7z` no se leen: descomprímelos o vuelve a empaquetarlos como `.zip`. A lo
+más 2000 archivos y 512 MB descomprimidos (los comprimidos hechos para
+explotar al abrirse no se abren).
 
 ## Revisar una receta
 
