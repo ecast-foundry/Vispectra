@@ -7,7 +7,7 @@
 // data file). The link is short whatever the size of the data, so it
 // fits a QR on a poster. Only Zenodo DOIs for now (their API lists the
 // files and lets a page download them); a #url must be https and from a
-// site that allows it (services/remote.js).
+// site the web page may reach (services/remote.js WEB_HOSTS).
 // The hash is never sent to a server: only the app reads it.
 // Pure.
 // ============================================================

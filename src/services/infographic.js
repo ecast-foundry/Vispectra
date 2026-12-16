@@ -35,6 +35,7 @@
 // ============================================================
 
 import { MOSAIC_LEGENDS, LETTER_STYLES } from './mosaic.js';
+import { safeRegExp } from './safeRegex.js';
 
 export const isInfographic = (config) => !!config && typeof config === 'object' && config.vispectra === 'infographic';
 
@@ -171,7 +172,7 @@ export function assignFiles(panels, names) {
   const missing = [];
   panels.forEach((p, k) => {
     let re;
-    try { re = new RegExp(p.file, 'i'); } catch { re = null; }
+    re = safeRegExp(p.file, 'i');
     const matches = (n) => (re ? re.test(n) : n.toLowerCase().includes(p.file.toLowerCase()));
     let hit = names.findIndex((n, i) => !used.has(i) && matches(n));
     if (hit < 0) hit = names.findIndex(matches);

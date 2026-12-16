@@ -299,7 +299,8 @@ dentro dos compactados do depósito), confere cada um pelo SHA-256 e
 monta a figura. Um depósito com várias receitas, ou nenhuma, entra
 inteiro (cada arquivo para sua receita, como acima). `#zenodo=1234567` é
 o mesmo; `#url=https://…` abre um arquivo (um `.zip`, uma receita, um
-arquivo de dados) de um site que permita.
+arquivo de dados) do Zenodo, GitHub (`raw.githubusercontent.com`) ou
+Hugging Face: os únicos sites aos quais a página web se conecta.
 No app de desktop (instalado com seu instalador),
 `vispectra://doi/10.5281/zenodo.1234567` faz o mesmo.
 

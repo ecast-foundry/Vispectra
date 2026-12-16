@@ -15,6 +15,8 @@ test('the desktop app carries everything the pages load, and not the website-onl
     // Loaded on demand: structures, InChI, the PDF fonts, the templates, the guide.
     for (const f of ['assets/vendor/inchi-js.min.mjs', 'assets/vendor/smiles-drawer.min.mjs', 'assets/fonts/pdf', 'examples/infographic', 'docs/guide/start.md', 'docs/guide/start.es.md'])
       assert.ok(existsSync(path.join(out, f)), f);
+    // The website's content policy stays out: the window has its own.
+    for (const p of ['index.html', 'docs.html']) assert.doesNotMatch(readFileSync(path.join(out, p), 'utf8'), /Content-Security-Policy/);
     for (const f of ['sw.js', 'tests', 'tools', 'src-tauri', 'examples/uv-vis/public', 'examples/batch', 'examples/uv-vis/synthetic/uvvis_calibration_MB_standards.csv', '.github', 'assets/readme']) assert.ok(!existsSync(path.join(out, f)), `${f} stays out`);
   } finally { rmSync(out, { recursive: true, force: true }); }
 });

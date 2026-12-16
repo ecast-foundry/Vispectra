@@ -123,6 +123,9 @@ let routing = null;
 let exportSink = null;
 // The deposit (or file) a link opened: its link and QR can be shared.
 let openedFrom = null;
+// True while a link (#doi=…, vispectra://) is being opened: what arrives
+// with it does not export by itself without asking (ROADMAP, security).
+let fromLink = false;
 
 /**
  * A section header that opens and closes its body: a button with
@@ -883,11 +886,30 @@ export function initUI(procesarFn, graficarFn) {
     renderRecipeChip();
     fitPlot();
     actualizarGrafico();
-    if (plan?.auto && columnasGlobales) {
+    if (plan?.auto && columnasGlobales && (await mayExportAlone(entry.trust, recipeName(entry)))) {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       await exportFigure();
     }
     return true;
+  }
+
+  /**
+   * A recipe (or poster) that came by a link exports by itself only if the
+   * person says so, once (trust: { fromLink, ok }, shared by its copies).
+   */
+  async function mayExportAlone(trust, name) {
+    if (!trust?.fromLink) return true;
+    if (trust.ok === null) {
+      const dialog = document.getElementById('exportAskDialog');
+      document.getElementById('exportAskText').textContent = t('link_export_ask', { name });
+      dialog.returnValue = '';
+      trust.ok = await new Promise((resolve) => {
+        dialog.addEventListener('close', () => resolve(dialog.returnValue === 'yes'), { once: true });
+        dialog.showModal();
+      });
+      if (!trust.ok) setStatus('link_export_skipped', { name }, { kind: 'warn' });
+    }
+    return trust.ok;
   }
 
   // Panels that show the state a recipe may have changed.
@@ -924,7 +946,7 @@ export function initUI(procesarFn, graficarFn) {
     }
     const recipe = recipeFromConfig(config);
     // What the recipe says that Vispectra cannot follow: left out, and said.
-    activeRecipe = { recipe, source, notes: [], problems: validateRecipe(config), config };
+    activeRecipe = { recipe, source, notes: [], problems: validateRecipe(config), config, trust: { fromLink, ok: null } };
     renderRecipeChip();
     if (applyToCurrent) await applyRecipeToCurrent(activeRecipe);
     else { const patch = { ...recipe.patch }; delete patch.columnConfig; applyConfigPatch(patch); refreshPanels(); }
@@ -973,6 +995,7 @@ export function initUI(procesarFn, graficarFn) {
       const params = { path: p.path || '—' };
       for (const [k, v] of Object.entries(p.params)) params[k] = Array.isArray(v) ? v.join(', ') : (v ?? '—');
       if (p.params.format) params.format = t(`recipe.problem.format.${p.params.format}`);
+      if (p.code === 'RECIPE_UNSAFE_PATTERN') params.reason = t(`recipe.unsafe.${p.params.reason}`);
       // What an operation's parameter expects, as registry.js words it.
       const exp = String(p.params.expected ?? '');
       const EXPECTED = { 'odd integer': 'odd', integer: 'integer', number: 'number', boolean: 'boolean', 'list of numbers': 'numbers' };
@@ -1176,6 +1199,8 @@ export function initUI(procesarFn, graficarFn) {
       if (li !== null) logo = await logoFromFile(files[li]);
     }
     if (info.batch) {
+      // A batch exports its sheets: from a link, only if the person says so.
+      if (!(await mayExportAlone({ fromLink, ok: null }, name))) return;
       const done = await mosaicPanel.runSheets({
         template: info.panels, techniques: info.panels.map((p) => p.technique),
         // Pictures, documents and the README are not data.
@@ -1202,7 +1227,8 @@ export function initUI(procesarFn, graficarFn) {
       panels.push({ ...panel, span: info.panels[k].span });
     }
     mosaicPanel.setMosaic({ ...info.mosaic, name: info.meta.name, panels, poster: info.poster ? { ...info.poster, logo } : null, posterOn: !!info.poster, deposit: info.source || openedFrom || null });
-    for (const o of info.outputs) {
+    const outputs = info.outputs.length && (await mayExportAlone({ fromLink, ok: null }, name)) ? info.outputs : [];
+    for (const o of outputs) {
       setStatus('export_exporting');
       await mosaicPanel.exportAs({ ...o, widthCm: o.widthCm ?? 0 });
       await new Promise((r) => setTimeout(r, 300));
@@ -1214,7 +1240,7 @@ export function initUI(procesarFn, graficarFn) {
       extra: `\n${info.notes.map((x) => `${panelLetter(x.panel - 1, '(a)')} ${x.file}: ${x.path} ${JSON.stringify(x.recipe)} → ${JSON.stringify(x.poster)}`).join('\n')}`,
     } : null;
     const more = overruled ? (info.notes.length === 1 ? '_overruled_one' : '_overruled') : '';
-    if (info.outputs.length) setStatus(`infographic.done${more}`, { name, n: panels.length, k: info.notes.length, outputs: info.outputs.map((o) => `${o.name}.${o.format}`).join(', ') }, { kind: 'ok', detail: overruled });
+    if (outputs.length) setStatus(`infographic.done${more}`, { name, n: panels.length, k: info.notes.length, outputs: info.outputs.map((o) => `${o.name}.${o.format}`).join(', ') }, { kind: 'ok', detail: overruled });
     else setStatus(`infographic.ready${more}`, { name, n: panels.length, k: info.notes.length }, { kind: 'ok', detail: overruled });
   }
 
@@ -1637,6 +1663,11 @@ export function initUI(procesarFn, graficarFn) {
    * in whole (archives opened by takeFiles).
    */
   async function openFromLink(target) {
+    fromLink = true;
+    try { await openLinked(target); } finally { fromLink = false; }
+  }
+
+  async function openLinked(target) {
     if (!(await askLink(target)) || target.error) return;
     const say = (key, params) => setStatus(key, params);
     try {

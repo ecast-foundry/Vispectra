@@ -2,11 +2,12 @@
 // SERVICES — DOWNLOADING A RECIPE'S DATA
 // ============================================================
 // The data a recipe lists (`files:` with `url`, or `source: {doi}` of a
-// Zenodo deposit) are downloaded in the browser when their site allows
-// it (Zenodo, GitHub, Figshare, Hugging Face, any https server that
-// sends Access-Control-Allow-Origin). Google Drive, OneDrive, Dropbox and
-// the like do not let another page download their files: those stay as
-// links the user follows, and the waiting panel takes the files dropped.
+// Zenodo deposit) are downloaded in the browser from the repositories in
+// WEB_HOSTS: they let another page download their files, and the web
+// page's own policy (tools/csp.mjs, built from this list) lets it reach
+// them and nothing else. Elsewhere (Google Drive, OneDrive, Dropbox, any
+// other site) the file stays a link the user follows, and the waiting
+// panel takes the file dropped; the desktop app downloads those itself.
 //
 // Only https; a limit on the bytes, counted as they arrive; nothing is
 // sent but the request for the file (no data of the user). The app asks
@@ -21,6 +22,9 @@
 // ============================================================
 import { globToRegExp } from './expected.js';
 import { archiveKind } from './archive.js';
+
+/** The sites the web page downloads from (and its policy allows). */
+export const WEB_HOSTS = ['zenodo.org', 'raw.githubusercontent.com', 'huggingface.co', 'cdn-lfs.huggingface.co', 'cdn-lfs-us-1.hf.co'];
 
 /** Sites that do not let another page download their files. */
 const NO_DIRECT = [
@@ -37,10 +41,10 @@ export function hostOf(url) {
   } catch { return null; }
 }
 
-/** Whether a URL can be tried directly (https, and not a site known to refuse). */
+/** Whether the web page can download a URL (https, from WEB_HOSTS). */
 export function isDirect(url) {
   const h = hostOf(url);
-  return !!h && !NO_DIRECT.some((r) => r.test(h));
+  return !!h && WEB_HOSTS.includes(h) && !NO_DIRECT.some((r) => r.test(h));
 }
 
 /** Whether a URL can be downloaded here: directly, or (desktop) any https through the app. */

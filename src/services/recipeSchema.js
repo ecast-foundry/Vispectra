@@ -21,6 +21,7 @@
 // Pure: no DOM, no state.
 // ============================================================
 
+import { unsafeReason } from './safeRegex.js';
 import { CONFIG_SECTIONS } from './configSpec.js';
 import { listOperations, getOperation, resolveParams } from '../science/pipeline/registry.js';
 import { METRICS, FORMATS } from './recipe.js';
@@ -359,7 +360,36 @@ export function validateRecipe(config) {
     return out;
   }
   check({ type: 'object', props: RECIPE_SPEC }, config, '', out);
+  checkPatterns(config, '', out);
   return out;
+}
+
+/**
+ * The recipe's regular expressions that could freeze the tab
+ * (services/safeRegex.js): said, and matched as plain text instead.
+ */
+function checkPatterns(config, base, out) {
+  if (typeName(config) !== 'object') return;
+  const at = (p) => (base ? `${base}.${p}` : p);
+  const one = (value, path) => {
+    if (typeof value !== 'string') return;
+    const reason = unsafeReason(value);
+    if (reason) out.push({ path, code: 'RECIPE_UNSAFE_PATTERN', params: { value: value.length > 60 ? `${value.slice(0, 57)}…` : value, reason } });
+  };
+  const c = config.columns;
+  if (typeName(c) === 'object') {
+    for (const k of ['x', 'y']) {
+      if (typeof c[k] === 'string') one(c[k], at(`columns.${k}`));
+      else if (typeName(c[k]) === 'object') for (const m of ['match', 'exclude']) one(c[k][m], at(`columns.${k}.${m}`));
+    }
+  }
+  if (typeName(config.labels) === 'object') one(config.labels.replace, at('labels.replace'));
+  const h = config.highlight;
+  if (typeof h === 'string') one(h, at('highlight'));
+  else if (typeName(h) === 'object') one(h.series, at('highlight.series'));
+  if (typeName(config.per_file) === 'object') {
+    for (const [k, v] of Object.entries(config.per_file)) checkPatterns(v, at(`per_file.${k}`), out);
+  }
 }
 
 // ── As a JSON Schema ──

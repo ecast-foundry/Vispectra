@@ -27,6 +27,7 @@
 // samples: { id: { name, color, marker, line, match } } }.
 // ============================================================
 
+import { safeRegExp } from './safeRegex.js';
 import { MARKER_SHAPES } from '../plot/markers.js';
 
 export const LINE_STYLES = ['solid', 'dashed', 'dotted', 'dashdot'];
@@ -40,10 +41,9 @@ export function emptyProject() {
 function patternTest(p) {
   const m = /^\/(.+)\/([a-z]*)$/.exec(String(p));
   if (m) {
-    try {
-      const re = new RegExp(m[1], m[2].includes('i') ? m[2] : `${m[2]}i`);
-      return (s) => re.test(s);
-    } catch { return () => false; }
+    // Refused if it could freeze the tab (services/safeRegex.js).
+    const re = safeRegExp(m[1], (m[2].includes('i') ? m[2] : `${m[2]}i`).replace(/[^gimsuy]/g, '').replace('g', ''));
+    return re ? (s) => re.test(s) : () => false;
   }
   const needle = String(p).trim().toLowerCase();
   return needle ? (s) => s.toLowerCase().includes(needle) : () => false;

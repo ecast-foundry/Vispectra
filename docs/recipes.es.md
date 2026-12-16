@@ -300,8 +300,9 @@ nombre, por patrón, o de dentro de los comprimidos del depósito),
 comprueba cada uno con su SHA-256 y arma la figura. Un depósito con
 varias recetas, o sin ninguna, entra completo (cada archivo a su receta,
 como arriba). `#zenodo=1234567` es lo mismo; `#url=https://…` abre un
-archivo (un `.zip`, una receta, un archivo de datos) de un sitio que lo
-permita. En la app de escritorio (instalada con su instalador),
+archivo (un `.zip`, una receta, un archivo de datos) de Zenodo, GitHub
+(`raw.githubusercontent.com`) o Hugging Face: los únicos sitios a los
+que se conecta la página web. En la app de escritorio (instalada con su instalador),
 `vispectra://doi/10.5281/zenodo.1234567` hace lo mismo.
 
 Con la receta en pantalla, el botón de vínculo de su etiqueta da el

@@ -7,7 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-16
+
 ### Added
+- **Safer links.** A recipe's regular expressions (`columns`, `labels`,
+  `highlight`, a panel's file, a sample's match) are checked before they
+  run: the forms that can freeze the page (a repetition inside a repeated
+  group, alternatives inside one, back-references, over 200 characters)
+  are matched as plain text, and the recipe's check says which and why.
+  A recipe or poster that came by a link asks before exporting by itself.
+  The web page has a Content-Security-Policy: only its own files, and
+  downloads only from Zenodo, GitHub (raw) and Hugging Face
+  (`tools/csp.mjs`; the desktop app keeps its own).
 - `vispectra://doi/10.5281/zenodo.N` links open the desktop app on that
   deposit (registered by the Windows installer and the .deb/.rpm; it asks
   before downloading); the Link and QR dialog and the package's README

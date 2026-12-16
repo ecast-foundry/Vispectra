@@ -626,20 +626,24 @@ early so that later work is not ad hoc.
       said (schema check).
 - [x] SVG pictures cleaned (no scripts, links out or foreign HTML); files
       read by readers that stand damaged input.
-- [ ] Regular expressions written in a recipe (`columns`, `labels`,
+- [x] Regular expressions written in a recipe (`columns`, `labels`,
       `highlight`) run in the browser: a hostile one could freeze the tab.
-      Limit their length and nesting, or run the matching in a worker
-      with a time limit, before recipes arrive by link.
-- [ ] A link never runs an export or a download by itself: `export.auto`
-      and `#data=` ask first; https only; size and file-count limits.
+      Checked before they run (`services/safeRegex.js`): nested or
+      alternated repetitions, back-references and patterns over 200
+      characters are matched as plain text, and the check says so.
+- [x] A link never runs an export or a download by itself: the link asks
+      before downloading, and `export.auto` (and a poster's exports) from a
+      link ask before saving; https only; size and file-count limits.
 - [x] Archives: limits to the unpacked size and to the number of files
       (zip bombs); names never used as paths on disk. (2000 files, 512 MB,
       checked from the declared sizes and again while unpacking; only the
       last part of a name is kept.)
-- [ ] The web app: a Content-Security-Policy (the desktop app has one;
-      the web page has none), `connect-src` open only to the hosts the
-      user approves.
-- [ ] Desktop downloads (Drive, OneDrive) through Rust: https only, the
+- [x] The web app: a Content-Security-Policy as a `<meta>`
+      (`tools/csp.mjs`, checked by a test): its own files, inline scripts
+      by hash, `connect-src` only to Zenodo, GitHub raw and Hugging Face
+      (`WEB_HOSTS`); left out of the desktop app, which has its own.
+      Other sites: by hand, or through the desktop app.
+- [x] Desktop downloads (Drive, OneDrive) through Rust: https only, the
       same limits, never a local path from a link.
 - [ ] The MCP server: reads only the folder the user gives it, writes
       only to an output folder; text in files and recipes is treated as
@@ -654,8 +658,9 @@ early so that later work is not ad hoc.
   change, even if the table is reordered).
 - ~~The default hash length in `files:`~~: the packer writes all 64 hex
   digits (it proves the file; 16 also match). Decided 2026-12-16.
-- The size limit for downloads from a link, and whether any `https` host is
-  allowed or only a list.
+- ~~The size limit for downloads from a link, and whether any `https`
+  host is allowed or only a list~~: 512 MB; on the web a list
+  (`WEB_HOSTS`), in the desktop app any https. Decided 2026-12-16.
 - ~~The recipe's name inside a deposit~~: `vispectra.yaml`; CC BY 4.0
   suggested in the dialog; the treated data as CSV not added (the recipe
   makes them again). Decided 2026-12-16.
@@ -698,7 +703,8 @@ follows [SemVer](https://semver.org/).
 | `v0.2.1` | Excel workbooks (.xlsx) read; empty cells no longer drop rows; every peak position with its error | **Released** 2026-12-14 |
 | `v0.2.2` | SPC (Galactic/GRAMS) and OMNIC SPA read; solved cases on the empty screen; kinetic k units per order; batch series by temperature | **Released** 2026-12-16 |
 | `v0.2.3` | Bruker OPUS and Shimadzu read; double click / "Open with" in the desktop app; Ctrl+K; recipes checked against a schema; finer legend; axis numbers that never touch | **Released** 2026-12-16 |
-| `v0.3.0` | Recipes as a language (Area 6: waiting for files, archives, packer for Zenodo, links and QR), technique recipes and tutorials, interactive baseline anchors | planned |
+| `v0.3.0` | Recipes as a language: a recipe waits for its data, opens archives and downloads them (Zenodo; Drive and OneDrive in the desktop app); many files with a few recipes; links and QR (`#doi=`, `vispectra://`), the QR on posters; package for Zenodo; stacked panels, common factor ×10ⁿ, log axes; safer links (pattern checks, a web CSP) | **Released** 2026-12-16 |
+| `v0.3.1` | Technique recipes and tutorials, interactive baseline anchors | planned |
 | `v0.4.0-alpha` | Multi-technique validation (XRD, Raman, IR, XPS) | planned |
 | `v1.0.0` | Stable, public API, full docs, DOI per release | planned |
 

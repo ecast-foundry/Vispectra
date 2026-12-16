@@ -11,7 +11,7 @@
 // dist/ is rebuilt from scratch every time and is not kept in git.
 // tests/tools/stageDesktop.test.js checks that what the pages load is here.
 // ============================================================
-import { cpSync, rmSync, mkdirSync, existsSync } from 'node:fs';
+import { cpSync, rmSync, mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tryCaseFiles } from '../src/services/tryCases.js';
@@ -44,6 +44,12 @@ export function stage(out = path.join(ROOT, 'dist'), root = ROOT) {
       recursive: true,
       filter: (src) => !path.basename(src).startsWith('.') && !LEFT_OUT.includes(path.relative(root, src).split(path.sep).join('/')),
     });
+  }
+  // The website's own policy (tools/csp.mjs) goes: the window has its
+  // own (tauri.conf.json), and the page's would block the app's channel.
+  for (const page of ['index.html', 'docs.html']) {
+    const file = path.join(out, page);
+    writeFileSync(file, readFileSync(file, 'utf8').replace(/\s*<!-- csp:start -->[\s\S]*?<!-- csp:end -->/, ''));
   }
   return out;
 }

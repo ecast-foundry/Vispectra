@@ -54,6 +54,7 @@
 // Pure: no DOM, no state.
 // ============================================================
 
+import { safeRegExp, safeTest } from './safeRegex.js';
 import { parseYAML } from './yaml.js';
 import { configToStatePatch } from './config.js';
 import { columnProfile, isUninformative, isMonotonic, guessXColumn } from './columns.js';
@@ -64,17 +65,13 @@ export const METRICS = ['max', 'range', 'area', 'mean', 'last'];
 const FADE_COLOR = '#b9b9b9';
 
 
-/** A case-insensitive matcher from a pattern; an invalid regex matches literally. */
+/**
+ * A case-insensitive matcher from a pattern; an invalid regex, or one that
+ * could freeze the tab (services/safeRegex.js), matches literally.
+ */
 export function matcher(pattern) {
   if (pattern === null || pattern === undefined) return () => true;
-  const p = String(pattern);
-  try {
-    const re = new RegExp(p, 'i');
-    return (s) => re.test(String(s ?? ''));
-  } catch {
-    const low = p.toLowerCase();
-    return (s) => String(s ?? '').toLowerCase().includes(low);
-  }
+  return safeTest(pattern, 'i');
 }
 
 const isIndexSpec = (v) => v === null || Number.isInteger(v);
@@ -373,7 +370,8 @@ export function relabel(spec, names, indices) {
   const out = {};
   if (!spec || spec.replace === undefined) return out;
   let re;
-  try { re = new RegExp(String(spec.replace), 'i'); } catch { return out; }
+  re = safeRegExp(String(spec.replace), 'i');
+  if (!re) return out;
   const by = spec.with === undefined ? '' : String(spec.with);
   for (const i of indices || []) {
     const n = names?.[i];

@@ -291,8 +291,9 @@ its recipe, downloads the data it lists (by name, by pattern, or from
 inside the deposit's archives), checks each by its SHA-256 and makes the
 figure. A deposit with several recipes, or none, comes in whole (each
 file to its recipe, as above). `#zenodo=1234567` is the same;
-`#url=https://…` opens one file (a `.zip`, a recipe, a data file) from a
-site that allows it. In the desktop app (installed with its installer),
+`#url=https://…` opens one file (a `.zip`, a recipe, a data file) from
+Zenodo, GitHub (`raw.githubusercontent.com`) or Hugging Face: the only
+sites the web page connects to. In the desktop app (installed with its installer),
 `vispectra://doi/10.5281/zenodo.1234567` does the same.
 
 With the recipe on screen, the link button on its chip gives the link

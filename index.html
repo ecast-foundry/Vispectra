@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <!-- csp:start --><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ZnzHG2xd/sBnJJsFw0o9KOxDoYQIeDS5vn6uNrmvKCY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://zenodo.org https://raw.githubusercontent.com https://huggingface.co https://cdn-lfs.huggingface.co https://cdn-lfs-us-1.hf.co; frame-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"><!-- csp:end -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="css/styles.css">
     <!-- Theme chosen earlier (src/ui/theme.js), applied before the first paint -->
@@ -145,6 +146,7 @@
     <link rel="modulepreload" href="src/services/filenameMeta.js">
     <link rel="modulepreload" href="src/ui/controls.js">
     <link rel="modulepreload" href="src/plot/ticks.js">
+    <link rel="modulepreload" href="src/services/safeRegex.js">
     <link rel="modulepreload" href="src/plot/legendLayout.js">
     <link rel="modulepreload" href="src/services/sheets.js">
     <link rel="modulepreload" href="src/services/tryCases.js">
@@ -601,6 +603,17 @@
     <div class="phone-actions link-actions">
       <button id="packMake" type="submit" value="make" class="btn-primary" data-i18n="pack_make">Make the .zip</button>
       <button type="submit" value="cancel" class="btn-secondary" data-i18n="link_cancel">Not now</button>
+    </div>
+  </form>
+</dialog>
+<!-- A recipe from a link that exports by itself: asked once -->
+<dialog id="exportAskDialog" class="phone-dialog" aria-labelledby="exportAskTitle">
+  <form method="dialog" class="link-form">
+    <h2 id="exportAskTitle" data-i18n="link_export_title">Export by itself?</h2>
+    <p id="exportAskText"></p>
+    <div class="phone-actions link-actions">
+      <button type="submit" value="yes" class="btn-primary" data-i18n="link_export_yes">Export</button>
+      <button type="submit" value="no" class="btn-secondary" data-i18n="link_export_no">Only show it</button>
     </div>
   </form>
 </dialog>
