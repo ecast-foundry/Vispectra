@@ -139,6 +139,35 @@
                   "type": "null"
                 }
               ]
+            },
+            "factor": {
+              "description": "auto: numbers of 10 000 or more, or under 0.01, are written once divided by a power of ten shown as ×10ⁿ (25 000 → 2.5, ×10⁴); off: written whole. Only with format auto.",
+              "type": "string",
+              "enum": [
+                "auto",
+                "off"
+              ]
+            },
+            "factorPower": {
+              "description": "The power of that factor (null: chosen from the numbers).",
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -30,
+                  "maximum": 30
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "factorAt": {
+              "description": "Where the factor goes: axis (at the end of the axis) or title (in the axis title, \"(×10⁴)\"). It goes in the title when the end of the axis has no room.",
+              "type": "string",
+              "enum": [
+                "axis",
+                "title"
+              ]
             }
           },
           "additionalProperties": false
@@ -227,6 +256,35 @@
                 {
                   "type": "null"
                 }
+              ]
+            },
+            "factor": {
+              "description": "auto: numbers of 10 000 or more, or under 0.01, are written once divided by a power of ten shown as ×10ⁿ (25 000 → 2.5, ×10⁴); off: written whole. Only with format auto.",
+              "type": "string",
+              "enum": [
+                "auto",
+                "off"
+              ]
+            },
+            "factorPower": {
+              "description": "The power of that factor (null: chosen from the numbers).",
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -30,
+                  "maximum": 30
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "factorAt": {
+              "description": "Where the factor goes: axis (at the end of the axis) or title (in the axis title, \"(×10⁴)\"). It goes in the title when the end of the axis has no room.",
+              "type": "string",
+              "enum": [
+                "axis",
+                "title"
               ]
             }
           },
@@ -460,6 +518,27 @@
                 },
                 "additionalProperties": false
               }
+            },
+            "titles": {
+              "description": "Where each Y title goes: auto (beside its axis; inside the plot, at its top, when the segment is too short for it), side or inside.",
+              "type": "string",
+              "enum": [
+                "auto",
+                "side",
+                "inside"
+              ]
+            },
+            "legends": {
+              "description": "auto: a legend only in segments with two or more curves (one curve is named by its segment's title); all: in every segment.",
+              "type": "string",
+              "enum": [
+                "auto",
+                "all"
+              ]
+            },
+            "alternate": {
+              "description": "The Y axes left and right in turn (the first on the left): more room for each title.",
+              "type": "boolean"
             }
           },
           "additionalProperties": false

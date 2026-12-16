@@ -69,6 +69,7 @@
     <link rel="modulepreload" href="src/services/seriesTimes.js">
     <link rel="modulepreload" href="src/services/layout.js">
     <link rel="modulepreload" href="src/ui/axesPanel.js">
+    <link rel="modulepreload" href="src/ui/stackPanel.js">
     <link rel="modulepreload" href="src/ui/framePanel.js">
     <link rel="modulepreload" href="src/ui/configPanel.js">
     <link rel="modulepreload" href="src/ui/rangePanel.js">
@@ -132,7 +133,6 @@
     <link rel="modulepreload" href="src/services/batch.js">
     <link rel="modulepreload" href="src/services/filenameMeta.js">
     <link rel="modulepreload" href="src/ui/controls.js">
-    <link rel="modulepreload" href="src/ui/stackPanel.js">
     <link rel="modulepreload" href="src/plot/legendLayout.js">
     <link rel="modulepreload" href="src/services/zip.js">
     <link rel="modulepreload" href="src/services/sheets.js">
@@ -474,6 +474,8 @@
     </div>
     <p class="direct-hint" data-mode="figure" data-needs-data data-i18n="direct_hint">Click a title, a curve or the legend to change it here; drag the legend to move it.</p>
     <div id="infoStage" class="info-stage" data-mode="infographic"></div>
+    <!-- Several quantities on one X: an offer to stack them (src/ui/stackPanel.js) -->
+    <div id="stackHint" class="stack-hint" role="status" data-needs-data hidden></div>
     <div id="plotStage" class="plot-stage">
       <!-- Empty state before a file is loaded; full-page overlay while dragging a file -->
       <div id="zonaDrop" class="drop-zone" data-i18n="drop_zone">Drag your spectra here or click to browse</div>

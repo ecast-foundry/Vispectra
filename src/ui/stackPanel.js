@@ -10,7 +10,9 @@ import { state } from '../plot/state.js';
 import { t } from '../i18n.js';
 import { escapeHtml } from '../util/text.js';
 import { switchRow, field, group } from './controls.js';
-import { resolveStack, segmentsFor, MAX_SEGMENTS } from '../plot/stack.js';
+import { resolveStack, segmentsFor, stackHeight, suggestStack, MAX_SEGMENTS } from '../plot/stack.js';
+import { marginsFor, pxToUnit } from '../plot/sizes.js';
+import { resizeFrame } from './framePanel.js';
 
 let onDrawn = null;
 
@@ -38,12 +40,25 @@ export function initStackPanel(onUpdate) {
     const segs = segmentsFor(st, idx);
     const n = Math.min(MAX_SEGMENTS, Math.max(idx.length, 1));
     const options = (sel) => Array.from({ length: n }, (_, k) => `<option value="${k + 1}"${k + 1 === sel ? ' selected' : ''}>${k + 1}</option>`).join('');
+    // Stacked figures are drawn tall: when the figure is not, a button
+    // keeps its width (a journal column) and sets the height the segments ask.
+    const shownW = state.frame.fit ? state.frame.exportWidth || 800 : state.frame.width;
+    const shownH = state.frame.fit ? state.frame.exportHeight || 500 : state.frame.height;
+    const wantH = st.enabled && segs.length > 1
+      ? stackHeight(segs, { width: shownW, margin: marginsFor(state.graphConfig.sizes, { hasTitle: !!state.graphConfig.title }), gap: st.gap })
+      : 0;
+    const tall = wantH && shownH < wantH * 0.9 ? { w: shownW, h: wantH } : null;
     const where = new Map(segs.flatMap((s) => s.series.map((i) => [i, s.number])));
     box.innerHTML = group(t('stack_title'), `
       ${switchRow({ id: 'stk-on', label: t('stack_on'), hint: t('stack_hint') })}
       <div class="fig-sub" id="stk-body"${st.enabled ? '' : ' hidden'}>
         ${idx.length < 2 ? `<p class="field__hint">${t('stack_need_two')}</p>` : ''}
+        ${tall ? `<div class="stk-tall"><p class="field__hint">${t('stack_tall_note')}</p>
+          <button type="button" class="btn-secondary" id="stk-tall">${t('stack_tall_btn', { w: pxToUnit(tall.w, 'cm'), h: pxToUnit(tall.h, 'cm') })}</button></div>` : ''}
         ${field({ label: t('stack_gap'), forId: 'stk-gap', control: '<div class="num-unit"><input type="number" id="stk-gap" min="0" max="200" step="1"><span>px</span></div>' })}
+        ${field({ label: t('stack_titles'), forId: 'stk-titles', control: `<select id="stk-titles">${['auto', 'side', 'inside'].map((v) => `<option value="${v}">${t(`stack_titles_${v}`)}</option>`).join('')}</select>` })}
+        ${switchRow({ id: 'stk-alt', label: t('stack_alternate'), hint: t('stack_alternate_hint') })}
+        ${switchRow({ id: 'stk-legends', label: t('stack_legends_all'), hint: t('stack_legends_hint') })}
         <div class="stk-table" role="group" aria-label="${t('stack_which')}">
           <div class="stk-head"><span>${t('stack_which')}</span><span>${t('stack_segment')}</span></div>
           ${idx.map((i) => `<label class="stk-row"><span class="stk-name">${escapeHtml(nameOf(i))}</span>
@@ -56,10 +71,21 @@ export function initStackPanel(onUpdate) {
       </div>`);
     box.querySelector('#stk-on').checked = st.enabled;
     box.querySelector('#stk-gap').value = String(st.gap);
+    box.querySelector('#stk-titles').value = st.titles;
+    box.querySelector('#stk-alt').checked = st.alternate;
+    box.querySelector('#stk-legends').checked = st.legends === 'all';
 
+    box.querySelector('#stk-tall')?.addEventListener('click', () => {
+      resizeFrame(tall.w, tall.h);
+      onUpdate();
+      build();
+    });
     const change = (fn, rebuild = false) => { fn(stack()); onUpdate(); if (rebuild) build(); };
     box.querySelector('#stk-on').addEventListener('change', (e) => change((s) => { s.enabled = e.target.checked; }, true));
-    box.querySelector('#stk-gap').addEventListener('change', (e) => change((s) => { s.gap = Math.min(200, Math.max(0, Number(e.target.value) || 0)); }));
+    box.querySelector('#stk-titles').addEventListener('change', (e) => change((s) => { s.titles = e.target.value; }));
+    box.querySelector('#stk-alt').addEventListener('change', (e) => change((s) => { s.alternate = e.target.checked; }));
+    box.querySelector('#stk-legends').addEventListener('change', (e) => change((s) => { s.legends = e.target.checked ? 'all' : 'auto'; }));
+    box.querySelector('#stk-gap').addEventListener('change', (e) => change((s) => { s.gap = Math.min(200, Math.max(0, Number(e.target.value) || 0)); }, true));
     for (const sel of box.querySelectorAll('select[data-curve]')) {
       sel.addEventListener('change', () => change((s) => {
         // Every curve is written down once one is moved: the others keep their place.
@@ -74,7 +100,7 @@ export function initStackPanel(onUpdate) {
       inp.addEventListener('input', () => { segAt(stack(), Number(inp.dataset.segLabel)).label = inp.value; onUpdate(); });
     }
     for (const inp of box.querySelectorAll('[data-seg-height]')) {
-      inp.addEventListener('change', () => change((s) => { segAt(s, Number(inp.dataset.segHeight)).height = Math.min(10, Math.max(0.2, Number(inp.value) || 1)); }));
+      inp.addEventListener('change', () => change((s) => { segAt(s, Number(inp.dataset.segHeight)).height = Math.min(10, Math.max(0.2, Number(inp.value) || 1)); }, true));
     }
   };
   build();
@@ -87,4 +113,53 @@ export function initStackPanel(onUpdate) {
     if (now !== shown && !box.contains(document.activeElement)) build();
   };
   document.addEventListener('vispectra:axes', onDrawn);
+}
+
+// ── The offer, over the plot ──
+// Curves on one X that look like several quantities (different units in
+// their names, or scales far apart) are offered a stacked figure in one
+// click: stacked, and tall if the figure is not. Closed, it stays closed
+// for that file and those curves.
+const dismissed = new Set();
+
+/**
+ * @param {object} a
+ *   cols, names  the Y columns shown and their names
+ *   key          the file and curves (what a dismissal holds for)
+ *   onApply      redraw after stacking (panels and figure)
+ */
+export function updateStackHint({ cols, names, key, onApply }) {
+  const box = document.getElementById('stackHint');
+  if (!box) return;
+  const st = resolveStack(state.graphConfig.stack);
+  const s = !st.enabled && !dismissed.has(key) ? suggestStack(cols, names) : null;
+  if (!s) { box.hidden = true; box.replaceChildren(); return; }
+  if (box.dataset.key === key && !box.hidden) return;
+  box.dataset.key = key;
+  const text = s.reason === 'units'
+    ? t('stack_offer_units', { units: s.units.join(', ') })
+    : s.ratio < 100
+      ? t('stack_offer_scales', { ratio: s.ratio })
+      : t('stack_offer_orders', { n: Math.floor(Math.log10(s.ratio)) });
+  box.innerHTML = `<p class="stack-hint__text">${escapeHtml(text)}</p>
+    <button type="button" class="btn-primary stack-hint__go">${escapeHtml(t('stack_offer_go'))}</button>
+    <button type="button" class="stack-hint__close" aria-label="${escapeHtml(t('stack_offer_close'))}" title="${escapeHtml(t('stack_offer_close'))}">×</button>`;
+  box.hidden = false;
+  box.querySelector('.stack-hint__go').addEventListener('click', () => {
+    const stack = resolveStack(state.graphConfig.stack);
+    stack.enabled = true;
+    state.graphConfig.stack = stack;
+    // Tall, keeping the width, when the figure is not.
+    const w = state.frame.fit ? state.frame.exportWidth || 800 : state.frame.width;
+    const h = state.frame.fit ? state.frame.exportHeight || 500 : state.frame.height;
+    const segs = segmentsFor(stack, cols.map((_, i) => i));
+    const want = stackHeight(segs, { width: w, margin: marginsFor(state.graphConfig.sizes, { hasTitle: !!state.graphConfig.title }), gap: stack.gap });
+    if (h < want * 0.9) resizeFrame(w, want);
+    box.hidden = true;
+    onApply();
+  });
+  box.querySelector('.stack-hint__close').addEventListener('click', () => {
+    dismissed.add(key);
+    box.hidden = true;
+  });
 }

@@ -100,6 +100,12 @@ a step), every tick stays and, if their numbers would touch, one in 2, 4,
 where it starts and ends (round numbers, or the data's), at most how many
 numbers, and the space between them.
 
+**A common factor.** Numbers of 10 000 or more, or under 0.01, are written
+divided by a power of ten shown once: 0, 0.5 … 2.5 with ×10⁴ over the Y
+numbers, instead of 2.50×10⁴ on each. On X it goes in its title,
+"(×10⁴)", unless there is room under the last number. In **More options**:
+the power by hand, the factor in the title, or the numbers written whole.
+
 **One X, several Y.** At the end of the tab, **Stack in segments** draws
 the curves one over another, each segment with its own Y axis, numbers and
 title, all on the same X (its numbers and title only at the bottom): several
@@ -107,9 +113,23 @@ samples of XRD, Raman or FTIR, or a spectrum and its derivative; striking
 on a poster. Each curve takes its own segment; put two in the same one to
 compare them. Each segment takes a Y title (empty: the curve's name) and a
 share of the height, and the segments touch or keep a space between them.
-Unlike the **Stack** operation, which moves the curves up in one frame and
-hides the Y numbers, each segment keeps its scale. The legend stays inside
-each segment, and zooming is done with the range below the figure.
+Each segment may be another quantity with its own unit (absorbance,
+current, temperature over the same time): type its Y title with the unit,
+"Current (A)". The titles go beside their axes; when one segment is too short
+for its title, every title goes inside its plot, at the top, so the figure
+follows one rule (or choose either way);
+**Y axes left and right in turn** gives each title more room. A common
+factor joins each segment's unit, "Current (×10⁻³ A)"; it is written once,
+over the first segment, only when the segments have no titles of their own
+(the same quantity). A segment with one curve has no legend (its title
+names it), unless you ask for a legend in every segment. Unlike the
+**Stack** operation, which moves the curves up in one frame and hides the
+Y numbers, each segment keeps its scale. When the curves on screen look like several quantities (different units
+in their names, or scales far apart), a note over the plot offers to stack
+them in one click. Stacked figures are usually taller than
+wide: when yours is not, the panel offers **Make it tall**, which keeps
+the width (a journal column) and sets the height the segments ask for.
+Zooming is done with the range below the figure.
 
 ## Series and legend
 

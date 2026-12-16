@@ -61,6 +61,39 @@ export function decimalsFor(values) {
 }
 
 /**
+ * The power of ten written once for a whole axis (×10⁴) so its numbers
+ * stay short: 25 000 → 2.5. 0 when the numbers read well as they are
+ * (between 0.01 and 10 000, the range where they are written without an
+ * exponent).
+ */
+export function commonPower(values) {
+  const M = Math.max(0, ...values.filter(Number.isFinite).map(Math.abs));
+  if (!(M > 0)) return 0;
+  return M >= 1e4 || M < 1e-2 ? Math.floor(Math.log10(M) + 1e-9) : 0;
+}
+
+/** The factor as rich text (plot/richText.js): ×10^{−3}. */
+export function factorMark(power) {
+  return `×10^{${String(power).replace('-', '\u2212')}}`;
+}
+
+/**
+ * An axis title with its factor, joined to its unit when it ends in one,
+ * in parentheses or brackets: "Current (A)" → "Current (×10⁻³ A)";
+ * otherwise added: "Absorbance" → "Absorbance (×10⁻³)".
+ */
+export function titleWithFactor(title, power) {
+  const s = String(title ?? '').trimEnd();
+  const mark = factorMark(power);
+  for (const [open, close] of [['(', ')'], ['[', ']']]) {
+    if (!s.endsWith(close)) continue;
+    const i = s.lastIndexOf(open);
+    if (i > 0 && /\s/.test(s[i - 1]) && s.slice(i + 1, -1).trim()) return `${s.slice(0, i + 1)}${mark} ${s.slice(i + 1)}`;
+  }
+  return s ? `${s} (${mark})` : `(${mark})`;
+}
+
+/**
  * The best labelling of [dmin, dmax]: { lmin, lmax, step, k } or null.
  * m: target number of labels; loose: the labels must cover the data;
  * fits(values, step): legibility (false: numbers would touch);

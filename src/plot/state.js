@@ -2,7 +2,10 @@ import { DEFAULT_SIZES } from './sizes.js';
 function defaultAxis() {
   // limits: 'loose' (widened to labelled round numbers) | 'data';
   // maxTicks 0 and labelGap null: chosen from the axis (plot/ticks.js).
-  return { scale: 'linear', mode: 'auto', count: 5, step: 0.5, format: 'auto', minor: 0, label: '', showMinorLabels: false, invert: false, limits: 'loose', maxTicks: 0, labelGap: null };
+  // factor: a power of ten written once (×10⁴) so the numbers stay short:
+  // 'auto' | 'off'; factorPower null: chosen from the numbers; factorAt:
+  // 'axis' (at the end of the axis) | 'title' (in its title).
+  return { scale: 'linear', mode: 'auto', count: 5, step: 0.5, format: 'auto', minor: 0, label: '', showMinorLabels: false, invert: false, limits: 'loose', maxTicks: 0, labelGap: null, factor: 'auto', factorPower: null, factorAt: 'axis' };
 }
 
 export const state = {

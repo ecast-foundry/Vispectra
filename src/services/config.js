@@ -3,7 +3,7 @@ import { resolveSizes } from '../plot/sizes.js';
 import { legendDiff } from '../plot/legendLayout.js';
 import { resolveStack } from '../plot/stack.js';
 import {
-  X_UNITS, Y_QUANTITIES, FRAME_MODES, AXIS_SCALES, AXIS_MODES, AXIS_FORMATS, AXIS_LIMITS, FONT_FAMILIES, TICK_DIRECTIONS,
+  X_UNITS, Y_QUANTITIES, FRAME_MODES, AXIS_SCALES, AXIS_MODES, AXIS_FORMATS, AXIS_LIMITS, AXIS_FACTORS, AXIS_FACTOR_AT, FONT_FAMILIES, TICK_DIRECTIONS,
   GRIDS, LEGEND_FRAMES, LEGEND_POSITIONS, LEGEND_LAYOUTS, TEMPLATES, MARKERS, MARKER_FILLS, MARKER_COUNT,
   TIME_UNITS, CONC_UNITS,
 } from './configSpec.js';
@@ -123,6 +123,9 @@ export function configToStatePatch(config) {
       if (AXIS_LIMITS.includes(src.limits))                      dst.limits = src.limits;
       if (Number.isInteger(src.maxTicks) && src.maxTicks >= 0 && src.maxTicks <= 20) dst.maxTicks = src.maxTicks;
       if (src.labelGap === null || (Number.isFinite(src.labelGap) && src.labelGap >= 0)) dst.labelGap = src.labelGap ?? null;
+      if (AXIS_FACTORS.includes(src.factor))                     dst.factor = src.factor;
+      if (src.factorPower === null || (Number.isInteger(src.factorPower) && Math.abs(src.factorPower) <= 30)) dst.factorPower = src.factorPower ?? null;
+      if (AXIS_FACTOR_AT.includes(src.factorAt))                 dst.factorAt = src.factorAt;
       patch.axisConfig[ax] = dst;
     }
   }

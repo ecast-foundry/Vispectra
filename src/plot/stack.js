@@ -12,13 +12,22 @@
 //   gap       space between segments (px; 0: their frames touch)
 //   assign    { column index: segment number (1, 2…) }; a curve not
 //             listed takes its own segment, in order
-//   segments  [{ label, height }]: the Y title (empty: the curve's name
-//             when the segment has one, else the Y title) and the share
-//             of the height (1: equal)
+//   segments  [{ label, height }]: the Y title, with its unit (empty: the
+//             curve's name when the segment has one, else the Y title)
+//             and the share of the height (1: equal)
+//   titles    where the Y titles go: 'auto' (beside their axes; all
+//             inside their plots, at the top, when one segment is too
+//             short for its title: one rule for the figure), 'side' or
+//             'inside'
+//   legends   'auto': a legend only in segments with two or more curves
+//             (one curve is named by its segment's title); 'all'
+//   alternate the Y axes left and right in turn (1st left, 2nd right…):
+//             more room for each title, numbers of neighbours apart
 // Pure: which curves go where, and where each segment goes.
 // ============================================================
 
-export const STACK_DEFAULTS = Object.freeze({ enabled: false, gap: 0, assign: {}, segments: [] });
+export const STACK_DEFAULTS = Object.freeze({ enabled: false, gap: 0, assign: {}, segments: [], titles: 'auto', legends: 'auto', alternate: false });
+export const STACK_TITLES = ['auto', 'side', 'inside'];
 export const MAX_SEGMENTS = 12;
 
 /** The stack settings with defaults and limits applied. */
@@ -41,19 +50,26 @@ export function resolveStack(cfg = {}) {
     enabled: c.enabled === true,
     gap: Number.isFinite(c.gap) ? Math.min(200, Math.max(0, c.gap)) : 0,
     assign, segments,
+    titles: STACK_TITLES.includes(c.titles) ? c.titles : 'auto',
+    legends: c.legends === 'all' ? 'all' : 'auto',
+    alternate: c.alternate === true,
   };
 }
 
 /**
  * The segments of a figure, top to bottom: [{ number, series, label, height }].
  * series: the column indices drawn in it (from yIndices, in their order).
+ * parentOf(idx): the curve a drawn curve comes from (a baseline, a fit, a
+ * trendline: services/science); it goes in its parent's segment.
  */
-export function segmentsFor(cfg, yIndices) {
+export function segmentsFor(cfg, yIndices, parentOf = () => null) {
   const s = resolveStack(cfg);
   const byNumber = new Map();
   let next = 1;
   const taken = new Set(Object.values(s.assign));
-  for (const idx of yIndices) {
+  const own = yIndices.filter((idx) => !yIndices.includes(parentOf(idx)));
+  const segOf = new Map();
+  for (const idx of own) {
     let n = s.assign[idx];
     if (!n) {
       // Not assigned: the next free segment.
@@ -61,6 +77,10 @@ export function segmentsFor(cfg, yIndices) {
       n = next;
       taken.add(n);
     }
+    segOf.set(idx, n);
+  }
+  for (const idx of yIndices) {
+    const n = segOf.get(idx) ?? segOf.get(parentOf(idx));
     if (!byNumber.has(n)) byNumber.set(n, []);
     byNumber.get(n).push(idx);
   }
@@ -70,6 +90,21 @@ export function segmentsFor(cfg, yIndices) {
     label: s.segments[n - 1]?.label || '',
     height: s.segments[n - 1]?.height || 1,
   }));
+}
+
+/**
+ * The height a stacked figure asks for at a given width: stacked figures
+ * are drawn tall (a journal column, a poster), each segment's plot about
+ * `ratio` of the plot's width (0.4: 5:2), times its share.
+ * @returns {number} px, at least the width's 3/4, at most 3 widths and 3000
+ */
+export function stackHeight(segments, { width, margin, gap = 0, ratio = 0.4 }) {
+  const n = segments.length;
+  if (!n) return 0;
+  const plotW = Math.max(50, width - margin.left - margin.right);
+  const plots = segments.reduce((a, s) => a + plotW * ratio * (s.height || 1), 0);
+  const total = margin.top + margin.bottom + (n - 1) * gap + plots;
+  return Math.round(Math.min(3000, width * 3, Math.max(width * 0.75, total)));
 }
 
 /**
@@ -94,4 +129,42 @@ export function stackLayout(segments, { height, top, bottom, gap = 0 }) {
     y += t + plot + b;
   });
   return out;
+}
+
+/**
+ * The unit written in a column's name: "Current (mA)" → "mA",
+ * "I [counts]" → "counts", "E / V" and "|Z|/Ohm" → "V", "Ohm" (a short
+ * unit after the slash); '' when there is none.
+ */
+export function unitOf(name) {
+  const s = String(name ?? '').trim();
+  const m = s.match(/\s[([]\s*([^()[\]]+?)\s*[)\]]$/) || s.match(/\s\/\s*([^/]+)$/) || s.match(/^[^/]+\/([^/\s]{1,10})$/);
+  return m ? m[1].trim() : '';
+}
+
+/**
+ * Whether curves on one X look like several quantities, better each in
+ * its own segment: their names carry different units, or their scales
+ * are so far apart (`ratio`, 20 by default) that in one frame the small
+ * ones would lie flat. null when one frame suits them.
+ * @param {Array<Array<number|null>>} cols  the Y columns
+ * @param {string[]} names                  their names
+ * @returns {null | { reason: 'units', units } | { reason: 'scales', ratio }}
+ */
+export function suggestStack(cols, names = [], { ratio = 20 } = {}) {
+  if (cols.length < 2 || cols.length > MAX_SEGMENTS) return null;
+  const units = [...new Set(names.map(unitOf).filter(Boolean).map((u) => u.toLowerCase()))];
+  if (units.length >= 2) return { reason: 'units', units };
+  const spans = cols.map((c) => {
+    const v = [];
+    const step = Math.max(1, Math.floor(c.length / 4000));
+    for (let i = 0; i < c.length; i += step) if (Number.isFinite(c[i])) v.push(c[i]);
+    if (v.length < 3) return NaN;
+    v.sort((a, b) => a - b);
+    // The middle 96 %: a spike does not make a scale.
+    return v[Math.floor(v.length * 0.98)] - v[Math.floor(v.length * 0.02)];
+  }).filter((s) => s > 0);
+  if (spans.length < 2) return null;
+  const r = Math.max(...spans) / Math.min(...spans);
+  return r >= ratio ? { reason: 'scales', ratio: Math.round(r) } : null;
 }

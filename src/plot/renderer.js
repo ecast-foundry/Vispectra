@@ -1,5 +1,5 @@
 import { generateTicks, formatLabelParts } from './axes.js';
-import { axisTicks, thinLabels, decimalsFor } from './ticks.js';
+import { axisTicks, thinLabels, decimalsFor, commonPower, titleWithFactor, factorMark } from './ticks.js';
 import { sizesPx } from './sizes.js';
 import { InkGrid, placeLegend, placeLabels, labelDecimals } from './layout.js';
 import { state } from './state.js';
@@ -68,6 +68,8 @@ function textWidth(text, sizePx, fontStack, weight = '') {
  */
 export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth, baseHeight, yIndices, opts = {}) {
   const segment = opts.segment || null;
+  // A segment's Y title drawn inside its plot: the box an automatic legend avoids.
+  let insideTitleBox = null;
   // The margins may grow to hold the axis numbers (below), so a copy.
   const margin = { ...marginIn };
   let plotWidth = baseWidth - margin.left - margin.right;
@@ -247,29 +249,50 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   // always says its value (the axis widened to round numbers, or its
   // ends labelled). Y first: its numbers set the left margin, and the
   // width left sets the X numbers.
-  const tickWidth = (cfg) => (v, d) => {
-    const parts = formatLabelParts(v, d, cfg.format, false, useSuper);
+  // A number as drawn; with a common factor (×10ⁿ, `power`), divided by it.
+  const tickWidth = (cfg, power = 0) => (v, d) => {
+    const parts = formatLabelParts(power ? v / 10 ** power : v, d, cfg.format, false, useSuper);
     return textWidth(parts.pre, SZ.tick, fontStack) + (parts.sup ? 0.7 * textWidth(parts.sup, SZ.tick, fontStack) : 0);
   };
-  const planAxis = (cfg, lo, hi, isLog, auto, axis, length) => {
+  // p: the common factor 10^p written once for the axis; the numbers are
+  // chosen, measured and given decimals as they are drawn (divided by it).
+  const planOnce = (cfg, lo, hi, isLog, auto, axis, length, p) => {
+    const f = 10 ** p;
+    const up = (v) => (p ? Number((v * f).toPrecision(12)) : v);
     if (isLog || (cfg.mode && cfg.mode !== 'auto')) {
       // The user's ticks stay; their numbers are thinned if they would touch.
       const t = generateTicks(lo, hi, cfg, isLog);
-      if (isLog || cfg.format === 'none') return { ...t, min: lo, max: hi, labelled: t.ticks, every: 1 };
-      t.decimals = Math.min(t.decimals, decimalsFor(t.ticks));
-      const thin = thinLabels(t.ticks, lo, hi, {
-        axis, length, fontPx: SZ.tick, measure: tickWidth(cfg), gap: Number.isFinite(cfg.labelGap) ? cfg.labelGap : null, decimals: t.decimals,
+      if (isLog || cfg.format === 'none') return { ...t, min: lo, max: hi, labelled: t.ticks, every: 1, power: 0 };
+      const scaled = t.ticks.map((v) => v / f);
+      const decimals = p ? decimalsFor(scaled) : Math.min(t.decimals, decimalsFor(scaled));
+      const thin = thinLabels(scaled, lo / f, hi / f, {
+        axis, length, fontPx: SZ.tick, measure: tickWidth(cfg), gap: Number.isFinite(cfg.labelGap) ? cfg.labelGap : null, decimals,
       });
       // No more decimals than the numbers shown need (a count gives
       // values such as 461.579: those keep the usual ones).
-      return { ...t, min: lo, max: hi, labelled: thin.labelled, every: thin.every, decimals: Math.min(t.decimals, decimalsFor(thin.labelled)) };
+      return {
+        ...t, min: lo, max: hi, labelled: thin.labelled.map((s) => t.ticks[scaled.indexOf(s)]), every: thin.every,
+        decimals: Math.min(decimals, decimalsFor(thin.labelled)), power: p,
+      };
     }
-    return axisTicks({
-      min: lo, max: hi, length, axis, fontPx: SZ.tick, measure: tickWidth(cfg),
+    const t = axisTicks({
+      min: lo / f, max: hi / f, length, axis, fontPx: SZ.tick, measure: tickWidth(cfg),
       limits: cfg.limits === 'data' ? 'data' : 'loose', auto,
       gap: Number.isFinite(cfg.labelGap) ? cfg.labelGap : null,
       maxTicks: Number.isInteger(cfg.maxTicks) ? cfg.maxTicks : 0, minor: cfg.minor,
     });
+    if (!p) return { ...t, power: 0 };
+    return { ...t, min: up(t.min), max: up(t.max), step: up(t.step), ticks: t.ticks.map(up), labelled: t.labelled.map(up), minorTicks: t.minorTicks.map(up), power: p };
+  };
+  // The common factor: off, the user's power, or chosen from the numbers
+  // (from the data's range, then from the numbers the axis ends up with).
+  const planAxis = (cfg, lo, hi, isLog, auto, axis, length) => {
+    if (isLog || cfg.format !== 'auto' || cfg.factor === 'off') return planOnce(cfg, lo, hi, isLog, auto, axis, length, 0);
+    if (Number.isInteger(cfg.factorPower)) return planOnce(cfg, lo, hi, isLog, auto, axis, length, cfg.factorPower);
+    const p = commonPower([lo, hi]);
+    const t = planOnce(cfg, lo, hi, isLog, auto, axis, length, p);
+    const p2 = commonPower([...t.labelled, t.min, t.max]);
+    return p2 === p ? t : planOnce(cfg, lo, hi, isLog, auto, axis, length, p2);
   };
   const yTicksData = planAxis(configY, transformY(minY), transformY(maxY), isLogY, viewLimits.minY === null || viewLimits.maxY === null, 'y', plotHeight);
   if (!isLogY) { minY = yTicksData.min; maxY = yTicksData.max; }
@@ -290,21 +313,47 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   }
   // Room for the widest Y number between the axis and its title.
   if (configY.format !== 'none') {
-    const wides = yTicksData.labelled.map((v) => tickWidth(configY)(isLogY ? v : v, yTicksData.decimals));
-    const need = 20 * kL + SZ.label * 0.6 + 6 * kT + Math.max(0, ...wides) + 10 * kT;
-    if (!isLogY && need > margin.left) { plotWidth -= need - margin.left; margin.left = need; }
+    const wides = yTicksData.labelled.map((v) => tickWidth(configY, yTicksData.power)(v, yTicksData.decimals));
+    // A segment whose title goes inside its plot needs no room for it.
+    const titleRoom = segment?.titleInside ? 4 * kL : 20 * kL + SZ.label * 0.6;
+    const need = titleRoom + 6 * kT + Math.max(0, ...wides) + 10 * kT;
+    // A segment with its Y axis on the right (stack.alternate) takes the room there.
+    const side = segment?.yRight ? 'right' : 'left';
+    if (!isLogY && need > margin[side]) { plotWidth -= need - margin[side]; margin[side] = need; }
   }
   let xTicksData = planAxis(configX, transformX(minX), transformX(maxX), isLogX, viewLimits.minX === null || viewLimits.maxX === null, 'x', plotWidth);
   // The last X number must not leave the figure.
   if (!isLogX && configX.format !== 'none' && xTicksData.labelled.length) {
     const end = invertX ? xTicksData.labelled[0] : xTicksData.labelled[xTicksData.labelled.length - 1];
-    const half = tickWidth(configX)(end, xTicksData.decimals) / 2 + 2 * kT;
+    const half = tickWidth(configX, xTicksData.power)(end, xTicksData.decimals) / 2 + 2 * kT;
     if (Math.abs(end - (invertX ? xTicksData.min : xTicksData.max)) < 1e-9 * Math.abs(xTicksData.max - xTicksData.min) && half > margin.right) {
       plotWidth -= half - margin.right; margin.right = half;
       xTicksData = planAxis(configX, transformX(minX), transformX(maxX), isLogX, viewLimits.minX === null || viewLimits.maxX === null, 'x', plotWidth);
     }
   }
   if (!isLogX) { minX = xTicksData.min; maxX = xTicksData.max; }
+  // A segment's Y title inside its plot (decided on the previous drawing):
+  // the axis goes up enough that the curves under the title pass below it.
+  if (segment?.titleInside && !isLogY && !isLogX && plotHeight > 0) {
+    const raw = configY.label || state.axisDefaults?.y || t('axis_y');
+    const boxW = textWidth(raw, SZ.label, fontStack) + SZ.label * 4 + 12 * kL;
+    const boxH = SZ.label + 10 * kL;
+    const frac = Math.min(1, boxW / Math.max(1, plotWidth));
+    // The title sits on the side of its axis: X from that edge.
+    const atLow = !segment.yRight !== invertX;
+    const span = maxX - minX;
+    const x0 = atLow ? minX : maxX - frac * span, x1 = atLow ? minX + frac * span : maxX;
+    let d = -Infinity;
+    for (const p of dataPoints) {
+      if (p.x < x0 || p.x > x1) continue;
+      for (const v of p.ys) if (v != null && v > d) d = v;
+    }
+    const r = boxH / plotHeight;
+    if (Number.isFinite(d) && r < 0.6) {
+      const need = (d - r * minY) / (1 - r);
+      if (need > maxY) { maxY = need; yTicksData.max = maxY; }
+    }
+  }
   if (margin.left !== marginIn.left || margin.right !== marginIn.right) frameFigure();
   // What the axes look like now, for the panel's warnings.
   // How many of the user's ticks carry a number (1: all), for the axes panel.
@@ -352,7 +401,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
       ? (decade
         ? formatLabelParts(Math.round(exp), ticksData.decimals, activeConfig.format, true, useSuper)
         : formatLabelParts(Number(val.toPrecision(3)), val < 1 ? Math.ceil(-Math.log10(val)) : 0, activeConfig.format === 'auto' ? 'fixed' : activeConfig.format, false, useSuper))
-      : formatLabelParts(val, ticksData.decimals, activeConfig.format, isLog, useSuper);
+      : formatLabelParts(ticksData.power ? val / 10 ** ticksData.power : val, ticksData.decimals, activeConfig.format, isLog, useSuper);
     const text = document.createElementNS(SVG_NS, 'text');
     text.setAttribute('font-size', `${SZ.tick}px`);
     text.setAttribute('font-family', fontStack);
@@ -363,9 +412,10 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
       text.setAttribute('y', baseHeight - margin.bottom + 8 * kT + SZ.tick);
       text.setAttribute('text-anchor', 'middle');
     } else {
-      text.setAttribute('x', margin.left - 10 * kT);
+      const onRight = !!segment?.yRight;
+      text.setAttribute('x', onRight ? baseWidth - margin.right + 10 * kT : margin.left - 10 * kT);
       text.setAttribute('y', pos + SZ.tick / 3);
-      text.setAttribute('text-anchor', 'end');
+      text.setAttribute('text-anchor', onRight ? 'start' : 'end');
     }
 
     if (parts.sup === null) {
@@ -405,15 +455,14 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
           t.setAttribute('y2', baseY + TICK_LEN);
         }
       } else {
-        const baseX = mirrorSide ? (baseWidth - margin.right) : margin.left;
+        // The Y axis of a segment may be on the right (stack.alternate).
+        const right = mirrorSide !== !!segment?.yRight;
+        const baseX = right ? (baseWidth - margin.right) : margin.left;
+        const inward = right ? -1 : 1;
         t.setAttribute('y1', pos); t.setAttribute('y2', pos);
-        if (s === 'in') {
-          t.setAttribute('x1', baseX);
-          t.setAttribute('x2', mirrorSide ? baseX - TICK_LEN : baseX + TICK_LEN);
-        } else {
-          t.setAttribute('x1', baseX - TICK_LEN);
-          t.setAttribute('x2', baseX);
-        }
+        t.setAttribute('x1', baseX);
+        // Mirrored ticks point inward either way.
+        t.setAttribute('x2', s === 'in' || mirrorSide ? baseX + inward * TICK_LEN : baseX - inward * TICK_LEN);
       }
       t.setAttribute('stroke', '#000');
       t.setAttribute('stroke-width', AXIS_W);
@@ -509,6 +558,9 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     topAxis.setAttribute('x2', baseWidth - margin.right); topAxis.setAttribute('y2', margin.top);
     topAxis.setAttribute('stroke', '#000'); topAxis.setAttribute('stroke-width', AXIS_W);
     axisGroup.appendChild(topAxis);
+  }
+  // The right side: the frame, or the Y axis of a segment drawn there.
+  if (drawFrame || segment?.yRight) {
 
     const rightAxis = document.createElementNS(SVG_NS, 'line');
     rightAxis.setAttribute('x1', baseWidth - margin.right); rightAxis.setAttribute('y1', margin.top);
@@ -518,6 +570,50 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   }
 
   svg.appendChild(axisGroup);
+
+  // ── The common factor of an axis (×10ⁿ) ──
+  // At the axis (Y: over its numbers; X: under its last number) or in its
+  // title, joined to its unit: "Current (×10⁻³ A)", or "(×10⁻³)" when the
+  // title has no unit. In the title when asked, in a segment of a stacked
+  // figure (each segment is its own quantity; a factor shared by every
+  // segment is written once, over the first: segment.sharedPower, the
+  // others hideFactor), or when the figure's title or the X title would
+  // take its place.
+  const factorWidth = (power, size) => textWidth('×10', size, fontStack) + 0.7 * textWidth(String(power), size, fontStack);
+  const titleWidth = state.graphConfig.title ? textWidth(state.graphConfig.title, SZ.title, fontStack) : 0;
+  const yRight = !!segment?.yRight;
+  const xTitleRaw = configX.label || state.axisDefaults?.x || t('axis_x');
+  const yTitleRaw = configY.label || state.axisDefaults?.y || t('axis_y');
+  let yFactor = null;   // 'axis' | 'title' | null
+  if (yTicksData.power && configY.format !== 'none' && !segment?.hideFactor) {
+    const edge = yRight ? baseWidth - margin.right + 10 * kT : margin.left - 10 * kT;
+    const w = factorWidth(yTicksData.power, SZ.tick);
+    const titleLeft = margin.left + plotWidth / 2 - titleWidth / 2;
+    const atAxis = configY.factorAt !== 'title' && (!segment || (segment.first && segment.sharedPower))
+      && margin.top >= SZ.tick * 1.9 && (!titleWidth || titleLeft > edge + SZ.tick) && (yRight || edge - w > 2);
+    yFactor = atAxis ? 'axis' : 'title';
+  }
+  let xFactor = null;
+  const xFactorY = baseHeight - margin.bottom + 8 * kT + SZ.tick * 2.3;
+  if (xTicksData.power && configX.format !== 'none' && (!segment || segment.last)) {
+    const right = margin.left + plotWidth;
+    const xTitleRight = margin.left + plotWidth / 2 + textWidth(xTitleRaw, SZ.label, fontStack) / 2;
+    const atAxis = configX.factorAt !== 'title' && xTitleRight + SZ.tick < right - factorWidth(xTicksData.power, SZ.tick)
+      && xFactorY < baseHeight - 15 * kL - SZ.label * 0.8;
+    xFactor = atAxis ? 'axis' : 'title';
+  }
+  const factorAtAxis = (power, x, y, anchor) => {
+    const el = document.createElementNS(SVG_NS, 'text');
+    el.setAttribute('font-size', `${SZ.tick}px`);
+    el.setAttribute('font-family', fontStack);
+    el.setAttribute('fill', '#333');
+    el.setAttribute('x', x);
+    el.setAttribute('y', y);
+    el.setAttribute('text-anchor', anchor);
+    el.classList.add('axis-factor');
+    setSvgRichText(el, factorMark(power));
+    svg.appendChild(el);
+  };
 
   // ── Axis labels ──
   const xLabel = document.createElementNS(SVG_NS, 'text');
@@ -530,24 +626,66 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   xLabel.setAttribute('fill', '#222');
   // Typed titles (and the figure's title) take subscripts too: E_{g}. A
   // title from the file's header does not ('_' in a column name).
-  setSvgRichText(xLabel, configX.label || state.axisDefaults?.x || t('axis_x'), { subscripts: !!configX.label });
+  setSvgRichText(xLabel, xFactor === 'title' ? titleWithFactor(xTitleRaw, xTicksData.power) : xTitleRaw, { subscripts: !!configX.label });
   // What can be edited on the figure itself (plot/directEdit.js).
   xLabel.dataset.edit = 'x-label';
   // In a stacked figure only the bottom segment names X.
   if (!segment || segment.last) svg.appendChild(xLabel);
+  if (xFactor === 'axis') factorAtAxis(xTicksData.power, margin.left + plotWidth, xFactorY, 'end');
 
+  const yText = yFactor === 'title' ? titleWithFactor(yTitleRaw, yTicksData.power) : yTitleRaw;
+  // A segment of a stacked figure: its Y title beside its own plot when it
+  // fits (smaller if need be), else inside the plot, at its top, level
+  // (segment.titleInside: 'auto' | 'side' | 'inside'); segment.labelSize:
+  // the size every segment's title takes, so they match.
+  let yLabelSize = SZ.label;
+  let yInside = false;
+  if (segment) {
+    const w = textWidth(yText.replace(/[\^{}]/g, ''), SZ.label, fontStack);
+    const room = plotHeight + 2 * Math.min(margin.top, margin.bottom) - 4 * kL;
+    yInside = segment.titles === 'inside' || (segment.titles !== 'side' && w * 0.8 > room);
+    if (!yInside) {
+      if (w > room) yLabelSize = Math.max(SZ.tick * 0.8, (SZ.label * room) / w);
+      if (segment.labelSize) yLabelSize = Math.min(yLabelSize, segment.labelSize);
+    }
+  }
   const yLabel = document.createElementNS(SVG_NS, 'text');
-  yLabel.setAttribute('x', -margin.top - plotHeight / 2);
-  yLabel.setAttribute('y', 20 * kL);
-  yLabel.setAttribute('transform', 'rotate(-90)');
-  yLabel.setAttribute('text-anchor', 'middle');
-  yLabel.setAttribute('font-size', `${SZ.label}px`);
+  if (yInside) {
+    // Level, at the top of the plot on the side of its axis, over a white
+    // halo so a curve under it does not hide it.
+    yLabel.setAttribute('x', yRight ? margin.left + plotWidth - 6 * kL : margin.left + 6 * kL);
+    yLabel.setAttribute('y', margin.top + SZ.label + 3 * kL);
+    yLabel.setAttribute('text-anchor', yRight ? 'end' : 'start');
+    yLabel.setAttribute('paint-order', 'stroke');
+    yLabel.setAttribute('stroke', '#fff');
+    yLabel.setAttribute('stroke-width', String(3 * kL));
+    yLabel.setAttribute('stroke-linejoin', 'round');
+    yLabel.classList.add('y-title-inside');
+    const w = textWidth(yText.replace(/[\\^{}]/g, ''), SZ.label, fontStack) + 6 * kL;
+    insideTitleBox = { x: yRight ? margin.left + plotWidth - w - 6 * kL : margin.left, y: margin.top, w: w + 6 * kL, h: SZ.label + 8 * kL };
+  } else if (yRight) {
+    // Read top to bottom, on the right of its numbers.
+    yLabel.setAttribute('x', margin.top + plotHeight / 2);
+    yLabel.setAttribute('y', -(baseWidth - 20 * kL));
+    yLabel.setAttribute('transform', 'rotate(90)');
+    yLabel.setAttribute('text-anchor', 'middle');
+  } else {
+    yLabel.setAttribute('x', -margin.top - plotHeight / 2);
+    yLabel.setAttribute('y', 20 * kL);
+    yLabel.setAttribute('transform', 'rotate(-90)');
+    yLabel.setAttribute('text-anchor', 'middle');
+  }
+  yLabel.setAttribute('font-size', `${yLabelSize}px`);
   yLabel.setAttribute('font-family', fontStack);
   yLabel.setAttribute('font-weight', 'bold');
   yLabel.setAttribute('fill', '#222');
-  setSvgRichText(yLabel, configY.label || state.axisDefaults?.y || t('axis_y'), { subscripts: !!configY.label });
+  setSvgRichText(yLabel, yText, { subscripts: !!configY.label });
   yLabel.dataset.edit = 'y-label';
-  svg.appendChild(yLabel);
+  if (yFactor === 'axis') factorAtAxis(yTicksData.power, yRight ? baseWidth - margin.right + 10 * kT : margin.left - 10 * kT, margin.top - SZ.tick * 0.9, yRight ? 'start' : 'end');
+  const yFactorAtAxis = yFactor === 'axis';
+
+  // Inside the plot it goes over the curves (appended at the end).
+  if (!yInside) svg.appendChild(yLabel);
 
   if (state.graphConfig.title) {
     const titleEl = document.createElementNS(SVG_NS, 'text');
@@ -789,6 +927,10 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
         else grid.mark(px, py);
         prev = [px, py];
       }
+    }
+    if (insideTitleBox) {
+      const b = insideTitleBox;
+      for (let x = b.x; x <= b.x + b.w; x += 2) for (let y = b.y; y <= b.y + b.h; y += 2) grid.mark(x, y);
     }
     return grid.freeze();
   };
@@ -1043,12 +1185,16 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     under: clippedGroup,
   });
 
+  if (yInside) svg.appendChild(yLabel);
+
   return {
     mapX, mapY, unmapX, unmapY,
     plotWidth, plotHeight,
     minX, maxX, minY, maxY,
     margin, baseWidth, baseHeight,
-    totalWidth, totalHeight
+    totalWidth, totalHeight,
+    // For a stacked figure (plot/index.js): the Y factor and title size.
+    yPower: yTicksData.power || 0, yFactorAtAxis, yLabelSize, yInside,
   };
 }
 

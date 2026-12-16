@@ -51,3 +51,47 @@ test('settings out of range fall back; the YAML keeps them and the schema knows 
     assert.equal('stack' in stateToConfig(state).graph, false);
   } finally { state.graphConfig.stack = saved; }
 });
+
+test('titles, legends and alternate sides are read with defaults', () => {
+  assert.deepEqual(
+    (({ titles, legends, alternate }) => ({ titles, legends, alternate }))(resolveStack({})),
+    { titles: 'auto', legends: 'auto', alternate: false });
+  const r = resolveStack({ titles: 'inside', legends: 'all', alternate: true });
+  assert.equal(r.titles, 'inside');
+  assert.equal(r.legends, 'all');
+  assert.equal(r.alternate, true);
+  assert.equal(resolveStack({ titles: 'top' }).titles, 'auto');
+  assert.deepEqual(validateRecipe({ graph: { stack: { enabled: true, titles: 'inside', legends: 'all', alternate: true } } }), []);
+});
+
+test('a stacked figure asks to be tall: each plot about 2/5 of its width', async () => {
+  const { stackHeight } = await import('../../src/plot/stack.js');
+  const margin = { top: 40, right: 40, bottom: 60, left: 70 };
+  const h = stackHeight([{}, {}, {}], { width: 800, margin });
+  assert.equal(h, Math.round(40 + 60 + 3 * 0.4 * 690));
+  assert.ok(h > 800);
+  assert.equal(stackHeight([{}, {}], { width: 800, margin }), 652);
+  assert.equal(stackHeight(Array(12).fill({ height: 5 }), { width: 800, margin }), 2400);
+  assert.equal(stackHeight([], { width: 800, margin }), 0);
+});
+
+test('a curve drawn from another (a fit, a baseline) shares its segment', () => {
+  const s = segmentsFor({ enabled: true }, [1, 2, 7, 8], (i) => ({ 7: 1, 8: 2 })[i] ?? null);
+  assert.deepEqual(s.map((x) => x.series), [[1, 7], [2, 8]]);
+});
+
+test('stacking is suggested for several quantities, not for several samples', async () => {
+  const { suggestStack, unitOf } = await import('../../src/plot/stack.js');
+  assert.equal(unitOf('Current (mA)'), 'mA');
+  assert.equal(unitOf('I [counts]'), 'counts');
+  assert.equal(unitOf('E / V'), 'V');
+  assert.equal(unitOf('|Z|/Ohm'), 'Ohm');
+  assert.equal(unitOf('-Phase/deg'), 'deg');
+  assert.equal(unitOf('calcite'), '');
+  assert.equal(unitOf('f(x)'), '');
+  const ramp = (k, a = 0) => Array.from({ length: 100 }, (_, i) => a + k * i);
+  assert.equal(suggestStack([ramp(1), ramp(1.5)], ['a', 'b']), null);
+  assert.deepEqual(suggestStack([ramp(1), ramp(1)], ['A (mA)', 'T (°C)']), { reason: 'units', units: ['ma', '°c'] });
+  assert.equal(suggestStack([ramp(0.008), ramp(0.6, 20)], ['abs', 'temp']).reason, 'scales');
+  assert.equal(suggestStack([ramp(1)], ['a']), null);
+});

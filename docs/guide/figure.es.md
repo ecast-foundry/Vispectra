@@ -102,6 +102,13 @@ las marcas se quedan y, si sus números se tocarían, se numera una de cada
 empieza y termina (números redondos o los de los datos), cuántos números
 como máximo y el espacio entre ellos.
 
+**Un factor común.** Los números de 10 000 o más, o menores que 0.01, se
+escriben divididos entre una potencia de diez que aparece una sola vez: 0,
+0.5 … 2.5 con ×10⁴ sobre los números de Y, en lugar de 2.50×10⁴ en cada
+uno. En X va en su título, «(×10⁴)», salvo que quepa bajo el último
+número. En **Más opciones**: la potencia a mano, el factor en el título o
+los números completos.
+
 **Una X, varias Y.** Al final de la pestaña, **Apilar en segmentos** dibuja
 las curvas una sobre otra, cada segmento con su propio eje Y, sus números y
 su título, todos sobre la misma X (sus números y su título solo abajo):
@@ -109,10 +116,24 @@ varias muestras de DRX, Raman o FTIR, o un espectro y su derivada; en un
 cartel luce mucho. Cada curva toma su segmento; pon dos en el mismo para
 compararlas. Cada segmento lleva un título de Y (vacío: el nombre de la
 curva) y una parte del alto, y los segmentos se tocan o guardan un espacio
-entre ellos. A diferencia de la operación **Apilar**, que sube las curvas
-en un mismo marco y oculta los números de Y, cada segmento conserva su
-escala. La leyenda queda dentro de cada segmento y el zoom se hace con el
-rango bajo la figura.
+entre ellos. Cada segmento puede ser otra magnitud con su propia unidad
+(absorbancia, corriente, temperatura contra el mismo tiempo): escribe su
+título de Y con la unidad, «Corriente (A)». Los títulos van junto a sus ejes;
+cuando un segmento es demasiado bajo para su título, todos los títulos van
+dentro de su gráfica, arriba, para que la figura siga una sola regla (o
+elige tú); **Ejes Y alternados izquierda/derecha** da más
+espacio a cada título. Un factor común se une a la unidad de cada
+segmento, «Corriente (×10⁻³ A)»; se escribe una sola vez, sobre el primer
+segmento, solo cuando los segmentos no tienen títulos propios (la misma
+magnitud). Un segmento con una sola curva no lleva leyenda (su título la
+nombra), salvo que pidas leyenda en cada segmento. A diferencia de la
+operación **Apilar**, que sube las curvas en un mismo marco y oculta los
+números de Y, cada segmento conserva su escala. Cuando las curvas en pantalla parecen varias magnitudes (unidades
+distintas en sus nombres, o escalas muy alejadas), un aviso sobre la
+gráfica ofrece apilarlas con un clic. Las figuras apiladas suelen ser más
+altas que anchas: si la tuya no lo es, el panel ofrece **Hacerla
+vertical**, que conserva el ancho (una columna de revista) y pone el alto
+que piden los segmentos. El zoom se hace con el rango bajo la figura.
 
 ## Series y leyenda
 

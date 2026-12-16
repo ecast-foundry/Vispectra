@@ -84,3 +84,24 @@ test('a config keeps the axis settings, and the schema knows them', () => {
     assert.ok(validateRecipe({ axis: { y: { limits: 'tight' } } }).length === 1);
   } finally { state.axisConfig.x = saved; }
 });
+
+test('a common factor only for numbers of 10 000 or more, or under 0.01', async () => {
+  const { commonPower } = await import('../../src/plot/ticks.js');
+  assert.equal(commonPower([0, 25000]), 4);
+  assert.equal(commonPower([0, 9999]), 0);
+  assert.equal(commonPower([0, 10000]), 4);
+  assert.equal(commonPower([0, 0.0037]), -3);
+  assert.equal(commonPower([0, 0.01]), 0);
+  assert.equal(commonPower([-1.2e6, 3e5]), 6);
+  assert.equal(commonPower([0, 0]), 0);
+  assert.equal(commonPower([1000, 1e3]), 0);
+});
+
+test('the factor joins the unit of a title', async () => {
+  const { titleWithFactor } = await import('../../src/plot/ticks.js');
+  assert.equal(titleWithFactor('Current (A)', -3), 'Current (×10^{−3} A)');
+  assert.equal(titleWithFactor('Intensity [counts]', 4), 'Intensity [×10^{4} counts]');
+  assert.equal(titleWithFactor('Absorbance', -3), 'Absorbance (×10^{−3})');
+  assert.equal(titleWithFactor('f(x)', 4), 'f(x) (×10^{4})');
+  assert.equal(titleWithFactor('', 4), '(×10^{4})');
+});

@@ -16,6 +16,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   segments; in the recipe as `graph.stack`. Exported as drawn (SVG, PNG,
   PDF). The top number of a segment makes room so it never touches the
   bottom number of the one above.
+- **A common factor on an axis:** numbers of 10 000 or more, or under
+  0.01, are written divided by a power of ten shown once (×10⁴ over the
+  Y numbers; on X in its title). The power by hand, the factor in the
+  title, or numbers written whole, per axis in More options and in the
+  recipe (`factor`, `factorPower`, `factorAt`). In a title it joins the
+  unit: "Current (×10⁻³ A)".
+- **Stacked segments of different quantities:** each segment's Y title
+  carries its own unit and its own factor; the titles go beside their
+  axes, or all inside their plots at the top when one segment is too
+  short for its title (one rule for the figure; or chosen);
+  Y axes may alternate left and right; a segment with one curve has no
+  legend unless asked. A factor is written once, over the first segment,
+  only when the segments have no titles of their own. Every Y title beside
+  its axis has the same size. Stacked figures are drawn tall: **Make it
+  tall** keeps the width and sets the height the segments ask for.
+- **Stacking offered:** curves on one X that look like several quantities
+  (different units in their names, or scales 20 times apart or more) get a
+  note over the plot that stacks them, tall, in one click (an impedance
+  file: |Z| and phase). Curves drawn by the analysis (a baseline, a fit, a
+  trendline) stay in their parent's segment.
 
 ### Changed
 

@@ -45,6 +45,24 @@ const RATIOS = [
 ];
 const MIN_PX = 200;
 const MAX_PX = 3000;
+
+/**
+ * A new size of the figure (px), as typed in this panel: a custom size,
+ * the view kept; the frame stops following the window so the figure is
+ * seen as it will be exported. Used by the stacked figure (ui/stackPanel.js).
+ */
+export function resizeFrame(w, h) {
+  const c = (v) => Math.max(MIN_PX, Math.min(MAX_PX, Math.round(v)));
+  w = c(w); h = c(h);
+  state.graphConfig.template = 'custom';
+  state.frame.fit = false;
+  adjustViewForFrameChange(state.frame.width, state.frame.height, w, h, state.frame.mode);
+  state.frame.width = w;
+  state.frame.height = h;
+  state.frame.exportWidth = w;
+  state.frame.exportHeight = h;
+  document.getElementById('framePanel')?.dispatchEvent(new Event('vispectra:frame'));
+}
 const UNIT_KEY = 'vispectra.sizeUnit';
 const loadUnit = () => {
   try { const u = localStorage.getItem(UNIT_KEY); return SIZE_UNITS.includes(u) ? u : 'cm'; } catch { return 'cm'; }

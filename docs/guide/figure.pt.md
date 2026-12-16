@@ -102,6 +102,12 @@ delas ou um passo), todas ficam e, se os números se tocariam, uma em cada
 onde começa e termina (números redondos ou os dos dados), quantos números
 no máximo e o espaço entre eles.
 
+**Um fator comum.** Números de 10 000 ou mais, ou menores que 0,01, são
+escritos divididos por uma potência de dez mostrada uma só vez: 0, 0.5 …
+2.5 com ×10⁴ sobre os números do Y, em vez de 2.50×10⁴ em cada um. No X
+vai no título, "(×10⁴)", a menos que caiba sob o último número. Em **Mais
+opções**: a potência à mão, o fator no título ou os números inteiros.
+
 **Um X, vários Y.** No fim da aba, **Empilhar em segmentos** desenha as
 curvas uma sobre a outra, cada segmento com seu próprio eixo Y, números e
 título, todos sobre o mesmo X (seus números e título só embaixo): várias
@@ -109,10 +115,23 @@ amostras de DRX, Raman ou FTIR, ou um espectro e sua derivada; num pôster
 chama a atenção. Cada curva fica no seu segmento; ponha duas no mesmo para
 compará-las. Cada segmento tem um título de Y (vazio: o nome da curva) e
 uma parte da altura, e os segmentos se tocam ou guardam um espaço entre
-eles. Diferente da operação **Empilhar**, que sobe as curvas num mesmo
-quadro e esconde os números do Y, cada segmento mantém sua escala. A
-legenda fica dentro de cada segmento e o zoom se faz com o intervalo
-abaixo da figura.
+eles. Cada segmento pode ser outra grandeza com sua própria unidade
+(absorbância, corrente, temperatura contra o mesmo tempo): escreva o
+título do Y com a unidade, "Corrente (A)". Os títulos vão junto aos eixos;
+quando um segmento é baixo demais para o seu título, todos vão dentro do
+seu gráfico, em cima, para que a figura siga uma só regra (ou escolha); **Eixos Y alternados esquerda/direita** dá mais
+espaço a cada título. Um fator comum se junta à unidade de cada segmento,
+"Corrente (×10⁻³ A)"; é escrito uma só vez, sobre o primeiro segmento,
+só quando os segmentos não têm títulos próprios (a mesma grandeza). Um
+segmento com uma só curva não tem legenda (o título a nomeia), a menos
+que peça legenda em cada segmento. Diferente da operação **Empilhar**, que
+sobe as curvas num mesmo quadro e esconde os números do Y, cada segmento
+mantém sua escala. Quando as curvas na tela parecem várias grandezas (unidades
+diferentes nos nomes, ou escalas muito distantes), um aviso sobre o
+gráfico oferece empilhá-las com um clique. Figuras empilhadas costumam ser mais altas que
+largas: se a sua não for, o painel oferece **Deixar vertical**, que
+mantém a largura (uma coluna de revista) e põe a altura que os segmentos
+pedem. O zoom se faz com o intervalo abaixo da figura.
 
 ## Séries e legenda
 

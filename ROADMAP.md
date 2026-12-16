@@ -504,8 +504,11 @@ defaults draw what was drawn before.
     number (it was a fixed 40 px, so long numbers ran into the Y title);
   - 20 000 random axes checked: no two numbers touch, both ends labelled
     (only the corner on axes too short for two numbers).
-  Still to do: a common factor in the title (×10³) to shorten numbers
-  such as 1.50×10⁴; decimals chosen by hand; distance of the numbers from
+  Done: a common factor (×10ⁿ) written once per axis, chosen or by hand,
+  at the axis or in its title (v0.2.4).
+  The factor joins the unit in a title ("Current (×10⁻³ A)").
+  Still to do: the ISO form "I / 10⁴ counts" as a choice; decimals chosen
+  by hand; distance of the numbers from
   the axis; the same guarantees on a log axis; the exported figure
   measured at its own size (today it is the screen's, scaled).
   Sources: Talbot, Lin & Hanrahan, *An Extension of Wilkinson's Algorithm
@@ -516,7 +519,14 @@ defaults draw what was drawn before.
       sharing the X axis (numbers only at the bottom), each with its own
       Y axis, numbers and title; which curves go in each segment; height
       ratio of each, with or without space between them; the corner rule
-      in each (Figure → Axes; `graph.stack` in the recipe).
+      in each (Figure → Axes; `graph.stack` in the recipe). Segments of
+      different quantities: each title with its unit and factor, beside
+      the axis or inside the plot, Y axes alternating left/right, no
+      legend for a one-curve segment.
+      Offered on import when the curves look like several quantities
+      (units in their names, scales ≥20× apart). Next: offer a log X
+      when X spans several decades (an impedance file: a Bode plot), and
+      a log Y per segment.
       Still to do: one legend for the whole figure (today one inside each
       segment; outside, it would widen one segment only), hover and box
       zoom on the segments (today zoom with the range panel), a Y range

@@ -20,6 +20,8 @@ export const AXIS_SCALES = ['linear', 'log10'];
 export const AXIS_MODES = ['auto', 'count', 'step', 'nice'];
 export const AXIS_FORMATS = ['auto', 'fixed', 'scientific', 'none'];
 export const AXIS_LIMITS = ['loose', 'data'];
+export const AXIS_FACTORS = ['auto', 'off'];
+export const AXIS_FACTOR_AT = ['axis', 'title'];
 export const FONT_FAMILIES = ['cm', 'serif', 'sans'];
 export const TICK_DIRECTIONS = ['in', 'out', 'inout'];
 export const GRIDS = ['none', 'major', 'both'];
@@ -57,6 +59,9 @@ const axis = {
     limits: oneOf(AXIS_LIMITS, 'loose: the axis is widened (at most a tenth of its range on each side) to labelled round numbers; data: it keeps the data\'s limits and labels its ends. Either way the corner says its value.'),
     maxTicks: int('At most this many numbers (0: as many as fit without touching).', { min: 0, max: 20 }),
     labelGap: nullable(num('Minimum space between two numbers (px; null: one em on X, half on Y).', { min: 0, max: 100 })),
+    factor: oneOf(AXIS_FACTORS, 'auto: numbers of 10 000 or more, or under 0.01, are written once divided by a power of ten shown as ×10ⁿ (25 000 → 2.5, ×10⁴); off: written whole. Only with format auto.'),
+    factorPower: nullable(int('The power of that factor (null: chosen from the numbers).', { min: -30, max: 30 })),
+    factorAt: oneOf(AXIS_FACTOR_AT, 'Where the factor goes: axis (at the end of the axis) or title (in the axis title, "(×10⁴)"). It goes in the title when the end of the axis has no room.'),
   },
 };
 
@@ -118,6 +123,9 @@ export const CONFIG_SECTIONS = {
             label: str('Its Y title (empty: the curve\'s name when it has one curve, else the Y title).', { maxLength: 200 }),
             height: num('Its share of the height (1: equal).', { exclusiveMin: 0, max: 10 }),
           } } },
+          titles: oneOf(['auto', 'side', 'inside'], 'Where each Y title goes: auto (beside its axis; inside the plot, at its top, when the segment is too short for it), side or inside.'),
+          legends: oneOf(['auto', 'all'], 'auto: a legend only in segments with two or more curves (one curve is named by its segment\'s title); all: in every segment.'),
+          alternate: bool('The Y axes left and right in turn (the first on the left): more room for each title.'),
         },
       },
       template: oneOf(TEMPLATES, 'A publication template (sizes for a journal column, a slide…).'),

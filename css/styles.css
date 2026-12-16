@@ -2115,6 +2115,12 @@ body.mode-figure #spectrumSvg .is-draggable:hover rect:first-of-type { stroke: #
 .direct-pop__more { background: transparent; color: var(--c-link); border: 0; padding: 4px 0; justify-content: flex-start; font-weight: 600; }
 button.direct-pop__more:hover:not(:disabled) { background: transparent; text-decoration: underline; color: var(--c-link); }
 .direct-hint { margin: 0 0 var(--s-2); font-size: 0.82rem; color: var(--c-text-2); }
+.stack-hint { display: flex; align-items: center; gap: var(--s-3); margin: 0 0 var(--s-2); padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--c-border); border-left: 3px solid var(--c-primary); background: var(--c-surface); }
+.stack-hint[hidden] { display: none; }
+.stack-hint__text { flex: 1; margin: 0; font-size: 0.85rem; }
+.stack-hint__go { white-space: nowrap; }
+.stack-hint__close { border: 0; background: none; font-size: 1.2rem; line-height: 1; padding: 4px 8px; cursor: pointer; color: var(--c-text-2); }
 
 /* Help card: what a control does (src/ui/helpCard.js) */
 .help-card {

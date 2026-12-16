@@ -37,6 +37,13 @@ export function initAxesPanel(onUpdate) {
             <div class="cfg-auto-only">${field({ label: t('axis_max_ticks'), forId: `ax-${axis}-max`, control: `<input type="number" id="ax-${axis}-max" min="2" max="20" step="1" placeholder="${t('legend_auto')}">` })}</div>
             ${field({ label: t('axis_label_gap'), forId: `ax-${axis}-gap`, control: `<div class="num-unit"><input type="number" id="ax-${axis}-gap" min="0" max="100" step="1" placeholder="${t('legend_auto')}"><span>px</span></div>` })}
           </div>
+          <div class="cfg-factor">
+            ${segmented({ name: `ax-${axis}-factor`, label: t('axis_factor'), stack: true, options: [['auto', t('axis_factor_auto')], ['off', t('axis_factor_off')]] })}
+            <div class="field-pair cfg-factor-on">
+              ${field({ label: t('axis_factor_power'), forId: `ax-${axis}-power`, control: `<div class="num-unit"><span>×10^</span><input type="number" id="ax-${axis}-power" min="-30" max="30" step="1" placeholder="${t('legend_auto')}"></div>` })}
+              ${field({ label: t('axis_factor_at'), forId: `ax-${axis}-factor-at`, control: `<select id="ax-${axis}-factor-at"><option value="axis">${t('axis_factor_at_axis')}</option><option value="title">${t('axis_factor_at_title')}</option></select>` })}
+            </div>
+          </div>
         </div>
       </details>
     </div>
@@ -86,6 +93,12 @@ export function initAxesPanel(onUpdate) {
     const keep = (el, v) => { if (document.activeElement !== el) el.value = v; };
     keep(group.querySelector(`#ax-${axis}-max`), conf.maxTicks > 0 ? String(conf.maxTicks) : '');
     keep(group.querySelector(`#ax-${axis}-gap`), Number.isFinite(conf.labelGap) ? String(conf.labelGap) : '');
+    setSeg(group, `ax-${axis}-factor`, conf.factor === 'off' ? 'off' : 'auto');
+    keep(group.querySelector(`#ax-${axis}-power`), Number.isInteger(conf.factorPower) ? String(conf.factorPower) : '');
+    group.querySelector(`#ax-${axis}-factor-at`).value = conf.factorAt === 'title' ? 'title' : 'axis';
+    // The factor is for numbers written automatically, on a linear axis.
+    group.querySelector('.cfg-factor').hidden = isLog || (conf.format || 'auto') !== 'auto';
+    group.querySelector('.cfg-factor-on').hidden = conf.factor === 'off';
     group.querySelectorAll('.cfg-auto-only').forEach((el) => { el.hidden = isLog || (conf.mode || 'auto') !== 'auto'; });
     syncWarn(axis);
 
@@ -125,6 +138,12 @@ export function initAxesPanel(onUpdate) {
       const v = parseFloat(e.target.value);
       handleChange('labelGap', Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : null);
     };
+    onSeg(group, `ax-${axis}-factor`, (v) => handleChange('factor', v));
+    group.querySelector(`#ax-${axis}-power`).onchange = (e) => {
+      const v = parseInt(e.target.value, 10);
+      handleChange('factorPower', Number.isFinite(v) ? Math.min(30, Math.max(-30, v)) : null);
+    };
+    group.querySelector(`#ax-${axis}-factor-at`).onchange = (e) => handleChange('factorAt', e.target.value);
   });
 
   syncUI('x');
