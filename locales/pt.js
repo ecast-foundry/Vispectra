@@ -414,6 +414,9 @@ export default {
   stack_offer_go: "Empilhar em segmentos",
   stack_offer_close: "Agora não",
   stack_offer_orders: "As escalas destas curvas estão a {n} ordens de grandeza: juntas, as pequenas ficam achatadas. Cada uma pode ter seu próprio eixo Y sobre o mesmo X.",
+  stack_log: "Escala logarítmica no Y deste segmento",
+  log_offer_x: "X abrange {n} décadas e seus pontos se distribuem nelas: em escala logarítmica cada década se lê.",
+  log_offer_go: "X logarítmico",
   axes_each: "Cada eixo",
   // Undo and shortcuts
   undo: "Desfazer",

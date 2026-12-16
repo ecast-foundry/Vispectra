@@ -12,6 +12,7 @@ import { escapeHtml } from '../util/text.js';
 import { switchRow, field, group } from './controls.js';
 import { resolveStack, segmentsFor, stackHeight, suggestStack, MAX_SEGMENTS } from '../plot/stack.js';
 import { marginsFor, pxToUnit } from '../plot/sizes.js';
+import { suggestLog } from '../plot/ticks.js';
 import { resizeFrame } from './framePanel.js';
 
 let onDrawn = null;
@@ -67,6 +68,7 @@ export function initStackPanel(onUpdate) {
         ${segs.map((s) => `<div class="stk-seg"><span class="stk-seg__n">${s.number}</span>
           <input type="text" data-seg-label="${s.number}" value="${escapeHtml(st.segments[s.number - 1]?.label || '')}" placeholder="${escapeHtml(s.series.length === 1 ? nameOf(s.series[0]) : t('stack_label_ph'))}" aria-label="${t('stack_label')} ${s.number}">
           <input type="number" data-seg-height="${s.number}" min="0.2" max="10" step="0.1" value="${st.segments[s.number - 1]?.height || 1}" aria-label="${t('stack_height')} ${s.number}" title="${t('stack_height')}">
+          <label class="stk-seg__log" title="${t('stack_log')}"><input type="checkbox" data-seg-log="${s.number}"${(s.scale || state.axisConfig.y?.scale) === 'log10' ? ' checked' : ''}> log</label>
         </div>`).join('')}
       </div>`);
     box.querySelector('#stk-on').checked = st.enabled;
@@ -93,11 +95,14 @@ export function initStackPanel(onUpdate) {
       }, true));
     }
     const segAt = (s, n) => {
-      while (s.segments.length < n) s.segments.push({ label: '', height: 1 });
+      while (s.segments.length < n) s.segments.push({ label: '', height: 1, scale: '' });
       return s.segments[n - 1];
     };
     for (const inp of box.querySelectorAll('[data-seg-label]')) {
       inp.addEventListener('input', () => { segAt(stack(), Number(inp.dataset.segLabel)).label = inp.value; onUpdate(); });
+    }
+    for (const inp of box.querySelectorAll('[data-seg-log]')) {
+      inp.addEventListener('change', () => change((s) => { segAt(s, Number(inp.dataset.segLog)).scale = inp.checked ? 'log10' : 'linear'; }));
     }
     for (const inp of box.querySelectorAll('[data-seg-height]')) {
       inp.addEventListener('change', () => change((s) => { segAt(s, Number(inp.dataset.segHeight)).height = Math.min(10, Math.max(0.2, Number(inp.value) || 1)); }, true));
@@ -133,7 +138,7 @@ export function updateStackHint({ cols, names, key, onApply }) {
   if (!box) return;
   const st = resolveStack(state.graphConfig.stack);
   const s = !st.enabled && !dismissed.has(key) ? suggestStack(cols, names) : null;
-  if (!s) { box.hidden = true; box.replaceChildren(); return; }
+  if (!s) { box.hidden = true; box.replaceChildren(); delete box.dataset.key; return; }
   if (box.dataset.key === key && !box.hidden) return;
   box.dataset.key = key;
   const text = s.reason === 'units'
@@ -160,6 +165,34 @@ export function updateStackHint({ cols, names, key, onApply }) {
   });
   box.querySelector('.stack-hint__close').addEventListener('click', () => {
     dismissed.add(key);
+    box.hidden = true;
+  });
+}
+
+/**
+ * An X spread over decades (frequencies, concentrations) on a linear
+ * axis: an offer of a log scale, in one click. Closed, it stays closed
+ * for that file.
+ * @param {object} a  xs (the X column), key (the file), onApply (redraw)
+ */
+export function updateLogHint({ xs, key, onApply }) {
+  const box = document.getElementById('logHint');
+  if (!box) return;
+  const s = state.axisConfig.x?.scale !== 'log10' && !dismissed.has(`log|${key}`) ? suggestLog(xs) : null;
+  if (!s) { box.hidden = true; box.replaceChildren(); delete box.dataset.key; return; }
+  if (box.dataset.key === key && !box.hidden) return;
+  box.dataset.key = key;
+  box.innerHTML = `<p class="stack-hint__text">${escapeHtml(t('log_offer_x', { n: s.decades }))}</p>
+    <button type="button" class="btn-primary stack-hint__go">${escapeHtml(t('log_offer_go'))}</button>
+    <button type="button" class="stack-hint__close" aria-label="${escapeHtml(t('stack_offer_close'))}" title="${escapeHtml(t('stack_offer_close'))}">×</button>`;
+  box.hidden = false;
+  box.querySelector('.stack-hint__go').addEventListener('click', () => {
+    state.axisConfig.x.scale = 'log10';
+    box.hidden = true;
+    onApply();
+  });
+  box.querySelector('.stack-hint__close').addEventListener('click', () => {
+    dismissed.add(`log|${key}`);
     box.hidden = true;
   });
 }

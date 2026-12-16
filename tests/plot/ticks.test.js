@@ -105,3 +105,38 @@ test('the factor joins the unit of a title', async () => {
   assert.equal(titleWithFactor('f(x)', 4), 'f(x) (×10^{4})');
   assert.equal(titleWithFactor('', 4), '(×10^{4})');
 });
+
+test('a log axis labels its decades and its corner', async () => {
+  const { logAxisTicks, suggestLog } = await import('../../src/plot/ticks.js');
+  // |Z| from 20 to 1440 Ω: the start goes down to 10, the top keeps 1440.
+  const a = logAxisTicks({ min: Math.log10(20), max: Math.log10(1440), length: 120, axis: 'y', fontPx: 10 });
+  assert.equal(a.min, 1);
+  assert.ok(Math.abs(a.max - Math.log10(1440)) < 1e-12);
+  assert.ok(a.labelled.includes(1));
+  // 1440 would touch 10³: the decade keeps its number.
+  assert.ok(a.labelled.includes(3) || a.labelled.includes(a.max));
+  // 0.01 Hz to 1 MHz on X: every decade fits on a wide axis, one in two on a narrow one.
+  const w = (t) => (Math.abs(t - Math.round(t)) < 1e-9 ? 22 : 30);
+  const wide = logAxisTicks({ min: -2, max: 6, length: 700, axis: 'x', fontPx: 10, measure: w });
+  assert.equal(wide.labelled.length, 9);
+  const narrow = logAxisTicks({ min: -2, max: 6, length: 200, axis: 'x', fontPx: 10, measure: w });
+  assert.ok(narrow.every > 1);
+  assert.ok(narrow.labelled.includes(-2));
+  // Random log axes: the start is always labelled, no two numbers touch.
+  for (let k = 0; k < 2000; k++) {
+    const lo = -6 + Math.random() * 10, hi = lo + 0.05 + Math.random() * 9, len = 30 + Math.random() * 800;
+    const axis = Math.random() < 0.5 ? 'x' : 'y';
+    const r = logAxisTicks({ min: lo, max: hi, length: len, axis, fontPx: 10, measure: w, auto: Math.random() < 0.5 });
+    assert.ok(Math.abs(r.labelled[0] - r.min) < 1e-9, `corner ${lo} ${hi}`);
+    const s = [...r.labelled].sort((a, b) => a - b);
+    for (let i = 1; i < s.length; i++) {
+      const gapPx = ((s[i] - s[i - 1]) / (r.max - r.min)) * len;
+      const need = axis === 'x' ? (w(s[i]) + w(s[i - 1])) / 2 + 10 : 10 + 5;
+      assert.ok(gapPx >= need - 1e-6, `touch ${lo} ${hi} ${len} ${axis}`);
+    }
+  }
+  // An impedance scan is spread over decades; a linear 1…1000 is not.
+  assert.deepEqual(suggestLog(Array.from({ length: 81 }, (_, i) => 10 ** (-2 + i / 10))), { decades: 8 });
+  assert.equal(suggestLog(Array.from({ length: 1000 }, (_, i) => i + 1)), null);
+  assert.equal(suggestLog([-1, 1, 10, 100, 1000, 10000]), null);
+});

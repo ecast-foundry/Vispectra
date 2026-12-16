@@ -126,7 +126,10 @@ só quando os segmentos não têm títulos próprios (a mesma grandeza). Um
 segmento com uma só curva não tem legenda (o título a nomeia), a menos
 que peça legenda em cada segmento. Diferente da operação **Empilhar**, que
 sobe as curvas num mesmo quadro e esconde os números do Y, cada segmento
-mantém sua escala. Quando as curvas na tela parecem várias grandezas (unidades
+mantém sua escala. Cada segmento pode ter seu próprio Y logarítmico (**log** junto à
+altura). Quando X abrange várias décadas com pontos distribuídos nelas
+(as frequências de uma impedância), um aviso oferece o X logarítmico: com
+|Z| em Y logarítmico e a fase embaixo, um diagrama de Bode. Quando as curvas na tela parecem várias grandezas (unidades
 diferentes nos nomes, ou escalas muito distantes), um aviso sobre o
 gráfico oferece empilhá-las com um clique. Figuras empilhadas costumam ser mais altas que
 largas: se a sua não for, o painel oferece **Deixar vertical**, que

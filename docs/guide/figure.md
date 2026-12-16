@@ -124,7 +124,10 @@ over the first segment, only when the segments have no titles of their own
 (the same quantity). A segment with one curve has no legend (its title
 names it), unless you ask for a legend in every segment. Unlike the
 **Stack** operation, which moves the curves up in one frame and hides the
-Y numbers, each segment keeps its scale. When the curves on screen look like several quantities (different units
+Y numbers, each segment keeps its scale. Each segment may have a log Y of its own (**log** beside its height).
+When X spans several decades with points spread over them (the
+frequencies of an impedance scan), a note offers a log X: with |Z| on a
+log Y and the phase below, a Bode plot. When the curves on screen look like several quantities (different units
 in their names, or scales far apart), a note over the plot offers to stack
 them in one click. Stacked figures are usually taller than
 wide: when yours is not, the panel offers **Make it tall**, which keeps

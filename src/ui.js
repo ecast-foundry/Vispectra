@@ -18,7 +18,7 @@ import { initBatchPanel } from './ui/batchPanel.js';
 import { guessColumnTimes, guessColumnNames } from './services/seriesTimes.js';
 import { detectLayouts, applyLayout, layoutQuestion, layoutChoice, layoutNames } from './services/layout.js';
 import { initAxesPanel } from './ui/axesPanel.js';
-import { updateStackHint } from './ui/stackPanel.js';
+import { updateStackHint, updateLogHint } from './ui/stackPanel.js';
 import { initFramePanel } from './ui/framePanel.js';
 import { initConfigPanel } from './ui/configPanel.js';
 import { initRangePanel } from './ui/rangePanel.js';
@@ -1677,6 +1677,11 @@ export function initUI(procesarFn, graficarFn) {
       cols: yIndices.map((i) => plotColumns[i] || []),
       names: yIndices.map((i) => state.seriesConfig[i]?.label || currentNames?.[i] || ''),
       key: `${currentFileName || ''}|${yIndices.join(',')}`,
+      onApply: () => { refreshPanels(); actualizarGrafico(); },
+    });
+    updateLogHint({
+      xs: plotColumns[xIndex] || [],
+      key: currentFileName || '',
       onApply: () => { refreshPanels(); actualizarGrafico(); },
     });
     // The frame's proportions may have changed (legend, frame preset):

@@ -122,6 +122,7 @@ export const CONFIG_SECTIONS = {
           segments: { type: 'array', desc: 'Each segment, top to bottom.', items: { type: 'object', desc: 'A segment.', props: {
             label: str('Its Y title (empty: the curve\'s name when it has one curve, else the Y title).', { maxLength: 200 }),
             height: num('Its share of the height (1: equal).', { exclusiveMin: 0, max: 10 }),
+            scale: oneOf(['', 'linear', 'log10'], 'Its own Y scale (empty: the Y axis\'s).'),
           } } },
           titles: oneOf(['auto', 'side', 'inside'], 'Where each Y title goes: auto (beside its axis; inside the plot, at its top, when the segment is too short for it), side or inside.'),
           legends: oneOf(['auto', 'all'], 'auto: a legend only in segments with two or more curves (one curve is named by its segment\'s title); all: in every segment.'),

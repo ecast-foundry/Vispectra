@@ -506,10 +506,13 @@ defaults draw what was drawn before.
     (only the corner on axes too short for two numbers).
   Done: a common factor (×10ⁿ) written once per axis, chosen or by hand,
   at the axis or in its title (v0.2.4).
-  The factor joins the unit in a title ("Current (×10⁻³ A)").
+  The factor joins the unit in a title ("Current (×10⁻³ A)"). Log axes
+  keep the same guarantees: decades labelled (one in 2, 3, 5… when they
+  would touch), the start taken to a decade or labelled with its value;
+  2000 random log axes checked.
   Still to do: the ISO form "I / 10⁴ counts" as a choice; decimals chosen
   by hand; distance of the numbers from
-  the axis; the same guarantees on a log axis; the exported figure
+  the axis; the exported figure
   measured at its own size (today it is the screen's, scaled).
   Sources: Talbot, Lin & Hanrahan, *An Extension of Wilkinson's Algorithm
   for Positioning Tick Labels on Axes* (IEEE TVCG 2010); Nature's figure
@@ -524,9 +527,9 @@ defaults draw what was drawn before.
       the axis or inside the plot, Y axes alternating left/right, no
       legend for a one-curve segment.
       Offered on import when the curves look like several quantities
-      (units in their names, scales ≥20× apart). Next: offer a log X
-      when X spans several decades (an impedance file: a Bode plot), and
-      a log Y per segment.
+      (units in their names, scales ≥20× apart). A log X is offered when
+      X spans 3 decades or more and its points spread over them (an
+      impedance file: a Bode plot); each segment may have a log Y.
       Still to do: one legend for the whole figure (today one inside each
       segment; outside, it would widen one segment only), hover and box
       zoom on the segments (today zoom with the range panel), a Y range

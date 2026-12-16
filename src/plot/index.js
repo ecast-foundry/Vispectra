@@ -156,7 +156,11 @@ function drawStacked(svg, dataPoints, ySeries, yIndices, baseWidth, baseHeight, 
       const one = seg.series.length === 1 ? state.seriesConfig?.[seg.series[0]]?.label : '';
       const yRight = st.alternate && i % 2 === 1;
       try {
-        state.axisConfig.y = { ...saved.y, label: seg.label || one || saved.y.label, ...(sharedPower ? { factorPower: sharedPower } : {}) };
+        state.axisConfig.y = {
+          ...saved.y, label: seg.label || one || saved.y.label,
+          ...(sharedPower ? { factorPower: sharedPower } : {}),
+          ...(seg.scale ? { scale: seg.scale } : {}),
+        };
         state.graphConfig.title = i === 0 ? saved.title : '';
         // A legend outside the plot would widen one segment only: inside.
         // One curve is named by its segment's title: no legend there

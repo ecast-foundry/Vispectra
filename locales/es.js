@@ -412,6 +412,9 @@ export default {
   stack_offer_go: "Apilar en segmentos",
   stack_offer_close: "Ahora no",
   stack_offer_orders: "Las escalas de estas curvas están a {n} órdenes de magnitud: juntas, las pequeñas quedan aplanadas. Cada una puede tener su propio eje Y sobre la misma X.",
+  stack_log: "Escala logarítmica en el Y de este segmento",
+  log_offer_x: "X abarca {n} décadas y sus puntos se reparten en ellas: en escala logarítmica se lee cada década.",
+  log_offer_go: "X logarítmica",
   axes_each: "Cada eje",
   // Undo and shortcuts (src/ui/history.js)
   undo: "Deshacer",

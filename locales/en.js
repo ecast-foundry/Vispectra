@@ -413,6 +413,9 @@ export default {
   stack_offer_go: "Stack in segments",
   stack_offer_close: "Not now",
   stack_offer_orders: "The scales of these curves are {n} orders of magnitude apart: together, the small ones lie flat. Each can have its own Y axis over the same X.",
+  stack_log: "Log scale for this segment's Y",
+  log_offer_x: "X spans {n} decades and its points spread over them: in log scale each decade can be read.",
+  log_offer_go: "Log X",
   axes_each: "Each axis",
   // Undo and shortcuts (src/ui/history.js)
   undo: "Undo",

@@ -128,7 +128,10 @@ segmento, solo cuando los segmentos no tienen títulos propios (la misma
 magnitud). Un segmento con una sola curva no lleva leyenda (su título la
 nombra), salvo que pidas leyenda en cada segmento. A diferencia de la
 operación **Apilar**, que sube las curvas en un mismo marco y oculta los
-números de Y, cada segmento conserva su escala. Cuando las curvas en pantalla parecen varias magnitudes (unidades
+números de Y, cada segmento conserva su escala. Cada segmento puede tener su propio Y logarítmico (**log** junto a su
+alto). Cuando X abarca varias décadas con puntos repartidos en ellas (las
+frecuencias de una impedancia), un aviso ofrece la X logarítmica: con |Z|
+en Y logarítmico y la fase abajo, un diagrama de Bode. Cuando las curvas en pantalla parecen varias magnitudes (unidades
 distintas en sus nombres, o escalas muy alejadas), un aviso sobre la
 gráfica ofrece apilarlas con un clic. Las figuras apiladas suelen ser más
 altas que anchas: si la tuya no lo es, el panel ofrece **Hacerla

@@ -72,6 +72,32 @@ export function commonPower(values) {
   return M >= 1e4 || M < 1e-2 ? Math.floor(Math.log10(M) + 1e-9) : 0;
 }
 
+/**
+ * Whether an axis reads better in log scale: every value positive, at
+ * least `decades` decades, and the points spread over them (a quarter or
+ * more in the lower half of the decades), as frequencies of an impedance
+ * scan or concentrations of a series are. Values taken evenly (1…1000 in
+ * steps of 1) crowd the top decade: they stay linear.
+ * @returns {null | { decades }}
+ */
+export function suggestLog(values, { decades = 3 } = {}) {
+  let lo = Infinity, hi = -Infinity, n = 0;
+  for (const x of values) {
+    if (!Number.isFinite(x)) continue;
+    if (x <= 0) return null;
+    if (x < lo) lo = x;
+    if (x > hi) hi = x;
+    n++;
+  }
+  if (n < 5) return null;
+  const d = Math.log10(hi / lo);
+  if (d < decades) return null;
+  const mid = (Math.log10(lo) + Math.log10(hi)) / 2;
+  let below = 0;
+  for (const x of values) if (Number.isFinite(x) && Math.log10(x) < mid) below++;
+  return below / n >= 0.25 ? { decades: Math.round(d) } : null;
+}
+
 /** The factor as rich text (plot/richText.js): ×10^{−3}. */
 export function factorMark(power) {
   return `×10^{${String(power).replace('-', '\u2212')}}`;
@@ -331,4 +357,70 @@ export function axisTicks({ min, max, length, axis = 'x', fontPx = 12, measure, 
     }
   }
   return { min: lo, max: hi, ticks, labelled, step, decimals, minorTicks, overlap: touch(labelled, lo, hi, () => decimals) };
+}
+
+/**
+ * The numbers of a log axis (values in decades: log10). The decades are
+ * labelled (10², 10³…), one in 2, 3, 5 or 10 when they would touch. The
+ * corner says its value: with automatic limits an end within `snap` of a
+ * decade is taken to it; otherwise the end is labelled with its own value
+ * (20, 1440) and a decade too close to it keeps its tick, not its number.
+ * @param {object} a  min, max (log10), length (px), axis, fontPx,
+ *   measure(t) → width of the number at t (px), auto, limits, gap, snap
+ * @returns {{ min, max, ticks, labelled, minorTicks, every }}
+ */
+export function logAxisTicks({ min, max, length, axis = 'y', fontPx = 12, measure, auto = true, limits = 'loose', gap = null, snap = 0.35, minor = 0 }) {
+  if (!Number.isFinite(min) || !Number.isFinite(max) || min === max) {
+    return { min, max, ticks: [min], labelled: [min], minorTicks: [], every: 1 };
+  }
+  if (min > max) [min, max] = [max, min];
+  let lo = min, hi = max;
+  if (auto && limits !== 'data') {
+    if (lo - Math.floor(lo) <= snap) lo = Math.floor(lo);
+    if (Math.ceil(hi) - hi <= snap) hi = Math.ceil(hi);
+  }
+  const space = gap ?? (axis === 'x' ? fontPx : fontPx * 0.5);
+  const width = (v) => (measure ? measure(v) : fontPx * 1.6);
+  const pos = (v) => ((v - lo) / (hi - lo)) * length;
+  const touch = (a, b) => Math.abs(pos(b) - pos(a)) < (axis === 'x' ? (width(a) + width(b)) / 2 + space : fontPx + space) - 1e-6;
+  const decades = [];
+  for (let e = Math.ceil(lo - 1e-9); e <= Math.floor(hi + 1e-9); e++) decades.push(e);
+  // One decade in `every` carries its number, on multiples of it.
+  let every = 1;
+  let labelled = decades.slice();
+  for (const k of [1, 2, 3, 5, 10, 20]) {
+    every = k;
+    labelled = decades.filter((e) => e % k === 0);
+    if (labelled.every((v, i) => i === 0 || !touch(labelled[i - 1], v))) break;
+  }
+  // The ends that are not decades say their own value: the start (the
+  // corner) always, a decade too close to it giving way; the far end only
+  // when no decade's number is too close to it (the decades read better).
+  const isDecade = (v) => Math.abs(v - Math.round(v)) < 1e-9;
+  for (const end of [lo, hi]) {
+    if (isDecade(end) && labelled.some((v) => Math.abs(v - end) < 1e-9)) continue;
+    if (end === hi && labelled.length && touch(labelled[labelled.length - 1], hi)) continue;
+    labelled.push(end);
+    labelled.sort((a, b) => a - b);
+    // The nearest regular number gives way.
+    for (;;) {
+      const i = labelled.indexOf(end);
+      const near = end === lo ? i + 1 : i - 1;
+      if (near < 0 || near >= labelled.length || labelled[near] === lo || labelled[near] === hi || !touch(labelled[Math.min(i, near)], labelled[Math.max(i, near)])) break;
+      labelled.splice(near, 1);
+    }
+  }
+  // Too short for both ends: the corner (the start) keeps its number.
+  if (labelled.length === 2 && touch(labelled[0], labelled[1])) labelled = [labelled[0]];
+  const ticks = [...new Set([...decades, lo, hi])].sort((a, b) => a - b);
+  const minorTicks = [];
+  if (Number(minor) > 0) {
+    for (let e = Math.floor(lo); e < Math.ceil(hi); e++) {
+      for (let j = 2; j <= 9; j++) {
+        const v = e + Math.log10(j);
+        if (v > lo && v < hi) minorTicks.push(v);
+      }
+    }
+  }
+  return { min: lo, max: hi, ticks, labelled, minorTicks, every };
 }

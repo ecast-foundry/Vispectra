@@ -12,9 +12,10 @@
 //   gap       space between segments (px; 0: their frames touch)
 //   assign    { column index: segment number (1, 2…) }; a curve not
 //             listed takes its own segment, in order
-//   segments  [{ label, height }]: the Y title, with its unit (empty: the
-//             curve's name when the segment has one, else the Y title)
-//             and the share of the height (1: equal)
+//   segments  [{ label, height, scale }]: the Y title, with its unit
+//             (empty: the curve's name when the segment has one, else the
+//             Y title), the share of the height (1: equal) and its own Y
+//             scale ('linear' | 'log10'; '': the Y axis's)
 //   titles    where the Y titles go: 'auto' (beside their axes; all
 //             inside their plots, at the top, when one segment is too
 //             short for its title: one rule for the figure), 'side' or
@@ -44,6 +45,8 @@ export function resolveStack(cfg = {}) {
     ? c.segments.slice(0, MAX_SEGMENTS).map((s) => ({
       label: typeof s?.label === 'string' ? s.label.slice(0, 200) : '',
       height: Number.isFinite(s?.height) && s.height > 0 ? Math.min(10, s.height) : 1,
+      // Its own Y scale ('': the Y axis's).
+      scale: ['linear', 'log10'].includes(s?.scale) ? s.scale : '',
     }))
     : [];
   return {
@@ -89,6 +92,7 @@ export function segmentsFor(cfg, yIndices, parentOf = () => null) {
     series: byNumber.get(n),
     label: s.segments[n - 1]?.label || '',
     height: s.segments[n - 1]?.height || 1,
+    scale: s.segments[n - 1]?.scale || '',
   }));
 }
 

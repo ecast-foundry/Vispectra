@@ -514,6 +514,15 @@
                     "type": "number",
                     "maximum": 10,
                     "exclusiveMinimum": 0
+                  },
+                  "scale": {
+                    "description": "Its own Y scale (empty: the Y axis's).",
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "linear",
+                      "log10"
+                    ]
                   }
                 },
                 "additionalProperties": false

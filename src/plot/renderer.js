@@ -1,5 +1,5 @@
 import { generateTicks, formatLabelParts } from './axes.js';
-import { axisTicks, thinLabels, decimalsFor, commonPower, titleWithFactor, factorMark } from './ticks.js';
+import { axisTicks, thinLabels, decimalsFor, commonPower, titleWithFactor, factorMark, logAxisTicks } from './ticks.js';
 import { sizesPx } from './sizes.js';
 import { InkGrid, placeLegend, placeLabels, labelDecimals } from './layout.js';
 import { state } from './state.js';
@@ -254,11 +254,29 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     const parts = formatLabelParts(power ? v / 10 ** power : v, d, cfg.format, false, useSuper);
     return textWidth(parts.pre, SZ.tick, fontStack) + (parts.sup ? 0.7 * textWidth(parts.sup, SZ.tick, fontStack) : 0);
   };
+  // The width of a log axis's number at t (log10): a decade 10ⁿ, else the
+  // value written with three figures (as createLabel draws it).
+  const logWidth = (cfg) => (tv) => {
+    const decade = Math.abs(tv - Math.round(tv)) < 1e-9;
+    const val = 10 ** tv;
+    const parts = decade
+      ? formatLabelParts(Math.round(tv), 2, cfg.format, true, useSuper)
+      : formatLabelParts(Number(val.toPrecision(3)), val < 1 ? Math.ceil(-Math.log10(val)) : 0, cfg.format === 'auto' ? 'fixed' : cfg.format, false, useSuper);
+    return textWidth(parts.pre, SZ.tick, fontStack) + (parts.sup ? 0.7 * textWidth(parts.sup, SZ.tick, fontStack) : 0);
+  };
   // p: the common factor 10^p written once for the axis; the numbers are
   // chosen, measured and given decimals as they are drawn (divided by it).
   const planOnce = (cfg, lo, hi, isLog, auto, axis, length, p) => {
     const f = 10 ** p;
     const up = (v) => (p ? Number((v * f).toPrecision(12)) : v);
+    if (isLog && cfg.format !== 'none') {
+      // Decades labelled; the corner says its value (plot/ticks.js).
+      const t = logAxisTicks({
+        min: lo, max: hi, length, axis, fontPx: SZ.tick, auto, limits: cfg.limits === 'data' ? 'data' : 'loose',
+        gap: Number.isFinite(cfg.labelGap) ? cfg.labelGap : null, minor: cfg.minor, measure: logWidth(cfg),
+      });
+      return { ...t, decimals: 2, power: 0 };
+    }
     if (isLog || (cfg.mode && cfg.mode !== 'auto')) {
       // The user's ticks stay; their numbers are thinned if they would touch.
       const t = generateTicks(lo, hi, cfg, isLog);
@@ -296,6 +314,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   };
   const yTicksData = planAxis(configY, transformY(minY), transformY(maxY), isLogY, viewLimits.minY === null || viewLimits.maxY === null, 'y', plotHeight);
   if (!isLogY) { minY = yTicksData.min; maxY = yTicksData.max; }
+  else { minY = inverseTransformY(yTicksData.min); maxY = inverseTransformY(yTicksData.max); }
   // A segment under another: its top number would touch the bottom number
   // of the one above. Room is made over it (a line of text), so it keeps
   // its number and its scale.
@@ -313,13 +332,13 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   }
   // Room for the widest Y number between the axis and its title.
   if (configY.format !== 'none') {
-    const wides = yTicksData.labelled.map((v) => tickWidth(configY, yTicksData.power)(v, yTicksData.decimals));
+    const wides = yTicksData.labelled.map((v) => (isLogY ? logWidth(configY)(v) : tickWidth(configY, yTicksData.power)(v, yTicksData.decimals)));
     // A segment whose title goes inside its plot needs no room for it.
     const titleRoom = segment?.titleInside ? 4 * kL : 20 * kL + SZ.label * 0.6;
     const need = titleRoom + 6 * kT + Math.max(0, ...wides) + 10 * kT;
     // A segment with its Y axis on the right (stack.alternate) takes the room there.
     const side = segment?.yRight ? 'right' : 'left';
-    if (!isLogY && need > margin[side]) { plotWidth -= need - margin[side]; margin[side] = need; }
+    if (need > margin[side]) { plotWidth -= need - margin[side]; margin[side] = need; }
   }
   let xTicksData = planAxis(configX, transformX(minX), transformX(maxX), isLogX, viewLimits.minX === null || viewLimits.maxX === null, 'x', plotWidth);
   // The last X number must not leave the figure.
@@ -332,6 +351,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     }
   }
   if (!isLogX) { minX = xTicksData.min; maxX = xTicksData.max; }
+  else { minX = inverseTransformX(xTicksData.min); maxX = inverseTransformX(xTicksData.max); }
   // A segment's Y title inside its plot (decided on the previous drawing):
   // the axis goes up enough that the curves under the title pass below it.
   if (segment?.titleInside && !isLogY && !isLogX && plotHeight > 0) {

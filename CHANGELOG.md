@@ -36,6 +36,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   note over the plot that stacks them, tall, in one click (an impedance
   file: |Z| and phase). Curves drawn by the analysis (a baseline, a fit, a
   trendline) stay in their parent's segment.
+- **A log X offered** when X spans three decades or more and its points
+  spread over them (frequencies of an impedance scan, concentrations of a
+  series); each stacked segment may have a log Y of its own
+  (`segments: [{scale: log10}]`): an impedance file becomes a Bode plot.
+- **Log axes keep the rules of the linear ones:** decades labelled, one in
+  2, 3 or 5 when they would touch; the start taken down to a decade when
+  it is close, else labelled with its own value (the corner says its
+  value); the left margin measured from the widest number.
 
 ### Changed
 
