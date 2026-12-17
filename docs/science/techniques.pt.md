@@ -1,4 +1,4 @@
-# Por técnica: DRX, Raman, fluorescência, XPS, eletroquímica
+# Por técnica: limites do UV-Vis, DRX, Raman, fluorescência, XPS, eletroquímica
 
 > [English](techniques.md) · [Español](techniques.es.md) · Português
 
@@ -14,6 +14,67 @@ Receitas prontas: [`xrd_tio2.yaml`](../../examples/recipes/xrd_tio2.yaml)
 (TiO₂: fases, tamanhos, distâncias d) e
 [`raman_carbon.yaml`](../../examples/recipes/raman_carbon.yaml) (bandas D e
 G de um carbono).
+
+## UV-Vis: o que os números podem e não podem dizer
+
+O Vispectra lê, corrige e ajusta um espectro UV-Vis; não pode ver o que
+o equipamento e a amostra fizeram a ele. Estes limites decidem quanto se
+pode confiar num número. Onde o Vispectra confere um, ele diz.
+
+- **Faixa de absorbância.** Beer–Lambert vale melhor entre 0,1 e 1
+  aproximadamente (1,5 num bom equipamento de feixe duplo). Abaixo de
+  0,05 o ruído pesa em cada ponto; acima de 2 a **luz espúria** achata as
+  bandas: com uma fração espúria s, o equipamento lê
+  A′ = −log₁₀((T + s)/(1 + s)), então com s = 0,1 % uma A real de 2 é lida
+  1,96 e uma de 3 é lida 2,70. O Vispectra marca os pontos acima de A = 3
+  e as calibrações cujo padrão mais alto passa de 1–1,5. Dilua, ou use
+  uma cubeta mais curta.
+- **Largura de banda espectral.** Uma banda mais estreita que umas dez
+  vezes a largura de fenda do equipamento (sua largura de banda
+  espectral, SBW) sai mais baixa e mais larga do que é; com SBW/largura
+  da banda ≤ 0,1 sua altura fica dentro de 0,5 %. Isso não se corrige
+  depois: anote o SBW com os dados, e compare alturas só entre espectros
+  medidos com o mesmo.
+- **Cubeta e solvente.** Abaixo de seu corte um solvente absorve tudo, e
+  a razão com o branco é ruído. Cortes aproximados (1 cm, A = 1): água e
+  acetonitrila 190 nm, hexano 195, metanol 205, etanol 210, THF 212,
+  diclorometano 233, clorofórmio 245, DMSO e DMF 268, tolueno 284,
+  acetona 330. Cubetas: quartzo até 190 nm, vidro óptico e poliestireno a
+  partir de uns 340, PMMA a partir de uns 300. Os pontos abaixo do corte
+  não são dados: deixe-os de fora (`interpolate.uniform` com um `range`)
+  antes de qualquer linha de base ou ajuste.
+- **Branco.** O branco deve ter o mesmo solvente numa cubeta igual. Uma
+  absorbância abaixo de −0,05 diz que não; o Vispectra a marca.
+- **As junções do equipamento.** A troca de lâmpada (deutério para
+  tungstênio, em geral 320–360 nm) e a troca de detector de um
+  UV-Vis-NIR (800–900 nm) podem deixar um degrau. `correct.step` tira um
+  degrau num comprimento de onda dado; uma banda que cruza a junção
+  continua menos segura ali.
+- **Espalhamento.** Uma suspensão, nanopartículas ou um filme turvo
+  somam uma absorbância aparente que cresce para comprimentos de onda
+  curtos (∝ λ⁻ⁿ, n até 4). `baseline.scatter` a ajusta e a remove onde a
+  amostra não absorve; o que fica sob uma banda é uma estimativa, não uma
+  medida.
+- **Concentração a partir da absorbância.** ε vale para um solvente, um
+  pH e uma temperatura. Corantes se agregam (o azul de metileno forma
+  dímeros a partir de uns 10 µM, com uma banda em 610 nm ao lado da do
+  monômero em 664), e uma calibração que cruza essa faixa se curva. Use
+  padrões no mesmo meio; `calibration.linear` testa a reta (falta de
+  ajuste, Mandel) e dá os limites de detecção e quantificação.
+- **Refletância difusa.** Kubelka–Munk, F(R) = (1 − R)²/2R, supõe uma
+  camada espessa, pouco absorvente e espalhadora; pós muito absorventes a
+  saturam, então dilua-os em BaSO₄ e meça contra um padrão branco. São
+  marcadas refletâncias acima de 1 ou abaixo de 0. Um band gap de Tauc
+  depende da transição suposta (direta, indireta) e da faixa ajustada; a
+  absorção abaixo do gap (cauda de Urbach, defeitos, dopantes) move o
+  intercepto, o que `optical.tauc_baseline_corrected` leva em conta
+  (Makuła, Pacia e Macyk, J. Phys. Chem. Lett. 9 (2018) 6814). O erro
+  padrão dado é o da reta, não o da escolha da faixa: informe a faixa com
+  o valor.
+- **A amostra sob o feixe.** Uma amostra fotossensível pode mudar
+  enquanto é medida (compare uma primeira varredura com uma repetida);
+  uma fluorescente manda parte de sua emissão ao detector e baixa a
+  absorbância aparente; a temperatura desloca bandas e equilíbrios.
 
 ## Difração de raios X
 

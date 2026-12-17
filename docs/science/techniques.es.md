@@ -1,4 +1,4 @@
-# Por técnica: XRD, Raman, fluorescencia, XPS, electroquímica
+# Por técnica: límites de UV-Vis, XRD, Raman, fluorescencia, XPS, electroquímica
 
 > [English](techniques.md) · Español · [Português](techniques.pt.md)
 
@@ -15,6 +15,69 @@ Recetas listas: [`xrd_tio2.yaml`](../../examples/recipes/xrd_tio2.yaml)
 (TiO₂: fases, tamaños, distancias d) y
 [`raman_carbon.yaml`](../../examples/recipes/raman_carbon.yaml) (bandas D y
 G de un carbono).
+
+## UV-Vis: lo que los números pueden y no pueden decir
+
+Vispectra lee, corrige y ajusta un espectro UV-Vis; no puede ver lo que
+el equipo y la muestra le hicieron. Estos límites deciden cuánto puede
+creerse un número. Donde Vispectra revisa uno, lo dice.
+
+- **Intervalo de absorbancia.** Beer–Lambert se cumple mejor entre 0.1 y 1
+  aproximadamente (1.5 en un buen equipo de doble haz). Por debajo de
+  0.05 el ruido pesa en cada punto; por encima de 2 la **luz parásita**
+  aplana las bandas: con una fracción parásita s, el equipo lee
+  A′ = −log₁₀((T + s)/(1 + s)), así que con s = 0.1 % una A real de 2 se
+  lee 1.96 y una de 3 se lee 2.70. Vispectra marca los puntos por encima
+  de A = 3 y las calibraciones cuyo patrón más alto pasa de 1–1.5. Diluye,
+  o usa una celda más corta.
+- **Ancho de banda espectral.** Una banda más angosta que unas diez veces
+  el ancho de rendija del equipo (su ancho de banda espectral, SBW) sale
+  más baja y más ancha de lo que es; con SBW/ancho de la banda ≤ 0.1 su
+  altura queda dentro de 0.5 %. Esto no se corrige después: anota el SBW
+  con los datos, y compara alturas solo entre espectros medidos con el
+  mismo.
+- **Celda y disolvente.** Por debajo de su corte un disolvente absorbe
+  todo, y el cociente con el blanco es ruido. Cortes aproximados (1 cm,
+  A = 1): agua y acetonitrilo 190 nm, hexano 195, metanol 205, etanol 210,
+  THF 212, diclorometano 233, cloroformo 245, DMSO y DMF 268, tolueno 284,
+  acetona 330. Celdas: cuarzo hasta 190 nm, vidrio óptico y poliestireno
+  desde unos 340, PMMA desde unos 300. Los puntos bajo el corte no son
+  datos: déjalos fuera (`interpolate.uniform` con un `range`) antes de cualquier línea base o ajuste.
+- **Blanco.** El blanco debe llevar el mismo disolvente en una celda
+  igual. Una absorbancia por debajo de −0.05 dice que no; Vispectra la
+  marca.
+- **Las uniones del equipo.** El cambio de lámpara (deuterio a
+  tungsteno, por lo común 320–360 nm) y el cambio de detector de un
+  UV-Vis-NIR (800–900 nm) pueden dejar un escalón. `correct.step` quita un
+  escalón en una longitud de onda dada; una banda que cruza la unión sigue
+  siendo menos segura ahí.
+- **Dispersión.** Una suspensión, nanopartículas o una película turbia
+  añaden una absorbancia aparente que crece hacia longitudes de onda
+  cortas (∝ λ⁻ⁿ, n hasta 4). `baseline.scatter` la ajusta y la quita
+  donde la muestra no absorbe; lo que deja bajo una banda es una
+  estimación, no una medida.
+- **Concentración desde la absorbancia.** ε vale para un disolvente, un
+  pH y una temperatura. Los colorantes se agregan (el azul de metileno
+  forma dímeros desde unos 10 µM, con una banda en 610 nm junto a la del
+  monómero en 664), y una calibración que cruza ese intervalo se curva.
+  Usa patrones en el mismo medio; `calibration.linear` prueba la recta
+  (falta de ajuste, Mandel) y da los límites de detección y
+  cuantificación.
+- **Reflectancia difusa.** Kubelka–Munk, F(R) = (1 − R)²/2R, supone una
+  capa gruesa, poco absorbente y dispersora; los polvos muy absorbentes
+  la saturan, así que dilúyelos en BaSO₄ y mide contra un patrón blanco.
+  Se marcan las reflectancias por encima de 1 o por debajo de 0. Un band
+  gap de Tauc depende de la transición supuesta (directa, indirecta) y del
+  intervalo ajustado; la absorción por debajo del gap (cola de Urbach,
+  defectos, dopantes) mueve el intercepto, lo que
+  `optical.tauc_baseline_corrected` toma en cuenta (Makuła, Pacia y
+  Macyk, J. Phys. Chem. Lett. 9 (2018) 6814). El error estándar que se
+  da es el de la recta, no el de la elección del intervalo: informa el
+  intervalo con el valor.
+- **La muestra bajo el haz.** Una muestra fotosensible puede cambiar
+  mientras se mide (compara un primer barrido con uno repetido); una
+  fluorescente manda parte de su emisión al detector y baja la
+  absorbancia aparente; la temperatura desplaza bandas y equilibrios.
 
 ## Difracción de rayos X
 

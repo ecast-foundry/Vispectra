@@ -3130,7 +3130,7 @@ them in the step to fix them.
 
 <!-- https://ecast-foundry.github.io/Vispectra/docs/science/techniques.md -->
 
-# By technique: XRD, Raman, fluorescence, XPS, electrochemistry
+# By technique: UV-Vis limits, XRD, Raman, fluorescence, XPS, electrochemistry
 
 > English · [Español](techniques.es.md) · [Português](techniques.pt.md)
 
@@ -3146,6 +3146,62 @@ Ready-made recipes: [`xrd_tio2.yaml`](../../examples/recipes/xrd_tio2.yaml)
 (TiO₂: phases, sizes, d-spacings) and
 [`raman_carbon.yaml`](../../examples/recipes/raman_carbon.yaml) (D and G
 bands of a carbon).
+
+## UV-Vis: what the numbers can and cannot say
+
+Vispectra reads, corrects and fits a UV-Vis spectrum; it cannot see what
+the instrument and the sample did to it. These limits decide how far a
+number can be trusted. Where Vispectra checks one, it says so.
+
+- **Absorbance range.** Beer–Lambert holds best between about 0.1 and 1
+  (1.5 on a good double-beam instrument). Below about 0.05 noise weighs
+  on each point; above 2 **stray light** flattens the bands: with a stray
+  fraction s, the instrument reads A′ = −log₁₀((T + s)/(1 + s)), so with
+  s = 0.1 % a true A of 2 reads 1.96 and a true 3 reads 2.70. Vispectra
+  marks points above A = 3 and calibrations whose top standard passes
+  1–1.5. Dilute, or use a shorter cell.
+- **Spectral bandwidth.** A band narrower than about ten times the
+  instrument's slit width (its spectral bandwidth, SBW) comes out lower
+  and wider than it is; at SBW/band width ≤ 0.1 its height is within
+  about 0.5 %. This cannot be corrected afterwards: note the SBW with the
+  data, and compare heights only between spectra taken with the same one.
+- **Cell and solvent.** Below its cut-off a solvent absorbs everything,
+  and the ratio to the blank is noise. Approximate cut-offs (1 cm,
+  A = 1): water and acetonitrile 190 nm, hexane 195, methanol 205,
+  ethanol 210, THF 212, dichloromethane 233, chloroform 245, DMSO and DMF
+  268, toluene 284, acetone 330. Cells: quartz to 190 nm, optical glass
+  and polystyrene from about 340 nm, PMMA from about 300. Points below the
+  cut-off are not data: keep them out (`interpolate.uniform` with a `range`) before any baseline or fit.
+- **Blank.** The blank must hold the same solvent in a matched cell.
+  Absorbance below −0.05 says it does not; Vispectra marks it.
+- **The instrument's joins.** The lamp change (deuterium to tungsten,
+  usually 320–360 nm) and the detector change of a UV-Vis-NIR
+  (800–900 nm) can leave a step. `correct.step` removes a step at a
+  given wavelength; a band across the join is still less certain there.
+- **Scattering.** A suspension, nanoparticles or a cloudy film add an
+  apparent absorbance that grows towards short wavelengths (∝ λ⁻ⁿ, n up
+  to 4). `baseline.scatter` fits and removes it where the sample does not
+  absorb; what it leaves under a band is an estimate, not a measurement.
+- **Concentration from absorbance.** ε holds for one solvent, pH and
+  temperature. Dyes aggregate (methylene blue forms dimers from about
+  10 µM, with a band at 610 nm beside the monomer's 664 nm), and
+  a calibration across that range bends. Use standards in the same
+  medium; `calibration.linear` tests the line (lack of fit, Mandel) and
+  gives the limits of detection and quantification.
+- **Diffuse reflectance.** Kubelka–Munk, F(R) = (1 − R)²/2R, assumes a
+  thick, weakly absorbing, scattering layer; strongly absorbing powders
+  saturate it, so dilute them in BaSO₄ and measure against a white
+  standard. Reflectance above 1 or below 0 is marked. A Tauc band gap
+  depends on the transition assumed (direct, indirect) and on the range
+  fitted; absorption below the gap (Urbach tail, defects, dopants) moves
+  the intercept, which `optical.tauc_baseline_corrected` takes into
+  account (Makuła, Pacia & Macyk, J. Phys. Chem. Lett. 9 (2018) 6814).
+  The standard error given is that of the line, not of the choice of
+  range: report the range with the value.
+- **The sample under the beam.** A photosensitive sample can change while
+  it is measured (compare a first and a repeated scan); a fluorescent one
+  sends part of its emission to the detector, lowering the apparent
+  absorbance; temperature shifts bands and equilibria.
 
 ## X-ray diffraction
 

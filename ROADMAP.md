@@ -306,7 +306,10 @@ the core.
       absorbance above 3 and below the blank said)
 - [x] Typical operations: baseline, smoothing, peak detection
 - [ ] Validation with real instrument files from different brands
-- [ ] Documentation of UV-Vis-specific limitations
+- [x] Documentation of UV-Vis-specific limitations (2026-12-17, *By
+      technique*: absorbance range and stray light, bandwidth, cells and
+      solvent cut-offs, blank, lamp and detector joins, scattering,
+      aggregation, diffuse reflectance and Tauc, the sample under the beam)
 
 **Multi-technique:**
 - [x] Technique configuration layer (`science/model/technique.js`): the

@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **UV-Vis: what the numbers can and cannot say** (guide, *By technique*,
+  EN/ES/PT): the absorbance range and stray light (with the numbers),
+  spectral bandwidth, cell and solvent cut-offs, the blank, lamp and
+  detector joins, scattering, aggregation and ε, diffuse reflectance and
+  Tauc, and the sample under the beam; each tied to what Vispectra
+  checks or the operation that helps.
+
 - **D-optimal designs** in *Write a design*: any number of runs, for a
   process model on a region cut by constraints in real units
   (`Temperature + 50*Time <= 800`) or for a bounded mixture; Fedorov
