@@ -73,6 +73,16 @@ test('a panel is drawn scaled into its box; its smallest text at print size is c
   assert.ok(r.problems.some((q) => q.code === 'PAGE_PANEL_TEXT_SMALL'), 'a screen figure shrunk onto an A0 reads too small');
 });
 
+test('a panel whose lines print too thin is said, as the figure check does (plot/checks.js)', () => {
+  // Groups pass their size on: the text inherits 30 px, the line 1 px.
+  const panel = '<svg viewBox="0 0 400 250" width="400" height="250"><g font-size="30px" stroke-width="1"><text>Big</text><line stroke="#000" x2="10"/></g></svg>';
+  const box = (w) => renderPage({ format: 'a4', blocks: [{ type: 'panel', panel: 1, box: [10, 10, w, w * 0.625] }] }, { panels: [panel] });
+  const thin = box(30); // 400 px into 30 mm: lines of 0.22 pt
+  assert.ok(thin.problems.some((q) => q.code === 'PAGE_PANEL_LINE_THIN'));
+  const wide = box(150);
+  assert.ok(!wide.problems.some((q) => q.code === 'PAGE_PANEL_LINE_THIN' || q.code === 'PAGE_PANEL_TEXT_SMALL'));
+});
+
 test("today's poster becomes blocks: title, mosaic, notes, footer, QR", () => {
   const page = posterToPage({ title: 'T', subtitle: 'S', notes: ['a', 'b'], footer: 'F', qr: { url: 'https://x' } });
   const types = page.blocks.map((b) => b.type);

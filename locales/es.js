@@ -405,6 +405,7 @@ export default {
   "page.problem.PAGE_TEXT_OVERFLOW": "El texto no cabe: necesita {needed} mm, su caja tiene {height} mm.",
   "page.problem.PAGE_TEXT_SMALL": "Texto de {size} pt: a este tamaño, menos de {min} pt no se lee.",
   "page.problem.PAGE_PANEL_TEXT_SMALL": "El texto más chico del panel se imprime a {size} pt (menos de {min} pt no se lee): agranda el panel, o su texto.",
+  "page.problem.PAGE_PANEL_LINE_THIN": "La línea más fina del panel se imprime a {size} pt (bajo {min} pt puede perderse al imprimir): agranda el panel, o engrosa sus líneas.",
   "page.problem.PAGE_LOW_CONTRAST": "Poco contraste con lo que tiene detrás ({ratio}:1).",
   "page.problem.PAGE_PICTURE_DPI": "{name} se imprime a {dpi} dpi (menos de 150 se ve borroso): un archivo más grande, o una caja más chica.",
   "page.problem.PAGE_PICTURE_MISSING": "La imagen {name} no está en la carpeta.",

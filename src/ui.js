@@ -3,6 +3,7 @@ import { icon, installIconSprite } from './ui/icons.js';
 import { deduplicateColumns } from './services/columns.js';
 import { applyPipelineDetailed } from './services/pipeline.js';
 import { exportarCSV, exportarPlot, exportableCopy, exportNotice, chosenDpi } from './services/export.js';
+import { RASTER_FORMATS, TRANSPARENT_FORMATS } from './services/raster.js';
 import { openDisambiguationModal } from './ui/disambiguationModal.js';
 import { openColumnsModal } from './ui/columnsModal.js';
 import { prepararRolePanel, recompactSeriesConfig, refreshRolePanelFromState, defaultLabelNumber } from './ui/rolePanel.js';
@@ -644,13 +645,13 @@ export function initUI(procesarFn, graficarFn) {
   const updateTransparentState = () => {
     if (!selectFormat || !exportTransparent) return;
     const fmt = selectFormat.value;
-    const supportsTransparency = (fmt === 'svg' || fmt === 'png' || fmt === 'tiff');
+    const supportsTransparency = TRANSPARENT_FORMATS.includes(fmt);
     exportTransparent.disabled = !supportsTransparency;
     if (exportTransparentLabel) {
       exportTransparentLabel.classList.toggle('disabled', !supportsTransparency);
     }
     // Resolution: only PNG, JPEG and TIFF have one.
-    const raster = fmt === 'png' || fmt === 'jpeg' || fmt === 'tiff';
+    const raster = RASTER_FORMATS.includes(fmt);
     if (exportDpi) exportDpi.disabled = !raster;
     exportDpiLabel?.classList.toggle('disabled', !raster);
   };

@@ -1013,6 +1013,10 @@
             "minimum": 0,
             "maximum": 1
           },
+          "faded": {
+            "description": "Put in the background by a highlight: grey and thin, behind the curves that matter.",
+            "type": "boolean"
+          },
           "errorColumn": {
             "description": "The column with its error bars.",
             "anyOf": [

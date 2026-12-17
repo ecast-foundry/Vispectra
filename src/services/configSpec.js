@@ -198,6 +198,7 @@ export const CONFIG_SECTIONS = {
         markerSize: num('Size of its markers (px across at the usual text size; 0: none, the error bars alone). Without it, the size follows the line width.', { min: 0, max: 40 }),
         join: oneOf(SERIES_JOINS, 'all: one line through every sample; runs: the line breaks where X turns back, so repeated measurements (1…5, 1…5) are not joined end to start.'),
         opacity: num('Opacity of its line, 0–1.', { min: 0, max: 1 }),
+        faded: bool('Put in the background by a highlight: grey and thin, behind the curves that matter.'),
         errorColumn: nullable(int('The column with its error bars.', { min: 0 })),
         time: num('Its time, for kinetics.'),
         conc: num('Its concentration, for calibrations.'),

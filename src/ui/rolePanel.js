@@ -1,3 +1,4 @@
+import { isFaded } from '../services/recipe.js';
 import { t, availableLanguages, localeTable } from '../i18n.js';
 import { state } from '../plot/state.js';
 import { columnProfile, isUninformative, guessXColumn } from '../services/columns.js';
@@ -14,11 +15,10 @@ function listScale() {
   const ids = on.length ? on : Object.keys(state.seriesConfig || {}).map(Number);
   return colorScale(state.graphConfig.colorBy, ids.map((i) => state.seriesConfig[i]).filter(Boolean));
 }
-const FADED = '#b9b9b9';
 function shownColor(i, scale = listScale()) {
   const conf = state.seriesConfig[i];
   if (!conf) return '#888888';
-  const c = scale && conf.color !== FADED ? scale.color(conf[scale.by]) : null;
+  const c = scale && !isFaded(conf) ? scale.color(conf[scale.by]) : null;
   return c || conf.color || '#888888';
 }
 
@@ -163,7 +163,7 @@ export function refreshRolePanelFromState() {
   document.querySelectorAll('.y-color-input').forEach((input) => {
     const idx = parseInt(input.dataset.col);
     // Coloured by a value: its colour comes from the scale, not chosen here.
-    const scaled = !!(scale && state.seriesConfig[idx] && state.seriesConfig[idx].color !== FADED && scale.color(state.seriesConfig[idx][scale.by]));
+    const scaled = !!(scale && state.seriesConfig[idx] && !isFaded(state.seriesConfig[idx]) && scale.color(state.seriesConfig[idx][scale.by]));
     input.disabled = scaled;
     input.title = scaled ? t('colorby_series_help', { by: t(`colorby_${scale.by}`) }) : '';
     if (scaled) input.value = shownColor(idx, scale);

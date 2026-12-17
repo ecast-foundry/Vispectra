@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = '6bcc36887690';
+const VERSION = '1b1e1b75d598';
 const SHELL = [
   './',
   'index.html',
@@ -56,6 +56,7 @@ const SHELL = [
   'src/services/columns.js',
   'src/services/pipeline.js',
   'src/services/export.js',
+  'src/services/raster.js',
   'src/ui/disambiguationModal.js',
   'src/ui/columnsModal.js',
   'src/ui/rolePanel.js',
@@ -137,8 +138,8 @@ const SHELL = [
   'src/util/text.js',
   'src/services/svgInline.js',
   'src/services/pdfFonts.js',
-  'src/services/raster.js',
   'src/services/tiff.js',
+  'src/plot/checks.js',
   'src/plot/markers.js',
   'src/plot/colormap.js',
   'src/science/pipeline/builtins.js',
@@ -163,7 +164,6 @@ const SHELL = [
   'src/plot/ticks.js',
   'src/citation.js',
   'src/services/safeRegex.js',
-  'src/plot/checks.js',
   'src/util/vision.js',
   'src/plot/legendLayout.js',
   'src/services/sheets.js',
@@ -175,6 +175,7 @@ const SHELL = [
   'src/science/references.js',
   'src/services/bugReport.js',
   'src/docs/manifest.js',
+  'src/util/color.js',
   'src/services/bibtex.js',
   'src/chem/inchi.js',
   'src/services/configSpec.js',
@@ -182,6 +183,7 @@ const SHELL = [
   'src/plot/layout.js',
   'src/plot/downsampler.js',
   'src/plot/touchGestures.js',
+  'src/plot/vdom.js',
   'src/science/signal/smooth/savgol.js',
   'src/science/signal/smooth/whittaker.js',
   'src/science/signal/smooth/median.js',
@@ -225,6 +227,7 @@ const SHELL = [
   'src/science/core/stats.js',
   'src/science/core/constants.js',
   'src/services/pageTemplates.js',
+  'src/plot/fontMetrics.js',
   'src/science/core/linalg/qr.js',
   'src/science/core/grid.js',
   'src/science/core/interp.js',

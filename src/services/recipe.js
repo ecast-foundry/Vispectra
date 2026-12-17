@@ -54,6 +54,7 @@
 // Pure: no DOM, no state.
 // ============================================================
 
+import { EXPORT_FORMATS } from './raster.js';
 import { safeRegExp, safeTest } from './safeRegex.js';
 import { parseYAML } from './yaml.js';
 import { configToStatePatch } from './config.js';
@@ -70,7 +71,10 @@ export const METRICS = ['max', 'range', 'area', 'mean', 'last'];
  * and that is said (recipeSchema.js, RECIPE_NEWER_FORMAT).
  */
 export const RECIPE_FORMAT = 1;
-const FADE_COLOR = '#b9b9b9';
+/** The grey of the curves a highlight puts in the background. */
+export const FADED = '#b9b9b9';
+/** A curve put in the background by a highlight (marked so; older ones by their grey). */
+export const isFaded = (conf) => !!conf && (conf.faded === true || conf.color === FADED);
 
 
 /**
@@ -611,12 +615,13 @@ export function highlightStyles(h, seriesConfig, masterWidth = 1.5, { othersLabe
     if (palette?.length) { out[i].color = palette[k % palette.length]; out[i].style = 'solid'; }
     delete out[i].legendGroup;
     delete out[i].legendGroupLabel;
+    delete out[i].faded;
   });
   for (const i of h.fade) {
     const c = seriesConfig[i] || {};
     // Background: grey, thin and solid (the dashes the palette gives past
     // its end would only add noise behind the curves that matter).
-    out[i] = { ...c, color: FADE_COLOR, width: Math.max(0.5, (c.width ?? masterWidth) * 0.6), ...(['dashed', 'dotted', 'dashdot'].includes(c.style) ? { style: 'solid' } : {}) };
+    out[i] = { ...c, faded: true, color: FADED, width: Math.max(0.5, (c.width ?? masterWidth) * 0.6), ...(['dashed', 'dotted', 'dashdot'].includes(c.style) ? { style: 'solid' } : {}) };
     if (othersLabel && h.fade.length > 1) { out[i].legendGroup = 'recipe:others'; out[i].legendGroupLabel = othersLabel; }
   }
   return out;
@@ -674,7 +679,7 @@ export function checkExpect(expect, data) {
 
 // ── Export ──
 
-export const FORMATS = ['svg', 'png', 'jpeg', 'tiff', 'pdf'];
+export const FORMATS = EXPORT_FORMATS;
 
 /** Export settings of a recipe for one file: { format, transparent, width, height, name, auto }. */
 export function exportPlan(spec, { file = '', recipe = '', date = new Date() } = {}) {

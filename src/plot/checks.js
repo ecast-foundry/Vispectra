@@ -12,39 +12,95 @@
 //   maximum (Nature 7 pt); strokes thinner than 0.25 pt.
 // ============================================================
 
+import { parseMarkup } from './vdom.js';
+
 const PX_TO_PT = 0.75;
 const round = (v, d = 2) => Number(v.toFixed(d));
 
-/** What belongs to the screen, never exported (services/export.js SCREEN_ONLY). */
-const SCREEN = '[data-ui], .annotation-layer, .annotation-selection, .annotation-handle, .direct-hits';
-const STROKED = 'line, path, polyline, polygon, rect, circle, ellipse';
+/** What is on screen only (pointer layers, a pinned point, selection handles), never exported. */
+export const SCREEN_ONLY = '[data-ui], .annotation-layer, .annotation-selection, .annotation-handle, .direct-hits';
+const STROKED = new Set(['line', 'path', 'polyline', 'polygon', 'rect', 'circle', 'ellipse']);
+const HIDDEN = new Set(['defs', 'clipPath', 'mask', 'symbol', 'title', 'desc', 'style', 'script', 'marker', 'pattern']);
+const SCREEN_CLASSES = ['annotation-layer', 'annotation-selection', 'annotation-handle', 'direct-hits'];
+
+/** A presentation property of an element: its attribute, else its style="…". */
+function prop(el, k) {
+  const a = el.getAttribute(k);
+  if (a !== null && a !== '') return a;
+  const st = el.getAttribute('style') || '';
+  const m = new RegExp(`(?:^|;)\\s*${k}\\s*:\\s*([^;]+)`).exec(st);
+  return m ? m[1].trim() : null;
+}
+/** How much a transform enlarges lengths (√|det|; translate and rotate keep them). */
+export function transformScale(tr) {
+  let k = 1;
+  for (const m of String(tr || '').matchAll(/(scale|matrix)\s*\(([^)]*)\)/g)) {
+    const v = m[2].split(/[\s,]+/).filter(Boolean).map(Number);
+    if (m[1] === 'scale') k *= Math.sqrt(Math.abs((v[0] ?? 1) * (v[1] ?? v[0] ?? 1)));
+    else if (v.length === 6) k *= Math.sqrt(Math.abs(v[0] * v[3] - v[1] * v[2]));
+  }
+  return k;
+}
+/** A font size in px from "12px", "9pt", "0.7em", "70%" or "12" (parent: px). */
+function fontPx(v, parent) {
+  const m = /^\s*([\d.]+)\s*(px|pt|em|%)?\s*$/.exec(String(v));
+  if (!m) return parent;
+  const n = Number(m[1]);
+  return m[2] === 'pt' ? n * 4 / 3 : m[2] === 'em' ? n * parent : m[2] === '%' ? (n / 100) * parent : n;
+}
 
 /**
- * Sizes in the drawn SVG, in pt: { texts: [{ pt, text }], lines: [{ pt }] }.
+ * Sizes in a drawn SVG, in pt at the size it prints (1 px = 1/96 in):
+ * { texts: [{ pt, text }], lines: [{ pt }] }. Reads the markup itself
+ * (attributes, style="…", inherited from groups, scaled by transforms),
+ * so it works the same on the page, without a browser (plot/vdom.js) and
+ * on a figure placed in a poster at another size (`scale`).
  * A text counts where it has characters of its own (a subscript in a
- * smaller size counts at its size).
+ * smaller size counts at its size). What is on screen only, hidden or
+ * transparent is left out.
  */
-export function measureFigure(svg, view = globalThis.window) {
+export function measureNodes(nodes, { scale = 1 } = {}) {
   const texts = [], lines = [];
-  if (!svg || !view?.getComputedStyle) return { texts, lines };
-  const shown = (el) => !el.closest(SCREEN) && !el.closest('defs, clipPath, mask, symbol');
-  for (const el of svg.querySelectorAll('text, tspan')) {
-    const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.nodeValue).join('').trim();
-    if (!own || !shown(el)) continue;
-    const cs = view.getComputedStyle(el);
-    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
-    const px = parseFloat(cs.fontSize);
-    if (px > 0) texts.push({ pt: px * PX_TO_PT, text: own });
-  }
-  for (const el of svg.querySelectorAll(STROKED)) {
-    if (!shown(el)) continue;
-    const cs = view.getComputedStyle(el);
-    if (!cs.stroke || cs.stroke === 'none' || cs.display === 'none' || cs.visibility === 'hidden') continue;
-    if (Number(cs.strokeOpacity) === 0 || Number(cs.opacity) === 0) continue;
-    const px = parseFloat(cs.strokeWidth);
-    if (px > 0) lines.push({ pt: px * PX_TO_PT });
-  }
+  const walk = (el, inh) => {
+    if (el.nodeType !== 1) return;
+    const tag = el.localName || el.tagName;
+    if (HIDDEN.has(tag) || el.getAttribute('data-ui') !== null) return;
+    const cls = ` ${el.getAttribute('class') || ''} `;
+    if (SCREEN_CLASSES.some((c) => cls.includes(` ${c} `))) return;
+    if (prop(el, 'display') === 'none' || prop(el, 'visibility') === 'hidden' || Number(prop(el, 'opacity') ?? 1) === 0) return;
+    const k = inh.k * transformScale(el.getAttribute('transform'));
+    const fs = prop(el, 'font-size');
+    const sw = prop(el, 'stroke-width');
+    const me = {
+      k,
+      font: fs !== null ? fontPx(fs, inh.font) : inh.font,
+      stroke: prop(el, 'stroke') ?? inh.stroke,
+      width: sw !== null && Number.isFinite(parseFloat(sw)) ? parseFloat(sw) : inh.width,
+      strokeOpacity: prop(el, 'stroke-opacity') ?? inh.strokeOpacity,
+    };
+    if (tag === 'text' || tag === 'tspan') {
+      const own = el.childNodes.filter ? el.childNodes : [...el.childNodes];
+      const txt = own.filter((n) => n.nodeType === 3).map((n) => n.nodeValue ?? n.data ?? '').join('').trim();
+      if (txt && me.font > 0) texts.push({ pt: me.font * k * PX_TO_PT, text: txt });
+    } else if (STROKED.has(tag) && me.stroke && me.stroke !== 'none' && Number(me.strokeOpacity ?? 1) !== 0 && me.width > 0) {
+      lines.push({ pt: me.width * k * PX_TO_PT });
+    }
+    for (const c of el.childNodes) walk(c, me);
+  };
+  const root = { k: scale, font: 16, stroke: null, width: 1, strokeOpacity: null };
+  for (const n of nodes) walk(n, root);
   return { texts, lines };
+}
+
+/** The same, from SVG markup (a figure's or a poster panel's string). */
+export function measureSvg(markup, opts) {
+  return measureNodes(parseMarkup(String(markup || '')), opts);
+}
+
+/** The same, from a drawn <svg> element (the page's, or plot/vdom.js's). */
+export function measureFigure(svg, opts) {
+  if (!svg) return { texts: [], lines: [] };
+  return measureNodes([svg], opts);
 }
 
 /**

@@ -1,5 +1,7 @@
 import { parseYAML, stringifyYAML } from './yaml.js';
-import { resolveSizes } from '../plot/sizes.js';
+import { resolveSizes, templatePatch } from '../plot/sizes.js';
+
+const gcTemplate = (patch) => patch.graphConfig?.template;
 import { legendDiff } from '../plot/legendLayout.js';
 import { resolveStack } from '../plot/stack.js';
 import { resolveColorBy } from '../plot/colormap.js';
@@ -183,6 +185,18 @@ export function configToStatePatch(config) {
     // These two live on state root, not on graphConfig
     if (typeof g.seriesWidthLocked === 'boolean') patch.seriesWidthLocked = g.seriesWidthLocked;
     if (Number.isFinite(g.masterWidth))           patch.masterWidth      = g.masterWidth;
+  }
+
+  // A template named without its sizes (a recipe written by hand): what
+  // the template sets — frame, text and line sizes, curve width — unless
+  // the recipe says otherwise. A recipe saved by the app writes them all.
+  {
+    const tp = gcTemplate(patch) && templatePatch(gcTemplate(patch));
+    if (tp) {
+      if (!config.frame) patch.frame = { ...tp.frame };
+      if (!(config.graph?.sizes && typeof config.graph.sizes === 'object')) patch.graphConfig.sizes = tp.sizes;
+      if (!Number.isFinite(config.graph?.masterWidth)) { patch.masterWidth = tp.masterWidth; patch.seriesWidthLocked = true; }
+    }
   }
 
   if (config.series) {

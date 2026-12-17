@@ -21,7 +21,13 @@ export function refreshFigureChecks() {
   const svg = document.getElementById('spectrumSvg');
   if (!out || !svg) return;
   const limits = figureLimits(state.graphConfig.template);
-  const r = figureChecks(measureFigure(svg), limits);
+  const drawn = measureFigure(svg);
+  // Many points are drawn on a canvas on screen (SVG when exported): their widths too.
+  for (const i of state.lastYIndices || []) {
+    const w = Number(state.seriesConfig?.[i]?.width);
+    if (w > 0) drawn.lines.push({ pt: w * 0.75 });
+  }
+  const r = figureChecks(drawn, limits);
   if (!r.text) { out.textContent = ''; return; }
   const w = state.frame.fit ? state.frame.exportWidth || 800 : state.frame.width;
   const h = state.frame.fit ? state.frame.exportHeight || 500 : state.frame.height;

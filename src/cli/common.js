@@ -167,7 +167,7 @@ export function writeRun(run, dir) {
       while (used.has(`fig:${fig}`)) fig += '_';
       used.add(`fig:${fig}`);
       put(`${fig}.svg`, figure.svg);
-      entry.figure = { file: `${fig}.svg`, width: figure.width, height: figure.height, ...(figure.asked ? { asked: figure.asked } : {}) };
+      entry.figure = { file: `${fig}.svg`, width: figure.width, height: figure.height, ...(figure.asked ? { asked: figure.asked } : {}), ...(figure.checks ? { checks: figure.checks } : {}) };
     }
     if (processed?.x) {
       const rows = processed.x.map((xv, i) => Object.fromEntries([[f.x.name, xv], ...processed.y.map((c) => [c.name, c.values[i]])]));

@@ -406,6 +406,7 @@ export default {
   "page.problem.PAGE_TEXT_OVERFLOW": "The text does not fit: it needs {needed} mm, its box has {height} mm.",
   "page.problem.PAGE_TEXT_SMALL": "Text of {size} pt: at this size, under {min} pt does not read.",
   "page.problem.PAGE_PANEL_TEXT_SMALL": "The panel's smallest text prints at {size} pt (under {min} pt does not read): make the panel bigger, or its text.",
+  "page.problem.PAGE_PANEL_LINE_THIN": "The panel's thinnest line prints at {size} pt (under {min} pt may vanish in print): make the panel bigger, or its lines wider.",
   "page.problem.PAGE_LOW_CONTRAST": "Low contrast with what is behind it ({ratio}:1).",
   "page.problem.PAGE_PICTURE_DPI": "{name} prints at {dpi} dpi (under 150 looks blurred): a larger file, or a smaller box.",
   "page.problem.PAGE_PICTURE_MISSING": "The picture {name} is not in the folder.",

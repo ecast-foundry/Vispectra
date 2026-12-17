@@ -29,6 +29,8 @@ import { guessColumnNames, guessColumnTimes } from './seriesTimes.js';
 import { applyPipelineDetailed } from './pipeline.js';
 import { flattenValues } from './batch.js';
 import { readingOf, auditForAssistant } from './audit.js';
+import { measureSvg, figureChecks } from '../plot/checks.js';
+import { figureLimits } from '../plot/sizes.js';
 
 export const RUN_FORMAT = 1;
 
@@ -176,6 +178,10 @@ export async function runOne(file, config, { compile, force = false, recipeName 
       if (f) {
         out.figure = { svg: f.svg, width: f.width, height: f.height };
         out.notes.push(...(f.notes || []));
+        // Text and lines at the printed size, as the app checks them before export (plot/checks.js).
+        const limits = figureLimits(patch.graphConfig?.template);
+        out.figure.checks = { ...figureChecks(measureSvg(f.svg), limits), journal: limits.journal, widthCm: Number((f.width * 2.54 / 96).toFixed(1)), heightCm: Number((f.height * 2.54 / 96).toFixed(1)) };
+        for (const p of out.figure.checks.problems) out.notes.push({ ...p, severity: 'warn' });
         const plan = recipe?.export ? exportPlan(recipe.export, { file: file.name, recipe: recipeName }) : null;
         if (plan?.name) out.figure.name = plan.name;
         if (plan?.format && plan.format !== 'svg') out.figure.asked = plan.format;

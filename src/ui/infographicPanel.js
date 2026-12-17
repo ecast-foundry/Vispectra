@@ -31,7 +31,7 @@ import { infographicToConfig, scaleRecipeText } from '../services/infographic.js
 import { INFOGRAPHIC_TEMPLATES, applyTemplateLayout, sketchSvg } from '../services/infographicTemplates.js';
 import { stringifyYAML } from '../services/yaml.js';
 import { makeZip } from '../services/zip.js';
-import { DPI_CHOICES } from '../services/raster.js';
+import { DPI_CHOICES, EXPORT_FORMATS, RASTER_FORMATS } from '../services/raster.js';
 import {
   DEFAULT_PATTERN, groupFiles, panelTechniques, batchPlan, posterFor, pageFor, joinCurves, columnsToCSV,
   recipeForSample, recipeForComparison, batchToConfig,
@@ -762,14 +762,14 @@ export function initInfographicPanel(hooks = {}) {
 
   function exportSection() {
     const pr = mosaic.print;
-    const raster = pr.format === 'png' || pr.format === 'jpeg' || pr.format === 'tiff';
+    const raster = RASTER_FORMATS.includes(pr.format);
     const width = h('input', { type: 'number', min: '1', max: '500', step: '0.5', value: pr.widthCm ?? '', placeholder: t('info_width_auto'), disabled: !raster, class: 'info-num' });
     width.addEventListener('change', () => { const v = Number(width.value); pr.widthCm = v > 0 ? v : null; save(mosaic); });
     const has = mosaic.panels.length > 0;
     return [
       heading('info_export'),
       row('info_name', text(mosaic.name, (v) => { mosaic.name = v; }, { placeholder: state.project?.name || t('info_name_placeholder') })),
-      row('info_format', select(['pdf', 'svg', 'png', 'jpeg', 'tiff'], pr.format, (v) => { pr.format = v; changed(); }, (v) => v.toUpperCase())),
+      row('info_format', select(['pdf', ...EXPORT_FORMATS.filter((f) => f !== 'pdf')], pr.format, (v) => { pr.format = v; changed(); }, (v) => v.toUpperCase())),
       row('export_dpi', (() => { const s = select([...new Set([...DPI_CHOICES, pr.dpi])].sort((a, b) => a - b), pr.dpi, (v) => { pr.dpi = Number(v); save(mosaic); }); s.disabled = !raster; return s; })()),
       row('info_width_cm', width),
       h('div', { class: 'sci-note' }, t(raster ? 'info_raster_help' : 'info_vector_help')),

@@ -74,6 +74,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **One check of figure sizes everywhere.** The figure before export,
+  the poster's panels and the command line read the same sizes from the
+  drawn SVG (inherited from groups, scaled as placed): the poster now also
+  warns of a panel's lines printing under 0.25 pt, and `run.json` gives
+  each figure's checks (`figure.checks`) and says its problems as notes.
+- **A template named alone in a recipe** (`graph: {template:
+  nature_single}`) brings its frame, text and line sizes and curve width,
+  unless the recipe sets them; before, the figure kept 800 × 500 px.
+- Curves put in the background by a highlight are marked so
+  (`faded: true`) instead of being recognised by their grey; luminance and
+  contrast, what is screen-only, and the export formats each live in one
+  place.
+
 - **A default palette safe for colour-vision deficiency.** Okabe–Ito
   without its yellow, black first: `#000000 #0072B2 #D55E00 #009E73
   #CC79A7 #E69F00 #56B4E9`. In the old one, blue and magenta were the same

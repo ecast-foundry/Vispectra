@@ -4,10 +4,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { colorScale, resolveColorBy, mapColor, scaleSwatch } from '../../src/plot/colormap.js';
+import { luminance as lum } from '../../src/util/color.js';
 import { configToStatePatch } from '../../src/services/config.js';
 import { validateRecipe } from '../../src/services/recipeSchema.js';
 
-const lum = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 
 test('a scale over the curves drawn: ends at the smallest and largest value, in order', () => {
   const s = colorScale({ by: 'time' }, [{ time: 30 }, { time: 0 }, { time: 10 }, { conc: 5 }]);

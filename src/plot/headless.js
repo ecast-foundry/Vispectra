@@ -12,6 +12,7 @@
 // and draws it as exported: SVG paths for every curve, no screen layers.
 // ============================================================
 
+import { SCREEN_ONLY } from './checks.js';
 import { installDocument, serialize } from './vdom.js';
 import { state, applyConfigPatch } from './state.js';
 import { drawFigure } from './index.js';
@@ -20,8 +21,6 @@ import { recompactSeriesConfig } from '../ui/rolePanel.js';
 import { resolveFocus, resolveHighlight, highlightStyles } from '../services/recipe.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-/** What belongs to the screen only (services/export.js SCREEN_ONLY). */
-const SCREEN_ONLY = '[data-ui], .annotation-layer, .annotation-selection, .annotation-handle, .direct-hits';
 // The app's state before any figure: every figure starts from it.
 const INITIAL = structuredClone(state);
 

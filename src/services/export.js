@@ -3,8 +3,9 @@ import { inlineSvgImages } from './svgInline.js';
 import { t } from '../i18n.js';
 import { applyPipeline } from './pipeline.js';
 import { embedPdfFonts, flattenBaselineShift, rasterFontFaces } from './pdfFonts.js';
-import { rasterScale, pngWithDpi, jpegWithDpi } from './raster.js';
+import { rasterScale, pngWithDpi, jpegWithDpi, RASTER_FORMATS } from './raster.js';
 import { encodeTiff } from './tiff.js';
+import { SCREEN_ONLY } from '../plot/checks.js';
 import { downloadBlob, SVG_NS } from '../util/dom.js';
 
 // ============================================================
@@ -15,8 +16,8 @@ import { downloadBlob, SVG_NS } from '../util/dom.js';
  * options.sink(bytes, fileName, mime): the file is handed over (to a
  * batch's .zip) instead of downloaded.
  */
-/** What is on screen only (pointer layers, a pinned point, selection handles). */
-export const SCREEN_ONLY = '[data-ui], .annotation-layer, .annotation-selection, .annotation-handle, .direct-hits';
+/** What is on screen only (plot/checks.js). */
+export { SCREEN_ONLY };
 
 /** A copy of the drawing without what belongs to the screen, ready to export. */
 export function exportableCopy(svg) {
@@ -71,7 +72,7 @@ export function exportarPlot(liveSvg, format, options = {}) {
     }
     if (sink) { sink(new TextEncoder().encode(svgString), `${name}.svg`, 'image/svg+xml'); return Promise.resolve({}); }
     descargarArchivo(svgString, 'image/svg+xml;charset=utf-8', 'svg', name);
-  } else if (format === 'png' || format === 'jpeg' || format === 'tiff') {
+  } else if (RASTER_FORMATS.includes(format)) {
     // dpi: resolution; widthCm: print width (else the figure's own size).
     return exportarRaster(svg, format, width, height, {
       transparent, name, dpi: options.dpi, widthCm: options.widthCm, sink,

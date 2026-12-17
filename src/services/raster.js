@@ -12,6 +12,10 @@
 // ============================================================
 
 export const DPI_CHOICES = [150, 300, 600, 1200];
+/** The formats a figure or a page is exported to; which are pictures (a dpi); which keep transparency. */
+export const EXPORT_FORMATS = ['svg', 'png', 'jpeg', 'tiff', 'pdf'];
+export const RASTER_FORMATS = ['png', 'jpeg', 'tiff'];
+export const TRANSPARENT_FORMATS = ['svg', 'png', 'tiff'];
 /** Safe canvas limits across browsers (side and area, in pixels). */
 export const MAX_SIDE = 16384;
 export const MAX_AREA = 120e6;

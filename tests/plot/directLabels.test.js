@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../../src/science/index.js';
 import { spreadLabels, textShade } from '../../src/plot/renderer.js';
+import { contrast } from '../../src/util/color.js';
 import { figureSVG } from '../../src/plot/headless.js';
 
 test('direct labels: spread apart, kept inside, in order', () => {
@@ -20,8 +21,7 @@ test('direct labels: spread apart, kept inside, in order', () => {
 test('direct labels: a pale colour is darkened for text, a dark one kept', () => {
   assert.equal(textShade('#0072B2'), '#0072B2');
   const pale = textShade('#89d447');
-  const lum = (h) => { const l = [1, 3, 5].map((i) => { const x = parseInt(h.slice(i, i + 2), 16) / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
-  assert.ok(1.05 / (lum(pale) + 0.05) >= 3, pale);
+  assert.ok(contrast(pale, '#ffffff') >= 3, pale);
 });
 
 test('direct labels: drawn in the figure instead of a legend box', () => {

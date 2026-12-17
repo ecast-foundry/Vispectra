@@ -2,7 +2,8 @@
 // the printed size against the journal's range (docs/figure-practice.md §1).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { figureChecks } from '../../src/plot/checks.js';
+import { figureChecks, measureSvg, transformScale } from '../../src/plot/checks.js';
+import { configToStatePatch } from '../../src/services/config.js';
 import { figureLimits, TEMPLATES, templatePatch, PT_TO_PX } from '../../src/plot/sizes.js';
 
 const txt = (pt, text = 'x') => ({ pt, text });
@@ -41,4 +42,26 @@ test('checks: every journal template meets its own limits', () => {
     const lines = [ln(sizes.axis), ln(masterWidth / PT_TO_PX)];
     assert.deepEqual(figureChecks({ texts, lines }, figureLimits(id)).problems, [], id);
   }
+});
+
+test('checks: sizes read from the markup, inherited and scaled, screen layers left out', () => {
+  const m = measureSvg(`<svg><g font-size="12px" stroke="#000" transform="translate(5 5) scale(0.5)">
+    <text>ab<tspan font-size="0.7em">2</tspan></text><line stroke-width="1"/><path fill="red" stroke="none"/>
+    <rect style="stroke-width: 0.4"/></g><g class="annotation-layer"><text font-size="2px">x</text></g>
+    <defs><text font-size="1px">y</text></defs><text font-size="9pt" opacity="0">z</text></svg>`);
+  assert.deepEqual(m.texts.map((x) => [Number(x.pt.toFixed(2)), x.text]), [[4.5, 'ab'], [3.15, '2']]);
+  assert.deepEqual(m.lines.map((x) => Number(x.pt.toFixed(3))), [0.375, 0.15]);
+  assert.equal(transformScale('matrix(2 0 0 2 10 10) scale(0.5)'), 1);
+  assert.equal(measureSvg('<svg><text font-size="12px">a</text></svg>', { scale: 0.5 }).texts[0].pt, 4.5);
+});
+
+test('checks: a template named alone in a recipe brings its frame and sizes', () => {
+  const p = configToStatePatch({ graph: { template: 'nature_single' } });
+  assert.equal(p.frame.width, Math.round(8.9 * 96 / 2.54));
+  assert.equal(p.graphConfig.sizes.tick, 6);
+  assert.equal(p.masterWidth, 1);
+  // What the recipe says itself wins.
+  const own = configToStatePatch({ frame: { width: 500, height: 300 }, graph: { template: 'nature_single', sizes: { tick: 7 } } });
+  assert.equal(own.frame.width, 500);
+  assert.equal(own.graphConfig.sizes.tick, 7);
 });

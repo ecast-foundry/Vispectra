@@ -32,7 +32,7 @@ It writes, in `--out` (default `vispectra-out/`):
 | File | What it holds |
 | --- | --- |
 | `results.csv` | every value, one row per file × series × step × field, with its standard error and unit |
-| `run.json` | everything: how each file was read, the columns taken, the notes, the answers taken by default, results, warnings, and the record of each step |
+| `run.json` | everything: how each file was read, the columns taken, the notes, the answers taken by default, results, warnings, the record of each step, and the figure's sizes at print size (`figure.checks`: text under 5 pt, lines under 0.25 pt, a journal's range) |
 | `<file>.html` | the report, to read or print to PDF: the figure, the file and its SHA-256, how it was read, the steps, every result with its error and method, the warnings, where each method comes from, and the recipe |
 | `<file>.report.json` | the same report for programs: every number with its error, unit and method, and the record of each step |
 | `<file>.md` | the same as Markdown, as **Results → Copy summary** in the app |

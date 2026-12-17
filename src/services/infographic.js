@@ -36,6 +36,7 @@
 // Pure: no DOM, no state.
 // ============================================================
 
+import { EXPORT_FORMATS } from './raster.js';
 import { MOSAIC_LEGENDS, LETTER_STYLES } from './mosaic.js';
 import { safeRegExp } from './safeRegex.js';
 import { resolveSizes, SIZE_LIMITS } from '../plot/sizes.js';
@@ -140,7 +141,7 @@ export function parseInfographic(config, { recipeFiles = {} } = {}) {
   const exportList = (Array.isArray(config.export) ? config.export : isObj(config.export) ? [config.export] : []);
   const outputs = exportList.filter(isObj).map((e, k) => ({
     name: str(e.name) || `${str(meta.name) || 'infographic'}${k ? `_${k + 1}` : ''}`,
-    format: ['svg', 'png', 'jpeg', 'tiff', 'pdf'].includes(e.format) ? e.format : 'pdf',
+    format: EXPORT_FORMATS.includes(e.format) ? e.format : 'pdf',
     poster: e.poster === true && (!!poster || isObj(config.page)),
     transparent: e.transparent === true,
     dpi: Number.isFinite(e.dpi) && e.dpi >= 72 && e.dpi <= 2400 ? Math.round(e.dpi) : 300,

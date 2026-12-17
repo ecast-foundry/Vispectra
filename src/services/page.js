@@ -49,6 +49,8 @@
 // Pure: strings in, strings out; text widths from `measure`.
 // ============================================================
 
+import { luminance, contrast } from '../util/color.js';
+import { measureSvg } from '../plot/checks.js';
 import { richTextMarkup, wrapText, plainText, svgParts, scopeIds } from './mosaic.js';
 import { escapeHtml as esc } from '../util/text.js';
 import { formatNumber, unitSymbol, isEstimate } from './numberFormat.js';
@@ -468,16 +470,8 @@ export function textAfterLines(lay, n) {
   return out.map((q, k) => (k && q.para !== out[k - 1].para ? `\n${q.text}` : q.text)).join('\n');
 }
 
-/** Relative luminance (WCAG) of #rrggbb. */
-export function luminance(hex) {
-  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-}
-/** Contrast ratio (WCAG) of two #rrggbb colours. */
-export function contrast(a, b) {
-  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
-  return (x + 0.05) / (y + 0.05);
-}
+// Luminance and contrast (WCAG): util/color.js.
+export { luminance, contrast };
 
 // ── Tiles: a big page on home-printer sheets ──
 
@@ -878,12 +872,17 @@ export function renderPage(rawPage, ctx = {}) {
         // Drawn before its data last changed: draw it again.
         const stale = (ctx.stalePanels || []).filter((k) => (b.type === 'mosaic' ? true : k === Math.max(1, Math.round(finite(b.panel, 1))) - 1));
         if (stale.length) say('PAGE_PANEL_STALE', { panels: stale.map((k) => k + 1).join(', ') });
-        // Its smallest text, at the size it prints.
-        const sizes = [...src.matchAll(/font-size="([\d.]+)px"/g)].map((m) => Number(m[1])).filter((v) => v > 0);
-        if (sizes.length) {
-          const pt = Math.round((Math.min(...sizes) * s * 72) / 96 * 10) / 10;
+        // Its smallest text and thinnest line, at the size it prints (plot/checks.js).
+        const drawn = measureSvg(src, { scale: s });
+        const panelsOf = b.type === 'mosaic' ? 'all' : [Math.max(1, Math.round(finite(b.panel, 1))) - 1];
+        if (drawn.lines.length) {
+          const thin = Math.min(...drawn.lines.map((x) => x.pt));
+          if (thin < 0.25 - 0.005) say('PAGE_PANEL_LINE_THIN', { size: Math.round(thin * 100) / 100, min: 0.25 }, 'warn');
+        }
+        if (drawn.texts.length) {
+          const pt = Math.round(Math.min(...drawn.texts.map((x) => x.pt)) * 10) / 10;
           // Fix: the panel drawn again with its text this much larger.
-          seen(pt); if (pt < minPanelPt) say('PAGE_PANEL_TEXT_SMALL', { size: pt, min: minPanelPt }, 'warn', { panelText: Math.ceil((minPanelPt / pt) * 1.05 * 100) / 100, panels: b.type === 'mosaic' ? 'all' : [Math.max(1, Math.round(finite(b.panel, 1))) - 1] });
+          seen(pt); if (pt < minPanelPt) say('PAGE_PANEL_TEXT_SMALL', { size: pt, min: minPanelPt }, 'warn', { panelText: Math.ceil((minPanelPt / pt) * 1.05 * 100) / 100, panels: panelsOf });
         }
       }
     } else if (b.type === 'key') {

@@ -7,6 +7,8 @@ import { t } from '../i18n.js';
 import { downsampleMinMaxLTTB } from './downsampler.js';
 import { setSvgRichText, plainRichText } from './richText.js';
 import { topAxisPlan, topTicks } from './topAxis.js';
+import { isFaded } from '../services/recipe.js';
+import { textShade } from '../util/color.js';
 import { resolveLegend, layoutLegend, isOutside } from './legendLayout.js';
 import { drawAnnotations } from './annotations.js';
 import { markerFor, markerIndices, markerPath, LINE_SHAPES, MARKER_SHAPES } from './markers.js';
@@ -36,13 +38,11 @@ export const getFontStack = (family) => {
 // The colour scale of this drawing (graph.colorBy, plot/colormap.js), set
 // at the start of render(); null when off.
 let activeScale = null;
-// The grey of the series a highlight fades (services/recipe.js FADE_COLOR):
-// they stay grey under a colour scale.
-const FADED = '#b9b9b9';
+// Series a highlight fades (services/recipe.js isFaded) stay grey under a colour scale.
 /** The colour a data series takes from the scale, or null. */
 function scaledColor(index) {
   const own = state.seriesConfig[index];
-  if (!activeScale || !own || own.color === FADED) return null;
+  if (!activeScale || !own || isFaded(own)) return null;
   return activeScale.color(own[activeScale.by]);
 }
 
@@ -93,22 +93,14 @@ function directLabelEntries(entries, ySeries, yIndices) {
       continue;
     }
     const conf = seriesConf(yIndices[e.j]);
-    if (!conf || conf.color === FADED) continue;
+    if (!conf || isFaded(conf)) continue;
     out.push({ j: e.j, label: e.label, color: conf.color });
   }
   return out;
 }
 
-/** A colour dark enough for text on white (contrast ≥ 3): darkened if not. */
-export function textShade(hex) {
-  const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
-  if (!m) return hex || '#000000';
-  let rgb = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
-  const lum = (c) => { const l = c.map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
-  if (1.05 / (lum(rgb) + 0.05) >= 3) return hex;
-  for (let k = 0; k < 10 && 1.05 / (lum(rgb) + 0.05) < 3; k++) rgb = rgb.map((v) => Math.round(v * 0.85));
-  return `#${rgb.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
-}
+/** A colour dark enough for text on white (util/color.js). */
+export { textShade };
 
 /**
  * Where direct labels go: each at the height of its curve's rightmost
