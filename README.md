@@ -231,7 +231,7 @@ git clone https://github.com/ecast-foundry/Vispectra.git
 cd Vispectra
 npm run dev          # any static server works: the app is plain files
 npm test             # 900 tests: compiler, science (golden references), services, UI logic
-npm run test:ui      # the app in a headless Chromium: files opened, panels, figures, undo, offline
+npm run test:ui      # the app in a headless Chromium, desktop and phone (touch): files, panels, figures, gestures, offline
 ```
 
 The desktop app (Tauri 2; needs Rust and, on Linux, WebKitGTK):

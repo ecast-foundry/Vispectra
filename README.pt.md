@@ -237,7 +237,7 @@ git clone https://github.com/ecast-foundry/Vispectra.git
 cd Vispectra
 npm run dev          # serve qualquer servidor estático: o app são arquivos simples
 npm test             # 900 testes: compilador, ciência (referências), serviços, lógica da interface
-npm run test:ui      # o app num Chromium sem janela: arquivos abertos, painéis, figuras, desfazer, sem rede
+npm run test:ui      # o app num Chromium sem janela, desktop e celular (toque): arquivos, painéis, figuras, gestos, sem rede
 ```
 
 O app para computador (Tauri 2; precisa de Rust e, no Linux, de WebKitGTK):

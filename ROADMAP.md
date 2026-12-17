@@ -228,7 +228,12 @@ There are no dates. Milestones are completed when they are ready.
 - [x] Phones and tablets upright: the plot pinned at the top (under half
       the screen) while the panels scroll under it, as a sheet; a pin in
       the work bar lets it go and shows the range panel again.
-- [ ] Touch review on real devices (iOS Safari, Android Chrome).
+- [x] Touch checked by emulation (2026-12-17, `tests/browser/touch.browser.mjs`):
+      a 390×844 touch screen, nothing spills sideways, every control at
+      least 24 px (WCAG 2.5.8), pinch across zooms X only, double tap goes
+      home, one finger on the plot scrolls to the panels.
+- [ ] Touch review on real devices (iOS Safari, Android Chrome): what
+      emulation cannot show (Safari's own gestures, real fingers).
 - [x] No third-party requests: jsPDF and svg2pdf (`assets/vendor/`) and
       the PDF fonts (`assets/fonts/pdf/`, SIL OFL) are in the repository;
       PDF export works offline.

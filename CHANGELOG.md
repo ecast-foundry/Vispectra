@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The phone, tested by emulation** (`tests/browser/touch.browser.mjs`):
+  nothing spills sideways, every control at least 24 px, pinch across
+  zooms X only, double tap goes home, one finger scrolls to the panels.
+
 - **UV-Vis: what the numbers can and cannot say** (guide, *By technique*,
   EN/ES/PT): the absorbance range and stray light (with the numbers),
   spectral bandwidth, cell and solvent cut-offs, the blank, lamp and
@@ -176,6 +180,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On touch screens the line-width slider was 16 px tall and the summary
+  of *Write a design* 22 px: both now at least 24 px (WCAG 2.5.8).
 - The binary readers (JCAMP-DX, SPC, OMNIC, OPUS, Shimadzu) marked their
   warnings `warning` instead of `warn`, so no panel showed them.
 - The label settings of a reference line (along, side, turned) sat

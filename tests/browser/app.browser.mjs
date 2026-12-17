@@ -12,54 +12,17 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { serve, launch, sleep } from '../../tools/browser.mjs';
+import { start, ex, sleep } from './helpers.mjs';
 
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const ex = (rel) => ROOT + rel;
-let srv, b, requests;
+let app, b, srv, requests, js, until, open, give, status, set, openPanel;
 let noBrowser = null;
 
 before(async () => {
-  srv = await serve(ROOT);
-  try { b = await launch(); } catch (e) { noBrowser = e.message; return; }
-  requests = [];
-  await b.send('Network.enable');
-  b.on('Network.requestWillBeSent', (p) => requests.push(p.request.url));
-  await b.send('Emulation.setDeviceMetricsOverride', { width: 1500, height: 1000, deviceScaleFactor: 1, mobile: false });
+  app = await start();
+  if (app.skip) { noBrowser = app.skip; return; }
+  ({ b, srv, requests, js, until, open, give, status, set, openPanel } = app);
 });
-after(() => { b?.close(); srv?.close(); });
-
-const js = (expr) => b.evaluate(expr);
-/** Waits until `expr` is truthy in the page; returns its value. */
-async function until(expr, ms = 15000, what = expr) {
-  const end = Date.now() + ms;
-  for (;;) {
-    const v = await js(expr).catch(() => null);
-    if (v) return v;
-    if (Date.now() > end) throw new Error(`waited ${ms} ms for: ${what}`);
-    await sleep(150);
-  }
-}
-async function open(lang = 'es') {
-  // The language is remembered: set it, then load the page afresh.
-  await b.send('Page.navigate', { url: `${srv.base}index.html` });
-  await until("document.readyState === 'complete'");
-  await js(`localStorage.setItem('vispectra.lang', '${lang}'); 1`);
-  await b.send('Page.navigate', { url: `${srv.base}index.html` });
-  await until(`document.readyState === 'complete' && !!document.getElementById('entradaArchivos') && document.documentElement.lang === '${lang}'`);
-  await sleep(400);
-  b.errors.length = 0;
-}
-async function give(...files) {
-  const { root } = await b.send('DOM.getDocument');
-  const { nodeId } = await b.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#entradaArchivos' });
-  await b.send('DOM.setFileInputFiles', { nodeId, files });
-  await js("document.getElementById('entradaArchivos').dispatchEvent(new Event('change', { bubbles: true })); 1");
-}
-const status = () => js("document.getElementById('salida').innerText");
-const set = (sel, value) => js(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (e.type === 'checkbox') e.checked = ${JSON.stringify(value)}; else e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()`);
-const openPanel = (toggle) => js(`(() => { const t = document.getElementById('${toggle}'); if (t && t.getAttribute('aria-expanded') !== 'true') t.click(); return 1; })()`);
+after(() => { if (!noBrowser) app?.close(); });
 
 describe('the app in a browser', () => {
   it('opens without errors and asks for nothing outside itself', async (t) => {
