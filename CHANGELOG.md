@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Stacked figures, finished**: one legend for the whole figure
+  (`stack.legends: one`; in the top segment, or outside right or below),
+  hover and box zoom on each segment (the box sets X for all), a Y range
+  and number format per segment, notes on any segment (`segment: 2`), and
+  the top scale, direct labels and colour bar on segments. Styles, markers
+  and the colour range follow the whole figure's order.
+
 - **ACS templates**, from ACS's own guide: one column 8.46 cm, two
   17.78 cm, text at least 4.5 pt and lines at least 0.5 pt. The checks use
   each journal's thinnest line, and the figure draws nothing thinner (the
@@ -108,6 +115,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   colour for a protanope (CIEDE2000 0.3); now every pair stays ≥ 10.9 apart
   for every kind of colour vision, kept by a test. Figures whose recipe
   sets no colours change colour; those that set them do not.
+
+### Fixed
+
+- The label settings of a reference line (along, side, turned) sat
+  outside their labels in the notes panel.
 
 ## [0.4.0] - 2026-12-17
 

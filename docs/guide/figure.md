@@ -166,7 +166,16 @@ in their names, or scales far apart), a note over the plot offers to stack
 them in one click. Stacked figures are usually taller than
 wide: when yours is not, the panel offers **Make it tall**, which keeps
 the width (a journal column) and sets the height the segments ask for.
-Zooming is done with the range below the figure.
+Each segment may also have its own Y range (**Y from**, **Y to**; empty:
+from its curves) and its numbers' format. **Legends** can be one for the
+whole figure: in the top segment, or outside it when the legend's position
+is right or bottom, so no segment loses room. A note goes in the segment
+chosen in its panel (**Segment**; none: the top one), and a scale on the
+top axis and labels at the curves' ends work on segments too. Hover reads
+values on the segment under the pointer; a box drawn on any segment sets
+the X range of all of them, each keeping its own Y. In a recipe:
+`stack: {legends: one, segments: [{min: 0, max: 2, format: fixed}]}`,
+and `segment: 2` on a note.
 
 ## Series and legend
 

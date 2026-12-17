@@ -6,6 +6,8 @@ import { SVG_NS } from '../util/dom.js';
 
 export function attachInteraction(ctx) {
   const { svg, dataPoints, yIndices, mapX, unmapX, unmapY, plotWidth, plotHeight, margin, width, height, baseWidth, baseHeight, redraw } = ctx;
+  // xOnly: a segment of a stacked figure; zoom sets X alone (each segment keeps its Y).
+  const keepY = (lim) => (ctx.xOnly ? { ...lim, minY: state.viewLimits.minY ?? null, maxY: state.viewLimits.maxY ?? null } : lim);
 
   if (!svg || !Array.isArray(dataPoints) || dataPoints.length === 0) return;
   attachTouch(ctx);
@@ -95,9 +97,11 @@ export function attachInteraction(ctx) {
   const edges = { left: margin.left, right: baseWidth - margin.right, top: margin.top, bottom: baseHeight - margin.bottom };
   const limitsFromPixels = (l, r, t, b) => {
     const x1 = unmapX(l), x2 = unmapX(r), y1 = unmapY(b), y2 = unmapY(t);
-    return { minX: Math.min(x1, x2), maxX: Math.max(x1, x2), minY: Math.min(y1, y2), maxY: Math.max(y1, y2) };
+    return keepY({ minX: Math.min(x1, x2), maxX: Math.max(x1, x2), minY: Math.min(y1, y2), maxY: Math.max(y1, y2) });
   };
-  const finite = (lim) => Object.values(lim).every(Number.isFinite) && lim.maxX > lim.minX && lim.maxY > lim.minY;
+  const finite = (lim) => (ctx.xOnly
+    ? Number.isFinite(lim.minX) && Number.isFinite(lim.maxX) && lim.maxX > lim.minX
+    : Object.values(lim).every(Number.isFinite) && lim.maxX > lim.minX && lim.maxY > lim.minY);
 
   // ── Binary search: dataPoints is sorted by x (done in drawPlot).
   //    Previously O(n) over the full dataset on every hover move; with
@@ -311,10 +315,10 @@ export function attachInteraction(ctx) {
       const minPxY = Math.min(state.dragStart.y, pos.y), maxPxY = Math.max(state.dragStart.y, pos.y);
       const xA = unmapX(minPxX), xB = unmapX(maxPxX);
       const yA = unmapY(maxPxY), yB = unmapY(minPxY);
-      const newLimits = {
+      const newLimits = keepY({
         minX: Math.min(xA, xB), maxX: Math.max(xA, xB),
         minY: Math.min(yA, yB), maxY: Math.max(yA, yB),
-      };
+      });
       pushHistory(newLimits, 'xy');
       state.viewLimits = newLimits;
       clearPin();

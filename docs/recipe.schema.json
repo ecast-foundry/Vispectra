@@ -658,6 +658,48 @@
                       "linear",
                       "log10"
                     ]
+                  },
+                  "min": {
+                    "description": "Its Y axis from (null: from its curves).",
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "max": {
+                    "description": "Its Y axis to (null: from its curves).",
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "format": {
+                    "description": "Its numbers' format (empty: the Y axis's).",
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "auto",
+                      "fixed",
+                      "scientific",
+                      "none"
+                    ]
+                  },
+                  "factor": {
+                    "description": "Its factor ×10ⁿ (empty: the Y axis's).",
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "auto",
+                      "off"
+                    ]
                   }
                 },
                 "additionalProperties": false
@@ -673,11 +715,12 @@
               ]
             },
             "legends": {
-              "description": "auto: a legend only in segments with two or more curves (one curve is named by its segment's title); all: in every segment.",
+              "description": "auto: a legend only in segments with two or more curves (one curve is named by its segment's title); all: in every segment; one: one legend for the whole figure, in the top segment.",
               "type": "string",
               "enum": [
                 "auto",
-                "all"
+                "all",
+                "one"
               ]
             },
             "alternate": {

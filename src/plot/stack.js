@@ -12,16 +12,19 @@
 //   gap       space between segments (px; 0: their frames touch)
 //   assign    { column index: segment number (1, 2…) }; a curve not
 //             listed takes its own segment, in order
-//   segments  [{ label, height, scale }]: the Y title, with its unit
-//             (empty: the curve's name when the segment has one, else the
-//             Y title), the share of the height (1: equal) and its own Y
-//             scale ('linear' | 'log10'; '': the Y axis's)
+//   segments  [{ label, height, scale, min, max, format, factor }]: the Y
+//             title, with its unit (empty: the curve's name when the
+//             segment has one, else the Y title), the share of the height
+//             (1: equal), its own Y scale ('linear' | 'log10'; '': the Y
+//             axis's), its Y range (null: from its curves), its numbers'
+//             format and factor ('': the Y axis's)
 //   titles    where the Y titles go: 'auto' (beside their axes; all
 //             inside their plots, at the top, when one segment is too
 //             short for its title: one rule for the figure), 'side' or
 //             'inside'
 //   legends   'auto': a legend only in segments with two or more curves
-//             (one curve is named by its segment's title); 'all'
+//             (one curve is named by its segment's title); 'all'; 'one':
+//             one legend for the whole figure, in the top segment
 //   alternate the Y axes left and right in turn (1st left, 2nd right…):
 //             more room for each title, numbers of neighbours apart
 // Pure: which curves go where, and where each segment goes.
@@ -29,6 +32,10 @@
 
 export const STACK_DEFAULTS = Object.freeze({ enabled: false, gap: 0, assign: {}, segments: [], titles: 'auto', legends: 'auto', alternate: false });
 export const STACK_TITLES = ['auto', 'side', 'inside'];
+export const STACK_LEGENDS = ['auto', 'all', 'one'];
+const SEG_FORMATS = ['auto', 'fixed', 'scientific', 'none'];
+const SEG_FACTORS = ['auto', 'off'];
+const finiteOrNull = (v) => (Number.isFinite(v) ? v : null);
 export const MAX_SEGMENTS = 12;
 
 /** The stack settings with defaults and limits applied. */
@@ -47,6 +54,15 @@ export function resolveStack(cfg = {}) {
       height: Number.isFinite(s?.height) && s.height > 0 ? Math.min(10, s.height) : 1,
       // Its own Y scale ('': the Y axis's).
       scale: ['linear', 'log10'].includes(s?.scale) ? s.scale : '',
+      // Its Y range (null: from its curves); a range the wrong way round is turned.
+      ...(() => {
+        let min = finiteOrNull(s?.min), max = finiteOrNull(s?.max);
+        if (min !== null && max !== null && min > max) [min, max] = [max, min];
+        if (min !== null && min === max) max = null;
+        return { min, max };
+      })(),
+      format: SEG_FORMATS.includes(s?.format) ? s.format : '',
+      factor: SEG_FACTORS.includes(s?.factor) ? s.factor : '',
     }))
     : [];
   return {
@@ -54,7 +70,7 @@ export function resolveStack(cfg = {}) {
     gap: Number.isFinite(c.gap) ? Math.min(200, Math.max(0, c.gap)) : 0,
     assign, segments,
     titles: STACK_TITLES.includes(c.titles) ? c.titles : 'auto',
-    legends: c.legends === 'all' ? 'all' : 'auto',
+    legends: STACK_LEGENDS.includes(c.legends) ? c.legends : 'auto',
     alternate: c.alternate === true,
   };
 }
@@ -93,6 +109,10 @@ export function segmentsFor(cfg, yIndices, parentOf = () => null) {
     label: s.segments[n - 1]?.label || '',
     height: s.segments[n - 1]?.height || 1,
     scale: s.segments[n - 1]?.scale || '',
+    min: s.segments[n - 1]?.min ?? null,
+    max: s.segments[n - 1]?.max ?? null,
+    format: s.segments[n - 1]?.format || '',
+    factor: s.segments[n - 1]?.factor || '',
   }));
 }
 
@@ -118,10 +138,12 @@ export function stackHeight(segments, { width, margin, gap = 0, ratio = 0.4 }) {
  * @returns {{ y, h, top, bottom }[]}  y, h: the segment's box; top, bottom:
  *   its own margins (the plot area is between them)
  */
-export function stackLayout(segments, { height, top, bottom, gap = 0 }) {
+export function stackLayout(segments, { height, top, bottom, gap = 0, firstExtra = 0 }) {
   const n = segments.length;
   if (!n) return [];
-  const free = Math.max(n * 20, height - top - bottom - (n - 1) * gap);
+  // firstExtra: room the top segment takes above its plot (a scale on the
+  // top axis), so that every plot keeps its share of the height.
+  const free = Math.max(n * 20, height - top - bottom - (n - 1) * gap - firstExtra);
   const total = segments.reduce((a, s) => a + (s.height || 1), 0);
   const out = [];
   let y = 0;
@@ -129,8 +151,9 @@ export function stackLayout(segments, { height, top, bottom, gap = 0 }) {
     const plot = (free * (s.height || 1)) / total;
     const t = i === 0 ? top : gap / 2;
     const b = i === n - 1 ? bottom : gap / 2;
-    out.push({ y, h: t + plot + b, top: t, bottom: b });
-    y += t + plot + b;
+    const h = t + plot + b + (i === 0 ? firstExtra : 0);
+    out.push({ y, h, top: t, bottom: b });
+    y += h;
   });
   return out;
 }

@@ -142,7 +142,17 @@ export function drawFigure(svg, columns, xIndex = 0, yIndices = [1], { interacti
   if (resolveStack(state.graphConfig.stack).enabled && yIndices.length > 1) {
     const ctx = drawStacked(svg, dataPoints, ySeries, yIndices, baseWidth, baseHeight, defaultMargin);
     if (ctx) textAlternative(svg, yIndices);
-    if (ctx && interactive) updateRangePanel(ctx);
+    if (ctx && interactive) {
+      updateRangePanel(ctx);
+      // Hover, pin and box zoom on each segment; a box sets the X range of
+      // all of them (each keeps its own Y).
+      for (const c of ctx.segments) {
+        attachInteraction({
+          ...c, dataPoints: c.points, yIndices: c.series, width: c.totalWidth, height: c.totalHeight, xOnly: true,
+          redraw: () => drawPlot(columns, xIndex, yIndices),
+        });
+      }
+    }
     return ctx;
   }
 
@@ -186,7 +196,7 @@ export function drawFigure(svg, columns, xIndex = 0, yIndices = [1], { interacti
 function drawStacked(svg, dataPoints, ySeries, yIndices, baseWidth, baseHeight, margin) {
   const st = resolveStack(state.graphConfig.stack);
   const segments = segmentsFor(st, yIndices, (i) => state.overlayConfig?.[i]?.derivedFrom ?? null);
-  const boxes = stackLayout(segments, { height: baseHeight, top: margin.top, bottom: margin.bottom, gap: st.gap });
+  let boxes = stackLayout(segments, { height: baseHeight, top: margin.top, bottom: margin.bottom, gap: st.gap });
   svg.setAttribute('viewBox', `0 0 ${baseWidth} ${baseHeight}`);
   svg.parentNode.style.aspectRatio = `${baseWidth} / ${baseHeight}`;
 
@@ -213,33 +223,49 @@ function drawStacked(svg, dataPoints, ySeries, yIndices, baseWidth, baseHeight, 
       svg.appendChild(inner);
       const cols = seg.series.map((idx) => yIndices.indexOf(idx));
       const pts = dataPoints.map((p) => ({ x: p.x, k: p.k, ys: cols.map((j) => p.ys[j]), ...(p.es ? { es: cols.map((j) => p.es[j]) } : {}) }));
-      const one = seg.series.length === 1 ? state.seriesConfig?.[seg.series[0]]?.label : '';
+      const oneName = seg.series.length === 1 ? state.seriesConfig?.[seg.series[0]]?.label : '';
       const yRight = st.alternate && i % 2 === 1;
       try {
         state.axisConfig.y = {
-          ...saved.y, label: seg.label || one || saved.y.label,
+          ...saved.y, label: seg.label || oneName || saved.y.label,
           ...(sharedPower ? { factorPower: sharedPower } : {}),
           ...(seg.scale ? { scale: seg.scale } : {}),
+          ...(seg.format ? { format: seg.format } : {}),
+          ...(seg.factor ? { factor: seg.factor } : {}),
         };
         state.graphConfig.title = i === 0 ? saved.title : '';
         // A legend outside the plot would widen one segment only: inside.
         // One curve is named by its segment's title: no legend there
         // (stack.legends 'all': every segment keeps one).
+        // stack.legends 'one': one legend for every curve, in the top
+        // segment, or outside the figure: right of it (the plots keep their
+        // width) or under it (held by the bottom segment).
         const lg = saved.legend || {};
-        const repeats = seg.series.length === 1 && st.legends !== 'all';
+        const one = st.legends === 'one';
+        const holder = lg.position === 'bottom' ? segments.length - 1 : 0;
+        const repeats = !one && seg.series.length === 1 && st.legends !== 'all';
         state.graphConfig.legend = {
           ...lg,
-          ...(['right', 'bottom'].includes(lg.position) ? { position: 'auto' } : {}),
-          ...(repeats ? { show: false } : {}),
+          ...(!one && ['right', 'bottom'].includes(lg.position) ? { position: 'auto' } : {}),
+          ...(repeats || (one && i !== holder) ? { show: false } : {}),
         };
-        // Notes belong to the first segment.
-        state.annotations = i === 0 ? saved.annotations : [];
-        out.push(render(inner, pts, cols.map((j) => ySeries[j]),
-          { ...state.viewLimits, minY: null, maxY: null },
+        const legendExtra = one && i === holder ? segments.filter((_, k) => k !== i).flatMap((s) => s.series) : null;
+        // Notes go in their segment (annotation.segment), else in the top one.
+        state.annotations = (saved.annotations || []).filter((a) => (a.segment ? a.segment === seg.number : i === 0));
+        const c = render(inner, pts, cols.map((j) => ySeries[j]),
+          { ...state.viewLimits, minY: seg.min ?? null, maxY: seg.max ?? null },
           { ...margin, top: boxes[i].top, bottom: boxes[i].bottom, left, right },
           baseWidth, boxes[i].h, seg.series,
           { segment: { index: i, first: i === 0, last, pruneTop: i > 0, gap: st.gap, allSeries: yIndices, sharedPower, hideFactor: !!sharedPower && i > 0, labelSize,
-            yRight, titles, titleInside: !!inside[i] } }));
+            yRight, titles, titleInside: !!inside[i], number: seg.number, legendExtra } });
+        // What hover and zoom on this segment need (plot/interaction.js).
+        if (c) {
+          Object.assign(c, { svg: inner, points: pts, series: seg.series });
+          // Wider or taller than its box (labels, a legend outside): drawn at its size, not shrunk.
+          inner.setAttribute('width', String(c.totalWidth));
+          inner.setAttribute('height', String(c.totalHeight));
+        }
+        out.push(c);
       } finally {
         state.axisConfig.x = saved.x;
         state.axisConfig.y = saved.y;
@@ -255,9 +281,16 @@ function drawStacked(svg, dataPoints, ySeries, yIndices, baseWidth, baseHeight, 
   // (it starts at 0 and grows to the widest number).
   let opts = { left: st.titles === 'inside' ? 0 : margin.left, right: margin.right, sharedPower: 0, labelSize: 0, inside: [] };
   let ctxs = pass(opts);
+  // The top segment took room above its plot (a scale on the top axis):
+  // the figure is shared again so every plot keeps its share.
+  const grew = (ctxs[0]?.margin.top ?? margin.top) - boxes[0].top;
+  if (grew > 0.5) {
+    boxes = stackLayout(segments, { height: baseHeight, top: margin.top, bottom: margin.bottom, gap: st.gap, firstExtra: grew });
+    ctxs = pass(opts);
+  }
   // A factor shared by every segment is written once only when they are
   // the same quantity: no segment has a Y title of its own (with its unit).
-  let sharedFailed = state.axisConfig.y?.factorAt === 'title' || st.segments.some((s) => s.label);
+  let sharedFailed = state.axisConfig.y?.factorAt === 'title' || st.segments.some((s) => s.label || s.format || s.factor);
   for (let n = 0; n < 4; n++) {
     if (opts.sharedPower && !ctxs[0]?.yFactorAtAxis) { sharedFailed = true; }
     const powers = new Set(ctxs.map((c) => c.yPower));
@@ -289,5 +322,14 @@ function drawStacked(svg, dataPoints, ySeries, yIndices, baseWidth, baseHeight, 
   // (a single plot drawn just before may still paint it in a later frame).
   const canvas = document.getElementById('plotCanvas');
   if (canvas) canvas.style.display = 'none';
-  return ctxs[ctxs.length - 1] || null;
+  // Labels at the curves' ends, a colour bar or a legend right of the
+  // segments: the figure widens to hold them (the plots keep their width).
+  const drawn = ctxs.filter(Boolean);
+  const W = Math.max(baseWidth, ...drawn.map((c) => c.totalWidth || 0));
+  const H = Math.max(baseHeight, ...ctxs.map((c, i) => (c ? boxes[i].y + c.totalHeight : 0)));
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.parentNode.style.aspectRatio = `${W} / ${H}`;
+  const last = drawn[drawn.length - 1] || null;
+  if (last) Object.assign(last, { segments: drawn, totalWidth: W, totalHeight: H });
+  return last;
 }

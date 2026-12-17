@@ -171,7 +171,20 @@ distintas en sus nombres, o escalas muy alejadas), un aviso sobre la
 gráfica ofrece apilarlas con un clic. Las figuras apiladas suelen ser más
 altas que anchas: si la tuya no lo es, el panel ofrece **Hacerla
 vertical**, que conserva el ancho (una columna de revista) y pone el alto
-que piden los segmentos. El zoom se hace con el rango bajo la figura.
+que piden los segmentos.
+
+Cada segmento puede tener también su propio rango de Y (**Y desde**, **Y
+hasta**; vacío: según sus curvas) y el formato de sus números. Las
+**Leyendas** pueden ser una para toda la figura: en el segmento de arriba,
+o fuera cuando la posición de la leyenda es a la derecha o abajo, así
+ningún segmento pierde espacio. Una nota va en el segmento elegido en su
+panel (**Segmento**; ninguno: el de arriba), y la escala en el eje de
+arriba y las etiquetas al final de las curvas también funcionan en
+segmentos. Al pasar el puntero se leen valores en el segmento que está
+debajo; una caja trazada en cualquier segmento fija el rango de X de
+todos, y cada uno conserva su Y. En una receta: `stack: {legends: one,
+segments: [{min: 0, max: 2, format: fixed}]}`, y `segment: 2` en una
+nota.
 
 ## Series y leyenda
 

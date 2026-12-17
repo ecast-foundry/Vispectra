@@ -690,11 +690,11 @@ defaults draw what was drawn before.
       (units in their names, scales ≥20× apart). A log X is offered when
       X spans 3 decades or more and its points spread over them (an
       impedance file: a Bode plot); each segment may have a log Y.
-      Still to do: one legend for the whole figure (today one inside each
-      segment; outside, it would widen one segment only), hover and box
-      zoom on the segments (today zoom with the range panel), a Y range
-      typed per segment, notes on any segment (today the first), a
-      segment's own log/format, and a broken axis.
+      Since 2026-12-17: one legend for the whole figure (in the top
+      segment, or outside right or below), hover and box zoom on each
+      segment, a Y range and number format per segment, notes on any
+      segment, the top scale and direct labels on segments; a broken X
+      axis (`axis.x.breaks`).
 - [x] **Measured points, not a line:** each curve can be **Only points**
       (every sample, no line, X widened so the end points are not cut) or
       **Sticks from zero** (reference patterns of XRD, mass spectra; a

@@ -59,7 +59,8 @@ export function initStackPanel(onUpdate) {
         ${field({ label: t('stack_gap'), forId: 'stk-gap', control: '<div class="num-unit"><input type="number" id="stk-gap" min="0" max="200" step="1"><span>px</span></div>' })}
         ${field({ label: t('stack_titles'), forId: 'stk-titles', control: `<select id="stk-titles">${['auto', 'side', 'inside'].map((v) => `<option value="${v}">${t(`stack_titles_${v}`)}</option>`).join('')}</select>` })}
         ${switchRow({ id: 'stk-alt', label: t('stack_alternate'), hint: t('stack_alternate_hint') })}
-        ${switchRow({ id: 'stk-legends', label: t('stack_legends_all'), hint: t('stack_legends_hint') })}
+        ${field({ label: t('stack_legends'), forId: 'stk-legends', control: `<select id="stk-legends">${['auto', 'all', 'one'].map((v) => `<option value="${v}">${t(`stack_legends_${v}`)}</option>`).join('')}</select>` })}
+        <p class="field__hint">${t('stack_legends_hint')}</p>
         <div class="stk-table" role="group" aria-label="${t('stack_which')}">
           <div class="stk-head"><span>${t('stack_which')}</span><span>${t('stack_segment')}</span></div>
           ${idx.map((i) => `<label class="stk-row"><span class="stk-name">${escapeHtml(nameOf(i))}</span>
@@ -69,13 +70,21 @@ export function initStackPanel(onUpdate) {
           <input type="text" data-seg-label="${s.number}" value="${escapeHtml(st.segments[s.number - 1]?.label || '')}" placeholder="${escapeHtml(s.series.length === 1 ? nameOf(s.series[0]) : t('stack_label_ph'))}" aria-label="${t('stack_label')} ${s.number}">
           <input type="number" data-seg-height="${s.number}" min="0.2" max="10" step="0.1" value="${st.segments[s.number - 1]?.height || 1}" aria-label="${t('stack_height')} ${s.number}" title="${t('stack_height')}">
           <label class="stk-seg__log" title="${t('stack_log')}"><input type="checkbox" data-seg-log="${s.number}"${(s.scale || state.axisConfig.y?.scale) === 'log10' ? ' checked' : ''}> log</label>
+          <span class="stk-seg__range">
+            <input type="number" step="any" data-seg-min="${s.number}" value="${s.min ?? ''}" placeholder="${t('stack_auto')}" aria-label="${t('stack_min')} ${s.number}" title="${t('stack_min')}">
+            <span aria-hidden="true">–</span>
+            <input type="number" step="any" data-seg-max="${s.number}" value="${s.max ?? ''}" placeholder="${t('stack_auto')}" aria-label="${t('stack_max')} ${s.number}" title="${t('stack_max')}">
+            <select data-seg-format="${s.number}" aria-label="${t('stack_format')} ${s.number}" title="${t('stack_format')}">
+              ${['', 'auto', 'fixed', 'scientific', 'none'].map((v) => `<option value="${v}"${(s.format || '') === v ? ' selected' : ''}>${v ? t(`axis_format_${v}`) : t('stack_as_y')}</option>`).join('')}
+            </select>
+          </span>
         </div>`).join('')}
       </div>`);
     box.querySelector('#stk-on').checked = st.enabled;
     box.querySelector('#stk-gap').value = String(st.gap);
     box.querySelector('#stk-titles').value = st.titles;
     box.querySelector('#stk-alt').checked = st.alternate;
-    box.querySelector('#stk-legends').checked = st.legends === 'all';
+    box.querySelector('#stk-legends').value = st.legends;
 
     box.querySelector('#stk-tall')?.addEventListener('click', () => {
       resizeFrame(tall.w, tall.h);
@@ -86,7 +95,7 @@ export function initStackPanel(onUpdate) {
     box.querySelector('#stk-on').addEventListener('change', (e) => change((s) => { s.enabled = e.target.checked; }, true));
     box.querySelector('#stk-titles').addEventListener('change', (e) => change((s) => { s.titles = e.target.value; }));
     box.querySelector('#stk-alt').addEventListener('change', (e) => change((s) => { s.alternate = e.target.checked; }));
-    box.querySelector('#stk-legends').addEventListener('change', (e) => change((s) => { s.legends = e.target.checked ? 'all' : 'auto'; }));
+    box.querySelector('#stk-legends').addEventListener('change', (e) => change((s) => { s.legends = e.target.value; }));
     box.querySelector('#stk-gap').addEventListener('change', (e) => change((s) => { s.gap = Math.min(200, Math.max(0, Number(e.target.value) || 0)); }, true));
     for (const sel of box.querySelectorAll('select[data-curve]')) {
       sel.addEventListener('change', () => change((s) => {
@@ -95,7 +104,7 @@ export function initStackPanel(onUpdate) {
       }, true));
     }
     const segAt = (s, n) => {
-      while (s.segments.length < n) s.segments.push({ label: '', height: 1, scale: '' });
+      while (s.segments.length < n) s.segments.push({ label: '', height: 1, scale: '', min: null, max: null, format: '', factor: '' });
       return s.segments[n - 1];
     };
     for (const inp of box.querySelectorAll('[data-seg-label]')) {
@@ -103,6 +112,18 @@ export function initStackPanel(onUpdate) {
     }
     for (const inp of box.querySelectorAll('[data-seg-log]')) {
       inp.addEventListener('change', () => change((s) => { segAt(s, Number(inp.dataset.segLog)).scale = inp.checked ? 'log10' : 'linear'; }));
+    }
+    // Its Y range (empty: from its curves) and its numbers' format.
+    for (const key of ['min', 'max']) {
+      for (const inp of box.querySelectorAll(`[data-seg-${key}]`)) {
+        inp.addEventListener('change', () => change((s) => {
+          const v = inp.value.trim() === '' ? null : Number(inp.value.replace(',', '.'));
+          segAt(s, Number(inp.dataset[key === 'min' ? 'segMin' : 'segMax']))[key] = Number.isFinite(v) ? v : null;
+        }));
+      }
+    }
+    for (const sel of box.querySelectorAll('[data-seg-format]')) {
+      sel.addEventListener('change', () => change((s) => { segAt(s, Number(sel.dataset.segFormat)).format = sel.value; }));
     }
     for (const inp of box.querySelectorAll('[data-seg-height]')) {
       inp.addEventListener('change', () => change((s) => { segAt(s, Number(inp.dataset.segHeight)).height = Math.min(10, Math.max(0.2, Number(inp.value) || 1)); }, true));

@@ -13,6 +13,7 @@
 // ============================================================
 
 import { state } from '../plot/state.js';
+import { resolveStack, segmentsFor } from '../plot/stack.js';
 import { t } from '../i18n.js';
 import { icon } from './icons.js';
 import { newAnnotation, reanchor, toPx, fromPx, formatValue, PLACES } from '../plot/annotations.js';
@@ -304,16 +305,16 @@ export function initAnnotationsPanel({ redraw, hasFigure = () => true } = {}) {
       const v = a.type === 'vline';
       const along = h('input', { type: 'range', min: '0', max: '1', step: '0.01', value: String(a.labelAt ?? (v ? 0 : 1)) });
       along.addEventListener('input', () => { a.labelAt = Number(along.value); changed(); });
-      wrap.append(field('labelAt', v ? 'ann_label_at_v' : 'ann_label_at_h', along));
+      field('labelAt', v ? 'ann_label_at_v' : 'ann_label_at_h', along);
       const side = h('select', {}, h('option', { value: 'after' }, t(v ? 'ann_side_right' : 'ann_side_above')), h('option', { value: 'before' }, t(v ? 'ann_side_left' : 'ann_side_below')));
       side.value = a.labelSide || 'after';
       side.addEventListener('change', () => { a.labelSide = side.value; changed(); });
-      wrap.append(field('labelSide', 'ann_label_side', side));
+      field('labelSide', 'ann_label_side', side);
       num('labelOffset', 'ann_label_offset', { min: 0, max: 60, step: 1 });
       const rot = h('select', {}, ...[[0, 'ann_rotate_0'], [-90, 'ann_rotate_up'], [90, 'ann_rotate_down']].map(([val, key]) => h('option', { value: String(val) }, t(key))));
       rot.value = String(a.labelRotate || 0);
       rot.addEventListener('change', () => { a.labelRotate = Number(rot.value); changed(); });
-      wrap.append(field('labelRotate', 'ann_label_rotate', rot));
+      field('labelRotate', 'ann_label_rotate', rot);
     }
     if ('behind' in a) check('behind', 'ann_behind');
 
@@ -328,6 +329,16 @@ export function initAnnotationsPanel({ redraw, hasFigure = () => true } = {}) {
       render();
     });
     field('space', 'ann_space', space);
+
+    // A stacked figure: the segment it is drawn in (none: the top one).
+    const stack = resolveStack(state.graphConfig.stack);
+    const segs = stack.enabled ? segmentsFor(stack, state.lastYIndices || []) : [];
+    if (segs.length > 1) {
+      const seg = h('select', {}, ...segs.map((g) => h('option', { value: String(g.number) }, g.label || String(g.number))));
+      seg.value = String(a.segment || segs[0].number);
+      seg.addEventListener('change', () => { a.segment = Number(seg.value); changed(); });
+      field('segment', 'ann_segment', seg);
+    }
 
     // Exact coordinates (data units, or fractions of the frame).
     const coords = h('div', { class: 'ann-coords' });

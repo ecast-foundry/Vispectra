@@ -12,7 +12,9 @@
 // 'frame': [fx, fy], fractions of the plot area from its top-left
 // corner; for a logo or a note that stays put).
 //
-//   { id, type, space, p1, p2?, color, width, dash, ...per type }
+//   { id, type, space, p1, p2?, color, width, dash, segment?, ...per type }
+//   segment  in a stacked figure, the segment (1, 2…) it is drawn in
+//            (none: the top one)
 //   text     text (lines; ^sup _sub; {x} {y} = its position), size, bold, italic, align,
 //            rotate (degrees), halo (a white outline under the letters), boxed
 //            (a box of colour `background` behind it, `border` around it)
@@ -113,6 +115,7 @@ export function sanitizeAnnotations(list) {
       a.gap = Math.max(0, Math.min(200, a.gap));
     }
     if (typeof raw.id === 'string' && raw.id && !out.some((o) => o.id === raw.id)) a.id = raw.id;
+    if (Number.isInteger(raw.segment) && raw.segment >= 1 && raw.segment <= 12) a.segment = raw.segment;
     out.push(a);
   }
   return out;

@@ -95,3 +95,38 @@ test('stacking is suggested for several quantities, not for several samples', as
   assert.equal(suggestStack([ramp(0.008), ramp(0.6, 20)], ['abs', 'temp']).reason, 'scales');
   assert.equal(suggestStack([ramp(1)], ['a']), null);
 });
+
+test('each segment: its Y range, its numbers; one legend; notes where they are asked; room for a top scale', async () => {
+  const st = resolveStack({ legends: 'one', segments: [{ min: 5, max: 1, format: 'scientific' }, { min: 2, max: 2, factor: 'off' }, { format: 'roman' }] });
+  assert.equal(st.legends, 'one');
+  assert.deepEqual([st.segments[0].min, st.segments[0].max, st.segments[0].format], [1, 5, 'scientific'], 'a range the wrong way round is turned');
+  assert.deepEqual([st.segments[1].min, st.segments[1].max, st.segments[1].factor], [2, null, 'off'], 'no range of zero width');
+  assert.equal(st.segments[2].format, '');
+  assert.deepEqual(validateRecipe({ graph: { stack: { enabled: true, legends: 'one', segments: [{ min: 0, max: 2, format: 'fixed', factor: 'off' }] } } }), []);
+  // The top segment's extra room leaves every plot its share.
+  const boxes = stackLayout([{}, {}], { height: 500, top: 40, bottom: 60, gap: 0, firstExtra: 50 });
+  assert.equal(boxes[0].h - 40 - 50, boxes[1].h - 60);
+
+  const { figureSVG } = await import('../../src/plot/headless.js');
+  const { sanitizeAnnotations } = await import('../../src/plot/annotations.js');
+  const x = Array.from({ length: 30 }, (_, i) => 400 + i * 10);
+  const cols = [x, x.map((v) => v / 400), x.map((v) => 1 - v / 1000), x.map((v) => (v - 400) / 50)];
+  const draw = (graph, annotations = []) => figureSVG({
+    columns: cols, xIndex: 0, yIndices: [1, 2, 3], labels: { 1: 'one', 2: 'two', 3: 'three' }, units: { xUnit: 'nm' },
+    patch: { ...configToStatePatch({ graph: { legend: { show: true }, ...graph }, data: { x_unit: 'nm' } }), annotations: sanitizeAnnotations(annotations) },
+  }).svg;
+  const svg = draw({ stack: { enabled: true, legends: 'one', assign: { 1: 1, 2: 1, 3: 2 }, segments: [{}, { min: 0, max: 10, format: 'fixed' }] }, topAxis: { unit: 'eV' } },
+    [{ type: 'text', space: 'frame', p1: [0.1, 0.5], text: 'here', segment: 2 }]);
+  const segs = svg.split('data-segment="').slice(1);
+  assert.equal(segs.length, 2);
+  // One legend, in the top segment, naming the curves of both.
+  for (const name of ['one', 'two', 'three']) assert.match(segs[0], new RegExp(`data-legend-label="${name}"`));
+  assert.doesNotMatch(segs[1], /data-legend-label=/);
+  // The bottom segment's Y range as asked; the note in it.
+  assert.match(segs[1], />10</);
+  assert.doesNotMatch(segs[1], />12</);
+  assert.match(segs[1], />here</);
+  assert.doesNotMatch(segs[0], />here</);
+  // The top scale over the top segment.
+  assert.match(segs[0], /Energy/);
+});

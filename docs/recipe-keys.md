@@ -109,8 +109,12 @@ The look of the figure.
     - `label` (string): Its Y title (empty: the curve's name when it has one curve, else the Y title).
     - `height` (number (≤ 10)): Its share of the height (1: equal).
     - `scale` (`` \| `linear` \| `log10`): Its own Y scale (empty: the Y axis's).
+    - `min` (number): Its Y axis from (null: from its curves).
+    - `max` (number): Its Y axis to (null: from its curves).
+    - `format` (`` \| `auto` \| `fixed` \| `scientific` \| `none`): Its numbers' format (empty: the Y axis's).
+    - `factor` (`` \| `auto` \| `off`): Its factor ×10ⁿ (empty: the Y axis's).
   - `titles` (`auto` \| `side` \| `inside`): Where each Y title goes: auto (beside its axis; inside the plot, at its top, when the segment is too short for it), side or inside.
-  - `legends` (`auto` \| `all`): auto: a legend only in segments with two or more curves (one curve is named by its segment's title); all: in every segment.
+  - `legends` (`auto` \| `all` \| `one`): auto: a legend only in segments with two or more curves (one curve is named by its segment's title); all: in every segment; one: one legend for the whole figure, in the top segment.
   - `alternate` (boolean): The Y axes left and right in turn (the first on the left): more room for each title.
 - `template` (`screen` \| `single_column` \| `double_column` \| `presentation` \| `nature_single` \| `nature_double` \| `elsevier_single` \| `elsevier_mid` \| `elsevier_double` \| `acs_single` \| `acs_double` \| `custom`): A publication template (sizes for a journal column, a slide…).
 - `sizes` (mapping): Sizes in points; out-of-range values are brought within the limits.

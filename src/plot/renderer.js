@@ -91,6 +91,7 @@ function baseConf(index) {
 function directLabelEntries(entries, ySeries, yIndices) {
   const out = [];
   for (const e of entries) {
+    if (e.j === null) continue;
     if (e.scale) {
       const scaled = ySeries.map((_, j) => j).filter((j) => scaledColor(yIndices[j]));
       const val = (j) => Number(state.seriesConfig[yIndices[j]]?.[activeScale.by]);
@@ -207,32 +208,40 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   const legendCfg = resolveLegend(state.graphConfig.legend);
   // Direct labels: each series' name at the right end of its curve, in
   // its colour, instead of a box (a stacked figure keeps the box).
-  const direct = legendCfg.show && legendCfg.position === 'direct' && ySeries.length > 0 && !segment;
+  const direct = legendCfg.show && legendCfg.position === 'direct' && ySeries.length > 0;
   let showLegend = legendCfg.show && ySeries.length > 0 && !direct;
   // Colour by a value: its range over the data series drawn.
-  activeScale = colorScale(state.graphConfig.colorBy, yIndices.map((i) => state.seriesConfig[i]).filter(Boolean));
-  const sideBar = !!activeScale && activeScale.bar === 'side' && !segment;
-  styleRank = new Map(yIndices.filter((i) => state.overlayConfig?.[i]?.derivedFrom === undefined).map((i, k) => [i, k]));
+  // In a stacked figure, the order, styles and colour range are the whole figure's.
+  const figureSeries = segment?.allSeries || yIndices;
+  activeScale = colorScale(state.graphConfig.colorBy, figureSeries.map((i) => state.seriesConfig[i]).filter(Boolean));
+  // In a stacked figure the bar goes beside the top segment (the others list nothing for it).
+  const sideBar = !!activeScale && activeScale.bar === 'side';
+  const barHere = sideBar && (!segment || segment.first);
+  styleRank = new Map(figureSeries.filter((i) => state.overlayConfig?.[i]?.derivedFrom === undefined).map((i, k) => [i, k]));
 
   // Legend entries: one per series, except curves that share a
   // `legendGroup` (e.g. the bands of one fit), which share one entry, and
   // the curves coloured by a value, which share the scale's bar.
+  // segment.legendExtra: the curves of the other segments, in the one
+  // legend of a stacked figure (stack.legends 'one'); j: null for them.
   const legendEntries = [];
   {
     const seen = new Set();
-    ySeries.forEach((_, j) => {
-      const conf = seriesConf(yIndices[j]);
-      if (scaledColor(yIndices[j])) {
+    const listed = [...ySeries.map((_, j) => [j, yIndices[j]]), ...(segment?.legendExtra || []).map((idx) => [null, idx])];
+    if (segment?.legendExtra) listed.sort((a, b) => figureSeries.indexOf(a[1]) - figureSeries.indexOf(b[1]));
+    listed.forEach(([j, idx]) => {
+      const conf = seriesConf(idx);
+      if (scaledColor(idx)) {
         // A bar beside the plot says the scale: no legend entry for it.
         if (seen.has('colorBy') || sideBar) return;
         seen.add('colorBy');
-        legendEntries.push({ j, label: scaleLabel(activeScale), grouped: true, scale: true });
+        legendEntries.push({ j, idx, label: scaleLabel(activeScale), grouped: true, scale: true });
       } else if (conf?.legendGroup) {
         if (seen.has(conf.legendGroup)) return;
         seen.add(conf.legendGroup);
-        legendEntries.push({ j, label: conf.legendGroupLabel || conf.label, grouped: true });
+        legendEntries.push({ j, idx, label: conf.legendGroupLabel || conf.label, grouped: true });
       } else {
-        legendEntries.push({ j, label: conf?.sampleLabel || conf?.label || `Col ${yIndices[j]}`, grouped: false });
+        legendEntries.push({ j, idx, label: conf?.sampleLabel || conf?.label || `Col ${idx}`, grouped: false });
       }
     });
   }
@@ -275,16 +284,16 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   // Shapes along the data curves (plot/markers.js): one per series when
   // the figure asks for them, in the order the series are plotted.
   const graph = state.graphConfig;
-  const dataOrder = [];
-  ySeries.forEach((_, j) => { if (state.seriesConfig[yIndices[j]]) dataOrder.push(j); });
-  const shapeOf = ySeries.map((_, j) => {
-    const conf = state.seriesConfig[yIndices[j]];
+  const dataOrder = figureSeries.filter((i) => state.seriesConfig[i]);
+  const shapeFor = (idx) => {
+    const conf = state.seriesConfig[idx];
     if (!conf || conf.style === 'markers') return null;
-    const k = dataOrder.indexOf(j);
+    const k = dataOrder.indexOf(idx);
     // Points without a line always carry a shape: theirs, else one per series.
     if (conf.style === 'points') return markerFor(conf, k, graph) || (conf.marker === 'none' ? 'circle' : conf.sampleMarker || MARKER_SHAPES[k % MARKER_SHAPES.length]);
     return markerFor(conf, k, graph);
-  });
+  };
+  const shapeOf = ySeries.map((_, j) => shapeFor(yIndices[j]));
   const shapeR = (w) => (3.4 + 0.7 * (w || 1)) * kT;
   // A curve's own marker size (px across at the usual text size; 0: none,
   // the error bars alone), else one that follows its line width.
@@ -315,7 +324,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     outsideLegend = showLegend && isOutside(legendCfg.position) ? layoutLegend(legendArgs()) : null;
     totalWidth = baseWidth + (outsideLegend?.extraW || 0) + Math.max(0, directW - margin.right);
     // The colour bar right of everything else (the plot, its direct labels, a legend outside).
-    if (sideBar) {
+    if (barHere) {
       const plotRight = baseWidth - margin.right;
       const used = Math.max(plotRight + directW, outsideLegend ? baseWidth + outsideLegend.extraW : 0);
       barX = used + 14 * kG;
@@ -508,7 +517,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   }
   // A second X scale on the top axis (plot/topAxis.js): room above the
   // plot for its numbers and its title.
-  const topScale = !segment && !isLogX ? topAxisPlan(state.graphConfig.topAxis, state.axisDefaults?.xUnit) : null;
+  const topScale = (!segment || segment.first) && !isLogX ? topAxisPlan(state.graphConfig.topAxis, state.axisDefaults?.xUnit) : null;
   const topOut = tickDir === 'in' ? 0 : TICK_LEN;
   if (topScale) {
     const d = topOut + padX + SZ.tick + 6 * kL + SZ.label;
@@ -1318,8 +1327,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   // What the legend shows, resolved (a mosaic draws one legend for
   // several figures from these: services/mosaic.js).
   state.lastLegendEntries = legendEntries.map((e) => {
-    const conf = seriesConf(yIndices[e.j]) || {};
-    const marker = shapeOf[e.j] || null;
+    const conf = seriesConf(e.idx) || {};
+    const marker = shapeFor(e.idx) || null;
     return {
       label: e.label, color: conf.color, style: conf.style || 'solid', width: conf.width || 1.5,
       marker, fill: marker ? shapeFill(marker, conf.color) : null, sample: conf.linkedSample || null,
@@ -1336,7 +1345,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   });
 
   // ── Colour bar (colorBy.bar: side) ──
-  if (sideBar) {
+  if (barHere) {
     drawColorBar(svg, {
       x: barX, top: margin.top, height: plotHeight, min: activeScale.min, max: activeScale.max, color: activeScale.color,
       title: scaleTitle(activeScale), size: SZ.tick, titleSize: SZ.legend, k: kG, fontStack, numColor: NUM_C, axisColor: AXIS_C, axisWidth: AXIS_W,
@@ -1359,8 +1368,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
 
     // k: legend entry; its series (for the line style) is legendEntries[k].j
     const drawItem = (group, x, y, k) => {
-      const index = legendEntries[k].j;
-      const origIdx = yIndices[index];
+      const origIdx = legendEntries[k].idx;
+      const shape = shapeFor(origIdx);
       const colorIdx = origIdx % state.defaultColors.length;
       const conf = seriesConf(origIdx) || { color: state.defaultColors[colorIdx], style: defaultStyleFor(origIdx), width: 1.5 };
       const dashArray = dashArrayOf(conf.style);
@@ -1383,16 +1392,16 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
         c.setAttribute('r', markerR(conf.width));
         c.setAttribute('fill', 'none'); c.setAttribute('stroke', conf.color); c.setAttribute('stroke-width', MARKER_W);
         group.appendChild(c);
-      } else if (conf.style === 'sticks' && !shapeOf[index]) {
+      } else if (conf.style === 'sticks' && !shape) {
         const line = document.createElementNS(SVG_NS, 'line');
         line.setAttribute('x1', x + symMid); line.setAttribute('x2', x + symMid);
         line.setAttribute('y1', y + 5 * kG); line.setAttribute('y2', y - 5 * kG);
         line.setAttribute('stroke', conf.color); line.setAttribute('stroke-width', conf.width);
         group.appendChild(line);
-      } else if (conf.style === 'points' && shapeOf[index]) {
+      } else if (conf.style === 'points' && shape) {
         const m = document.createElementNS(SVG_NS, 'path');
-        m.setAttribute('d', markerPath(shapeOf[index], x + symMid, y, shapeRadius(conf) || 2 * kG));
-        m.setAttribute('fill', shapeFill(shapeOf[index], conf.color));
+        m.setAttribute('d', markerPath(shape, x + symMid, y, shapeRadius(conf) || 2 * kG));
+        m.setAttribute('fill', shapeFill(shape, conf.color));
         m.setAttribute('stroke', conf.color);
         m.setAttribute('stroke-width', shapeStroke(conf.width));
         group.appendChild(m);
@@ -1411,7 +1420,6 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
         line.setAttribute('stroke', conf.color); line.setAttribute('stroke-width', conf.width);
         line.setAttribute('stroke-dasharray', dashArray);
         group.appendChild(line);
-        const shape = shapeOf[index];
         if (shape) {
           const m = document.createElementNS(SVG_NS, 'path');
           m.setAttribute('d', markerPath(shape, x + symMid, y, shapeRadius(conf) || 2 * kG));

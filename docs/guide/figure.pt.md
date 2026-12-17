@@ -168,7 +168,19 @@ diferentes nos nomes, ou escalas muito distantes), um aviso sobre o
 gráfico oferece empilhá-las com um clique. Figuras empilhadas costumam ser mais altas que
 largas: se a sua não for, o painel oferece **Deixar vertical**, que
 mantém a largura (uma coluna de revista) e põe a altura que os segmentos
-pedem. O zoom se faz com o intervalo abaixo da figura.
+pedem.
+
+Cada segmento também pode ter sua própria faixa de Y (**Y de**, **Y até**;
+vazio: pelas suas curvas) e o formato dos seus números. As **Legendas**
+podem ser uma para a figura toda: no segmento de cima, ou fora quando a
+posição da legenda é à direita ou embaixo, assim nenhum segmento perde
+espaço. Uma nota vai no segmento escolhido no seu painel (**Segmento**;
+nenhum: o de cima), e a escala no eixo de cima e os rótulos no fim das
+curvas também funcionam em segmentos. Passando o ponteiro, os valores são
+lidos no segmento embaixo dele; uma caixa traçada em qualquer segmento
+fixa a faixa de X de todos, e cada um mantém seu Y. Numa receita:
+`stack: {legends: one, segments: [{min: 0, max: 2, format: fixed}]}`, e
+`segment: 2` numa nota.
 
 ## Séries e legenda
 
