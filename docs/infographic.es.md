@@ -123,7 +123,13 @@ notas, el logo y el QR se conservan como estaban.
   - las flechas lo empujan (Mayús: tamaño) y Supr lo quita;
   - sus herramientas: duplicar (Ctrl+D), bloquear (ya no se mueve ni se
     quita) y alinearlo a la izquierda, al centro, a la derecha, arriba, al
-    medio o abajo del área de contenido de la página.
+    medio o abajo del área de contenido de la página;
+  - varios a la vez: Mayús+clic agrega un bloque (en la página o en la
+    lista). Arrastrar, las flechas y Supr actúan sobre todos; se alinean a
+    su caja común, toman el mismo espacio entre ellos (o centros
+    equidistantes si se enciman) y el mismo ancho o alto que el primero
+    elegido. Esc deja solo el primero. En la retícula, cada uno cae en la
+    celda más cercana.
 - **Revisión antes de imprimir:**
   - texto demasiado chico para leerse a ese tamaño; el de los paneles, al
     tamaño en que se imprimen, puede ser tres cuartos de eso (18 pt en A0).

@@ -30,7 +30,8 @@ const KINDS = ['poster', 'sheet', 'slide', 'journal', 'abstract'];
 const ADDABLE = ['text', 'picture', 'panel', 'mosaic', 'key', 'qr', 'shape'];
 
 export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, redraw, sizeNow, pictureFromFile, needQr, letter, scalePanelText = async () => 0 }) {
-  let selected = null;     // id of the selected block
+  let selected = null;     // id of the selected block (the first picked)
+  const others = new Set(); // more blocks picked with Shift (several at once)
   // ── History: the page as JSON after every change ──
   const hist = createHistory({ limit: 200 });
   let histFor = null;
@@ -50,6 +51,7 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
     get().page = JSON.parse(s);
     histFor = get().page;
     if (selected && !(get().page.blocks || []).some((b) => b.id === selected)) selected = null;
+    for (const id of [...others]) if (!(get().page.blocks || []).some((b) => b.id === id)) others.delete(id);
     redrawAll();
     return true;
   }
@@ -211,11 +213,12 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
     changed();
   }
 
-  function removeBlock(id) {
+  function removeBlock(id, { quiet = false } = {}) {
     if (blockById(id)?.locked) return;
     page().blocks = blocks().filter((b, i) => idOf(b, i) !== id);
-    if (selected === id) selected = null;
-    changed();
+    others.delete(id);
+    if (selected === id) { selected = others.size ? [...others][0] : null; if (selected) others.delete(selected); }
+    if (!quiet) changed();
   }
   function moveInList(id, d) {
     const list = blocks();
@@ -225,9 +228,74 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
     [list[i], list[j]] = [list[j], list[i]];
     changed();
   }
-  function select(id) {
-    selected = id;
+  /** Picks a block; with `add` (Shift), adds it to the picked ones or takes it out. */
+  function select(id, add = false) {
+    if (add && selected && id !== selected) { if (others.has(id)) others.delete(id); else others.add(id); }
+    else if (add && id === selected && others.size) { selected = [...others][0]; others.delete(selected); }
+    else { selected = id; others.clear(); }
     redrawAll();
+  }
+  /** The picked blocks: the first, then the others (ids that still exist). */
+  const picked = () => [selected, ...others].filter((id) => id && blockById(id));
+  const indexOf = (id) => blocks().findIndex((b, j) => idOf(b, j) === id);
+
+  /** A block placed at this box (mm): free blocks take it, grid blocks snap to its cells. */
+  function placeMm(b, box, { size = true } = {}) {
+    if (b.box) { b.box = [box.x, box.y, size ? box.w : b.box[2], size ? box.h : b.box[3]].map((v) => Math.round(v * 2) / 2); return; }
+    const P = resolvePage(page());
+    const areas = pageAreas(P, lastResult ? lastResult.height / MM_TO_PX - 2 * lastResult.offset : null);
+    const { columns, rows, gutter } = P.grid;
+    const c = areas.content;
+    const cw = (c.w - (columns - 1) * gutter) / columns, rh = (c.h - (rows - 1) * gutter) / rows;
+    const cols = size ? Math.max(1, Math.min(columns, Math.round((box.w + gutter) / (cw + gutter)))) : b.at.cols;
+    const rws = size ? Math.max(1, Math.min(rows, Math.round((box.h + gutter) / (rh + gutter)))) : b.at.rows;
+    const sn = snapToGrid(box.x, box.y, P, areas);
+    b.at = { ...b.at, cols, rows: rws, col: Math.max(1, Math.min(sn.col, columns - cols + 1)), row: Math.max(1, Math.min(sn.row, rows - rws + 1)) };
+  }
+
+  /** Several at once: align to their common box, distribute evenly, or take the first one's width or height. */
+  function arrange(how) {
+    const ids = picked().filter((id) => !blockById(id).locked);
+    const items = ids.map((id) => ({ b: blockById(id), box: lastResult?.boxes?.[indexOf(id)] })).filter((q) => q.box);
+    if (items.length < 2) return;
+    const L = Math.min(...items.map((q) => q.box.x)), T = Math.min(...items.map((q) => q.box.y));
+    const Rr = Math.max(...items.map((q) => q.box.x + q.box.w)), B = Math.max(...items.map((q) => q.box.y + q.box.h));
+    const first = lastResult.boxes[indexOf(selected)];
+    for (const q of items) {
+      const x = q.box;
+      const to = {
+        left: { ...x, x: L }, center: { ...x, x: (L + Rr) / 2 - x.w / 2 }, right: { ...x, x: Rr - x.w },
+        top: { ...x, y: T }, middle: { ...x, y: (T + B) / 2 - x.h / 2 }, bottom: { ...x, y: B - x.h },
+        width: { ...x, w: first.w }, height: { ...x, h: first.h },
+      }[how];
+      if (to) placeMm(q.b, to, { size: how === 'width' || how === 'height' });
+    }
+    if (how === 'hspace' || how === 'vspace') {
+      const h0 = how === 'hspace';
+      const sorted = [...items].sort((a, b) => (h0 ? a.box.x - b.box.x : a.box.y - b.box.y));
+      const span = h0 ? Rr - L : B - T;
+      const used = sorted.reduce((sum, q) => sum + (h0 ? q.box.w : q.box.h), 0);
+      const gap = (span - used) / (sorted.length - 1);
+      const size = (q) => (h0 ? q.box.w : q.box.h);
+      if (gap >= 0) {
+        // The same space between neighbours.
+        let at = h0 ? L : T;
+        for (const q of sorted) {
+          placeMm(q.b, h0 ? { ...q.box, x: at } : { ...q.box, y: at }, { size: false });
+          at += size(q) + gap;
+        }
+      } else {
+        // They overlap: their centres evenly spaced instead.
+        const c0 = (h0 ? sorted[0].box.x : sorted[0].box.y) + size(sorted[0]) / 2;
+        const last = sorted[sorted.length - 1];
+        const c1 = (h0 ? last.box.x : last.box.y) + size(last) / 2;
+        sorted.forEach((q, k) => {
+          const c = c0 + ((c1 - c0) * k) / (sorted.length - 1);
+          placeMm(q.b, h0 ? { ...q.box, x: c - size(q) / 2 } : { ...q.box, y: c - size(q) / 2 }, { size: false });
+        });
+      }
+    }
+    changed();
   }
 
   /** "Fix it": what a check suggests, applied to its block. */
@@ -312,16 +380,31 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
     blocks().forEach((b, i) => {
       const id = idOf(b, i);
       const n = problems.filter((q) => q.block === i && q.severity !== 'info').length;
-      list.append(h('li', { class: `page-blocks__item${id === selected ? ' is-selected' : ''}` },
-        h('button', { type: 'button', class: 'page-blocks__name', onclick: () => select(id) }, b.locked ? '🔒 ' : '', blockLabel(b, i), n ? h('span', { class: 'page-blocks__warn', title: t('page_checks') }, ` ⚠${n}`) : null),
+      list.append(h('li', { class: `page-blocks__item${id === selected ? ' is-selected' : ''}${others.has(id) ? ' is-also' : ''}` },
+        h('button', { type: 'button', class: 'page-blocks__name', onclick: (e) => select(id, e.shiftKey) }, b.locked ? '🔒 ' : '', blockLabel(b, i), n ? h('span', { class: 'page-blocks__warn', title: t('page_checks') }, ` ⚠${n}`) : null),
         h('button', { type: 'button', class: 'sci-btn-icon', title: t('page_up'), 'aria-label': t('page_up'), onclick: () => moveInList(id, -1) }, '↑'),
         h('button', { type: 'button', class: 'sci-btn-icon', title: t('page_down'), 'aria-label': t('page_down'), onclick: () => moveInList(id, 1) }, '↓'),
         h('button', { type: 'button', class: 'sci-btn-icon', title: t('mosaic_remove'), 'aria-label': t('mosaic_remove'), onclick: () => removeBlock(id) }, '×')));
     });
     out.push(list, h('p', { class: 'sci-note' }, t('page_canvas_help')));
     const b = selected ? blockById(selected) : null;
+    if (b && others.size) out.push(...severalForm());
     if (b) out.push(...blockForm(b));
     return out;
+  }
+
+  function severalForm() {
+    const n = picked().length;
+    const icon = (key, glyph, how, enabled = true) => h('button', { type: 'button', class: 'sci-btn-icon', title: t(key), 'aria-label': t(key), disabled: !enabled, onclick: () => arrange(how) }, glyph);
+    return [h('h4', { class: 'page-form__title' }, t('page_several', { n })),
+      h('div', { class: 'page-tools', role: 'toolbar', 'aria-label': t('page_several', { n }) },
+        icon('page_align_left', '⇤', 'left'), icon('page_align_center', '↔', 'center'), icon('page_align_right', '⇥', 'right'),
+        icon('page_align_top', '⤒', 'top'), icon('page_align_middle', '↕', 'middle'), icon('page_align_bottom', '⤓', 'bottom'),
+        h('span', { class: 'page-tools__sep' }),
+        icon('page_distribute_h', '⋯', 'hspace', n >= 3), icon('page_distribute_v', '⋮', 'vspace', n >= 3),
+        h('span', { class: 'page-tools__sep' }),
+        icon('page_same_width', 'W', 'width'), icon('page_same_height', 'H', 'height')),
+      h('p', { class: 'sci-note' }, t('page_several_help'))];
   }
 
   function blockForm(b) {
@@ -474,13 +557,15 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
       Object.entries({ x: x - s / 2, y: y - s / 2, width: s, height: s, class: 'page-handle' }).forEach(([a, v]) => handle.setAttribute(a, v));
       svgEl.append(handle);
     }
+    for (const id of others) svgEl.querySelector(`[data-block="${CSS.escape(id)}"] .page-block__outline`)?.classList.add('is-also');
     let drag = null;
     svgEl.addEventListener('pointerdown', (e) => {
       const g = e.target.closest?.('[data-block]');
       const onHandle = e.target === handle;
       if (!g && !onHandle) return;
       const id = onHandle ? selected : g.dataset.block;
-      if (id !== selected) { select(id); return; }
+      if (e.shiftKey && !onHandle) { select(id, true); return; }
+      if (id !== selected && !others.has(id)) { select(id); return; }
       if (blockById(id)?.locked) return;
       const i = blocks().findIndex((b, j) => idOf(b, j) === id);
       const box = result.boxes[i];
@@ -504,11 +589,21 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
     });
     const finish = () => {
       if (!drag) return;
-      const { i, mode, now } = drag;
+      const { i, mode, now, box: from } = drag;
       const b = blocks()[i];
       drag.ghost.remove();
       drag = null;
       if (!b) return;
+      // Several picked: they all move by as much.
+      if (mode === 'move' && others.size) {
+        const dx = now.x - from.x, dy = now.y - from.y;
+        for (const id of picked()) {
+          const q = blockById(id), bx = result.boxes[indexOf(id)];
+          if (q && bx && !q.locked) placeMm(q, { ...bx, x: bx.x + dx, y: bx.y + dy }, { size: false });
+        }
+        changed();
+        return;
+      }
       if (b.box) {
         b.box = [now.x, now.y, now.w, now.h].map((v) => Math.round(v * 2) / 2);
       } else {
@@ -530,16 +625,20 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
       const b = selected ? blockById(selected) : null;
       if (!b) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicate(selected); return; }
-      if (b.locked) return;
-      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeBlock(selected); return; }
+      if (e.key === 'Escape' && others.size) { e.preventDefault(); others.clear(); redrawAll(); return; }
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); for (const id of picked()) removeBlock(id, { quiet: true }); changed(); return; }
       const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       if (!d) return;
       e.preventDefault();
-      if (b.box) { const step = e.shiftKey ? 5 : 1; b.box = [b.box[0] + d[0] * step, b.box[1] + d[1] * step, b.box[2], b.box[3]]; }
-      else {
-        const g = P.grid;
-        if (e.shiftKey) { b.at.cols = Math.max(1, Math.min(g.columns - b.at.col + 1, b.at.cols + d[0])); b.at.rows = Math.max(1, Math.min(g.rows - b.at.row + 1, b.at.rows + d[1])); }
-        else { b.at.col = Math.max(1, Math.min(g.columns - b.at.cols + 1, b.at.col + d[0])); b.at.row = Math.max(1, Math.min(g.rows - b.at.rows + 1, b.at.row + d[1])); }
+      for (const id of picked()) {
+        const q = blockById(id);
+        if (!q || q.locked) continue;
+        if (q.box) { const step = e.shiftKey ? 5 : 1; q.box = [q.box[0] + d[0] * step, q.box[1] + d[1] * step, q.box[2], q.box[3]]; }
+        else {
+          const g = P.grid;
+          if (e.shiftKey) { q.at.cols = Math.max(1, Math.min(g.columns - q.at.col + 1, q.at.cols + d[0])); q.at.rows = Math.max(1, Math.min(g.rows - q.at.row + 1, q.at.rows + d[1])); }
+          else { q.at.col = Math.max(1, Math.min(g.columns - q.at.cols + 1, q.at.col + d[0])); q.at.row = Math.max(1, Math.min(g.rows - q.at.rows + 1, q.at.row + d[1])); }
+        }
       }
       changed();
       requestAnimationFrame(() => document.querySelector('.info-sheet--page')?.focus());

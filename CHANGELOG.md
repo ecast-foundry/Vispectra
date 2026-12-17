@@ -42,6 +42,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rounds. The shared legend follows the panels' own legend size.
 - **Block tools on the page:** duplicate (Ctrl+D), lock, and align to the
   edges or the centre of the content area.
+- **Several blocks at once.** Shift+click picks more blocks; they move,
+  nudge and are removed together, align to their common box, distribute
+  evenly (their centres when they overlap), and take the first one's
+  width or height.
 - **A long Y title fits its plot.** In a single plot, a Y title longer
   than the plot (and half of each margin) is drawn smaller, down to 0.8
   of the numbers' size, so it no longer runs into the corners, where a

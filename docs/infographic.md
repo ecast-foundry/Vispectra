@@ -122,7 +122,13 @@ and the QR are kept as they were.
   - the arrows nudge it (Shift: resize), and Delete removes it;
   - its tools: duplicate (Ctrl+D), lock (it can no longer be moved or
     removed), and align it to the left, centre, right, top, middle or
-    bottom of the page's content area.
+    bottom of the page's content area;
+  - several at once: Shift+click adds a block (on the page or in the
+    list). Dragging, the arrows and Delete act on all of them; they align
+    to their common box, take the same space between them (or evenly
+    spaced centres when they overlap), and the same width or height as
+    the first one picked. Esc keeps only the first. On the grid, each
+    lands on the nearest cell.
 - **Checks before printing:**
   - text too small to read at that size; the panels' own text, at the
     size they print, may be three quarters of it (18 pt on A0). **Fix it**

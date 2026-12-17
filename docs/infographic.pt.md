@@ -121,7 +121,13 @@ logo e o QR ficam como estavam.
   - as setas o empurram (Shift: tamanho) e Delete o remove;
   - suas ferramentas: duplicar (Ctrl+D), bloquear (não se move nem é
     removido) e alinhá-lo à esquerda, ao centro, à direita, em cima, no
-    meio ou embaixo da área de conteúdo da página.
+    meio ou embaixo da área de conteúdo da página;
+  - vários de uma vez: Shift+clique adiciona um bloco (na página ou na
+    lista). Arrastar, as setas e Delete agem sobre todos; alinham-se à sua
+    caixa comum, tomam o mesmo espaço entre eles (ou centros
+    equidistantes quando se sobrepõem) e a mesma largura ou altura que o
+    primeiro escolhido. Esc deixa só o primeiro. Na grade, cada um cai na
+    célula mais próxima.
 - **Revisão antes de imprimir:**
   - texto pequeno demais para ler nesse tamanho; o dos painéis, no tamanho
     em que saem impressos, pode ser três quartos disso (18 pt em A0).
