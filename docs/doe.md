@@ -82,7 +82,17 @@ responses to leave as empty columns. It gives a run sheet in random order
 - central composite (rotatable) and Box–Behnken (3 to 5 factors), with
   centre points;
 - simplex-lattice {q, m}, simplex-centroid, and extreme vertices of a
-  bounded mixture (with the centres of its edges and the centroid).
+  bounded mixture (with the centres of its edges and the centroid);
+- **D-optimal**, for any number of runs and an irregular region: the
+  runs that make det(XᵀX) of the chosen model largest, picked from a grid
+  of candidates (process factors) or from the vertices, edge points,
+  centroid and check blends of a bounded mixture, by exchange (Fedorov),
+  from several seeded starts. Constraints in real units, one per line
+  (`Temperature + 50*Time <= 800`), keep runs where they all hold. Its
+  D-efficiency against an orthogonal design is said. Checked: a half
+  fraction, the full factorial and the simplex-lattice {3, 2} come out
+  where they are optimal, and a 6-run quadratic matches the best of all
+  593 775 choices.
 
 ## Responses from the spectra
 

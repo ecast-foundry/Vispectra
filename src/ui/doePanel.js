@@ -17,6 +17,7 @@ import { escapeHtml } from '../util/text.js';
 import { downloadBlob } from '../util/dom.js';
 import { switchRow, field } from './controls.js';
 import { analyzeDesign, MIXTURE_MODELS, PROCESS_MODELS } from '../science/doe/index.js';
+import { modelTerms } from '../science/doe/models.js';
 import { parseRunTable, GOALS } from '../science/doe/table.js';
 import { figuresFor, resolveDoeFigure } from '../plot/doe.js';
 import * as D from '../science/doe/designs.js';
@@ -26,6 +27,29 @@ const num = (v) => (v === '' || v === null || v === undefined ? null : Number(St
 const fmt = (v, d = 4) => (Number.isFinite(v) ? (Math.abs(v) >= 1e4 || (Math.abs(v) < 1e-3 && v !== 0) ? v.toExponential(2) : Number(v.toFixed(d)).toString()) : '—');
 
 /** Roles to start from: few distinct values → factor; columns that add to a constant → components; the rest responses. */
+/**
+ * Constraints on the factors, one per line in real units:
+ * "Temperature + 50*Time <= 800", "2*A - B >= 0.5". Returns { list } for
+ * designs.js processCandidates, or { error: the line not understood }.
+ */
+export function parseConstraints(text, names) {
+  const list = [];
+  for (const line of String(text || '').split(/\n+/).map((l) => l.trim()).filter(Boolean)) {
+    const m = line.match(/^(.+?)\s*(<=|>=|≤|≥|<|>)\s*(-?[\d.]+(?:[eE][-+]?\d+)?)$/);
+    if (!m) return { error: line };
+    const terms = {};
+    const body = m[1].replace(/\s+/g, '');
+    for (const part of body.match(/[+-]?[^+-]+/g) || []) {
+      const t = part.match(/^([+-]?)(?:(\d*\.?\d+(?:[eE][-+]?\d+)?)\*?)?(.+)$/);
+      const name = t && names.find((n) => n.replace(/\s+/g, '') === t[3]);
+      if (!name) return { error: line };
+      terms[name] = (terms[name] || 0) + (t[1] === '-' ? -1 : 1) * (t[2] ? Number(t[2]) : 1);
+    }
+    list.push(/[<≤]/.test(m[2]) ? { terms, max: Number(m[3]) } : { terms, min: Number(m[3]) });
+  }
+  return { list };
+}
+
 export function suggestRoles(tab) {
   const n = tab.columns[0]?.length || 0;
   const roles = {};
@@ -138,13 +162,18 @@ export function initDoePanel({ onUpdate }) {
   }
 
   function writerHtml() {
-    const kinds = ['factorial2', 'factorial3', 'fractional', 'ccd', 'box_behnken', 'lattice', 'centroid', 'vertices'];
+    const kinds = ['factorial2', 'factorial3', 'fractional', 'ccd', 'box_behnken', 'doptimal', 'lattice', 'centroid', 'vertices', 'doptimal_mixture'];
+    const models = [...PROCESS_MODELS, ...MIXTURE_MODELS];
     return `<details class="doe-writer"><summary>${t('doe_writer')}</summary>
       ${field({ label: t('doe_writer_kind'), forId: 'doe-w-kind', control: `<select id="doe-w-kind">${kinds.map((k) => `<option value="${k}">${t(`doe_kind_${k}`)}</option>`).join('')}</select>` })}
       ${field({ label: t('doe_writer_vars'), forId: 'doe-w-vars', control: '<textarea id="doe-w-vars" rows="4" spellcheck="false" placeholder="Temperature 400 600&#10;Time 1 5"></textarea>', hint: t('doe_writer_vars_hint') })}
       <div class="doe-writer__row">
-        ${field({ label: t('doe_writer_param'), forId: 'doe-w-param', control: '<input type="number" id="doe-w-param" min="0" max="12" step="1" value="1">', hint: t('doe_writer_param_hint') })}
+        ${field({ label: t('doe_writer_param'), forId: 'doe-w-param', control: '<input type="number" id="doe-w-param" min="0" max="200" step="1" value="1">', hint: t('doe_writer_param_hint') })}
         ${field({ label: t('doe_writer_seed'), forId: 'doe-w-seed', control: '<input type="number" id="doe-w-seed" min="1" step="1" value="1">' })}
+      </div>
+      <div class="doe-writer__opt" id="doe-w-dopt" hidden>
+        ${field({ label: t('doe_model'), forId: 'doe-w-model', control: `<select id="doe-w-model">${models.map((m) => `<option value="${m}"${m === 'quadratic' ? ' selected' : ''}>${t(`doe_model_${m}`)}</option>`).join('')}</select>` })}
+        <div id="doe-w-cons-row">${field({ label: t('doe_writer_cons'), forId: 'doe-w-cons', control: '<textarea id="doe-w-cons" rows="2" spellcheck="false" placeholder="Temperature + 50*Time <= 800"></textarea>', hint: t('doe_writer_cons_hint') })}</div>
       </div>
       ${field({ label: t('doe_writer_responses'), forId: 'doe-w-resp', control: '<input type="text" id="doe-w-resp" placeholder="Eg, k">' })}
       <p class="field__hint" id="doe-w-info" role="status"></p>
@@ -266,6 +295,7 @@ export function initDoePanel({ onUpdate }) {
   function wireWriter() {
     const kind = box.querySelector('#doe-w-kind'), vars = box.querySelector('#doe-w-vars'), param = box.querySelector('#doe-w-param');
     const seed = box.querySelector('#doe-w-seed'), resp = box.querySelector('#doe-w-resp'), info = box.querySelector('#doe-w-info');
+    const model = box.querySelector('#doe-w-model'), cons = box.querySelector('#doe-w-cons'), dopt = box.querySelector('#doe-w-dopt');
     const read = () => vars.value.split(/\n+/).map((l) => l.trim()).filter(Boolean).map((l) => {
       const m = l.match(/^(.*?)[\s;,]+(-?[\d.,eE+-]+)[\s;,]+(-?[\d.,eE+-]+)\s*$/);
       return m ? { name: m[1].trim(), a: num(m[2]), b: num(m[3]) } : { name: l, a: null, b: null };
@@ -274,7 +304,7 @@ export function initDoePanel({ onUpdate }) {
       const v = read();
       const k = v.length;
       const p = Number(param.value) || 0;
-      const mixtureKind = ['lattice', 'centroid', 'vertices'].includes(kind.value);
+      const mixtureKind = ['lattice', 'centroid', 'vertices', 'doptimal_mixture'].includes(kind.value);
       if (k < (mixtureKind ? 3 : 2)) return { error: t('doe_writer_need', { n: mixtureKind ? 3 : 2 }) };
       let runs, note = '';
       switch (kind.value) {
@@ -298,15 +328,47 @@ export function initDoePanel({ onUpdate }) {
           // In real proportions already: as pseudo-components of no bounds.
           return { runs, real: true, v };
         }
+        case 'doptimal':
+        case 'doptimal_mixture': {
+          // Any number of runs, an irregular region: a search (designs.js dOptimal).
+          const mix = kind.value === 'doptimal_mixture';
+          const m = mix ? (MIXTURE_MODELS.includes(model.value) ? model.value : 'scheffe_quadratic') : (PROCESS_MODELS.includes(model.value) ? model.value : 'quadratic');
+          const terms = modelTerms(m, v.map((x) => x.name));
+          const n = p > 1 ? p : terms.length + Math.max(3, Math.ceil(terms.length / 2));
+          if (n < terms.length) return { error: t('doe_writer_more_runs', { p: terms.length }) };
+          let candidates;
+          if (mix) candidates = D.mixtureCandidates(v.map((x) => x.a ?? 0), v.map((x) => x.b ?? 1));
+          else {
+            const parsed = parseConstraints(cons.value, v.map((x) => x.name));
+            if (parsed.error) return { error: t('doe_writer_bad_cons', { line: parsed.error }) };
+            candidates = D.processCandidates(v.map((x) => ({ name: x.name, low: x.a ?? -1, high: x.b ?? 1 })), { model: m, constraints: parsed.list });
+          }
+          let d;
+          try { d = D.dOptimal(candidates, terms, n, { seed: Number(seed.value) || 1 }); } catch { return { error: t('doe_writer_no_region') }; }
+          note = mix ? t('doe_writer_dopt_mix', { p: terms.length }) : t('doe_writer_dopt', { p: terms.length, eff: d.efficiency.toFixed(1) });
+          return mix ? { runs: d.runs, real: true, v, note } : { runs: d.runs, v, note, mixture: false };
+        }
         default: return { error: '' };
       }
       return { runs, v, note, mixture: mixtureKind };
     };
     const show = () => {
+      const dk = ['doptimal', 'doptimal_mixture'].includes(kind.value);
+      dopt.hidden = !dk;
+      box.querySelector('#doe-w-cons-row').hidden = kind.value !== 'doptimal';
+      if (dk) {
+        // The model follows the kind (process or Scheffé).
+        const want = kind.value === 'doptimal' ? PROCESS_MODELS : MIXTURE_MODELS;
+        for (const o of model.options) o.hidden = !want.includes(o.value);
+        if (!want.includes(model.value)) model.value = want === PROCESS_MODELS ? 'quadratic' : 'scheffe_quadratic';
+      }
       const r = make();
       info.textContent = r.error || `${t('doe_writer_runs', { n: r.runs.length })}${r.note ? ` · ${r.note}` : ''}`;
     };
-    for (const el of [kind, vars, param]) el.addEventListener('input', show);
+    // A D-optimal search takes a moment: shown once the typing stops.
+    let timer = null;
+    const later = () => { clearTimeout(timer); timer = setTimeout(show, ['doptimal', 'doptimal_mixture'].includes(kind.value) ? 350 : 0); };
+    for (const el of [kind, vars, param, model, cons, seed]) { el.addEventListener('input', later); el.addEventListener('change', later); }
     box.querySelector('#doe-w-go').addEventListener('click', () => {
       const r = make();
       if (r.error) { info.textContent = r.error; return; }

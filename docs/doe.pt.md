@@ -85,7 +85,17 @@ corridas em ordem aleatória (com semente, para poder escrevê-la de novo):
 - composto central (rotacional) e Box–Behnken (3 a 5 fatores), com
   pontos centrais;
 - rede simplex {q, m}, centroide simplex e vértices extremos de uma
-  mistura restrita (com os centros das arestas e o centroide).
+  mistura restrita (com os centros das arestas e o centroide);
+- **D-ótimo**, para qualquer número de corridas e uma região irregular:
+  as corridas que tornam maior det(XᵀX) do modelo escolhido, tiradas de
+  uma grade de candidatos (fatores de processo) ou dos vértices, pontos
+  das arestas, centroide e misturas de controle de uma mistura restrita,
+  por troca (Fedorov), a partir de vários inícios com semente. As
+  restrições em unidades reais, uma por linha (`Temperature + 50*Time <=
+  800`), deixam só corridas onde todas valem. Diz-se sua eficiência D
+  frente a um planejamento ortogonal. Conferido: uma meia fração, o
+  fatorial completo e a rede {3, 2} saem onde são ótimos, e um quadrático
+  de 6 corridas coincide com o melhor das 593 775 escolhas possíveis.
 
 ## Respostas a partir dos espectros
 

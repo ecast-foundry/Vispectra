@@ -90,7 +90,18 @@ nuevo):
 - compuesto central (rotable) y Box–Behnken (3 a 5 factores), con puntos
   centrales;
 - retícula simplex {q, m}, centroide simplex y vértices extremos de una
-  mezcla acotada (con los centros de sus aristas y el centroide).
+  mezcla acotada (con los centros de sus aristas y el centroide);
+- **D-óptimo**, para cualquier número de corridas y una región irregular:
+  las corridas que hacen más grande det(XᵀX) del modelo elegido, tomadas
+  de una malla de candidatos (factores de proceso) o de los vértices,
+  puntos de aristas, centroide y mezclas de control de una mezcla acotada,
+  por intercambio (Fedorov), desde varios inicios con semilla. Las
+  restricciones en unidades reales, una por línea (`Temperature +
+  50*Time <= 800`), dejan solo corridas donde se cumplen todas. Se indica
+  su eficiencia D frente a un diseño ortogonal. Comprobado: una media
+  fracción, el factorial completo y la retícula {3, 2} salen donde son
+  óptimos, y un cuadrático de 6 corridas coincide con el mejor de las
+  593 775 elecciones posibles.
 
 ## Respuestas desde los espectros
 

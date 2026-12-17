@@ -150,7 +150,7 @@ describe('the app in a browser', () => {
     assert.deepEqual(b.errors, []);
   });
 
-  it('the design writer gives a fraction with its resolution', async (t) => {
+  it('the design writer: a fraction with its resolution, a D-optimal design in a constrained region', async (t) => {
     if (noBrowser) return t.skip(noBrowser);
     await open('es');
     await openPanel('toggleDoePanel');
@@ -160,6 +160,15 @@ describe('the app in a browser', () => {
       document.getElementById('doe-w-param').value = '2';
       document.getElementById('doe-w-vars').dispatchEvent(new Event('input')); return 1; })()`);
     assert.match(await until("document.getElementById('doe-w-info').textContent"), /8 corridas.*D=AB.*resolución 3/);
+    // D-optimal: a quadratic in two factors with a constraint, 9 runs.
+    await js(`(() => { const k = document.getElementById('doe-w-kind'); k.value = 'doptimal'; k.dispatchEvent(new Event('change'));
+      document.getElementById('doe-w-vars').value = 'Temperature 400 600\\nTime 1 5';
+      document.getElementById('doe-w-param').value = '9';
+      document.getElementById('doe-w-cons').value = 'Temperature + 50*Time <= 800';
+      document.getElementById('doe-w-cons').dispatchEvent(new Event('input')); return 1; })()`);
+    await until("!document.getElementById('doe-w-dopt').hidden", 5000, 'the D-optimal options shown');
+    assert.match(await until("/eficiencia D/.test(document.getElementById('doe-w-info').textContent) && document.getElementById('doe-w-info').textContent"), /9 corridas · 6 términos, eficiencia D \d+/);
+    assert.equal(await js("document.getElementById('doe-w-model').value"), 'quadratic');
     assert.deepEqual(b.errors, []);
   });
 

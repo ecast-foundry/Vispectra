@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **D-optimal designs** in *Write a design*: any number of runs, for a
+  process model on a region cut by constraints in real units
+  (`Temperature + 50*Time <= 800`) or for a bounded mixture; Fedorov
+  exchange from seeded starts, its D-efficiency said. It finds the half
+  fraction, the full factorial and the simplex-lattice {3, 2} where they
+  are optimal, and the best of all 593 775 six-run quadratics.
+
 - **Numbers between the decades of a short log axis**: 2 and 5 (or 3)
   when they fit, 1, 2, 5, 10, 20, 50…, the decades then written as plain
   numbers (a Bode |Z| reads 10, 20, 50, 100, 200, 500, 1000); off with

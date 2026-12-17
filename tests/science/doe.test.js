@@ -145,3 +145,42 @@ test('designs: fractions with resolution and aliases, composite, Box–Behnken, 
   assert.deepEqual(lines.slice(1).map((l) => l.split(',')[1]).sort(), ['1', '2', '3', '4']);
   assert.equal(D.runSheet(D.factorial(2), { factors: [{ name: 'T', low: 0, high: 1 }, { name: 't', low: 0, high: 1 }], seed: 3 }), D.runSheet(D.factorial(2), { factors: [{ name: 'T', low: 0, high: 1 }, { name: 't', low: 0, high: 1 }], seed: 3 }), 'the same seed, the same order');
 });
+
+test('D-optimal designs: the known optima, a constrained region, a bounded mixture', async () => {
+  const D = await import('../../src/science/doe/designs.js');
+  const { modelTerms } = await import('../../src/science/doe/models.js');
+  const { parseConstraints } = await import('../../src/ui/doePanel.js');
+  const f3 = ['A', 'B', 'C'].map((name) => ({ name, low: 0, high: 1 }));
+  // Linear in 3 factors, 4 runs: a half fraction, orthogonal (100 %).
+  const half = D.dOptimal(D.processCandidates(f3, { model: 'linear' }), modelTerms('linear', ['A', 'B', 'C']), 4);
+  assert.ok(Math.abs(half.efficiency - 100) < 1e-9);
+  assert.ok(half.runs.every((r) => r.every((v) => Math.abs(v) === 1)));
+  // Two-factor interactions in 3 factors, 8 runs: the full factorial.
+  assert.ok(Math.abs(D.dOptimal(D.processCandidates(f3, { model: 'interactions' }), modelTerms('interactions', ['A', 'B', 'C']), 8).efficiency - 100) < 1e-9);
+  // Scheffé quadratic, 3 components, 6 runs: the simplex-lattice {3, 2} (Kiefer).
+  const lat = D.dOptimal(D.mixtureCandidates([0, 0, 0], [1, 1, 1]), modelTerms('scheffe_quadratic', ['a', 'b', 'c']), 6);
+  const key = (r) => r.map((v) => v.toFixed(3)).join(',');
+  assert.deepEqual(lat.runs.map(key).sort(), D.simplexLattice(3, 2).map(key).sort());
+  // Quadratic in 2 factors, 6 runs: the exchange finds the best of all
+  // 593 775 choices of the 5-level grid (checked by brute force: ln|XᵀX| = 5.545177).
+  const q = D.dOptimal(D.processCandidates(f3.slice(0, 2)), modelTerms('quadratic', ['A', 'B']), 6);
+  assert.ok(Math.abs(q.logdet - 5.545177) < 1e-5, String(q.logdet));
+  // A constrained region: no run where A + B > 1.5 (real units).
+  const cons = parseConstraints('A + B <= 1.5', ['A', 'B']);
+  assert.deepEqual(cons.list, [{ terms: { A: 1, B: 1 }, max: 1.5 }]);
+  const c = D.dOptimal(D.processCandidates(f3.slice(0, 2), { constraints: cons.list }), modelTerms('quadratic', ['A', 'B']), 8);
+  assert.ok(c.runs.every(([a, b]) => (a + 1) / 2 + (b + 1) / 2 <= 1.5 + 1e-9));
+  assert.equal(parseConstraints('A + Z <= 1', ['A', 'B']).error, 'A + Z <= 1');
+  // A bounded mixture: every run inside the bounds, summing to 1, and
+  // the design estimates the model.
+  const lo = [0.6, 0, 0], hi = [1, 0.2, 0.2];
+  const m = D.dOptimal(D.mixtureCandidates(lo, hi), modelTerms('scheffe_quadratic', ['T', 'N', 'C']), 9);
+  for (const r of m.runs) {
+    assert.ok(Math.abs(r.reduce((a, v) => a + v, 0) - 1) < 1e-9);
+    r.forEach((v, i) => assert.ok(v >= lo[i] - 1e-9 && v <= hi[i] + 1e-9));
+  }
+  assert.ok(Number.isFinite(m.logdet));
+  // The same seed, the same design.
+  assert.deepEqual(D.dOptimal(D.mixtureCandidates(lo, hi), modelTerms('scheffe_quadratic', ['T', 'N', 'C']), 9).runs, m.runs);
+  assert.throws(() => D.dOptimal(D.mixtureCandidates(lo, hi), modelTerms('scheffe_quadratic', ['T', 'N', 'C']), 5), /Fewer runs/);
+});

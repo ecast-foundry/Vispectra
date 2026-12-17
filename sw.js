@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = '98664b444995';
+const VERSION = 'ea84b66a6f11';
 const SHELL = [
   './',
   'index.html',
@@ -171,6 +171,7 @@ const SHELL = [
   'src/util/vision.js',
   'src/plot/legendLayout.js',
   'src/science/doe/index.js',
+  'src/science/doe/models.js',
   'src/science/doe/table.js',
   'src/science/doe/designs.js',
   'src/services/sheets.js',
@@ -236,10 +237,9 @@ const SHELL = [
   'src/science/series/titration.js',
   'src/science/core/stats.js',
   'src/science/core/constants.js',
-  'src/science/doe/models.js',
+  'src/science/core/linalg/qr.js',
   'src/services/pageTemplates.js',
   'src/plot/fontMetrics.js',
-  'src/science/core/linalg/qr.js',
   'src/science/core/grid.js',
   'src/science/core/interp.js',
   'src/science/core/linalg/banded.js',
