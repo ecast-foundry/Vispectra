@@ -42,6 +42,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rounds. The shared legend follows the panels' own legend size.
 - **Block tools on the page:** duplicate (Ctrl+D), lock, and align to the
   edges or the centre of the content area.
+- **References on the page.** Pasted BibTeX or a .bib file, read
+  offline (services/bibtex.js: braces, quotes, accents, "and others"),
+  written in ACS, Nature or a short poster style. `\cite{key}` in any
+  text or caption becomes [1], [1,2] or [2–4], numbered by first use;
+  unknown keys and uncited entries are flagged.
 - **A logo strip on the page:** several institutions' logos at one
   height, evenly spaced, each checked (dpi, alt text).
 - **The folder (.zip) carries the page's pictures and logos** as they

@@ -44,6 +44,7 @@
 import { richTextMarkup, wrapText, plainText, svgParts, scopeIds } from './mosaic.js';
 import { escapeHtml as esc } from '../util/text.js';
 import { formatNumber, unitSymbol, isEstimate } from './numberFormat.js';
+import { parseBibtex, formatReference, citeOrder, replaceCites, REFERENCE_STYLES } from './bibtex.js';
 
 export const MM_TO_PX = 96 / 25.4;
 export const PT_TO_MM = 25.4 / 72;
@@ -97,7 +98,7 @@ export const PAGE_FORMATS = {
 export const PAGE_FORMAT_IDS = [...Object.keys(PAGE_FORMATS), 'custom'];
 
 export const TEXT_STYLES = ['title', 'subtitle', 'heading', 'body', 'caption', 'label', 'key'];
-export const BLOCK_TYPES = ['text', 'authors', 'picture', 'logos', 'panel', 'mosaic', 'key', 'table', 'qr', 'shape'];
+export const BLOCK_TYPES = ['text', 'authors', 'picture', 'logos', 'panel', 'mosaic', 'key', 'table', 'references', 'qr', 'shape'];
 
 /** The picture files a page names (pictures, logos, its background), for the folder. */
 export function pagePictureNames(raw) {
@@ -445,6 +446,46 @@ export function contrast(a, b) {
   return (x + 0.05) / (y + 0.05);
 }
 
+// ── References ──
+
+/**
+ * The page with its citations resolved: \cite{key} in texts and captions
+ * becomes [n], numbered by first use (blocks in their order), and each
+ * references block becomes the list as a caption text. Returns
+ * { page, problems } (problems by block index).
+ */
+export function withReferences(page) {
+  const refsAt = page.blocks.findIndex((b) => b.type === 'references');
+  const cites = page.blocks.some((b) => /\\cite/.test(`${b.text || ''}${b.caption || ''}`));
+  if (refsAt < 0 && !cites) return { page, problems: [] };
+  const problems = [];
+  const refs = refsAt >= 0 ? page.blocks[refsAt] : null;
+  const { entries, problems: bibProblems } = parseBibtex(refs?.bibtex || '');
+  for (const q of bibProblems) problems.push({ block: refsAt, code: 'PAGE_BIB_PROBLEM', params: { key: q.key || '' }, severity: 'warn' });
+  const known = new Map(entries.map((e) => [e.key, e]));
+  const cited = citeOrder(page.blocks.map((b) => `${b.text || ''} ${b.caption || ''}`)).filter((k) => known.has(k));
+  const listed = refs?.only_cited === false ? [...cited, ...entries.map((e) => e.key).filter((k) => !cited.includes(k))] : cited;
+  const numberOf = (key) => (listed.includes(key) ? listed.indexOf(key) + 1 : null);
+  const blocks = page.blocks.map((b, i) => {
+    if (b.type === 'references') {
+      if (i !== refsAt) return b;
+      const style = REFERENCE_STYLES.includes(b.style) ? b.style : 'acs';
+      for (const e of entries) if (!cited.includes(e.key) && b.only_cited !== false) problems.push({ block: i, code: 'PAGE_REF_UNCITED', params: { key: e.key }, severity: 'info' });
+      const lines = listed.map((key, n) => `[${n + 1}] ${formatReference(known.get(key), style)}`);
+      const head = b.heading ? `\\textbf{${b.heading}}\n` : '';
+      return { ...b, type: 'text', refStyle: style, style: 'caption', text: head + lines.join('\n'), fit: b.fit === 'warn' ? 'warn' : 'shrink', align: 'left', valign: 'top', isReferences: true };
+    }
+    const out = { ...b };
+    for (const f of ['text', 'caption']) {
+      if (typeof b[f] !== 'string' || !/\\cite/.test(b[f])) continue;
+      for (const k of citeOrder([b[f]])) if (!known.has(k)) problems.push({ block: i, code: 'PAGE_CITE_UNKNOWN', params: { key: k }, severity: 'warn' });
+      out[f] = replaceCites(b[f], numberOf);
+    }
+    return out;
+  });
+  return { page: { ...page, blocks }, problems };
+}
+
 // ── Drawing ──
 
 const FONTS = {
@@ -470,7 +511,8 @@ const FONTS = {
  *   editing   true: the grid, the safe area and each block's outline, for the canvas
  */
 export function renderPage(rawPage, ctx = {}) {
-  const page = rawPage?.resolved ? rawPage : resolvePage(rawPage);
+  const cited = withReferences(rawPage?.resolved ? rawPage : resolvePage(rawPage));
+  const page = cited.page;
   const measure = ctx.measure || defaultMeasure;
   const font = (ctx.fontStack ? ctx.fontStack(page.theme.font) : FONTS[page.theme.font]) || FONTS.sans;
   const areas = pageAreas(page, ctx.contentHeight);
@@ -482,7 +524,8 @@ export function renderPage(rawPage, ctx = {}) {
   const W = (trim.w + 2 * off) * k, H = (trim.h + 2 * off) * k;
   const X = (mm) => (mm + off) * k, Y = X, L = (mm) => mm * k;
   const ptPx = (pt) => pt * 96 / 72;
-  const problems = [];
+  // The citations' problems, on their blocks.
+  const problems = cited.problems.map((q) => ({ ...q, id: page.blocks[q.block]?.id }));
   const defs = [];
   const out = [];
   const short = Math.min(trim.w, trim.h);

@@ -120,6 +120,10 @@ notas, el logo y el QR se conservan como estaban.
     (picos, los parámetros o componentes de un ajuste): eliges las
     columnas y cuántas filas, los valores llevan ± su error estándar, y se
     redibuja con el panel;
+  - referencias: BibTeX pegado (o un archivo .bib), en estilo ACS, Nature
+    o uno corto para carteles; en cualquier texto o pie `\cite{clave}` se
+    vuelve [1], numerada por su primer uso, y la lista lleva las citadas
+    en ese orden. Nada se busca en línea; una clave desconocida se avisa;
   - un QR;
   - una forma (caja, línea, divisor).
 

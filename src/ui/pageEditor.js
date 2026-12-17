@@ -25,9 +25,10 @@ import { linkFor } from '../services/link.js';
 import { PUBLIC_URL } from '../services/qr.js';
 import { createHistory } from './history.js';
 import { pageTemplate, PAGE_TEMPLATE_IDS, firstResultOf } from '../services/pageTemplates.js';
+import { parseBibtex, REFERENCE_STYLES } from '../services/bibtex.js';
 
 const KINDS = ['poster', 'sheet', 'slide', 'journal', 'abstract'];
-const ADDABLE = ['text', 'authors', 'picture', 'logos', 'panel', 'mosaic', 'key', 'table', 'qr', 'shape'];
+const ADDABLE = ['text', 'authors', 'picture', 'logos', 'panel', 'mosaic', 'key', 'table', 'references', 'qr', 'shape'];
 
 export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, redraw, sizeNow, pictureFromFile, needQr, letter, scalePanelText = async () => 0 }) {
   let selected = null;     // id of the selected block (the first picked)
@@ -160,6 +161,7 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
     if (type === 'panel') b.panel = 1;
     if (type === 'qr') Object.assign(b, { url: get().deposit ? linkFor(PUBLIC_URL, get().deposit) : '', caption: '', at: { ...b.at, col: g.columns, cols: 1, rows: Math.min(2, b.at.rows) } });
     if (type === 'shape') Object.assign(b, { shape: 'divider', width: 1 });
+    if (type === 'references') Object.assign(b, { bibtex: '', style: 'acs', heading: t('page_refs_heading') });
     if (type === 'authors') Object.assign(b, { authors: [{ name: t('page_new_author'), affiliations: [1], corresponding: true }], affiliations: [t('page_new_affiliation')], contact: '' });
     if (type === 'table') {
       // The first result table of the panels, or one to type.
@@ -393,6 +395,7 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
     const what = b.type === 'text' ? String(b.text || '').split('\n')[0].slice(0, 24)
       : b.type === 'picture' ? b.src || '' : b.type === 'panel' ? letter(Math.max(1, Number(b.panel) || 1) - 1)
         : b.type === 'key' ? `${b.value ?? ''} ${b.unit ?? ''}` : b.type === 'qr' ? b.url || ''
+          : b.type === 'references' ? t('page_refs_n', { n: parseBibtex(b.bibtex || '').entries.length })
           : b.type === 'logos' ? (b.logos || []).map((l) => l.src).join(', ').slice(0, 24)
           : b.type === 'authors' ? (b.authors || []).map((a) => a.name).filter(Boolean).join(', ').slice(0, 24)
           : b.type === 'table' ? (b.from ? `${letter((b.from.panel || 1) - 1)} ${resultLabelOf(b.from.key)}` : String(b.text || '').split('\n')[0].slice(0, 24)) : '';
@@ -516,6 +519,27 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
       out.push(row(t('page_key_label'), textIn(b.label, (v) => { b.label = v; })),
         h('div', { class: 'field-pair' }, b.from ? null : row(t('page_key_value'), textIn(b.value, (v) => { b.value = v; })), row(t('page_key_unit'), textIn(b.unit, (v) => { b.unit = v; }, { placeholder: b.from ? t('page_key_unit_auto') : '' }))),
         h('div', { class: 'sci-note' }, t(b.from ? 'page_key_bound_help' : (opts.length ? 'page_key_help' : 'page_key_none'))));
+    }
+    if (b.type === 'references') {
+      const bib = textIn(b.bibtex, (v) => { b.bibtex = v; }, { area: true, rows: 8, placeholder: '@article{key,\n  author = {…},\n  title = {…}, …\n}' });
+      bib.classList.add('page-bib');
+      bib.spellcheck = false;
+      const load = h('input', { type: 'file', accept: '.bib,.txt,text/plain', hidden: true });
+      load.addEventListener('change', async () => {
+        const f = load.files?.[0];
+        if (!f) return;
+        const text = await f.text();
+        b.bibtex = b.bibtex ? `${b.bibtex.trim()}\n\n${text}` : text;
+        changed();
+      });
+      const { entries } = parseBibtex(b.bibtex || '');
+      out.push(h('div', { class: 'info-field' }, h('span', {}, t('page_refs_bibtex', { n: entries.length })), bib),
+        h('div', { class: 'samples-panel__actions' }, h('button', { type: 'button', class: 'btn-secondary', onclick: () => load.click() }, t('page_refs_load')), load),
+        h('div', { class: 'sci-note' }, t('page_refs_help')),
+        row(t('page_refs_style'), sel(REFERENCE_STYLES, REFERENCE_STYLES.includes(b.style) ? b.style : 'acs', (v) => { b.style = v; }, (v) => t(`page_refs_style_${v}`))),
+        row(t('page_refs_heading_label'), textIn(b.heading, (v) => { b.heading = v; })),
+        row(t('page_refs_all'), check(b.only_cited === false, (v) => { if (v) b.only_cited = false; else delete b.only_cited; })),
+        entries.length ? h('div', { class: 'sci-note page-refs-keys' }, `${t('page_refs_keys')} `, ...entries.flatMap((e, k) => [k ? ', ' : '', h('code', {}, `\\cite{${e.key}}`)])) : null);
     }
     if (b.type === 'logos') {
       const list = Array.isArray(b.logos) ? b.logos : (b.logos = []);

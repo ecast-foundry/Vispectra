@@ -2551,3 +2551,5 @@ body.is-picking #spectrumSvg { cursor: copy; }
 .page-logos__img { width: 40px; height: 24px; object-fit: contain; background: #fff; border: 1px solid var(--c-border); display: inline-flex; align-items: center; justify-content: center; }
 .page-logos__name { font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .page-logos__row input[type="text"] { min-width: 0; width: 100%; }
+.page-bib { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.78rem; }
+.page-refs-keys code { font-size: 0.78rem; }

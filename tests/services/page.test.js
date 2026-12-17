@@ -178,3 +178,20 @@ test('a logo strip: one height, even space, each checked; the page names its pic
   assert.ok(r.problems.some((q) => q.code === 'PAGE_PICTURE_DPI' && q.params.name === 'a.png'), 'a 40 px logo is too few pixels');
   assert.ok(r.problems.some((q) => q.code === 'PAGE_NO_ALT' && q.params.name === 'b.svg'));
 });
+
+test('references: \\cite becomes [n] by first use, the list in that order, unknown and uncited flagged', () => {
+  const bib = '@article{a, author={Asahi, R.}, title={T1}, journal={Science}, year={2001}, volume={293}, pages={269}}\n@article{b, author={Tauc, J.}, title={T2}, journal={PSS}, year={1966}}\n@article{c, author={Nobody, N.}, title={T3}, journal={J}, year={2000}}';
+  const page = { format: 'a4', blocks: [
+    { type: 'text', text: 'Doping \\cite{b} and visible light \\cite{a,b}; also \\cite{zz}.', at: { col: 1, row: 1, cols: 3, rows: 2 } },
+    { type: 'references', bibtex: bib, style: 'short', heading: 'References', at: { col: 1, row: 10, cols: 3, rows: 3 } },
+  ] };
+  const r = renderPage(page);
+  assert.match(r.svg, /Doping \[1\] and visible light \[1,2\]; also \[\?\]/);
+  assert.match(r.svg, /\[1\] Tauc/);
+  assert.match(r.svg, /\[2\] Asahi/);
+  assert.doesNotMatch(r.svg, /Nobody/, 'only the cited ones');
+  assert.ok(r.problems.some((q) => q.code === 'PAGE_CITE_UNKNOWN' && q.params.key === 'zz' && q.block === 0));
+  assert.ok(r.problems.some((q) => q.code === 'PAGE_REF_UNCITED' && q.params.key === 'c' && q.block === 1));
+  const all = renderPage({ ...page, blocks: [page.blocks[0], { ...page.blocks[1], only_cited: false }] });
+  assert.match(all.svg, /\[3\] Nobody/);
+});

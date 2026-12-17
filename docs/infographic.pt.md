@@ -118,6 +118,11 @@ logo e o QR ficam como estavam.
     (picos, os parâmetros ou componentes de um ajuste): você escolhe as
     colunas e quantas linhas, os valores vêm ± seu erro padrão, e ela é
     redesenhada com o painel;
+  - referências: BibTeX colado (ou um arquivo .bib), no estilo ACS,
+    Nature ou um curto para pôsteres; em qualquer texto ou legenda
+    `\cite{chave}` vira [1], numerada pelo primeiro uso, e a lista traz as
+    citadas nessa ordem. Nada é buscado online; uma chave desconhecida é
+    avisada;
   - um QR;
   - uma forma (caixa, linha, divisor).
 

@@ -119,6 +119,10 @@ and the QR are kept as they were.
     a spreadsheet), or taken from a panel's results (peaks, a fit's
     parameters or components): you pick the columns and how many rows,
     values come ± their standard error, and it is redrawn with the panel;
+  - references: pasted BibTeX (or a .bib file), in ACS, Nature or a
+    short poster style; in any text or caption `\cite{key}` becomes [1],
+    numbered by first use, and the list holds the cited ones in that
+    order. Nothing is looked up online; an unknown key is flagged;
   - a QR;
   - a shape (box, line, divider).
 
