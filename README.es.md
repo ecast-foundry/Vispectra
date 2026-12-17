@@ -290,7 +290,7 @@ te escribe la cita (**Citar**, arriba a la derecha).
 ```bibtex
 @software{castillo_vispectra,
   author    = {Castillo, Edgar},
-  title     = {Vispectra: from the instrument's file to the published figure},
+  title     = {Vispectra: open, reproducible spectroscopy from the instrument's file to the published figure},
   year      = {2026},
   publisher = {Zenodo},
   doi       = {10.5281/zenodo.23177821},

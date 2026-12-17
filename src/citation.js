@@ -17,7 +17,7 @@
 // ============================================================
 
 export const CITATION = {
-  title: "Vispectra: from the instrument's file to the published figure",
+  title: "Vispectra: open, reproducible spectroscopy from the instrument's file to the published figure",
   author: 'Castillo, Edgar',
   orcid: '0009-0006-4268-3323',
   github: 'ecast-foundry/Vispectra',

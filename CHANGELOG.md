@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **A new title for citing it:** "Vispectra: from the instrument's file to
-  the published figure" (it was "A compiler for spectroscopic file
+- **A new title for citing it:** "Vispectra: open, reproducible
+  spectroscopy from the instrument's file to the published figure" (it was "A compiler for spectroscopic file
   formats"), the same in the app's citation, CITATION.cff and Zenodo; the
   Zenodo description says what it does now.
 
