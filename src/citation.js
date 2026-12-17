@@ -11,11 +11,13 @@
 // which file to update.
 //
 // When bumping the version for a new release, update the version
-// and DOI fields here AND in CITATION.cff AND in package.json.
+// and DOI fields here AND in CITATION.cff AND in package.json (and the
+// title here AND in CITATION.cff AND in .zenodo.json, if it changes).
 // The test will catch whichever one you forget.
 // ============================================================
 
 export const CITATION = {
+  title: "Vispectra: from the instrument's file to the published figure",
   author: 'Castillo, Edgar',
   orcid: '0009-0006-4268-3323',
   github: 'ecast-foundry/Vispectra',

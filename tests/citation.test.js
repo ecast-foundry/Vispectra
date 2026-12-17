@@ -83,3 +83,9 @@ test('citation: license matches CITATION.cff', () => {
     `src/citation.js says "${CITATION.license}" but CITATION.cff says "${cff.license}".`
   );
 });
+
+test('citation: one title in the app, CITATION.cff and .zenodo.json', () => {
+  const zen = JSON.parse(readFileSync(new URL('../.zenodo.json', import.meta.url), 'utf8'));
+  assert.equal(cff.title, CITATION.title, 'src/citation.js and CITATION.cff give different titles');
+  assert.equal(zen.title, CITATION.title, 'src/citation.js and .zenodo.json give different titles');
+});

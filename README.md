@@ -286,7 +286,7 @@ app writes the citation for you (**Cite**, top right).
 ```bibtex
 @software{castillo_vispectra,
   author    = {Castillo, Edgar},
-  title     = {Vispectra: A compiler for spectroscopic file formats},
+  title     = {Vispectra: from the instrument's file to the published figure},
   year      = {2026},
   publisher = {Zenodo},
   doi       = {10.5281/zenodo.23177821},

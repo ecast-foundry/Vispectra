@@ -181,10 +181,10 @@ function buildModal() {
 }
 
 function renderModalBody() {
-  const apa = `Castillo, E. (${CITATION.year}). Vispectra: A compiler for spectroscopic file formats (Version ${CITATION.version}) [Computer software]. Zenodo. https://doi.org/${CITATION.zenodoVersion}`;
+  const apa = `Castillo, E. (${CITATION.year}). ${CITATION.title} (Version ${CITATION.version}) [Computer software]. Zenodo. https://doi.org/${CITATION.zenodoVersion}`;
   const bibtex = `@software{castillo_vispectra_${CITATION.version.replace(/[^a-z0-9]/gi, '_')},
   author    = {Castillo, Edgar},
-  title     = {{Vispectra: A compiler for spectroscopic file formats}},
+  title     = {{${CITATION.title}}},
   year      = {${CITATION.year}},
   version   = {${CITATION.version}},
   doi       = {${CITATION.zenodoVersion}},
