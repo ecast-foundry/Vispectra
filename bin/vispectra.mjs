@@ -21,6 +21,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadRecipe, recipeProblemText, RUN_FORMAT } from '../src/services/run.js';
 import { readingOf } from '../src/services/audit.js';
+import { readDiagText } from '../src/services/readDiag.js';
 import { CITATION } from '../src/citation.js';
 import { compile, t, useLanguage, expand, fileFor, DATA_SKIP, isRecipeFile, runAndDescribe, writeRun, writeBundle } from '../src/cli/common.js';
 
@@ -134,10 +135,17 @@ async function cmdRead(o) {
   const out = [];
   for (const f of files) {
     const r = await compile(f, {});
-    out.push({ name: f.name, reading: readingOf(r), columns: r.columns ? r.columns.length : 0, preamble: (r.preamble || []).slice(-3) });
+    // What the reader said, in words: warnings and errors, and the
+    // first rows it left out.
+    const said = (r.diagnostics || []).filter((d) => d.severity !== 'info' || d.code === 'ROW_SKIPPED' || d.code === 'XLSX_SHEET' || d.code === 'ENCODING');
+    const notes = [...new Set(said.map((d) => readDiagText(d, { name: f.name })))].slice(0, 8);
+    out.push({ name: f.name, reading: readingOf(r), columns: r.columns ? r.columns.length : 0, preamble: (r.preamble || []).slice(-3), ...(notes.length ? { notes } : {}) });
   }
   if (o.json) process.stdout.write(`${JSON.stringify({ format: RUN_FORMAT, files: out }, null, 2)}\n`);
-  else for (const f of out) console.log(`${f.reading?.status === 'failed' ? '✗' : '✓'} ${f.name}: ${JSON.stringify(f.reading)}`);
+  else for (const f of out) {
+    console.log(`${f.reading?.status === 'failed' ? '✗' : '✓'} ${f.name}: ${JSON.stringify(f.reading)}`);
+    for (const n of f.notes || []) console.log(`    ${n}`);
+  }
   return out.some((f) => f.reading?.status === 'failed') ? 1 : 0;
 }
 

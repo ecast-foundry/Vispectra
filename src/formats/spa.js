@@ -74,7 +74,7 @@ export function parseSpa(bytes) {
       const xKey = bytes[h.offset + 8], yKey = bytes[h.offset + 12];
       const first = dv.getFloat32(h.offset + 16, true), last = dv.getFloat32(h.offset + 20, true);
       const n = Math.min(npts, Math.floor(d.length / 4), Math.floor((bytes.length - d.offset) / 4));
-      if (n < npts) diagnostics.push({ severity: 'warning', code: 'SPA_TRUNCATED', params: { read: n, declared: npts } });
+      if (n < npts) diagnostics.push({ severity: 'warn', code: 'SPA_TRUNCATED', params: { read: n, declared: npts } });
       if (n < 1 || !Number.isFinite(first) || !Number.isFinite(last)) return;
       const x = new Array(n), y = new Array(n);
       const step = npts > 1 ? (last - first) / (npts - 1) : 0;

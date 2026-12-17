@@ -108,7 +108,7 @@ export function parseOpus(bytes, opts = {}) {
     }
     let truncated = false;
     for (const b of blocks) if (b.start + b.size > bytes.length) { truncated = true; b.size = Math.max(0, bytes.length - b.start); }
-    if (truncated) diagnostics.push({ severity: 'warning', code: 'OPUS_TRUNCATED', params: {} });
+    if (truncated) diagnostics.push({ severity: 'warn', code: 'OPUS_TRUNCATED', params: {} });
 
     const sample = Object.assign({}, ...blocks.filter((b) => b.param === 10 || b.param === 11).map((b) => readParams(bytes, dv, b.start, b.size)));
     const instrument = Object.assign({}, ...blocks.filter((b) => b.param === 2 && b.channel === 0).map((b) => readParams(bytes, dv, b.start, b.size)));
@@ -167,7 +167,7 @@ export function parseOpus(bytes, opts = {}) {
     const title = clean(sample.SNM);
     const series = chosen.map(({ d, s, y }) => {
       const npt = s.p.NPT, n = y.length;
-      if (n < npt) diagnostics.push({ severity: 'warning', code: 'OPUS_TRUNCATED', params: { read: n, declared: npt } });
+      if (n < npt) diagnostics.push({ severity: 'warn', code: 'OPUS_TRUNCATED', params: { read: n, declared: npt } });
       const step = npt > 1 ? (s.p.LXV - s.p.FXV) / (npt - 1) : 0;
       const x = Array.from({ length: n }, (_, k) => s.p.FXV + k * step);
       const kind = KINDS[d.kind];

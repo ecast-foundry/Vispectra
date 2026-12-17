@@ -245,13 +245,13 @@ function seriesFromXppYY(lines, { firstX, lastX, nPoints, deltaX = null, xFactor
   const { rows, checks, checkFailures } = decodeXppYY(lines);
   const yRaw = rows.flatMap((r) => r.y);
   const diagnostics = [];
-  if (checkFailures) diagnostics.push({ severity: 'warning', code: 'JCAMP_Y_CHECK_FAILED', params: { failed: checkFailures, checks } });
+  if (checkFailures) diagnostics.push({ severity: 'warn', code: 'JCAMP_Y_CHECK_FAILED', params: { failed: checkFailures, checks } });
   let x;
   if (nPoints && yRaw.length === nPoints && firstX !== null && lastX !== null) {
     const dx = nPoints > 1 ? (lastX - firstX) / (nPoints - 1) : 0;
     x = yRaw.map((_, i) => firstX + i * dx);
   } else {
-    if (nPoints && yRaw.length !== nPoints) diagnostics.push({ severity: 'warning', code: 'JCAMP_NPOINTS_MISMATCH', params: { declared: nPoints, read: yRaw.length } });
+    if (nPoints && yRaw.length !== nPoints) diagnostics.push({ severity: 'warn', code: 'JCAMP_NPOINTS_MISMATCH', params: { declared: nPoints, read: yRaw.length } });
     // The step from DELTAX, else from FIRSTX/LASTX/NPOINTS. With FIRSTX,
     // x runs from it point by point (some writers put a point index, not
     // x, at the start of each line); without it, from each line's abscissa.
@@ -299,7 +299,7 @@ export function parseJcamp(text) {
           meta,
         });
       } else {
-        diagnostics.push({ severity: 'warning', code: 'JCAMP_FORM_UNSUPPORTED', params: { title, form: t.value } });
+        diagnostics.push({ severity: 'warn', code: 'JCAMP_FORM_UNSUPPORTED', params: { title, form: t.value } });
       }
     }
   }
@@ -328,7 +328,7 @@ function ntuples(b, title, dataType, diagnostics) {
       return [];
     }
     if (!m && !mxy) {
-      diagnostics.push({ severity: 'warning', code: 'JCAMP_FORM_UNSUPPORTED', params: { title, form: t.value } });
+      diagnostics.push({ severity: 'warn', code: 'JCAMP_FORM_UNSUPPORTED', params: { title, form: t.value } });
       continue;
     }
     const xs = (m || mxy)[1].toUpperCase(), ys = (m || mxy)[2].toUpperCase();

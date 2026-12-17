@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **What the readers say, in words.** A file that cannot be read now
+  says why in the status line instead of codes (`MIXED_NOTATION`,
+  `SPA_TRUNCATED`…); a file cut short or with JCAMP checks that failed is
+  said when it opens; `vispectra read` prints the same sentences, and
+  `run.json` gives them as the reason of a file not read. Every code the
+  readers emit has its text in EN, ES and PT (tested).
+
 - **The command line and the MCP server as one executable** for Linux
   and Windows (`npm run build:exe`, with Bun; written to `dist/`): no
   Node, the fonts and references inside. Figures and reports are byte
@@ -143,6 +150,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The binary readers (JCAMP-DX, SPC, OMNIC, OPUS, Shimadzu) marked their
+  warnings `warning` instead of `warn`, so no panel showed them.
 - The label settings of a reference line (along, side, turned) sat
   outside their labels in the notes panel.
 

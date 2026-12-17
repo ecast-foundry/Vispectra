@@ -18,6 +18,7 @@
 // Pure apart from the injected `compile` (src/main.js compile).
 // ============================================================
 
+import { readDiagText } from './readDiag.js';
 import { parseYAML } from './yaml.js';
 import { recipeFromConfig, resolveColumns, checkExpect, relabel, exportPlan } from './recipe.js';
 import { validateRecipe } from './recipeSchema.js';
@@ -69,7 +70,7 @@ export async function runOne(file, config, { compile, force = false, recipeName 
   }
   if (!result || !result.columns || ['failed', 'needs_disambiguation'].includes(result.status)) {
     const first = (result?.diagnostics || []).find((d) => d.severity === 'error');
-    return { ...out, status: 'failed', reading: readingOf(result), diagnostics: [{ severity: 'error', code: result?.status === 'needs_disambiguation' ? 'RUN_AMBIGUOUS_FORMAT' : 'RUN_COMPILE_FAILED', params: { reason: first?.code || result?.status || 'no columns' } }] };
+    return { ...out, status: 'failed', reading: readingOf(result), diagnostics: [{ severity: 'error', code: result?.status === 'needs_disambiguation' ? 'RUN_AMBIGUOUS_FORMAT' : 'RUN_COMPILE_FAILED', params: { reason: first ? readDiagText(first, { ...(t ? { t } : {}), name: file.name }) : result?.status || 'no columns', ...(first ? { code: first.code } : {}) } }] };
   }
   const own = config ? configForFile(config, file.name, file.path || file.name) : null;
   const recipe = own ? recipeFromConfig(own) : null;

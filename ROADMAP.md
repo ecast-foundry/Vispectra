@@ -372,13 +372,19 @@ architecture.
 - [x] `locales/en.js` and `locales/es.js`
 - [x] `locales/pt.js` (Português do Brasil), interface and guide
 - [x] Language switcher in the UI
-- [ ] Complete diagnostic code coverage (R60-R109 codes exposed as i18n keys)
+- [x] Every diagnostic in words (2026-12-17): what the readers say
+      (`read.diag.*`, `services/readDiag.js`) and the science panel
+      (`sci.diag.*`), checked by tests in every language
 - [x] Automatic browser language detection (and the choice is remembered)
 
 **API and export:**
-- [ ] Documented public API (`compile`, `drawPlot`, `applyPipeline`)
-- [ ] Export to JSON (in addition to CSV)
-- [ ] Programmatic usage from Node (currently browser-only)
+- [ ] A documented JavaScript API (`compile`, `applyPipeline`,
+      `figureSVG`) for programs that import Vispectra as a library; today
+      a program uses the command line, its `run.json` or the MCP server
+- [x] Export to JSON: `run.json` and `report.json` (command line), the
+      record of each step (Record → Copy for an assistant)
+- [x] Use from Node: the command line (`bin/vispectra.mjs`, docs/cli.md),
+      the MCP server, and one executable without Node
 
 **Documentation:**
 - [x] `README.md` (English)

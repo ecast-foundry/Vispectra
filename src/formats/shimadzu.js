@@ -133,7 +133,7 @@ export function parseUvprobe(streams) {
     const declared = hdv ? hdv.getUint32(0, true) : Infinity;
     const n = Math.min(declared, Math.floor(xs.length / 8), Math.floor(ys.length / 8));
     if (!(n > 0)) continue;
-    if (Number.isFinite(declared) && n < declared) diagnostics.push({ severity: 'warning', code: 'SHIMADZU_TRUNCATED', params: { read: n, declared } });
+    if (Number.isFinite(declared) && n < declared) diagnostics.push({ severity: 'warn', code: 'SHIMADZU_TRUNCATED', params: { read: n, declared } });
     const mode = MODES[hdv ? hdv.getUint32(4, true) : 2] || MODES[2];
     const info = get('DataSetHeaderInfo');
     const setName = info ? dotNetString(info, 0)[0].trim() : '';

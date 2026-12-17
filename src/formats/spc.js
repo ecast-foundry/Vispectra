@@ -194,7 +194,7 @@ function customLabels(bytes, start) {
  */
 export function parseSpc(bytes) {
   const diagnostics = [];
-  const warn = (code, params = {}) => diagnostics.push({ severity: 'warning', code, params });
+  const warn = (code, params = {}) => diagnostics.push({ severity: 'warn', code, params });
   try {
     const out = bytes[1] === 0x4d ? parseOld(bytes, warn) : parseNew(bytes, warn);
     if (!out.series.length) return { series: [], diagnostics: [...diagnostics, { severity: 'error', code: 'SPC_UNREADABLE', params: {} }] };

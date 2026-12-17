@@ -1,3 +1,4 @@
+import { readDiagText } from './services/readDiag.js';
 import { t, hasTranslation, setLanguage, getLanguage, translateDOM, availableLanguages, localeTable } from './i18n.js';
 import { icon, installIconSprite } from './ui/icons.js';
 import { deduplicateColumns } from './services/columns.js';
@@ -2027,7 +2028,10 @@ export function initUI(procesarFn, graficarFn) {
       }
 
       if (!result || result.status === 'failed') {
-        const codes = (result?.diagnostics || []).filter((d) => d.severity === 'error').slice(0, 5).map((d) => d.code);
+        const errors = (result?.diagnostics || []).filter((d) => d.severity === 'error');
+        const codes = errors.slice(0, 5).map((d) => d.code);
+        // What the reader said, in words (the codes stay in the record).
+        const said = [...new Set(errors.map((d) => readDiagText(d, { name })))].slice(0, 5);
         // Not a table at all (an old .xls, an image…): say what it was.
         const why = codes.find((c) => hasTranslation(`read_error.${c}`));
         // A file Vispectra does not read is no bug to report; a workbook
@@ -2035,7 +2039,7 @@ export function initUI(procesarFn, graficarFn) {
         if (why) return setStatus(`read_error.${why}`, { name }, { kind: why === 'READ_ZIP_BROKEN' ? 'error' : 'warn' });
         return setStatus('status_failed', { name }, {
           kind: 'error',
-          detail: codes.length ? { key: 'status_failed', params: { name }, extra: `\n${codes.join('\n')}` } : null,
+          detail: said.length ? { key: 'status_failed', params: { name }, extra: `\n${said.join('\n')}` } : null,
         });
       }
 
@@ -2129,6 +2133,10 @@ export function initUI(procesarFn, graficarFn) {
         }
 
         if (layout?.note) setStatus('layout.loaded', { name, note: t(layout.note.key, layout.note.params) }, { kind: 'ok' });
+        // A reader's warning (a file cut short, JCAMP checks that failed):
+        // said last, so no note of the layout covers it.
+        const warned = [...new Set((result.diagnostics || []).filter((d) => d.severity === 'warn').map((d) => readDiagText(d, { name })))];
+        if (warned.length) setStatus('read.warned', { name, text: warned.slice(0, 3).join(' ') }, { kind: 'warn' });
 
         prepararRolePanel(finalColumns.length, finalIndices, autoSelect, onSelectionChange, finalColumns, onSeriesToggle, currentNames);
 
