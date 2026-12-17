@@ -1,0 +1,32 @@
+# English copy of ../raman_minerales.yaml
+# Raman of minerals with fluorescence and cosmic rays.
+# Example: examples/raman/synthetic/raman_minerals_fluorescence.csv (6201 points per spectrum)
+vispectra: 1
+recipe:
+  name: Raman — minerals
+  description: Removes cosmic-ray spikes with a median, subtracts the fluorescence with arPLS, normalises and finds peaks; focuses on the fingerprint region.
+
+data:
+  x_unit: cm-1
+  y_quantity: intensity
+
+columns:
+  x: 'shift|raman|cm-1'
+  y: all
+
+pipeline:
+  - {type: smooth.median, window: 5}          # cosmic rays: 1–2 pixels
+  - {type: baseline.arpls, lambda: 1000000}
+  - {type: normalize.max}
+  - {type: peaks.find, prominence: 0.05, range: [100, 1800]}
+
+axis:
+  x: {label: 'Raman shift (cm⁻¹)'}
+  y: {label: 'Normalised intensity'}
+
+focus:
+  x: [100, 1200]
+  y: {from: 0, pad: 0.05}
+
+highlight:
+  series: 'calcite|quartz'                    # if they are not there, it asks which to highlight

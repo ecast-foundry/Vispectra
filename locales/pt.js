@@ -617,7 +617,7 @@ export default {
   "run.problems": "{n} coisas que não entende (ficam de fora)",
   "run.by_default": "tomado por padrão",
   "run.not_its_data": "Não parece os dados da receita: ficou sem tratar (--force o trata).",
-  "run.written": "Escrito em {dir}/: results.csv ({n} valores), run.json, um resumo e os dados tratados por arquivo.",
+  "run.written": "Escrito em {dir}/: results.csv ({n} valores), run.json, e por arquivo seu relatório (.html para ler ou imprimir, .report.json, .md), seus dados tratados e sua figura.",
   "run.diag.RUN_READ_FAILED": "Não pôde ser lido: {message}",
   "run.diag.RUN_COMPILE_FAILED": "Não foi lido como tabela ({reason}).",
   "run.diag.RUN_AMBIGUOUS_FORMAT": "Suas vírgulas podem ser decimais ou separadores: abra-o uma vez no app para decidir.",

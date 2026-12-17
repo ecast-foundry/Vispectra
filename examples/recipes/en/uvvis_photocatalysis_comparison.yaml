@@ -1,0 +1,39 @@
+# English copy of ../uvvis_fotocatalisis_comparacion.yaml
+# Photocatalysis: which catalyst is better, and is the difference real?
+# Example: examples/uv-vis/synthetic/uvvis_photocatalysis_compare.csv (synthetic,
+# examples/tools/generate_photocatalysis.mjs): methylene blue, P25 and N-TiO2 in triplicate
+# (made with k = 0.030 and 0.045 min⁻¹), photolysis (0.004) and dark (0.0003); light on at 30 min.
+# Each column is named {run}_r{replicate}_{time}min: run, replicate and time come from there.
+# Each replicate is fitted to pseudo-first order; k is their mean and its SE the SD/√n (the scatter
+# between runs, which a single fit does not see). Photolysis is subtracted: k_cat = k − k(photolysis).
+# Result: N-TiO2 0.041 ± 0.001 against P25 0.026 ± 0.001 min⁻¹ (photolysis already out), 1.58 times (made with 0.041 and 0.026),
+# p = 0.0007; photolysis 0.0040 and dark 0.0003 min⁻¹, as they were made.
+# Careful: a dye under visible light can bleach by sensitisation and not through the
+# catalyst; with illumination: visible Vispectra warns about it. Confirm it with a colourless probe.
+vispectra: 1
+recipe:
+  name: Photocatalysis — comparing catalysts
+  description: k per run with replicates and controls; the difference with its test.
+
+data:
+  x_unit: nm
+  y_quantity: absorbance
+
+columns:
+  x: 'wavelength|nm'
+  y: {match: 'min$'}
+times: header
+
+pipeline:
+  - type: kinetics.compare
+    signal: at_x
+    at: 664
+    light_on: 30
+    reference: P25
+    photolysis: photolysis
+    dark: dark
+    illumination: visible
+
+axis:
+  x: {label: 'λ (nm)'}
+  y: {label: 'A'}

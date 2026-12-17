@@ -1,0 +1,17 @@
+# English copy of ../drs_band_gap_tauc.yaml
+# Band gap of a powder semiconductor from diffuse reflectance (DRS).
+# Example: examples/reflectance/public/drs_TiO2_300C_no_header_eu.csv
+# (TiO₂ calcined at 300 °C; Kuzhir, Maltanava and Belko, 2025, CC BY 4.0).
+vispectra: 1
+recipe:
+  name: Band gap by Tauc (DRS)
+  description: Turns %R into a fraction, computes Kubelka–Munk F(R) and fits Tauc for an indirect transition, cut against the baseline of the sub-gap absorption (Makuła et al., 2018).
+
+data:
+  x_unit: nm
+  y_quantity: reflectance_pct
+
+pipeline:
+  - {type: convert.reflectance_pct_to_fraction}
+  - {type: optical.kubelka_munk}
+  - {type: optical.tauc_baseline_corrected, transition: indirect}

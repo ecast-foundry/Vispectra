@@ -15,7 +15,8 @@ or *"Focus: around the maximum at x = 664 (440–770)"*.
 
 Implementation: `src/services/recipe.js` (pure, tested in
 `tests/services/recipe.test.js`); applied by `src/ui.js`; questions shown
-by `src/ui/askModal.js`. Examples: `examples/recipes/`, run against the
+by `src/ui/askModal.js`. Examples: `examples/recipes/` (in Spanish; English
+copies that do the same in `examples/recipes/en/`), run against the
 gallery in `tests/examples/recipes.test.js`.
 
 ## The configuration, live

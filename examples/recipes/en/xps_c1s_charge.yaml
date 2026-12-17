@@ -1,0 +1,22 @@
+# English copy of ../xps_c1s_carga.yaml
+# XPS of C 1s: how much to shift the energy for charging (adventitious C at 284.8 eV).
+# Example: examples/xps/synthetic/xps_TiO2_C1s.csv (synthetic, charged +0.6 eV). The shift is in "What Vispectra noticed".
+vispectra: 1
+recipe:
+  name: XPS — C 1s, charge correction
+  description: Moves the C 1s maximum to 284.8 eV and says how far it moved; use that number in the other regions.
+
+expect:
+  x_range: [278, 296]
+
+data:
+  x_unit: eV
+  y_quantity: intensity
+
+pipeline:
+  - {type: correct.x_shift, reference: [283, 288], to: 284.8}
+  - {type: baseline.shirley}
+
+axis:
+  x: {label: 'Binding energy (eV)', invert: true}
+  y: {label: 'Counts'}

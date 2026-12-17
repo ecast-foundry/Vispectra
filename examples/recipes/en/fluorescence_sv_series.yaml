@@ -1,0 +1,37 @@
+# English copy of ../fluorescence_sv_serie.yaml
+# A real Stern–Volmer with six concentrations: the acridinium photocatalyst (MesAcrMe⁺, 1.0×10⁻⁴ M) with its substrate,
+# 4-ethylanisole ("EtAn"), from 1 to 100 mM, in triplicate; four blanks (000, b, c, d).
+# Example: examples/fluorescence/public/cary_eclipse_stern_volmer_series.csv (Zhang, Sahoo, Ren et al., 2023; CC BY 4.0).
+# The paper says the substrate is the only thing that quenches the catalyst; it does not give the concentrations.
+# We read them from the names: "10-4" = 1.0×10⁻⁴ M (the catalyst's absorbance, 0.76 at 422 nm, confirms it),
+# so "10-3" = 1 mM, "50-3" = 5 mM, "10-2" = 10 mM, "25-2" = 25 mM, "50-2" = 50 mM, "10-1" = 100 mM.
+# Result: it quenches strongly (F₀/F = 11 at 100 mM), but not in a straight line. Vispectra warns that the series bends
+# and that the two "50" solutions sit far above the line (50 mM: +38 %), much more than their replicates scatter.
+# Without them (take them out of "columns"), the line gives K_SV ≈ 100 M⁻¹ with an upward curve.
+vispectra: 1
+recipe:
+  name: Fluorescence — Stern–Volmer on a real series
+  description: F₀/F against [4-ethylanisole] from 1 to 100 mM; K_SV, curvature, and which concentration does not fit.
+
+data:
+  x_unit: nm
+  y_quantity: intensity
+  conc_unit: mol/L
+
+columns:
+  y: {match: '^MesAcrMe 10-4 (000|b|c|d)$|EtAn'}     # the blanks and 4-ethylanisole
+
+pipeline:
+  - {type: smooth.savgol, window: 11, order: 2}
+  - type: fluorescence.stern_volmer
+    signal: area
+    range: [480, 650]
+    # In the file's column order: 3 blanks, EtAn 1, 5, 10, 100, 50 and 25 mM (×3), blank d.
+    concentrations: [0, 0, 0, 0.001, 0.001, 0.001, 0.005, 0.005, 0.005, 0.01, 0.01, 0.01, 0.1, 0.1, 0.1, 0.05, 0.05, 0.05, 0.025, 0.025, 0.025, 0]
+
+axis:
+  x: {label: 'Wavelength (nm)'}
+  y: {label: 'Intensity (a.u.)'}
+
+focus:
+  x: [470, 700]

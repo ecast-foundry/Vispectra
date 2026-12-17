@@ -1,0 +1,34 @@
+# English copy of ../echem_cv_tempo.yaml
+# Real cyclic voltammetry: a TEMPO derivative (MC-TEMPO) in water, 100 cycles in a row at 50 mV/s.
+# Example: examples/electrochemistry/public/_large/tempo/MC-TEMPO_CV.csv (Willimetz et al., Zenodo 22938928; CC BY 4.0;
+# 5.5 MB, not in git: node examples/tools/fetch_large.mjs tempo). No header: column 0 is the programmed
+# potential (the same in every cycle); each cycle has three columns (programmed E, current, measured E).
+# Here cycles 1, 2, 51 and 100 (current columns 1, 4, 151 and 298): if the couple degrades, ip falls with the cycles.
+# Result: E½ = 0.586 V, ΔEp = 69–70 mV (57 mV would be ideally reversible; the uncompensated resistance adds),
+# ipa ≈ 51–54 µA, reverse/forward ratio 0.93–0.99: stable over 100 cycles. (Nicholson's ratio,
+# 1.05–1.12, assumes the sweep started at zero current; here it did not, so both are given.)
+vispectra: 1
+recipe:
+  name: CV — TEMPO, 100 cycles
+  description: Anodic and cathodic peaks of four cycles; E½, ΔEp and the current ratio, to see whether the couple holds up.
+
+data:
+  x_unit: V
+  y_quantity: current
+
+columns:
+  x: 0
+  y: [1, 4, 151, 298]
+
+series:
+  1: {label: 'cycle 1'}
+  4: {label: 'cycle 2'}
+  151: {label: 'cycle 51'}
+  298: {label: 'cycle 100'}
+
+pipeline:
+  - {type: echem.cv_peaks}
+
+axis:
+  x: {label: 'E (V)'}
+  y: {label: 'i (A)'}

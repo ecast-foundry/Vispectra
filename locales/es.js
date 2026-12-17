@@ -615,7 +615,7 @@ export default {
   "run.problems": "{n} cosas que no entiende (se dejan fuera)",
   "run.by_default": "tomado por defecto",
   "run.not_its_data": "No parece los datos de la receta: se dejó sin tratar (--force lo trata).",
-  "run.written": "Escrito en {dir}/: results.csv ({n} valores), run.json, un resumen y los datos tratados por archivo.",
+  "run.written": "Escrito en {dir}/: results.csv ({n} valores), run.json, y por archivo su reporte (.html para leer o imprimir, .report.json, .md), sus datos tratados y su figura.",
   "run.diag.RUN_READ_FAILED": "No se pudo leer: {message}",
   "run.diag.RUN_COMPILE_FAILED": "No se leyó como tabla ({reason}).",
   "run.diag.RUN_AMBIGUOUS_FORMAT": "Sus comas pueden ser decimales o separadores: ábrelo una vez en la app para decidir.",

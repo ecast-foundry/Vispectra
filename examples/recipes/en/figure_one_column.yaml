@@ -1,0 +1,17 @@
+# English copy of ../figura_una_columna.yaml
+# Only format and export: the figure ready for a journal.
+# Works with any file and any treatment.
+vispectra: 1
+recipe:
+  name: One-column figure
+
+graph:
+  template: single_column
+  fontFamily: serif
+  tickDirection: in
+  mirrorTicks: true
+  legendFrame: none
+
+export:
+  format: pdf
+  name: '{file}_fig'

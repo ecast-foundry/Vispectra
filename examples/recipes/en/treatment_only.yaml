@@ -1,0 +1,9 @@
+# English copy of ../solo_tratamiento.yaml
+# Only the treatment: what a colleague sends you in a chat.
+# Drop it on Vispectra (or "Recipe…") with any spectrum open:
+# it smooths and brings each curve to 0–1. It uses no fixed x, so it works
+# for any file; it does not touch columns, axes or style, and it stays
+# active for the next files.
+pipeline:
+  - {type: smooth.savgol, window: 11, order: 2}   # an irregular grid is resampled by itself
+  - {type: normalize.minmax}

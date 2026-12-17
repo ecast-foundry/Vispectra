@@ -1,0 +1,34 @@
+# English copy of ../pl_apagamiento_termico.yaml
+# Thermal quenching of photoluminescence: activation energy of the non-radiative channel (Arrhenius).
+# Example: examples/fluorescence/synthetic/pl_temperature_ccd.txt (synthetic, 10–410 K; made with
+# I(T) = 60000 / (1 + 60·exp(−60 meV/kT)) for the main band and 20 meV for the 708 nm defect band).
+# The temperatures come from the column names (T=10K … T=410K).
+# Result: Eₐ = 60.0 ± 0.1 meV, A = 59.9, T½ = 170 K.
+# Careful: without smoothing, the height of a weak, noisy peak comes out a little high (the maximum of the noise),
+# and Eₐ falls to 59.1 meV. That is why the median and Savitzky–Golay go first. The background is taken where there is
+# no emission (520–530 nm): at 760–780 nm the tail of the defect band is still there, strong when cold.
+# For the defect band: range: [690, 730] gives Eₐ = 19.6 meV.
+vispectra: 1
+recipe:
+  name: PL — thermal quenching (Arrhenius)
+  description: Band height against temperature; Eₐ, A and T½ of the non-radiative channel.
+
+data:
+  x_unit: nm
+  y_quantity: intensity
+
+columns:
+  x: 'wavelength|nm'
+  y: {match: '^T='}
+
+pipeline:
+  - {type: smooth.median, window: 5}
+  - {type: smooth.savgol, window: 21, order: 3}
+  - {type: baseline.offset, range: [520, 530]}
+  - type: fluorescence.thermal_quenching
+    signal: max          # the height; area if the band keeps its shape
+    range: [560, 660]    # the main band, with its shift (Varshni)
+
+axis:
+  x: {label: 'λ (nm)'}
+  y: {label: 'Intensity (counts)'}

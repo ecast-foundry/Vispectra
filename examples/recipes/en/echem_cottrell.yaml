@@ -1,0 +1,31 @@
+# English copy of ../echem_cottrell.yaml
+# Chronoamperometry: a potential step and the Cottrell equation, i = nFAC·√D/√(πt).
+# Example: examples/electrochemistry/synthetic/chrono_ferricyanide_step.csv (synthetic,
+# examples/tools/generate_hydro.mjs: ferricyanide 5.0 mM, D = 7.2×10⁻⁶ cm²/s, 3 mm disk, n = 1,
+# with the double-layer charging in the first milliseconds).
+# The window leaves out those first milliseconds (charging) and the long times (convection).
+# Result: D = 7.2×10⁻⁶ cm²/s; i·√t flat within the window. From t = 0, Vispectra warns that
+# i·√t is not flat: double-layer charging is not diffusion.
+vispectra: 1
+recipe:
+  name: Chronoamperometry — Cottrell
+  description: i against t^-½; D from the area, the concentration and n.
+
+data:
+  y_quantity: current
+
+columns:
+  x: 0
+  y: [1]
+
+pipeline:
+  - type: echem.cottrell
+    range: [0.05, 10]      # s
+    current_unit: µA
+    area_cm2: 0.0707
+    conc_mm: 5.0
+    n_electrons: 1
+
+axis:
+  x: {label: 't (s)'}
+  y: {label: 'i (µA)'}

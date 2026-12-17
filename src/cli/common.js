@@ -7,11 +7,13 @@
 // ============================================================
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { compile } from '../main.js';
 import { runRecipes } from '../services/run.js';
 import { t, hasTranslation, setLanguage } from '../i18n.js';
 import { formatDiagnostic, stepSummary } from '../ui/sciencePanel.js';
-import { buildSummary } from '../ui/summary.js';
+import { buildReport, reportMarkdown, reportJSON } from '../ui/summary.js';
+import { reportHtml } from '../ui/reportHtml.js';
 import { resultLabel } from '../ui/resultsPanel.js';
 import { setFontLoader } from '../plot/vdom.js';
 import { figureSVG } from '../plot/headless.js';
@@ -33,7 +35,7 @@ export function useLanguage(lang) {
 }
 
 /** Files that are not data: recipes, documents, pictures, outputs. */
-export const DATA_SKIP = /^\.|^~\$|\.(ya?ml|md|pdf|png|jpe?g|svg|zip|json)$/i;
+export const DATA_SKIP = /^\.|^~\$|\.(ya?ml|md|pdf|png|jpe?g|svg|zip|json|html?)$/i;
 export const isRecipeFile = (p) => /\.ya?ml$/i.test(p);
 
 /**
@@ -67,6 +69,7 @@ export function fileFor({ abs, rel, size }) {
   const buf = fs.readFileSync(abs);
   return {
     name: path.basename(abs), path: rel || path.basename(abs), size,
+    sha256: crypto.createHash('sha256').update(buf).digest('hex'),
     async arrayBuffer() { return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length); },
     async text() { return buf.toString('utf8'); },
   };
@@ -115,12 +118,17 @@ export async function runAndDescribe({ recipes, files, force = false, figure = t
     f.by_default = (f.by_default || []).map((d) => ({ ...d, text: byDefaultText(d) }));
     f.headline = oneLineResults(f);
     if (f.pipeline) {
-      f.summary = buildSummary({
-        file: f.name, recipeName: f.recipe || '', x: f.x?.name, series: f.y?.map((c) => f.labels?.[c.index] || c.name),
+      const src = files.find((q) => q.name === f.name);
+      f.report = buildReport({
+        file: f.name, ...(src ? { size: src.size, sha256: src.sha256 } : {}), ...(f.reading ? { reading: f.reading } : {}),
+        recipeName: f.recipe || '', x: f.x?.name, series: f.y?.map((c) => f.labels?.[c.index] || c.name),
         units: f.units, outUnits: f.outUnits, pipeline: f.pipeline, results: f.results, diagnostics: f.diagnostics,
         columnLabel: (i) => (i === null || i === undefined ? t('sci.ui.whole_series') : f.labels?.[i] ?? `Col ${i}`),
         date: new Date().toISOString().slice(0, 10),
+        ...(f.record ? { record: f.record } : {}),
+        recipeYaml: recipes.find((q) => q.id === f.routed?.recipe)?.text || '',
       });
+      f.summary = reportMarkdown(f.report);
     }
   }
   return run;
@@ -140,12 +148,18 @@ export function writeRun(run, dir) {
   const used = new Set();
   const files = [];
   for (const f of run.files) {
-    const { processed, tidy, figure, ...rest } = f;
+    const { processed, tidy, figure, report, ...rest } = f;
     const entry = { ...rest };
     let base = stem(f.name);
     while (used.has(base)) base += '_';
     used.add(base);
     if (f.summary) { put(`${base}.md`, f.summary); entry.summary_file = `${base}.md`; }
+    if (report) {
+      // The report for people (with its figure inline) and for programs.
+      put(`${base}.html`, reportHtml(figure ? { ...report, figure: { svg: figure.svg, width: figure.width, height: figure.height } } : report));
+      put(`${base}.report.json`, reportJSON(report));
+      entry.report_files = { html: `${base}.html`, json: `${base}.report.json` };
+    }
     if (figure) {
       let fig = stem(figure.name || base);
       while (used.has(`fig:${fig}`)) fig += '_';

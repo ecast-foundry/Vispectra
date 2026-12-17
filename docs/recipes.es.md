@@ -17,7 +17,8 @@ columnas coinciden con ^t_»* o *«Enfoque: alrededor del máximo en x = 664
 Implementación: `src/services/recipe.js` (puro, probado en
 `tests/services/recipe.test.js`); se aplica desde `src/ui.js`; las
 preguntas las muestra `src/ui/askModal.js`. Ejemplos en
-`examples/recipes/`, que se prueban contra la galería en
+`examples/recipes/` (copias en inglés que hacen lo mismo en
+`examples/recipes/en/`), que se prueban contra la galería en
 `tests/examples/recipes.test.js`.
 
 ## La configuración, en vivo

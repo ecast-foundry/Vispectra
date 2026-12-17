@@ -403,6 +403,7 @@ diferentes: `layout: keep` as mantém como pares x/y. Com
 do mesmo arquivo em 285,31 eV dá a carga (−0,51 eV), e o dubleto Sn 3d
 (8,41 eV, 2:3) com larguras limitadas sobre um Shirley ativo põe o Sn 3d5/2
 em 486,78 eV, FWHM 1,71 eV.
+- **Ref.** Wagner et al., *Surf. Interface Anal.* 3 (1981) 211.
 
 ## Eletroquímica
 
@@ -446,6 +447,7 @@ ela vem.
   razão 0,93–0,99. O par aguenta 100 ciclos. Um corante em THF
   ([`echem_cv_colorante.yaml`](../../examples/recipes/echem_cv_colorante.yaml))
   não tem pico anódico antes de 0,85 V: ele diz, e dá o catódico.
+- **Ref.** Nicholson, *Anal. Chem.* 38 (1966) 1406; Elgrishi et al., *J. Chem. Educ.* 95 (2018) 197.
 
 ### `echem.scan_rate` — Velocidade de varrimento (Randles–Ševčík, b)
 
@@ -471,6 +473,7 @@ ela vem.
   Em voltametrias reais de Ni(OH)₂ a 20–100 mV/s, sem picos claros, b a
   0,3 V é 1,26 ± 0,09 (superfície); a 0,4–0,5 V as velocidades dispersam
   demais para dizer, e ele diz.
+- **Ref.** Bard & Faulkner (2001), §6.2; Lindström et al., *J. Phys. Chem. B* 101 (1997) 7717.
 
 ### `echem.tafel` — Inclinação de Tafel
 
@@ -491,6 +494,7 @@ ela vem.
   corrigir, 88 com 1,0 Ω e 63 com 1,5 Ω. As quatro amostras dão 116–135
   sem corrigir. A inclinação que você reportar depende mais da resistência
   que do ajuste: dê as duas.
+- **Ref.** Bard & Faulkner, *Electrochemical Methods*, 2nd ed. (2001), §3.4; Shinagawa, Garcia-Esparza & Takanabe, *Sci. Rep.* 5 (2015) 13801.
 
 ### `echem.cottrell` — Cronoamperometria (Cottrell)
 

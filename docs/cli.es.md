@@ -33,7 +33,9 @@ Escribe, en `--out` (por defecto `vispectra-out/`):
 | --- | --- |
 | `results.csv` | cada valor, una fila por archivo × serie × paso × campo, con su error estándar y unidad |
 | `run.json` | todo: cómo se leyó cada archivo, las columnas tomadas, las notas, las respuestas tomadas por defecto, resultados, avisos y el registro de cada paso |
-| `<archivo>.md` | el resumen de cada archivo, como **Resultados → Copiar resumen** en la app |
+| `<archivo>.html` | el reporte, para leer o imprimir a PDF: la figura, el archivo y su SHA-256, cómo se leyó, los pasos, cada resultado con su error y método, los avisos, de dónde viene cada método y la receta |
+| `<archivo>.report.json` | el mismo reporte para programas: cada número con su error, unidad y método, y el registro de cada paso |
+| `<archivo>.md` | lo mismo en Markdown, como **Resultados → Copiar resumen** en la app |
 | `<archivo>.treated.csv` | los datos tratados: X y cada serie |
 | `<archivo>.svg` | la figura, como la exporta la app (con el nombre de `export.name` de la receta, si tiene) |
 

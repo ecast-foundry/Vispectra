@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compile } from '../../src/main.js';
-import { runBatch, flattenValues, toCSV } from '../../src/services/batch.js';
+import { runBatch, flattenValues, toCSV, batchRecord } from '../../src/services/batch.js';
 import { compilePattern, parseFileName, previewNames } from '../../src/services/filenameMeta.js';
 
 const G = (x, c, w) => Math.exp(-4 * Math.LN2 * ((x - c) / w) ** 2);
@@ -120,4 +120,25 @@ test('runBatch (series): no numbers from the pattern → natural order of the na
   const files = ['s10.csv', 's2.csv', 's1.csv'].map((n, i) => mbFile(n, 1, { seed: i + 9 }));
   const out = await runBatch(files, { compile, mode: 'series', units: { xUnit: 'nm', yQuantity: 'absorbance' }, pipeline: [] });
   assert.deepEqual(out.series.y.map((c) => out.series.labels[c]), ['s1.csv', 's2.csv', 's10.csv']);
+});
+
+test('the record of a batch: how each file was read and what each step did, per file and for the series', async () => {
+  const pipeline = [{ type: 'smooth.savgol', window: 9, order: 2 }, { type: 'kinetics.pseudo_first_order', signal: 'max', range: [600, 720] }];
+  const units = { xUnit: 'nm', yQuantity: 'absorbance' };
+  const files = await runBatch(campaign(), { compile, mode: 'files', units, pipeline: pipeline.slice(0, 1) });
+  const rf = batchRecord(files);
+  const one = rf.files.find((f) => f.name === 'MB_0min_r1.csv');
+  assert.equal(one.reading.reader, 'text');
+  assert.ok(one.reading.rows > 100);
+  assert.equal(one.record.steps[0].op, 'smooth.savgol');
+  assert.equal(one.record.steps[0].params.given.window, 9);
+  assert.ok(one.record.steps[0].columns[0].change.rms > 0, 'the smoothing moved the curve');
+  assert.equal(rf.files.find((f) => f.name === 'notes.csv').record, undefined, 'a file not read has no steps');
+  const series = await runBatch(campaign(), { compile, mode: 'series', pattern: 'MB_{time:min}min_r{replicate}', units, pipeline });
+  const rs = batchRecord(series, { recipe: 'test' });
+  assert.equal(rs.recipe, 'test');
+  assert.deepEqual(rs.series.steps.map((s) => s.op), ['smooth.savgol', 'kinetics.pseudo_first_order']);
+  assert.equal(rs.series.file.files.length, 6);
+  assert.equal(rs.files.find((f) => f.name === 'MB_30min_r1.csv').meta.time, 30);
+  assert.doesNotThrow(() => JSON.stringify(rs));
 });

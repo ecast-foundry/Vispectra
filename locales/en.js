@@ -616,7 +616,7 @@ export default {
   "run.problems": "{n} things not understood (left out)",
   "run.by_default": "taken by default",
   "run.not_its_data": "Does not look like the recipe's data: left untreated (--force treats it).",
-  "run.written": "Written in {dir}/: results.csv ({n} values), run.json, a summary and the treated data per file.",
+  "run.written": "Written in {dir}/: results.csv ({n} values), run.json, and per file its report (.html to read or print, .report.json, .md), treated data and figure.",
   "run.diag.RUN_READ_FAILED": "Could not be read: {message}",
   "run.diag.RUN_COMPILE_FAILED": "Not read as a table ({reason}).",
   "run.diag.RUN_AMBIGUOUS_FORMAT": "Its commas could be decimals or separators: open it in the app once to decide.",

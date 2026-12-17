@@ -1,0 +1,34 @@
+# English copy of ../ftir_carbonilo_envejecimiento.yaml
+# FTIR of polymer films: how much carbonyl did ageing produce?
+# Example: examples/ftir/synthetic/ftir_polymer_films_eu.csv (European format, decreasing x)
+vispectra: 1
+recipe:
+  name: FTIR — carbonyl
+  description: Turns %T into absorbance, corrects the baseline, reverses the axis as is usual in IR and focuses on the carbonyl band.
+
+expect:
+  x_range: [400, 4000]        # cm-1: opening a UV-Vis file with this recipe asks
+
+data:
+  x_unit: cm-1
+  y_quantity: transmittance_pct
+
+columns:
+  x: 'wavenumber|cm-1|número de onda'
+  y: {match: 'PE', exclude: 'PET'}       # polyethylene only, new and aged
+
+pipeline:
+  - {type: convert.transmittance_to_absorbance}
+  - {type: baseline.rubberband}
+  - {type: integrate.area, range: [1650, 1800]}
+
+axis:
+  x: {label: 'Wavenumber (cm⁻¹)', invert: true}
+  y: {label: 'Absorbance'}
+
+focus:
+  x: {around: 1715, width: 300}
+  y: {from: 0}
+
+highlight:
+  series: aged

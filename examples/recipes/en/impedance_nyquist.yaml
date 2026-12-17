@@ -1,0 +1,18 @@
+# English copy of ../impedancia_nyquist.yaml
+# Impedance: a Nyquist plot (x = Z', which is not monotonic).
+# Example: examples/electrochemistry/synthetic/abstract_impedance_randles.csv
+vispectra: 1
+recipe:
+  name: Nyquist
+
+columns:
+  x: {match: "^Z'/", monotonic: false}
+  y: {match: "^-Z''"}
+
+axis:
+  x: {label: "Z' (Ω)"}
+  y: {label: "−Z'' (Ω)"}
+
+frame:
+  width: 600
+  height: 600

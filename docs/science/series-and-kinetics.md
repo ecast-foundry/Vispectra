@@ -352,6 +352,7 @@ wavelength of every spectrum** at once, as a matrix D (spectra × wavelengths).
   means just disappearance, rank 2 means A → B, rank ≥ 3 means more species.
   Always do this before MCR-ALS or global fitting.
 - **Phase:** S3.
+- **Ref.** Henry & Hofrichter, *Methods Enzymol.* 210 (1992) 129.
 
 ### `series.mcr_als` — Pure species (MCR-ALS)
 

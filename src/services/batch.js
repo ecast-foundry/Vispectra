@@ -29,6 +29,7 @@ import { compilePattern, parseFileName } from './filenameMeta.js';
 import { convertTime } from './seriesTimes.js';
 import { detectLayouts, applyLayout } from './layout.js';
 import { toNumber as num } from '../util/text.js';
+import { auditForAssistant, readingOf, AUDIT_FORMAT } from './audit.js';
 
 const yieldToBrowser = () => new Promise((r) => setTimeout(r, 0));
 const isEstimate = (v) => v && typeof v === 'object' && 'value' in v && 'stderr' in v;
@@ -81,6 +82,19 @@ const severityRank = { error: 3, warn: 2, info: 1 };
  *   concUnit     unit of {conc} values
  *   onProgress   (done, total, name) => void
  */
+/**
+ * The record of a batch (services/audit.js), one per file and one for
+ * the series: how each file was read, and what each step did and decided.
+ */
+export function batchRecord(res, { recipe = null } = {}) {
+  return {
+    format: AUDIT_FORMAT,
+    ...(recipe ? { recipe } : {}),
+    files: res.files.map((f) => ({ name: f.name, status: f.status, ...(f.meta && Object.keys(f.meta).length ? { meta: f.meta } : {}), reading: f.reading || null, ...(f.record ? { record: f.record } : {}) })),
+    ...(res.series?.record ? { series: res.series.record } : {}),
+  };
+}
+
 export async function runBatch(files, opts) {
   const { compile, pipeline = [], units = {}, columns = {}, pattern = '', mode = 'files', concUnit = 'mg/L', onProgress = () => {} } = opts;
   const compiled = pattern ? compilePattern(pattern) : null;
@@ -113,6 +127,7 @@ export async function runBatch(files, opts) {
       entry.diagnostics.push({ severity: 'error', code, params: { reason: first?.code || result?.status || 'no columns' } });
       continue;
     }
+    entry.reading = readingOf(result);
     if (result.status === 'partial') entry.diagnostics.push({ severity: 'warn', code: 'BATCH_PARTIAL', params: { failed: result.failedRows, rows: result.totalRows } });
     // A file that needs one more step (spectra in rows, X declared in the
     // header, x/y pairs) gets the proposed reading: a batch cannot ask
@@ -121,6 +136,7 @@ export async function runBatch(files, opts) {
     let table;
     if (layout) {
       table = applyLayout(layout, result, 0).columns;
+      entry.reading = readingOf(result, { layout: layout.kind });
       entry.diagnostics.push({ severity: 'info', code: 'BATCH_LAYOUT_APPLIED', params: { kind: layout.kind } });
     } else {
       table = deduplicateColumns(result.columns).unique;
@@ -139,6 +155,7 @@ export async function runBatch(files, opts) {
       entry.results = r.results;
       entry.processed = { columns: r.columns, x: pick.x, y: pick.y };
       entry.outUnits = r.units;
+      entry.record = auditForAssistant({ ...r.audit, file: { name: file.name, rows: table[0]?.length ?? 0, columns: table.length, x: pick.x, y: pick.y, ...units } });
       for (const res of r.results) {
         const column = res.column === null ? 'series' : `Col ${res.column}`;
         for (const row of flattenValues(res.result.values)) {
@@ -223,7 +240,8 @@ function runAsSeries(loaded, { pipeline, units, concUnit, out }) {
     }
   }
   // rawColumns: the combined table before the pipeline (to open it in the app).
-  return { rawColumns: columns, columns: r.columns, labels, times, conc, temps, timeUnit, concUnit, tempUnit, results: r.results, diagnostics, x: 0, y: yIdx, units: r.units };
+  const record = auditForAssistant({ ...r.audit, file: { name: '(series)', files: loaded.map((l) => l.entry.name), rows: grid.length, columns: columns.length, ...units } });
+  return { record, rawColumns: columns, columns: r.columns, labels, times, conc, temps, timeUnit, concUnit, tempUnit, results: r.results, diagnostics, x: 0, y: yIdx, units: r.units };
 }
 
 /** CSV text from rows of objects (columns = union of keys, in first-seen order). */

@@ -1,0 +1,37 @@
+# English copy of ../xps_ti2p.yaml
+# XPS of Ti 2p: charge correction and Ti⁴⁺ / Ti³⁺ doublets with fixed split and ratio, on an active Shirley.
+# On that file it gives Ti³⁺ = 15.0 % of the Ti (the value it was made with: 15 %).
+# Example: examples/xps/synthetic/xps_TiO2_Ti2p.csv (synthetic: Ti⁴⁺ 458.8 eV, Ti³⁺ 457.3 eV and 15 % of the Ti, charge +0.6 eV).
+# The charge comes from C 1s: open xps_TiO2_C1s.csv with xps_c1s_charge.yaml; it says how far to shift (here −0.6 eV).
+vispectra: 1
+recipe:
+  name: XPS — Ti 2p, Ti⁴⁺ and Ti³⁺
+  description: Shifts the energy for charging and fits two 2p doublets (5.7 eV, areas 1:2) together with their Shirley background.
+
+expect:
+  x_range: [445, 480]       # eV (binding energy)
+
+data:
+  x_unit: eV
+  y_quantity: intensity
+
+pipeline:
+  - {type: correct.x_shift, by: -0.6}             # from C 1s: 285.4 → 284.8 eV
+  # The Shirley background is fitted with the bands (baseline: shirley): steadier than subtracting it first.
+  # The window must include flat background on both sides.
+  - type: fit.deconvolve
+    profile: pseudo_voigt
+    centers: [458.8, 457.3]                       # 2p3/2 of Ti⁴⁺ and Ti³⁺
+    doublet_split: 5.7
+    doublet_ratio: 0.5
+    center_tolerance: 0.5
+    baseline: shirley
+    domain: native
+    range: [450, 475]
+
+axis:
+  x: {label: 'Binding energy (eV)', invert: true}
+  y: {label: 'Counts'}
+
+focus:
+  x: [452, 470]

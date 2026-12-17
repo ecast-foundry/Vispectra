@@ -14,7 +14,7 @@ const recipes = new URL('../../examples/recipes/', import.meta.url);
 const codes = (yaml) => validateRecipe(parseYAML(yaml)).map((p) => `${p.path} ${p.code}${p.params.suggestion ? ` → ${p.params.suggestion}` : ''}`);
 
 test('every example recipe passes', () => {
-  for (const f of readdirSync(recipes)) {
+  for (const f of readdirSync(recipes, { recursive: true }).filter((n) => n.endsWith('.yaml'))) {
     assert.deepEqual(validateRecipe(parseYAML(readFileSync(new URL(f, recipes), 'utf8'))), [], f);
   }
 });

@@ -43,7 +43,9 @@ import { TEMPLATE_EXAMPLE, templateConfig } from './services/infographicTemplate
 import { initTryCases } from './ui/tryCasesPanel.js';
 import { initAnnotationsPanel, isPictureFile } from './ui/annotationsPanel.js';
 import { downloadBlob } from './util/dom.js';
-import { buildSummary } from './ui/summary.js';
+import { buildSummary, buildReport, reportJSON } from './ui/summary.js';
+import { reportHtml } from './ui/reportHtml.js';
+import { auditForAssistant } from './services/audit.js';
 import { applySamples, isProjectConfig, projectFromConfig, completeProject, projectToConfig, emptyProject, newSample } from './services/samples.js';
 import { isInfographic, parseInfographic, assignFiles, panelRecipe } from './services/infographic.js';
 import { panelLetter } from './services/mosaic.js';
@@ -117,6 +119,8 @@ let currentNames = null; // { tableColumn: name } from the file header
 let currentFileName = '';
 // How the open file was read (services/audit.js readingOf), for the Record.
 let currentReading = null;
+// The open file's size and SHA-256 (for the report), computed after it opens.
+let currentFileInfo = null;
 // The recipe that is applied to every file opened (services/recipe.js):
 // { recipe, source, notes: [{ key, params, severity }] }.
 let activeRecipe = null;
@@ -332,7 +336,9 @@ export function initUI(procesarFn, graficarFn) {
   });
   // The last full run of the pipeline, for the summary (ui/summary.js).
   let lastRun = null;
-  const summaryText = () => {
+  // What the report says (ui/summary.js buildReport): one model for the
+  // Markdown, the HTML and the JSON.
+  const reportInputs = () => {
     if (!columnasGlobales || !lastRun) return null;
     const { full, xIndex, yIndices } = lastRun;
     const recipe = stateToRecipe(stateToConfig(state), { name: activeRecipe ? recipeName(activeRecipe) : '', xName: currentNames?.[xIndex] || '' });
@@ -353,8 +359,11 @@ export function initUI(procesarFn, graficarFn) {
       ...(data ? { data } : {}),
       ...(recipe.pipeline ? { pipeline: recipe.pipeline } : {}),
     };
-    return buildSummary({
+    const info = currentFileInfo && currentFileInfo.name === currentFileName ? currentFileInfo : null;
+    return {
       file: currentFileName,
+      ...(info ? { size: info.size, ...(info.sha256 ? { sha256: info.sha256 } : {}) } : {}),
+      ...(currentReading ? { reading: currentReading } : {}),
       shape: t('summary_shape', { cols: columnasGlobales.length, rows: columnasGlobales[0]?.length || 0 }),
       recipeName: activeRecipe ? recipeName(activeRecipe) : '',
       x: Number.isInteger(xIndex) ? (currentNames?.[xIndex] || `${t('col_prefix')} ${xIndex}`) : '',
@@ -367,16 +376,24 @@ export function initUI(procesarFn, graficarFn) {
       columnLabel: resultLabel,
       recipeYaml: stringifyYAML(redo),
       date: new Date().toISOString().slice(0, 10),
-    });
+    };
   };
+  const summaryText = () => { const o = reportInputs(); return o ? buildSummary(o) : null; };
   const resultsPanel = initResultsPanel({
     summary: {
       text: summaryText,
-      save: () => {
-        const text = summaryText();
-        if (!text) return;
+      // .md: the summary; .html: the report with its figure, to read or print to PDF; .json: for programs, with the record.
+      save: async (kind = 'md') => {
+        const o = reportInputs();
+        if (!o) return;
         const base = currentFileName ? currentFileName.replace(/\.[^.]+$/, '') : 'vispectra';
-        downloadBlob(text, `${base}_summary.md`, 'text/markdown;charset=utf-8');
+        if (kind === 'html') {
+          const figure = await withExportFigure(async (svg) => ({ svg: new XMLSerializer().serializeToString(exportableCopy(svg)), width: state.frame.width, height: state.frame.height }));
+          downloadBlob(reportHtml(buildReport({ ...o, figure })), `${base}_report.html`, 'text/html;charset=utf-8');
+        } else if (kind === 'json') {
+          const record = lastRun?.full?.audit ? auditForAssistant({ ...lastRun.full.audit, ...auditContext() }) : null;
+          downloadBlob(reportJSON(buildReport({ ...o, ...(record ? { record } : {}) })), `${base}_report.json`, 'application/json');
+        } else downloadBlob(buildSummary(o), `${base}_summary.md`, 'text/markdown;charset=utf-8');
       },
     },
   });
@@ -439,10 +456,8 @@ export function initUI(procesarFn, graficarFn) {
   // ── Inspector (right pane): tabs "Step" | "Results" | "Record" ──
   const inspector = document.getElementById('inspector');
   const auditPane = document.getElementById('sciAudit');
-  const auditPanel = auditPane ? initAuditPanel(auditPane, {
-    columnLabel: (i) => seriesLabel(i),
-    // What was open: the file, its columns and units (the record's head).
-    context: () => (columnasGlobales ? {
+  // What was open: the file, its columns and units (the record's head).
+  const auditContext = () => (columnasGlobales ? {
       file: {
         name: currentFileName || state.exportName || null,
         rows: columnasGlobales[0]?.length ?? 0,
@@ -457,8 +472,8 @@ export function initUI(procesarFn, graficarFn) {
         columns: { x: currentNames?.[state.columnConfig?.x ?? 0] ?? state.columnConfig?.x ?? null, y: getActiveYIndices().map((i) => currentNames?.[i] ?? i) },
         ...(activeRecipe.notes?.length ? { decided: activeRecipe.notes.map((n) => t(n.key, n.params)) } : {}),
       } } : {}),
-    } : {}),
-  }) : null;
+  } : {});
+  const auditPanel = auditPane ? initAuditPanel(auditPane, { columnLabel: (i) => seriesLabel(i), context: auditContext }) : null;
   const showTab = (name) => {
     if (!inspector) return;
     inspector.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
@@ -1992,6 +2007,11 @@ export function initUI(procesarFn, graficarFn) {
           currentNames = guessColumnNames(result.preamble || [], finalIndices, result.firstRow);
         }
         currentFileName = name;
+        {
+          const info = { name, size: archivos[0]?.size ?? null, sha256: null };
+          currentFileInfo = info;
+          Promise.resolve(archivos[0]?.arrayBuffer?.()).then((b) => (b ? sha256Hex(b) : null)).then((h) => { info.sha256 = h; }).catch(() => {});
+        }
         currentReading = readingOf(result, {
           ...(layout ? { layout: layout.kind || 'changed', ...(layout.note ? { layout_note: t(layout.note.key, layout.note.params) } : {}) } : {}),
           ...(finalColumns.length < result.columns.length ? { duplicate_columns_merged: result.columns.length - finalColumns.length } : {}),

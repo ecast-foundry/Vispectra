@@ -189,7 +189,7 @@ async function runRecipe(args) {
       figure: f.figure ? path.join(dir, f.figure.file) : null,
       ...(args.record ? { record: f.record } : {}),
     })),
-    written: ['results.csv', 'run.json', 'a summary (.md), the treated data (.treated.csv) and the figure (.svg) per file'],
+    written: ['results.csv', 'run.json', 'per file: the summary (.md), the report (.html, with the figure; .report.json), the treated data (.treated.csv) and the figure (.svg)'],
   };
 }
 

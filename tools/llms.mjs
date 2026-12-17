@@ -185,6 +185,16 @@ export const EXAMPLES = {
   'raman_carbon.yaml': 'Raman of a carbon: D and G fitted together, A_D/A_G and the crystallite size La (Cançado).',
 };
 
+/** Each example's English copy (examples/recipes/en/), by its original's name. */
+export function englishCopies() {
+  const out = {};
+  for (const f of fs.readdirSync(path.join(ROOT, 'examples/recipes/en')).filter((n) => n.endsWith('.yaml'))) {
+    const of = /^# English copy of \.\.\/([\w.-]+\.yaml)/.exec(read(`examples/recipes/en/${f}`))?.[1];
+    if (of) out[of] = f;
+  }
+  return out;
+}
+
 // ── llms.txt ──
 
 /**
@@ -210,7 +220,8 @@ export function plannedOperations() {
 const enumOf = (n) => (n?.enum || []).map((v) => `\`${v}\``).join(', ');
 
 export function llmsTxt() {
-  const examples = Object.entries(EXAMPLES).map(([f, d]) => `- [${f}](examples/recipes/${f}): ${d}`);
+  const en = englishCopies();
+  const examples = Object.entries(EXAMPLES).map(([f, d]) => (en[f] ? `- [${en[f]}](examples/recipes/en/${en[f]}): ${d}` : `- [${f}](examples/recipes/${f}): ${d}`));
   return `# Vispectra
 
 > Vispectra turns spectroscopy files from any instrument into treated data, numbers with their uncertainties, and publication figures and posters. It runs entirely in the browser (and as a desktop app for Windows and Linux), offline, with no account and no server: the user's data never leave their computer. What it does with a file can be written as a YAML **recipe**, which is how an assistant drives it.
@@ -240,7 +251,7 @@ There is no API and no server: the assistant writes YAML (a recipe), the user dr
 2. Write only the sections needed (every key is optional). The sections: ${Object.keys(RECIPE_SPEC).filter((k) => !SKIP_KEYS.includes(k)).map((k) => `\`${k}\``).join(', ')}. Each key with the values it takes: [recipe-keys.md](docs/recipe-keys.md).
 3. Use only operation ids and parameters from [operations.md](docs/operations.md); check the whole recipe against [recipe.schema.json](docs/recipe.schema.json). Vispectra checks it again and lists what it could not follow, with a suggestion ("fontFamly → fontFamily").
 4. Give it as a \`.yaml\` file. The user drops it on the app with the data files (or a folder, or a .zip); it applies to every file opened after it.
-5. Read the results back: **Results → Copy summary** gives Markdown with the data, the steps in order, every result with its standard error and method, what Vispectra warned about, and the recipe that redoes it. When the user pastes one, explain what the numbers mean and whether the warnings matter, using the methods in [operations.md](docs/operations.md) and the science pages; to change something, return the recipe edited.
+5. Read the results back: **Results → Copy summary** gives Markdown with the data (file, SHA-256, how it was read), the steps in order, every result with its standard error and method, what Vispectra warned about, the methods' references, and the recipe that redoes it (\`.json\` beside it: the same as JSON). When the user pastes one, explain what the numbers mean and whether the warnings matter, using the methods in [operations.md](docs/operations.md) and the science pages; to change something, return the recipe edited.
 6. Inside each step: **Record → Copy for an assistant** gives JSON per step: \`params.given\` and \`params.defaults\`, each curve in/out and how much it moved (\`columns[].change\`), what the operation decided (\`notes\`: iterations, convergence, windows, candidates left out), warnings, time. Use it to explain why a result came out so.
 
 A minimal recipe:
@@ -267,7 +278,6 @@ export: {format: pdf}
 - Text in titles uses TeX-like markup without dollars: \`E_{g}\`, \`cm^{-1}\`, \`(\\alpha h\\nu)^{2}\`.
 - \`optical.tauc_plot\` turns the figure into the Tauc plot: put the measurement (\`optical.tauc\`) before it.
 - XPS: \`x_unit: eV\` (binding energy), \`axis: {x: {invert: true}}\`; charge with \`correct.x_shift\` (C 1s to 284.8); regions with \`fit.deconvolve\`, \`domain: native\`, \`baseline: shirley\` (fitted with the bands) and \`doublet_split\`/\`doublet_ratio\` for spin–orbit pairs; composition with \`xps.atomic_percent\` and the instrument's RSFs.
-- The example recipes below are written in Spanish (names, comments, axis titles): write titles in the user's language.
 
 ### Not available (say so instead of inventing)
 
@@ -375,11 +385,47 @@ export function llmsFull() {
     parts.push(`\n---\n\n<!-- ${SITE}${p} -->\n\n${text.replace(/!\[[^\]]*\]\([^)]*\)\n?/g, '').trim()}\n`);
   }
   parts.push('\n---\n\n# Example recipes\n');
-  for (const f of Object.keys(EXAMPLES)) parts.push(`\n## ${f}\n\n\`\`\`yaml\n${read(`examples/recipes/${f}`).trim()}\n\`\`\`\n`);
+  const en = englishCopies();
+  for (const f of Object.keys(EXAMPLES)) {
+    const rel = en[f] ? `en/${en[f]}` : f;
+    parts.push(`\n## ${rel.replace(/^en\//, '')}\n\n\`\`\`yaml\n${read(`examples/recipes/${rel}`).trim()}\n\`\`\`\n`);
+  }
   return parts.join('');
 }
 
-export const OUTPUTS = { 'llms.txt': llmsTxt, 'docs/operations.md': operationsMd, 'docs/recipe-keys.md': recipeKeysMd, 'llms-full.txt': llmsFull };
+// ── src/science/references.js: each operation's literature, from the science pages ──
+
+/** The **Ref.** of each operation's section in docs/science/*.md (English), by operation id. */
+export function references() {
+  const ids = new Set(listOperations().map((o) => o.id));
+  const out = {};
+  for (const f of fs.readdirSync(path.join(ROOT, 'docs/science')).filter((n) => /^[a-z-]+\.md$/.test(n) && n !== 'README.md').sort()) {
+    for (const sec of read(`docs/science/${f}`).split(/\n(?=#{2,4} )/)) {
+      const named = [...sec.split('\n')[0].matchAll(/`([a-z_]+\.[a-z0-9_]+)`/g)].map((m) => m[1]).filter((id) => ids.has(id));
+      const ref = /\*\*Ref\.\*\*\s*([\s\S]*?)(?=\n\s*-\s\*\*|\n\n|\n#|$)/.exec(sec)?.[1];
+      if (!ref) continue;
+      for (const id of named) if (!out[id]) out[id] = { text: ref.replace(/\s+/g, ' ').trim().replace(/\.$/, ''), page: `docs/science/${f}` };
+    }
+  }
+  return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)));
+}
+
+export function referencesJs() {
+  const lines = Object.entries(references()).map(([id, r]) => `  ${JSON.stringify(id)}: { text: ${JSON.stringify(r.text)}, page: ${JSON.stringify(r.page)} },`);
+  return `// ============================================================
+// SCIENCE — WHERE EACH METHOD COMES FROM
+// ============================================================
+// Generated by tools/llms.mjs from the **Ref.** of each operation in
+// docs/science/*.md; do not edit by hand. The report lists the ones its
+// steps used (ui/summary.js).
+// ============================================================
+export const REFERENCES = {
+${lines.join('\n')}
+};
+`;
+}
+
+export const OUTPUTS = { 'llms.txt': llmsTxt, 'docs/operations.md': operationsMd, 'docs/recipe-keys.md': recipeKeysMd, 'llms-full.txt': llmsFull, 'src/science/references.js': referencesJs };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const check = process.argv.includes('--check');

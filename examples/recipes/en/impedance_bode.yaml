@@ -1,0 +1,16 @@
+# English copy of ../impedancia_bode.yaml
+# Impedance: a Bode plot with logarithmic axes.
+# Example: examples/electrochemistry/synthetic/abstract_impedance_randles.csv
+# No spectroscopy at all: it shows that a recipe speaks of columns and
+# axes, not of a known format.
+vispectra: 1
+recipe:
+  name: Bode |Z|
+
+columns:
+  x: 'freq'
+  y: {match: '\|Z\|'}
+
+axis:
+  x: {scale: log10, label: 'Frequency (Hz)'}
+  y: {scale: log10, label: '|Z| (Ω)'}

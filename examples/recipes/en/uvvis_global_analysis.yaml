@@ -1,0 +1,38 @@
+# English copy of ../uvvis_analisis_global.yaml
+# The whole series at once: how many species there are, a global kinetic model and the pure species.
+# Example: examples/uv-vis/synthetic/uvvis_kinetics_MB_photobleaching.csv (synthetic, made with
+# examples/tools/generate_gallery.js: methylene blue decaying with k = 1.6×10⁻³ s⁻¹ into a product
+# with a band at 520 nm, plus a scattering that grows with time).
+# 400–800 nm is used: below it, the noise of the far UV and the lamp step at 350 nm inflate the SVD.
+# Result: SVD, 3 components; global A → B, k = (1.6004 ± 0.0003)×10⁻³ s⁻¹, no structure in the
+# residual; MCR-ALS with 2 species: methylene blue (maximum at 662 nm, an almost unique spectrum) and a
+# product (520 nm) whose spectrum is ambiguous, because it is never alone.
+# The third SVD component is the growing scattering: A → B → C fits a little better, but its
+# second constant comes out ±450 % and Vispectra says so. It is not a species, it is turbidity.
+vispectra: 1
+recipe:
+  name: UV-Vis — global analysis
+  description: SVD, global kinetic fit A → B and MCR-ALS over the whole series, in 400–800 nm.
+
+data:
+  x_unit: nm
+  y_quantity: absorbance
+
+columns:
+  x: 'wavelength|longitud|nm'
+  y: {match: '^t_'}
+times: header                          # t_30s → 30 s
+labels: {replace: '^t_(\d+)s$', with: '$1 s'}
+
+pipeline:
+  - {type: series.svd, range: [400, 800]}
+  - {type: series.global_fit, model: a_to_b, range: [400, 800]}
+  - {type: series.mcr_als, components: 2, range: [400, 800]}
+
+axis:
+  x: {label: 'Wavelength (nm)'}
+  y: {label: 'Absorbance'}
+
+highlight:
+  series: ends
+  others: fade

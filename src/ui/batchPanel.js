@@ -15,7 +15,7 @@
 // ============================================================
 
 import { t, hasTranslation } from '../i18n.js';
-import { runBatch, toCSV } from '../services/batch.js';
+import { runBatch, toCSV, batchRecord } from '../services/batch.js';
 import { previewNames } from '../services/filenameMeta.js';
 import { formatDiagnostic } from './sciencePanel.js';
 import { el, downloadBlob } from '../util/dom.js';
@@ -153,6 +153,7 @@ export function initBatchPanel({ ids = {}, compile, getContext, onOpenSeries = n
       downloadBlob(toCSV(rows, ['file', 'severity', 'code', 'step', 'message']), `vispectra_batch_diagnostics_${stamp}.csv`, 'text/csv;charset=utf-8');
     });
     button('sci.batch.download_spectra', () => downloadBlob(toCSV(processedRows(last)), `vispectra_batch_spectra_${stamp}.csv`, 'text/csv;charset=utf-8'));
+    button('sci.batch.download_record', () => downloadBlob(JSON.stringify(batchRecord(last), null, 2), `vispectra_batch_record_${stamp}.json`, 'application/json'));
     if (last.series && onOpenSeries) {
       const open = button('sci.batch.open_series', () => { onOpenSeries(last.series, { name: t('sci.batch.series_name', { n: last.series.y.length }) }); $('dialog')?.close(); });
       open.className = 'btn-primary';

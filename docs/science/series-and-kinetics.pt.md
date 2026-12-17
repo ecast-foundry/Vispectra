@@ -363,6 +363,7 @@ vez, como uma matriz D (espectros × comprimentos de onda).
   significa mais espécies. Faça sempre antes de MCR-ALS ou de um ajuste
   global.
 - **Fase:** S3.
+- **Ref.** Henry & Hofrichter, *Methods Enzymol.* 210 (1992) 129.
 
 ### `series.mcr_als` — Espécies puras (MCR-ALS)
 

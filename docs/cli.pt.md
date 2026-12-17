@@ -33,7 +33,9 @@ Grava, em `--out` (por padrão `vispectra-out/`):
 | --- | --- |
 | `results.csv` | cada valor, uma linha por arquivo × série × passo × campo, com seu erro padrão e unidade |
 | `run.json` | tudo: como cada arquivo foi lido, as colunas tomadas, as notas, as respostas tomadas por padrão, resultados, avisos e o registro de cada passo |
-| `<arquivo>.md` | o resumo de cada arquivo, como **Resultados → Copiar resumo** no app |
+| `<arquivo>.html` | o relatório, para ler ou imprimir em PDF: a figura, o arquivo e seu SHA-256, como foi lido, os passos, cada resultado com seu erro e método, os avisos, de onde vem cada método e a receita |
+| `<arquivo>.report.json` | o mesmo relatório para programas: cada número com seu erro, unidade e método, e o registro de cada passo |
+| `<arquivo>.md` | o mesmo em Markdown, como **Resultados → Copiar resumo** no app |
 | `<arquivo>.treated.csv` | os dados tratados: X e cada série |
 | `<arquivo>.svg` | a figura, como o app a exporta (com o nome de `export.name` da receita, se tiver) |
 

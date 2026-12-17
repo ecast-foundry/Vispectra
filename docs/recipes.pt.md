@@ -19,7 +19,8 @@ coincidem com ^t_»* ou *«Enquadramento: em volta do máximo em x = 664
 Implementação: `src/services/recipe.js` (puro, testado em
 `tests/services/recipe.test.js`); é aplicada a partir de `src/ui.js`; as
 perguntas são mostradas por `src/ui/askModal.js`. Exemplos em
-`examples/recipes/`, testados contra a galeria em
+`examples/recipes/` (em espanhol; cópias em inglês que fazem o mesmo
+em `examples/recipes/en/`), testados contra a galeria em
 `tests/examples/recipes.test.js`.
 
 ## A configuração, ao vivo

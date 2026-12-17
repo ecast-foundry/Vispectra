@@ -27,7 +27,7 @@ There is no API and no server: the assistant writes YAML (a recipe), the user dr
 2. Write only the sections needed (every key is optional). The sections: `frame`, `axis`, `graph`, `columns`, `series`, `view`, `annotations`, `data`, `vispectra`, `recipe`, `labels`, `times`, `layout`, `focus`, `highlight`, `expect`, `export`, `files`, `source`, `pipeline`, `per_file`. Each key with the values it takes: [recipe-keys.md](docs/recipe-keys.md).
 3. Use only operation ids and parameters from [operations.md](docs/operations.md); check the whole recipe against [recipe.schema.json](docs/recipe.schema.json). Vispectra checks it again and lists what it could not follow, with a suggestion ("fontFamly → fontFamily").
 4. Give it as a `.yaml` file. The user drops it on the app with the data files (or a folder, or a .zip); it applies to every file opened after it.
-5. Read the results back: **Results → Copy summary** gives Markdown with the data, the steps in order, every result with its standard error and method, what Vispectra warned about, and the recipe that redoes it. When the user pastes one, explain what the numbers mean and whether the warnings matter, using the methods in [operations.md](docs/operations.md) and the science pages; to change something, return the recipe edited.
+5. Read the results back: **Results → Copy summary** gives Markdown with the data (file, SHA-256, how it was read), the steps in order, every result with its standard error and method, what Vispectra warned about, the methods' references, and the recipe that redoes it (`.json` beside it: the same as JSON). When the user pastes one, explain what the numbers mean and whether the warnings matter, using the methods in [operations.md](docs/operations.md) and the science pages; to change something, return the recipe edited.
 6. Inside each step: **Record → Copy for an assistant** gives JSON per step: `params.given` and `params.defaults`, each curve in/out and how much it moved (`columns[].change`), what the operation decided (`notes`: iterations, convergence, windows, candidates left out), warnings, time. Use it to explain why a result came out so.
 
 A minimal recipe:
@@ -54,7 +54,6 @@ export: {format: pdf}
 - Text in titles uses TeX-like markup without dollars: `E_{g}`, `cm^{-1}`, `(\alpha h\nu)^{2}`.
 - `optical.tauc_plot` turns the figure into the Tauc plot: put the measurement (`optical.tauc`) before it.
 - XPS: `x_unit: eV` (binding energy), `axis: {x: {invert: true}}`; charge with `correct.x_shift` (C 1s to 284.8); regions with `fit.deconvolve`, `domain: native`, `baseline: shirley` (fitted with the bands) and `doublet_split`/`doublet_ratio` for spin–orbit pairs; composition with `xps.atomic_percent` and the instrument's RSFs.
-- The example recipes below are written in Spanish (names, comments, axis titles): write titles in the user's language.
 
 ### Not available (say so instead of inventing)
 
@@ -135,40 +134,40 @@ axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
 
 ## Example recipes
 
-- [drs_band_gap_tauc.yaml](examples/recipes/drs_band_gap_tauc.yaml): Band gap of a powder from diffuse reflectance: %R to fraction, Kubelka–Munk, Tauc (indirect) with the baseline-corrected intercept.
-- [figura_una_columna.yaml](examples/recipes/figura_una_columna.yaml): Only the look: a one-column journal figure (size, font, axes), applied to any file.
-- [ftir_carbonilo_envejecimiento.yaml](examples/recipes/ftir_carbonilo_envejecimiento.yaml): FTIR: %T to absorbance, baseline, reversed axis, focus on the carbonyl band.
-- [impedancia_bode.yaml](examples/recipes/impedancia_bode.yaml): Impedance as a Bode plot: |Z| on log axes against frequency.
-- [impedancia_nyquist.yaml](examples/recipes/impedancia_nyquist.yaml): Impedance as a Nyquist plot: −Z″ against Z′, equal scales.
-- [lote_png_automatico.yaml](examples/recipes/lote_png_automatico.yaml): A batch: every file opened with it is exported as PNG by itself.
-- [pl_temperatura.yaml](examples/recipes/pl_temperatura.yaml): Photoluminescence against temperature: hot pixels out, smoothing, normalised; the three strongest curves highlighted.
-- [raman_area_banda.yaml](examples/recipes/raman_area_banda.yaml): Raman: crop, spikes out, arPLS background, the area of one band.
-- [raman_minerales.yaml](examples/recipes/raman_minerales.yaml): Raman of minerals: cosmic rays out, fluorescence removed (arPLS), normalised, peaks marked.
-- [solo_tratamiento.yaml](examples/recipes/solo_tratamiento.yaml): Only a treatment (no style), to apply to any figure.
-- [uvvis_analisis_global.yaml](examples/recipes/uvvis_analisis_global.yaml): A whole kinetic series at once: SVD, global A → B fit with k ± SE, MCR-ALS pure species with their ambiguity.
-- [uvvis_cinetica_fotodegradacion.yaml](examples/recipes/uvvis_cinetica_fotodegradacion.yaml): UV-Vis photodegradation kinetics: lamp step corrected, smoothing, baseline, pseudo-first-order fit of the main band.
-- [xrd_patron.yaml](examples/recipes/xrd_patron.yaml): XRD pattern: background (amorphous halo) removed with arPLS, peaks marked.
-- [xrd_tio2.yaml](examples/recipes/xrd_tio2.yaml): XRD of TiO₂: anatase/rutile fractions (Zhang & Banfield), crystallite size (Scherrer) and d-spacings.
-- [fluorescence_sv_serie.yaml](examples/recipes/fluorescence_sv_serie.yaml): Stern–Volmer on a real series of six concentrations in triplicate: strong quenching, a curve that bends, and the one concentration that does not fit, named.
-- [fluorescence_quench.yaml](examples/recipes/fluorescence_quench.yaml): Fluorescence quenching on a real screen (Stern–Volmer on emission areas, concentrations in the step): here nothing quenches, and Vispectra says so.
-- [xps_ti2p.yaml](examples/recipes/xps_ti2p.yaml): XPS Ti 2p: charge correction, Ti⁴⁺/Ti³⁺ spin–orbit doublets with fixed split and area ratio, on an active Shirley background.
-- [xps_ti2p_real.yaml](examples/recipes/xps_ti2p_real.yaml): Real XPS Ti 2p from a published workbook: a doublet with its own 2p1/2 width and a 2:1 area ratio on an active Shirley, compared with the authors’ fit.
-- [echem_cv_tempo.yaml](examples/recipes/echem_cv_tempo.yaml): Real CV, 100 cycles of a TEMPO derivative: E½, ΔEp and peak ratio of four cycles (data via fetch_large.mjs).
-- [echem_cv_colorante.yaml](examples/recipes/echem_cv_colorante.yaml): Real CV of a dye with no anodic peak before the switching potential: it says which peak is missing instead of taking the end of the sweep.
-- [echem_velocidad_barrido.yaml](examples/recipes/echem_velocidad_barrido.yaml): CVs at five scan rates: b (diffusion or surface), ip against v^½ and the diffusion coefficient (Randles–Ševčík).
-- [echem_tafel_oer.yaml](examples/recipes/echem_tafel_oer.yaml): Real OER polarization curve: Tafel slope, and how much it depends on the iR correction.
-- [pl_apagamiento_termico.yaml](examples/recipes/pl_apagamiento_termico.yaml): PL against temperature: activation energy of thermal quenching (Arrhenius), temperatures read from the column names or the file names.
-- [uvvis_titulacion_union.yaml](examples/recipes/uvvis_titulacion_union.yaml): Real UV-Vis titration (GDP on a G protein): 1:1 binding constant, global over all spectra, the guest absorbing and the host diluted, with a test of whether binding is shown at all.
-- [uvvis_job.yaml](examples/recipes/uvvis_job.yaml): Job plot: stoichiometry from the maximum of the corrected signal against the host mole fraction.
-- [uvvis_fotocatalisis_comparacion.yaml](examples/recipes/uvvis_fotocatalisis_comparacion.yaml): Photocatalysis: two catalysts in triplicate with photolysis and dark controls; k per run, photolysis subtracted, and whether the difference is real (Welch).
-- [uvvis_rendimiento_cuantico.yaml](examples/recipes/uvvis_rendimiento_cuantico.yaml): Apparent quantum yield: initial rate in mol/s from a calibration, the volume and the molar mass, against a photon flux.
-- [xps_sn3d_vamas.yaml](examples/recipes/xps_sn3d_vamas.yaml): Real XPS from a CasaXPS VAMAS file: regions as x/y pairs, charge from the C 1s, a Sn 3d doublet with bounded widths on an active Shirley.
-- [echem_cottrell.yaml](examples/recipes/echem_cottrell.yaml): Chronoamperometry: Cottrell fit of i against t^-½ over a window, the diffusion coefficient.
-- [echem_eis_ajuste.yaml](examples/recipes/echem_eis_ajuste.yaml): Real impedance (Ni(OH)₂, CHI660E) fitted to R0-p(R1,CPE1)-p(R2,CPE2): parameters ± SE, AIC against one arc, parameters the data do not fix.
-- [echem_koutecky_levich.yaml](examples/recipes/echem_koutecky_levich.yaml): Rotating disk, oxygen reduction at four rotation rates: Koutecký–Levich, kinetic current and electrons per molecule.
-- [xps_c1s_carga.yaml](examples/recipes/xps_c1s_carga.yaml): XPS C 1s: how much to shift for charge (adventitious carbon to 284.8 eV).
-- [xps_survey.yaml](examples/recipes/xps_survey.yaml): XPS survey: atomic % of C, O and Ti from areas over their own Shirley backgrounds and sensitivity factors.
-- [raman_carbon.yaml](examples/recipes/raman_carbon.yaml): Raman of a carbon: D and G fitted together, A_D/A_G and the crystallite size La (Cançado).
+- [drs_band_gap_tauc.yaml](examples/recipes/en/drs_band_gap_tauc.yaml): Band gap of a powder from diffuse reflectance: %R to fraction, Kubelka–Munk, Tauc (indirect) with the baseline-corrected intercept.
+- [figure_one_column.yaml](examples/recipes/en/figure_one_column.yaml): Only the look: a one-column journal figure (size, font, axes), applied to any file.
+- [ftir_carbonyl_ageing.yaml](examples/recipes/en/ftir_carbonyl_ageing.yaml): FTIR: %T to absorbance, baseline, reversed axis, focus on the carbonyl band.
+- [impedance_bode.yaml](examples/recipes/en/impedance_bode.yaml): Impedance as a Bode plot: |Z| on log axes against frequency.
+- [impedance_nyquist.yaml](examples/recipes/en/impedance_nyquist.yaml): Impedance as a Nyquist plot: −Z″ against Z′, equal scales.
+- [batch_png_auto.yaml](examples/recipes/en/batch_png_auto.yaml): A batch: every file opened with it is exported as PNG by itself.
+- [pl_temperature.yaml](examples/recipes/en/pl_temperature.yaml): Photoluminescence against temperature: hot pixels out, smoothing, normalised; the three strongest curves highlighted.
+- [raman_band_area.yaml](examples/recipes/en/raman_band_area.yaml): Raman: crop, spikes out, arPLS background, the area of one band.
+- [raman_minerals.yaml](examples/recipes/en/raman_minerals.yaml): Raman of minerals: cosmic rays out, fluorescence removed (arPLS), normalised, peaks marked.
+- [treatment_only.yaml](examples/recipes/en/treatment_only.yaml): Only a treatment (no style), to apply to any figure.
+- [uvvis_global_analysis.yaml](examples/recipes/en/uvvis_global_analysis.yaml): A whole kinetic series at once: SVD, global A → B fit with k ± SE, MCR-ALS pure species with their ambiguity.
+- [uvvis_photodegradation_kinetics.yaml](examples/recipes/en/uvvis_photodegradation_kinetics.yaml): UV-Vis photodegradation kinetics: lamp step corrected, smoothing, baseline, pseudo-first-order fit of the main band.
+- [xrd_pattern.yaml](examples/recipes/en/xrd_pattern.yaml): XRD pattern: background (amorphous halo) removed with arPLS, peaks marked.
+- [xrd_tio2.yaml](examples/recipes/en/xrd_tio2.yaml): XRD of TiO₂: anatase/rutile fractions (Zhang & Banfield), crystallite size (Scherrer) and d-spacings.
+- [fluorescence_sv_series.yaml](examples/recipes/en/fluorescence_sv_series.yaml): Stern–Volmer on a real series of six concentrations in triplicate: strong quenching, a curve that bends, and the one concentration that does not fit, named.
+- [fluorescence_quench.yaml](examples/recipes/en/fluorescence_quench.yaml): Fluorescence quenching on a real screen (Stern–Volmer on emission areas, concentrations in the step): here nothing quenches, and Vispectra says so.
+- [xps_ti2p.yaml](examples/recipes/en/xps_ti2p.yaml): XPS Ti 2p: charge correction, Ti⁴⁺/Ti³⁺ spin–orbit doublets with fixed split and area ratio, on an active Shirley background.
+- [xps_ti2p_real.yaml](examples/recipes/en/xps_ti2p_real.yaml): Real XPS Ti 2p from a published workbook: a doublet with its own 2p1/2 width and a 2:1 area ratio on an active Shirley, compared with the authors’ fit.
+- [echem_cv_tempo.yaml](examples/recipes/en/echem_cv_tempo.yaml): Real CV, 100 cycles of a TEMPO derivative: E½, ΔEp and peak ratio of four cycles (data via fetch_large.mjs).
+- [echem_cv_dye.yaml](examples/recipes/en/echem_cv_dye.yaml): Real CV of a dye with no anodic peak before the switching potential: it says which peak is missing instead of taking the end of the sweep.
+- [echem_scan_rate.yaml](examples/recipes/en/echem_scan_rate.yaml): CVs at five scan rates: b (diffusion or surface), ip against v^½ and the diffusion coefficient (Randles–Ševčík).
+- [echem_tafel_oer.yaml](examples/recipes/en/echem_tafel_oer.yaml): Real OER polarization curve: Tafel slope, and how much it depends on the iR correction.
+- [pl_thermal_quenching.yaml](examples/recipes/en/pl_thermal_quenching.yaml): PL against temperature: activation energy of thermal quenching (Arrhenius), temperatures read from the column names or the file names.
+- [uvvis_binding_titration.yaml](examples/recipes/en/uvvis_binding_titration.yaml): Real UV-Vis titration (GDP on a G protein): 1:1 binding constant, global over all spectra, the guest absorbing and the host diluted, with a test of whether binding is shown at all.
+- [uvvis_job.yaml](examples/recipes/en/uvvis_job.yaml): Job plot: stoichiometry from the maximum of the corrected signal against the host mole fraction.
+- [uvvis_photocatalysis_comparison.yaml](examples/recipes/en/uvvis_photocatalysis_comparison.yaml): Photocatalysis: two catalysts in triplicate with photolysis and dark controls; k per run, photolysis subtracted, and whether the difference is real (Welch).
+- [uvvis_quantum_yield.yaml](examples/recipes/en/uvvis_quantum_yield.yaml): Apparent quantum yield: initial rate in mol/s from a calibration, the volume and the molar mass, against a photon flux.
+- [xps_sn3d_vamas.yaml](examples/recipes/en/xps_sn3d_vamas.yaml): Real XPS from a CasaXPS VAMAS file: regions as x/y pairs, charge from the C 1s, a Sn 3d doublet with bounded widths on an active Shirley.
+- [echem_cottrell.yaml](examples/recipes/en/echem_cottrell.yaml): Chronoamperometry: Cottrell fit of i against t^-½ over a window, the diffusion coefficient.
+- [echem_eis_fit.yaml](examples/recipes/en/echem_eis_fit.yaml): Real impedance (Ni(OH)₂, CHI660E) fitted to R0-p(R1,CPE1)-p(R2,CPE2): parameters ± SE, AIC against one arc, parameters the data do not fix.
+- [echem_koutecky_levich.yaml](examples/recipes/en/echem_koutecky_levich.yaml): Rotating disk, oxygen reduction at four rotation rates: Koutecký–Levich, kinetic current and electrons per molecule.
+- [xps_c1s_charge.yaml](examples/recipes/en/xps_c1s_charge.yaml): XPS C 1s: how much to shift for charge (adventitious carbon to 284.8 eV).
+- [xps_survey.yaml](examples/recipes/en/xps_survey.yaml): XPS survey: atomic % of C, O and Ti from areas over their own Shirley backgrounds and sensitivity factors.
+- [raman_carbon.yaml](examples/recipes/en/raman_carbon.yaml): Raman of a carbon: D and G fitted together, A_D/A_G and the crystallite size La (Cançado).
 - [Infographic example](examples/infographic/infografia_TiO2.yaml): three TiO₂ samples by XRD, Tauc, Raman and photocatalysis, in one YAML.
 - [Batch example](examples/batch/lote_TiO2.yaml): one sheet per sample and a comparison sheet.
 
@@ -369,7 +368,8 @@ or *"Focus: around the maximum at x = 664 (440–770)"*.
 
 Implementation: `src/services/recipe.js` (pure, tested in
 `tests/services/recipe.test.js`); applied by `src/ui.js`; questions shown
-by `src/ui/askModal.js`. Examples: `examples/recipes/`, run against the
+by `src/ui/askModal.js`. Examples: `examples/recipes/` (in Spanish; English
+copies that do the same in `examples/recipes/en/`), run against the
 gallery in `tests/examples/recipes.test.js`.
 
 ## The configuration, live
@@ -3343,6 +3343,7 @@ energy when the file gives kinetic. The regions come on different grids:
 of the same file at 285.31 eV gives the charge (−0.51 eV), and the Sn 3d
 doublet (8.41 eV, 2:3) with bounded widths on an active Shirley puts Sn
 3d5/2 at 486.78 eV, FWHM 1.71 eV.
+- **Ref.** Wagner et al., *Surf. Interface Anal.* 3 (1981) 211.
 
 ## Electrochemistry
 
@@ -3385,6 +3386,7 @@ positive, the IUPAC convention); `current_unit` says what unit it is.
   ratio 0.93–0.99. The couple survives 100 cycles. A dye in THF
   ([`echem_cv_colorante.yaml`](../../examples/recipes/echem_cv_colorante.yaml))
   has no anodic peak before 0.85 V: it says so, and gives the cathodic one.
+- **Ref.** Nicholson, *Anal. Chem.* 38 (1966) 1406; Elgrishi et al., *J. Chem. Educ.* 95 (2018) 197.
 
 ### `echem.scan_rate` — Scan rate (Randles–Ševčík, b)
 
@@ -3410,6 +3412,7 @@ positive, the IUPAC convention); `current_unit` says what unit it is.
   On real Ni(OH)₂ CVs at 20–100 mV/s, which have no clear peaks, b at
   0.3 V is 1.26 ± 0.09 (surface); at 0.4–0.5 V the rates scatter too much
   to say, and it says so.
+- **Ref.** Bard & Faulkner (2001), §6.2; Lindström et al., *J. Phys. Chem. B* 101 (1997) 7717.
 
 ### `echem.tafel` — Tafel slope
 
@@ -3431,6 +3434,7 @@ positive, the IUPAC convention); `current_unit` says what unit it is.
   uncorrected, 88 with 1.0 Ω and 63 with 1.5 Ω. The four samples give
   116–135 uncorrected. The slope you report depends on the resistance more
   than on the fit: give both.
+- **Ref.** Bard & Faulkner, *Electrochemical Methods*, 2nd ed. (2001), §3.4; Shinagawa, Garcia-Esparza & Takanabe, *Sci. Rep.* 5 (2015) 13801.
 
 ### `echem.cottrell` — Chronoamperometry (Cottrell)
 
@@ -4165,6 +4169,7 @@ wavelength of every spectrum** at once, as a matrix D (spectra × wavelengths).
   means just disappearance, rank 2 means A → B, rank ≥ 3 means more species.
   Always do this before MCR-ALS or global fitting.
 - **Phase:** S3.
+- **Ref.** Henry & Hofrichter, *Methods Enzymol.* 210 (1992) 129.
 
 ### `series.mcr_als` — Pure species (MCR-ALS)
 
@@ -4567,13 +4572,14 @@ and the curve widths at once:
 ## drs_band_gap_tauc.yaml
 
 ```yaml
-# Band gap de un semiconductor en polvo por reflectancia difusa (DRS).
-# Ejemplo: examples/reflectance/public/drs_TiO2_300C_no_header_eu.csv
-# (TiO₂ calcinado a 300 °C; Kuzhir, Maltanava y Belko, 2025, CC BY 4.0).
+# English copy of ../drs_band_gap_tauc.yaml
+# Band gap of a powder semiconductor from diffuse reflectance (DRS).
+# Example: examples/reflectance/public/drs_TiO2_300C_no_header_eu.csv
+# (TiO₂ calcined at 300 °C; Kuzhir, Maltanava and Belko, 2025, CC BY 4.0).
 vispectra: 1
 recipe:
-  name: Band gap por Tauc (DRS)
-  description: Pasa %R a fracción, calcula Kubelka–Munk F(R) y ajusta Tauc con transición indirecta, cortando contra la línea base de la absorción bajo el gap (Makuła et al., 2018).
+  name: Band gap by Tauc (DRS)
+  description: Turns %R into a fraction, computes Kubelka–Munk F(R) and fits Tauc for an indirect transition, cut against the baseline of the sub-gap absorption (Makuła et al., 2018).
 
 data:
   x_unit: nm
@@ -4585,14 +4591,15 @@ pipeline:
   - {type: optical.tauc_baseline_corrected, transition: indirect}
 ```
 
-## figura_una_columna.yaml
+## figure_one_column.yaml
 
 ```yaml
-# Sólo formato y exportación: la figura lista para una revista.
-# Sirve con cualquier archivo y cualquier tratamiento.
+# English copy of ../figura_una_columna.yaml
+# Only format and export: the figure ready for a journal.
+# Works with any file and any treatment.
 vispectra: 1
 recipe:
-  name: Figura una columna
+  name: One-column figure
 
 graph:
   template: single_column
@@ -4606,18 +4613,19 @@ export:
   name: '{file}_fig'
 ```
 
-## ftir_carbonilo_envejecimiento.yaml
+## ftir_carbonyl_ageing.yaml
 
 ```yaml
-# FTIR de películas poliméricas: ¿cuánto carbonilo produjo el envejecimiento?
-# Ejemplo: examples/ftir/synthetic/ftir_polymer_films_eu.csv (formato europeo, x decreciente)
+# English copy of ../ftir_carbonilo_envejecimiento.yaml
+# FTIR of polymer films: how much carbonyl did ageing produce?
+# Example: examples/ftir/synthetic/ftir_polymer_films_eu.csv (European format, decreasing x)
 vispectra: 1
 recipe:
-  name: FTIR — carbonilo
-  description: Pasa %T a absorbancia, corrige la línea base, invierte el eje como es costumbre en IR y enfoca la banda de carbonilo.
+  name: FTIR — carbonyl
+  description: Turns %T into absorbance, corrects the baseline, reverses the axis as is usual in IR and focuses on the carbonyl band.
 
 expect:
-  x_range: [400, 4000]        # cm-1: abrir un UV-Vis con esta receta pregunta
+  x_range: [400, 4000]        # cm-1: opening a UV-Vis file with this recipe asks
 
 data:
   x_unit: cm-1
@@ -4625,7 +4633,7 @@ data:
 
 columns:
   x: 'wavenumber|cm-1|número de onda'
-  y: {match: 'PE', exclude: 'PET'}       # sólo polietileno, nuevo y envejecido
+  y: {match: 'PE', exclude: 'PET'}       # polyethylene only, new and aged
 
 pipeline:
   - {type: convert.transmittance_to_absorbance}
@@ -4633,8 +4641,8 @@ pipeline:
   - {type: integrate.area, range: [1650, 1800]}
 
 axis:
-  x: {label: 'Número de onda (cm⁻¹)', invert: true}
-  y: {label: 'Absorbancia'}
+  x: {label: 'Wavenumber (cm⁻¹)', invert: true}
+  y: {label: 'Absorbance'}
 
 focus:
   x: {around: 1715, width: 300}
@@ -4644,13 +4652,14 @@ highlight:
   series: aged
 ```
 
-## impedancia_bode.yaml
+## impedance_bode.yaml
 
 ```yaml
-# Impedancia: diagrama de Bode con ejes logarítmicos.
-# Ejemplo: examples/electrochemistry/synthetic/abstract_impedance_randles.csv
-# Nada de espectroscopía: demuestra que la receta habla de columnas y
-# ejes, no de un formato conocido.
+# English copy of ../impedancia_bode.yaml
+# Impedance: a Bode plot with logarithmic axes.
+# Example: examples/electrochemistry/synthetic/abstract_impedance_randles.csv
+# No spectroscopy at all: it shows that a recipe speaks of columns and
+# axes, not of a known format.
 vispectra: 1
 recipe:
   name: Bode |Z|
@@ -4660,15 +4669,16 @@ columns:
   y: {match: '\|Z\|'}
 
 axis:
-  x: {scale: log10, label: 'Frecuencia (Hz)'}
+  x: {scale: log10, label: 'Frequency (Hz)'}
   y: {scale: log10, label: '|Z| (Ω)'}
 ```
 
-## impedancia_nyquist.yaml
+## impedance_nyquist.yaml
 
 ```yaml
-# Impedancia: diagrama de Nyquist (x = Z', que no es monótona).
-# Ejemplo: examples/electrochemistry/synthetic/abstract_impedance_randles.csv
+# English copy of ../impedancia_nyquist.yaml
+# Impedance: a Nyquist plot (x = Z', which is not monotonic).
+# Example: examples/electrochemistry/synthetic/abstract_impedance_randles.csv
 vispectra: 1
 recipe:
   name: Nyquist
@@ -4686,14 +4696,15 @@ frame:
   height: 600
 ```
 
-## lote_png_automatico.yaml
+## batch_png_auto.yaml
 
 ```yaml
-# Automatización: suelta esta receta y luego varios archivos.
-# Cada archivo se trata, se enfoca y se exporta solo como PNG.
+# English copy of ../lote_png_automatico.yaml
+# Automation: drop this recipe, then several files.
+# Each file is treated, focused and exported as PNG by itself.
 vispectra: 1
 recipe:
-  name: Lote PNG
+  name: PNG batch
 
 pipeline:
   - {type: smooth.savgol, window: 11, order: 2}
@@ -4711,15 +4722,16 @@ export:
   auto: true
 ```
 
-## pl_temperatura.yaml
+## pl_temperature.yaml
 
 ```yaml
-# Fotoluminiscencia contra temperatura (CCD, malla en nm irregular).
-# Ejemplo: examples/fluorescence/synthetic/pl_temperature_ccd.txt
+# English copy of ../pl_temperatura.yaml
+# Photoluminescence against temperature (CCD, irregular nm grid).
+# Example: examples/fluorescence/synthetic/pl_temperature_ccd.txt
 vispectra: 1
 recipe:
-  name: PL vs temperatura
-  description: Mediana contra el píxel caliente, SG (remuestrea la malla sola), normaliza al máximo; enfoca donde hay señal y resalta las tres curvas más intensas.
+  name: PL vs temperature
+  description: Median against hot pixels, SG (resamples the grid by itself), normalised to the maximum; focuses where there is signal and highlights the three strongest curves.
 
 data:
   x_unit: nm
@@ -4736,24 +4748,25 @@ pipeline:
   - {type: baseline.offset, range: [760, 780]}
 
 focus:
-  x: {signal: 0.08}           # donde alguna curva pasa del 8 % de su pico
+  x: {signal: 0.08}           # where some curve passes 8 % of its peak
   y: {from: 0}
 
 highlight:
   top: 3
-  by: area                    # las de mayor área (bajas temperaturas)
+  by: area                    # the largest areas (low temperatures)
 ```
 
-## raman_area_banda.yaml
+## raman_band_area.yaml
 
 ```yaml
-# Área de una banda Raman, con el fondo restado.
-# Ejemplo: examples/raman/public/NiOH2_raw_with_rayleigh.txt
+# English copy of ../raman_area_banda.yaml
+# The area of a Raman band, with the background subtracted.
+# Example: examples/raman/public/NiOH2_raw_with_rayleigh.txt
 # (Ni(OH)₂; Abd El-salam, 2026, CC BY 4.0).
 vispectra: 1
 recipe:
-  name: Raman — área de una banda
-  description: Recorta 150–1200 cm⁻¹ (fuera la línea Rayleigh), quita picos de un solo punto con un filtro de mediana, resta el fondo con arPLS e integra la banda de 400–520 cm⁻¹.
+  name: Raman — area of a band
+  description: Crops to 150–1200 cm⁻¹ (the Rayleigh line out), removes one-point spikes with a median filter, subtracts the background with arPLS and integrates the 400–520 cm⁻¹ band.
 
 data:
   x_unit: cm-1
@@ -4770,15 +4783,16 @@ focus:
   x: [150, 1200]
 ```
 
-## raman_minerales.yaml
+## raman_minerals.yaml
 
 ```yaml
-# Raman de minerales con fluorescencia y rayos cósmicos.
-# Ejemplo: examples/raman/synthetic/raman_minerals_fluorescence.csv (6201 puntos por espectro)
+# English copy of ../raman_minerales.yaml
+# Raman of minerals with fluorescence and cosmic rays.
+# Example: examples/raman/synthetic/raman_minerals_fluorescence.csv (6201 points per spectrum)
 vispectra: 1
 recipe:
-  name: Raman — minerales
-  description: Quita picos de rayo cósmico con mediana, resta la fluorescencia con arPLS, normaliza y busca picos; enfoca la región de huellas digitales.
+  name: Raman — minerals
+  description: Removes cosmic-ray spikes with a median, subtracts the fluorescence with arPLS, normalises and finds peaks; focuses on the fingerprint region.
 
 data:
   x_unit: cm-1
@@ -4789,53 +4803,55 @@ columns:
   y: all
 
 pipeline:
-  - {type: smooth.median, window: 5}          # rayos cósmicos: 1–2 píxeles
+  - {type: smooth.median, window: 5}          # cosmic rays: 1–2 pixels
   - {type: baseline.arpls, lambda: 1000000}
   - {type: normalize.max}
   - {type: peaks.find, prominence: 0.05, range: [100, 1800]}
 
 axis:
-  x: {label: 'Desplazamiento Raman (cm⁻¹)'}
-  y: {label: 'Intensidad normalizada'}
+  x: {label: 'Raman shift (cm⁻¹)'}
+  y: {label: 'Normalised intensity'}
 
 focus:
   x: [100, 1200]
   y: {from: 0, pad: 0.05}
 
 highlight:
-  series: 'calcite|quartz'                    # si no existen, pregunta cuál resaltar
+  series: 'calcite|quartz'                    # if they are not there, it asks which to highlight
 ```
 
-## solo_tratamiento.yaml
+## treatment_only.yaml
 
 ```yaml
-# Sólo el tratamiento: lo que un compañero te pasa por chat.
-# Suéltalo en Vispectra (o «Receta…») con cualquier espectro abierto:
-# suaviza y lleva cada curva a 0–1. No usa ninguna x fija, así sirve
-# para cualquier archivo; no toca columnas, ejes ni estilo, y queda
-# activo para los siguientes archivos.
+# English copy of ../solo_tratamiento.yaml
+# Only the treatment: what a colleague sends you in a chat.
+# Drop it on Vispectra (or "Recipe…") with any spectrum open:
+# it smooths and brings each curve to 0–1. It uses no fixed x, so it works
+# for any file; it does not touch columns, axes or style, and it stays
+# active for the next files.
 pipeline:
-  - {type: smooth.savgol, window: 11, order: 2}   # la malla irregular se remuestrea sola
+  - {type: smooth.savgol, window: 11, order: 2}   # an irregular grid is resampled by itself
   - {type: normalize.minmax}
 ```
 
-## uvvis_analisis_global.yaml
+## uvvis_global_analysis.yaml
 
 ```yaml
-# Toda la serie a la vez: cuántas especies hay, un modelo cinético global y las especies puras.
-# Ejemplo: examples/uv-vis/synthetic/uvvis_kinetics_MB_photobleaching.csv (sintético, hecho con
-# examples/tools/generate_gallery.js: azul de metileno que decae con k = 1.6×10⁻³ s⁻¹ hacia un producto
-# con banda en 520 nm, más una dispersión que crece con el tiempo).
-# Se usa 400–800 nm: por debajo, el ruido del UV lejano y el salto de lámpara en 350 nm inflan la SVD.
-# Resultado: SVD, 3 componentes; A → B global, k = (1.6004 ± 0.0003)×10⁻³ s⁻¹, sin estructura en el
-# residuo; MCR-ALS con 2 especies: el azul de metileno (máximo en 662 nm, espectro casi único) y un
-# producto (520 nm) cuyo espectro es ambiguo, porque nunca está solo.
-# El tercer componente de la SVD es la dispersión que crece: A → B → C ajusta un poco mejor, pero su
-# segunda constante sale con ±450 % y Vispectra lo dice. No es una especie, es la turbidez.
+# English copy of ../uvvis_analisis_global.yaml
+# The whole series at once: how many species there are, a global kinetic model and the pure species.
+# Example: examples/uv-vis/synthetic/uvvis_kinetics_MB_photobleaching.csv (synthetic, made with
+# examples/tools/generate_gallery.js: methylene blue decaying with k = 1.6×10⁻³ s⁻¹ into a product
+# with a band at 520 nm, plus a scattering that grows with time).
+# 400–800 nm is used: below it, the noise of the far UV and the lamp step at 350 nm inflate the SVD.
+# Result: SVD, 3 components; global A → B, k = (1.6004 ± 0.0003)×10⁻³ s⁻¹, no structure in the
+# residual; MCR-ALS with 2 species: methylene blue (maximum at 662 nm, an almost unique spectrum) and a
+# product (520 nm) whose spectrum is ambiguous, because it is never alone.
+# The third SVD component is the growing scattering: A → B → C fits a little better, but its
+# second constant comes out ±450 % and Vispectra says so. It is not a species, it is turbidity.
 vispectra: 1
 recipe:
-  name: UV-Vis — análisis global
-  description: SVD, ajuste cinético global A → B y MCR-ALS sobre toda la serie, en 400–800 nm.
+  name: UV-Vis — global analysis
+  description: SVD, global kinetic fit A → B and MCR-ALS over the whole series, in 400–800 nm.
 
 data:
   x_unit: nm
@@ -4853,26 +4869,27 @@ pipeline:
   - {type: series.mcr_als, components: 2, range: [400, 800]}
 
 axis:
-  x: {label: 'Longitud de onda (nm)'}
-  y: {label: 'Absorbancia'}
+  x: {label: 'Wavelength (nm)'}
+  y: {label: 'Absorbance'}
 
 highlight:
   series: ends
   others: fade
 ```
 
-## uvvis_cinetica_fotodegradacion.yaml
+## uvvis_photodegradation_kinetics.yaml
 
 ```yaml
-# Cinética de fotodegradación UV-Vis (p. ej. azul de metileno).
-# Ejemplo: examples/uv-vis/synthetic/uvvis_kinetics_MB_photobleaching.csv
+# English copy of ../uvvis_cinetica_fotodegradacion.yaml
+# UV-Vis photodegradation kinetics (e.g. methylene blue).
+# Example: examples/uv-vis/synthetic/uvvis_kinetics_MB_photobleaching.csv
 vispectra: 1
 recipe:
-  name: Cinética UV-Vis
-  description: Corrige el salto de lámpara, suaviza, resta la línea base en 790 nm, ajusta pseudo-primer orden a la banda principal y resalta el primer y el último espectro.
-  author: Laboratorio de fotocatálisis
+  name: UV-Vis kinetics
+  description: Corrects the lamp step, smooths, subtracts the baseline at 790 nm, fits pseudo-first order to the main band and highlights the first and last spectra.
+  author: Photocatalysis lab
 
-expect:                     # si el archivo no se parece a esto, pregunta
+expect:                     # if the file does not look like this, it asks
   x_range: [190, 1100]      # nm
   min_series: 3
 
@@ -4881,9 +4898,9 @@ data:
   y_quantity: absorbance
 
 columns:
-  x: 'wavelength|longitud|nm'          # por nombre, no por número de columna
-  y: {match: '^t_', drop_flat: true}   # sólo los espectros con tiempo; fuera los planos
-times: header                          # t_30s → 30 s, sin teclear
+  x: 'wavelength|longitud|nm'          # by name, not by column number
+  y: {match: '^t_', drop_flat: true}   # only the spectra with a time; flat ones out
+times: header                          # t_30s → 30 s, without typing
 labels: {replace: '^t_(\d+)s$', with: '$1 s'}
 
 pipeline:
@@ -4893,33 +4910,34 @@ pipeline:
   - {type: kinetics.pseudo_first_order, signal: max, range: [600, 700]}
 
 axis:
-  x: {label: 'Longitud de onda (nm)'}
-  y: {label: 'Absorbancia'}
+  x: {label: 'Wavelength (nm)'}
+  y: {label: 'Absorbance'}
 
-focus:                                  # enfoca la banda principal, no todo el barrido
+focus:                                  # focus on the main band, not the whole scan
   x: {around: max, in: [400, 800], width: 320}
   y: {from: 0, pad: 0.06}
 
 highlight:
-  series: ends                          # primero y último; el resto en gris
+  series: ends                          # first and last; the rest in grey
   others: fade
 
 export:
   format: png
   width: 1200
   height: 750
-  name: '{file}_cinetica'
+  name: '{file}_kinetics'
 ```
 
-## xrd_patron.yaml
+## xrd_pattern.yaml
 
 ```yaml
-# Difracción de rayos X: fondo, picos y la región de interés.
-# Ejemplo: examples/xrd/synthetic/xrd_nacl_kcl_cuka.xy (sin encabezado: x se adivina)
+# English copy of ../xrd_patron.yaml
+# X-ray diffraction: background, peaks and the region of interest.
+# Example: examples/xrd/synthetic/xrd_nacl_kcl_cuka.xy (no header: x is guessed)
 vispectra: 1
 recipe:
-  name: XRD — patrón
-  description: Resta el fondo (halo amorfo incluido) con arPLS y marca los picos; enfoca 25–60°.
+  name: XRD — pattern
+  description: Subtracts the background (amorphous halo included) with arPLS and marks the peaks; focuses on 25–60°.
 
 data:
   x_unit: deg2theta
@@ -4931,7 +4949,7 @@ pipeline:
 
 axis:
   x: {label: '2θ (°)'}
-  y: {label: 'Intensidad (cuentas)'}
+  y: {label: 'Intensity (counts)'}
 
 focus:
   x: [25, 60]
@@ -4941,13 +4959,14 @@ focus:
 ## xrd_tio2.yaml
 
 ```yaml
-# DRX de TiO₂ en polvo: fases (anatasa/rutilo), tamaño de cristalito y distancias d.
-# Ejemplo: examples/batch/P25_xrd.csv (sintético: anatasa 21 nm + rutilo 30 nm, Cu Kα1, sin ensanchamiento instrumental).
-# En ese archivo da rutilo 24.3 ± 0.6 % (Zhang y Banfield; el valor con que se hizo: 24.1 %) y anatasa ~21 nm.
+# English copy of ../xrd_tio2.yaml
+# XRD of TiO₂ powder: phases (anatase/rutile), crystallite size and d-spacings.
+# Example: examples/batch/P25_xrd.csv (synthetic: anatase 21 nm + rutile 30 nm, Cu Kα1, no instrumental broadening).
+# On that file it gives rutile 24.3 ± 0.6 % (Zhang and Banfield; the value it was made with: 24.1 %) and anatase ~21 nm.
 vispectra: 1
 recipe:
-  name: DRX — TiO2, fases y tamaño de cristalito
-  description: Resta el fondo, calcula anatasa/rutilo (Zhang y Banfield), el tamaño por Scherrer en (101) y (200) de la anatasa, y d de cada reflexión.
+  name: XRD — TiO2, phases and crystallite size
+  description: Subtracts the background, computes anatase/rutile (Zhang and Banfield), the Scherrer size from anatase (101) and (200), and d of each reflection.
 
 expect:
   x_range: [10, 80]         # 2θ (°)
@@ -4958,38 +4977,39 @@ data:
 
 pipeline:
   - {type: baseline.arpls, lambda: 1000000}
-  # Si tu equipo no quitó Kα₂ (no tiene monocromador ni exporta «solo Kα₁»):
+  # If your instrument did not remove Kα₂ (no monochromator, or it does not export "Kα₁ only"):
   # - {type: correct.kalpha2, anode: Cu}
   - {type: xrd.anatase_rutile, anode: Cu}
-  # Escribe el FWHM de tu estándar (LaB₆ o Si) en instrument_fwhm; sin él, los tamaños son mínimos.
+  # Write the FWHM of your standard (LaB₆ or Si) in instrument_fwhm; without it, the sizes are lower bounds.
   - {type: xrd.scherrer, anode: Cu, peaks: [25.3, 48.05]}
   - {type: xrd.d_spacing, anode: Cu}
 
 axis:
   x: {label: '2θ (°)'}
-  y: {label: 'Intensidad (u. a.)', format: none}
+  y: {label: 'Intensity (a.u.)', format: none}
 
 focus:
   x: [20, 70]
   y: {from: 0}
 ```
 
-## fluorescence_sv_serie.yaml
+## fluorescence_sv_series.yaml
 
 ```yaml
-# Stern–Volmer real con seis concentraciones: el fotocatalizador de acridinio (MesAcrMe⁺, 1.0×10⁻⁴ M) con su sustrato,
-# 4-etilanisol («EtAn»), de 1 a 100 mM, por triplicado; cuatro blancos (000, b, c, d).
-# Ejemplo: examples/fluorescence/public/cary_eclipse_stern_volmer_series.csv (Zhang, Sahoo, Ren et al., 2023; CC BY 4.0).
-# El artículo dice que el sustrato es lo único que apaga al catalizador; no da las concentraciones.
-# Las leemos de los nombres: «10-4» = 1.0×10⁻⁴ M (la absorbancia del catalizador, 0.76 a 422 nm, lo confirma),
-# así que «10-3» = 1 mM, «50-3» = 5 mM, «10-2» = 10 mM, «25-2» = 25 mM, «50-2» = 50 mM, «10-1» = 100 mM.
-# Resultado: apaga fuerte (F₀/F = 11 a 100 mM), pero no en línea recta. Vispectra avisa que la serie se dobla
-# y que las dos soluciones «50» quedan muy arriba de la recta (50 mM: +38 %), mucho más de lo que dispersan sus réplicas.
-# Sin ellas (quítalas de «columns»), la recta da K_SV ≈ 100 M⁻¹ con una curva hacia arriba.
+# English copy of ../fluorescence_sv_serie.yaml
+# A real Stern–Volmer with six concentrations: the acridinium photocatalyst (MesAcrMe⁺, 1.0×10⁻⁴ M) with its substrate,
+# 4-ethylanisole ("EtAn"), from 1 to 100 mM, in triplicate; four blanks (000, b, c, d).
+# Example: examples/fluorescence/public/cary_eclipse_stern_volmer_series.csv (Zhang, Sahoo, Ren et al., 2023; CC BY 4.0).
+# The paper says the substrate is the only thing that quenches the catalyst; it does not give the concentrations.
+# We read them from the names: "10-4" = 1.0×10⁻⁴ M (the catalyst's absorbance, 0.76 at 422 nm, confirms it),
+# so "10-3" = 1 mM, "50-3" = 5 mM, "10-2" = 10 mM, "25-2" = 25 mM, "50-2" = 50 mM, "10-1" = 100 mM.
+# Result: it quenches strongly (F₀/F = 11 at 100 mM), but not in a straight line. Vispectra warns that the series bends
+# and that the two "50" solutions sit far above the line (50 mM: +38 %), much more than their replicates scatter.
+# Without them (take them out of "columns"), the line gives K_SV ≈ 100 M⁻¹ with an upward curve.
 vispectra: 1
 recipe:
-  name: Fluorescencia — Stern–Volmer con una serie real
-  description: F₀/F contra [4-etilanisol] de 1 a 100 mM; K_SV, curvatura y qué concentración no cuadra.
+  name: Fluorescence — Stern–Volmer on a real series
+  description: F₀/F against [4-ethylanisole] from 1 to 100 mM; K_SV, curvature, and which concentration does not fit.
 
 data:
   x_unit: nm
@@ -4997,19 +5017,19 @@ data:
   conc_unit: mol/L
 
 columns:
-  y: {match: '^MesAcrMe 10-4 (000|b|c|d)$|EtAn'}     # los blancos y el 4-etilanisol
+  y: {match: '^MesAcrMe 10-4 (000|b|c|d)$|EtAn'}     # the blanks and 4-ethylanisole
 
 pipeline:
   - {type: smooth.savgol, window: 11, order: 2}
   - type: fluorescence.stern_volmer
     signal: area
     range: [480, 650]
-    # En el orden de las columnas del archivo: 3 blancos, EtAn 1, 5, 10, 100, 50 y 25 mM (×3), el blanco d.
+    # In the file's column order: 3 blanks, EtAn 1, 5, 10, 100, 50 and 25 mM (×3), blank d.
     concentrations: [0, 0, 0, 0.001, 0.001, 0.001, 0.005, 0.005, 0.005, 0.01, 0.01, 0.01, 0.1, 0.1, 0.1, 0.05, 0.05, 0.05, 0.025, 0.025, 0.025, 0]
 
 axis:
-  x: {label: 'Longitud de onda (nm)'}
-  y: {label: 'Intensidad (u. a.)'}
+  x: {label: 'Wavelength (nm)'}
+  y: {label: 'Intensity (a.u.)'}
 
 focus:
   x: [470, 700]
@@ -5018,18 +5038,19 @@ focus:
 ## fluorescence_quench.yaml
 
 ```yaml
-# Apagamiento de fluorescencia (Stern–Volmer) en un tamizaje real: un fotocatalizador de acridinio (MesAcrMe⁺, 10⁻⁴ M)
-# sin aditivo (e, f, g) y con ácido benzoico a dos concentraciones, por triplicado.
-# Ejemplo: examples/fluorescence/public/cary_eclipse_stern_volmer_quench.csv (Zhang, Sahoo, Ren et al., 2023; CC BY 4.0).
-# Las concentraciones son nuestra lectura de los nombres: «10-4» = 1.0×10⁻⁴ M (la absorbancia del catalizador,
-# 0.76 a 422 nm, lo confirma), así que «50-3» = 5.0×10⁻³ M y «10-1» = 0.1 M; «BenzAc» = ácido benzoico.
-# El artículo (Chem. Commun. 2022, 58, 11454) dice que solo el sustrato apaga al catalizador: aquí, igual.
-# Resultado: el ácido benzoico no apaga; la emisión sube 5.5 % a 0.1 M y Vispectra dice que eso no es apagamiento.
-# La serie con el sustrato, que sí apaga: fluorescence_sv_serie.yaml.
+# English copy of ../fluorescence_quench.yaml
+# Fluorescence quenching (Stern–Volmer) in a real screen: an acridinium photocatalyst (MesAcrMe⁺, 10⁻⁴ M)
+# with no additive (e, f, g) and with benzoic acid at two concentrations, in triplicate.
+# Example: examples/fluorescence/public/cary_eclipse_stern_volmer_quench.csv (Zhang, Sahoo, Ren et al., 2023; CC BY 4.0).
+# The concentrations are our reading of the names: "10-4" = 1.0×10⁻⁴ M (the catalyst's absorbance,
+# 0.76 at 422 nm, confirms it), so "50-3" = 5.0×10⁻³ M and "10-1" = 0.1 M; "BenzAc" = benzoic acid.
+# The paper (Chem. Commun. 2022, 58, 11454) says only the substrate quenches the catalyst: here, the same.
+# Result: benzoic acid does not quench; the emission rises 5.5 % at 0.1 M and Vispectra says that is not quenching.
+# The series with the substrate, which does quench: fluorescence_sv_series.yaml.
 vispectra: 1
 recipe:
-  name: Fluorescencia — apagamiento (Stern–Volmer)
-  description: Área de emisión de 480 a 650 nm de cada espectro; F₀ de los blancos; K_SV con su error y qué tipo de apagamiento es.
+  name: Fluorescence — quenching (Stern–Volmer)
+  description: Emission area from 480 to 650 nm of each spectrum; F₀ from the blanks; K_SV with its error and which kind of quenching it is.
 
 data:
   x_unit: nm
@@ -5037,18 +5058,18 @@ data:
   conc_unit: mol/L
 
 columns:
-  y: {match: '10-4 [efg]$|BenzAc'}     # los blancos y el ácido benzoico
+  y: {match: '10-4 [efg]$|BenzAc'}     # the blanks and benzoic acid
 
 pipeline:
   - {type: smooth.savgol, window: 11, order: 2}
   - type: fluorescence.stern_volmer
     signal: area
     range: [480, 650]
-    concentrations: [0, 0, 0, 0.005, 0.005, 0.005, 0.1, 0.1, 0.1]   # en el orden de las series de arriba
+    concentrations: [0, 0, 0, 0.005, 0.005, 0.005, 0.1, 0.1, 0.1]   # in the order of the series above
 
 axis:
-  x: {label: 'Longitud de onda (nm)'}
-  y: {label: 'Intensidad (u. a.)'}
+  x: {label: 'Wavelength (nm)'}
+  y: {label: 'Intensity (a.u.)'}
 
 focus:
   x: [470, 700]
@@ -5057,29 +5078,30 @@ focus:
 ## xps_ti2p.yaml
 
 ```yaml
-# XPS de Ti 2p: corrección de carga y dobletes Ti⁴⁺ / Ti³⁺ con separación y cociente fijos, sobre un Shirley activo.
-# En ese archivo da Ti³⁺ = 15.0 % del Ti (el valor con que se hizo: 15 %).
-# Ejemplo: examples/xps/synthetic/xps_TiO2_Ti2p.csv (sintético: Ti⁴⁺ 458.8 eV, Ti³⁺ 457.3 eV y 15 % del Ti, carga +0.6 eV).
-# La carga sale de C 1s: abre xps_TiO2_C1s.csv con xps_c1s_carga.yaml; dice cuánto correr (aquí −0.6 eV).
+# English copy of ../xps_ti2p.yaml
+# XPS of Ti 2p: charge correction and Ti⁴⁺ / Ti³⁺ doublets with fixed split and ratio, on an active Shirley.
+# On that file it gives Ti³⁺ = 15.0 % of the Ti (the value it was made with: 15 %).
+# Example: examples/xps/synthetic/xps_TiO2_Ti2p.csv (synthetic: Ti⁴⁺ 458.8 eV, Ti³⁺ 457.3 eV and 15 % of the Ti, charge +0.6 eV).
+# The charge comes from C 1s: open xps_TiO2_C1s.csv with xps_c1s_charge.yaml; it says how far to shift (here −0.6 eV).
 vispectra: 1
 recipe:
-  name: XPS — Ti 2p, Ti⁴⁺ y Ti³⁺
-  description: Corre la energía por la carga y ajusta dos dobletes 2p (5.7 eV, áreas 1:2) junto con su fondo Shirley.
+  name: XPS — Ti 2p, Ti⁴⁺ and Ti³⁺
+  description: Shifts the energy for charging and fits two 2p doublets (5.7 eV, areas 1:2) together with their Shirley background.
 
 expect:
-  x_range: [445, 480]       # eV (energía de enlace)
+  x_range: [445, 480]       # eV (binding energy)
 
 data:
   x_unit: eV
   y_quantity: intensity
 
 pipeline:
-  - {type: correct.x_shift, by: -0.6}             # de C 1s: 285.4 → 284.8 eV
-  # El fondo Shirley se ajusta con las bandas (baseline: shirley): más estable que restarlo antes.
-  # La ventana debe incluir fondo plano a los dos lados.
+  - {type: correct.x_shift, by: -0.6}             # from C 1s: 285.4 → 284.8 eV
+  # The Shirley background is fitted with the bands (baseline: shirley): steadier than subtracting it first.
+  # The window must include flat background on both sides.
   - type: fit.deconvolve
     profile: pseudo_voigt
-    centers: [458.8, 457.3]                       # 2p3/2 de Ti⁴⁺ y Ti³⁺
+    centers: [458.8, 457.3]                       # 2p3/2 of Ti⁴⁺ and Ti³⁺
     doublet_split: 5.7
     doublet_ratio: 0.5
     center_tolerance: 0.5
@@ -5088,8 +5110,8 @@ pipeline:
     range: [450, 475]
 
 axis:
-  x: {label: 'Energía de enlace (eV)', invert: true}
-  y: {label: 'Cuentas'}
+  x: {label: 'Binding energy (eV)', invert: true}
+  y: {label: 'Counts'}
 
 focus:
   x: [452, 470]
@@ -5098,17 +5120,18 @@ focus:
 ## xps_ti2p_real.yaml
 
 ```yaml
-# XPS real de Ti 2p: TiO₂ recocido a 300 °C, un doblete Ti⁴⁺ con su fondo Shirley activo.
-# Ejemplo: examples/xps/public/xps_TiO2_300C_Ti2p_O1s.xlsx (Belko et al., Zenodo 15267936; CC BY 4.0). Vispectra abre la
-# primera hoja (Ti2p); la columna 1 es lo medido (las demás son el ajuste de los autores, que sirve para comparar).
-# La energía ya viene corregida (Ti 2p3/2 en 458.8 eV): no hace falta correct.x_shift.
-# Ti 2p1/2 es más ancho que 2p3/2 (decaimiento Coster–Kronig): doublet_width: free le da su propio ancho y fija el área 1:2.
-# Resultado: 458.80 eV, FWHM 1.04 y 1.98 eV, áreas 2:1; los autores: 458.80 eV, 1.0 y 1.8 eV.
-# Con el mismo ancho para los dos (doublet_width: same), R² baja de 0.993 a 0.956: el 2p1/2 no cabe.
+# English copy of ../xps_ti2p_real.yaml
+# Real XPS of Ti 2p: TiO₂ annealed at 300 °C, a Ti⁴⁺ doublet with its active Shirley background.
+# Example: examples/xps/public/xps_TiO2_300C_Ti2p_O1s.xlsx (Belko et al., Zenodo 15267936; CC BY 4.0). Vispectra opens the
+# first sheet (Ti2p); column 1 is what was measured (the others are the authors' fit, useful to compare).
+# The energy is already corrected (Ti 2p3/2 at 458.8 eV): no correct.x_shift needed.
+# Ti 2p1/2 is broader than 2p3/2 (Coster–Kronig decay): doublet_width: free gives it its own width and fixes the 1:2 area.
+# Result: 458.80 eV, FWHM 1.04 and 1.98 eV, areas 2:1; the authors: 458.80 eV, 1.0 and 1.8 eV.
+# With the same width for both (doublet_width: same), R² falls from 0.993 to 0.956: the 2p1/2 does not fit.
 vispectra: 1
 recipe:
-  name: XPS — Ti 2p real (TiO₂, 300 °C)
-  description: Doblete Ti 2p con anchos propios y áreas 2:1, sobre un Shirley ajustado con las bandas.
+  name: XPS — real Ti 2p (TiO₂, 300 °C)
+  description: Ti 2p doublet with widths of their own and areas 2:1, on a Shirley fitted with the bands.
 
 expect:
   x_range: [445, 480]
@@ -5118,7 +5141,7 @@ data:
   y_quantity: intensity
 
 columns:
-  y: [1]                    # lo medido
+  y: [1]                    # what was measured
 
 pipeline:
   - type: fit.deconvolve
@@ -5132,25 +5155,26 @@ pipeline:
     range: [450, 472]
 
 axis:
-  x: {label: 'Energía de enlace (eV)', invert: true}
-  y: {label: 'Cuentas/s'}
+  x: {label: 'Binding energy (eV)', invert: true}
+  y: {label: 'Counts/s'}
 ```
 
 ## echem_cv_tempo.yaml
 
 ```yaml
-# Voltametría cíclica real: un derivado de TEMPO (MC-TEMPO) en agua, 100 ciclos seguidos a 50 mV/s.
-# Ejemplo: examples/electrochemistry/public/_large/tempo/MC-TEMPO_CV.csv (Willimetz et al., Zenodo 22938928; CC BY 4.0;
-# 5.5 MB, no está en git: node examples/tools/fetch_large.mjs tempo). Sin encabezado: la columna 0 es el potencial
-# programado (igual en todos los ciclos); cada ciclo trae tres columnas (E programado, corriente, E medido).
-# Aquí los ciclos 1, 2, 51 y 100 (columnas de corriente 1, 4, 151 y 298): si el par se degrada, ip baja con los ciclos.
-# Resultado: E½ = 0.586 V, ΔEp = 69–70 mV (57 mV sería reversible ideal; la resistancia sin compensar suma),
-# ipa ≈ 51–54 µA, cociente regreso/ida 0.93–0.99: estable en 100 ciclos. (El cociente de Nicholson,
-# 1.05–1.12, supone que el barrido empezó en corriente cero; aquí no, por eso se dan los dos.)
+# English copy of ../echem_cv_tempo.yaml
+# Real cyclic voltammetry: a TEMPO derivative (MC-TEMPO) in water, 100 cycles in a row at 50 mV/s.
+# Example: examples/electrochemistry/public/_large/tempo/MC-TEMPO_CV.csv (Willimetz et al., Zenodo 22938928; CC BY 4.0;
+# 5.5 MB, not in git: node examples/tools/fetch_large.mjs tempo). No header: column 0 is the programmed
+# potential (the same in every cycle); each cycle has three columns (programmed E, current, measured E).
+# Here cycles 1, 2, 51 and 100 (current columns 1, 4, 151 and 298): if the couple degrades, ip falls with the cycles.
+# Result: E½ = 0.586 V, ΔEp = 69–70 mV (57 mV would be ideally reversible; the uncompensated resistance adds),
+# ipa ≈ 51–54 µA, reverse/forward ratio 0.93–0.99: stable over 100 cycles. (Nicholson's ratio,
+# 1.05–1.12, assumes the sweep started at zero current; here it did not, so both are given.)
 vispectra: 1
 recipe:
-  name: CV — TEMPO, 100 ciclos
-  description: Picos anódico y catódico de cuatro ciclos; E½, ΔEp y el cociente de corrientes, para ver si el par aguanta.
+  name: CV — TEMPO, 100 cycles
+  description: Anodic and cathodic peaks of four cycles; E½, ΔEp and the current ratio, to see whether the couple holds up.
 
 data:
   x_unit: V
@@ -5161,10 +5185,10 @@ columns:
   y: [1, 4, 151, 298]
 
 series:
-  1: {label: 'ciclo 1'}
-  4: {label: 'ciclo 2'}
-  151: {label: 'ciclo 51'}
-  298: {label: 'ciclo 100'}
+  1: {label: 'cycle 1'}
+  4: {label: 'cycle 2'}
+  151: {label: 'cycle 51'}
+  298: {label: 'cycle 100'}
 
 pipeline:
   - {type: echem.cv_peaks}
@@ -5174,18 +5198,19 @@ axis:
   y: {label: 'i (A)'}
 ```
 
-## echem_cv_colorante.yaml
+## echem_cv_dye.yaml
 
 ```yaml
-# Voltametría cíclica real de un colorante (PCD2) en THF: un caso sin pico anódico.
-# Ejemplo: examples/electrochemistry/public/cv_PCD2_THF.txt (D'Amico et al., Zenodo 21393181; CC BY 4.0).
-# Resultado: de ida, la corriente sigue subiendo hasta el potencial de inversión (0.85 V): no hay pico anódico,
-# y Vispectra lo dice en vez de tomar el extremo como pico. De regreso hay un pico catódico cerca de 0.62 V.
-# Para ver el pico anódico habría que barrer más lejos.
+# English copy of ../echem_cv_colorante.yaml
+# A real cyclic voltammogram of a dye (PCD2) in THF: a case with no anodic peak.
+# Example: examples/electrochemistry/public/cv_PCD2_THF.txt (D'Amico et al., Zenodo 21393181; CC BY 4.0).
+# Result: going forward, the current keeps rising up to the switching potential (0.85 V): there is no anodic peak,
+# and Vispectra says so instead of taking the end of the sweep as a peak. On the way back there is a cathodic peak near 0.62 V.
+# To see the anodic peak, sweep further.
 vispectra: 1
 recipe:
-  name: CV — colorante en THF
-  description: Picos de una voltametría de un colorante; dice cuál falta y por qué.
+  name: CV — a dye in THF
+  description: Peaks of a dye's voltammogram; says which one is missing and why.
 
 data:
   x_unit: V
@@ -5203,18 +5228,19 @@ axis:
   y: {label: 'i (A)'}
 ```
 
-## echem_velocidad_barrido.yaml
+## echem_scan_rate.yaml
 
 ```yaml
-# Varias voltametrías a distintas velocidades de barrido: ¿difusión o especie adsorbida?, y el coeficiente de difusión.
-# Ejemplo: examples/electrochemistry/synthetic/cv_velocidades_reversible.csv (sintético, hecho con
-# examples/tools/generate_cv.mjs: par reversible, D = 1.0×10⁻⁵ cm²/s, disco de 3 mm, 1.0 mM, con capacitancia y ruido).
-# Resultado: b = 0.50 (pendiente de log ip contra log v: difusión), ip contra v^½ recta, D = 1.0×10⁻⁵ cm²/s.
-# Con un material de batería o supercapacitor sin picos, usa signal: at y at: <potencial> (b de la corriente a ese E).
+# English copy of ../echem_velocidad_barrido.yaml
+# Several voltammograms at different scan rates: diffusion or an adsorbed species?, and the diffusion coefficient.
+# Example: examples/electrochemistry/synthetic/cv_velocidades_reversible.csv (synthetic, made with
+# examples/tools/generate_cv.mjs: a reversible couple, D = 1.0×10⁻⁵ cm²/s, 3 mm disk, 1.0 mM, with capacitance and noise).
+# Result: b = 0.50 (slope of log ip against log v: diffusion), ip against v^½ straight, D = 1.0×10⁻⁵ cm²/s.
+# For a battery or supercapacitor material without peaks, use signal: at and at: <potential> (b of the current at that E).
 vispectra: 1
 recipe:
-  name: CV — velocidad de barrido (Randles–Ševčík)
-  description: ip contra v^½ y log ip contra log v; D con el área y la concentración.
+  name: CV — scan rate (Randles–Ševčík)
+  description: ip against v^½ and log ip against log v; D from the area and the concentration.
 
 data:
   x_unit: V
@@ -5226,7 +5252,7 @@ columns:
 
 pipeline:
   - type: echem.scan_rate
-    scan_rates: [0.02, 0.05, 0.1, 0.2, 0.5]     # V/s, en el orden de las columnas
+    scan_rates: [0.02, 0.05, 0.1, 0.2, 0.5]     # V/s, in the order of the columns
     peak: anodic
     area_cm2: 0.0707
     conc_mm: 1.0
@@ -5239,18 +5265,19 @@ axis:
 ## echem_tafel_oer.yaml
 
 ```yaml
-# Pendiente de Tafel real de la evolución de oxígeno (OER) en un catalizador CoS–NiFe-LDH, 10 mV/s (CHI760E).
-# Ejemplo: examples/electrochemistry/public/chi760e_oer_lsv_1.csv (Qian, Zenodo 18616779; CC BY 4.0; cuatro muestras de
-# cuatro síntesis repetidas, _1 a _4). Potencial contra el electrodo de referencia; los autores dan además
-# E contra RHE = E + 0.9268 V en otra columna.
-# Cuidado: arriba de ~0.45 V la corriente crece en línea recta con E (≈ 1.9 Ω): es caída óhmica, no cinética.
-# La región de Tafel es corta (0.30–0.40 V, menos de una década) y la pendiente depende de la resistancia:
-# 118 mV/dec sin corregir, 88 con resistance: 1.0 y 63 con 1.5 (Ω). Mide la resistancia (impedancia) y dala aquí.
-# Vispectra avisa que la recta se curva y que cubre menos de una década; las cuatro muestras dan 116–135 sin corregir.
+# English copy of ../echem_tafel_oer.yaml
+# A real Tafel slope of the oxygen evolution reaction (OER) on a CoS–NiFe-LDH catalyst, 10 mV/s (CHI760E).
+# Example: examples/electrochemistry/public/chi760e_oer_lsv_1.csv (Qian, Zenodo 18616779; CC BY 4.0; four samples from
+# four repeated syntheses, _1 to _4). Potential against the reference electrode; the authors also give
+# E vs RHE = E + 0.9268 V in another column.
+# Careful: above ~0.45 V the current grows in a straight line with E (≈ 1.9 Ω): that is ohmic drop, not kinetics.
+# The Tafel region is short (0.30–0.40 V, less than a decade) and the slope depends on the resistance:
+# 118 mV/dec uncorrected, 88 with resistance: 1.0 and 63 with 1.5 (Ω). Measure the resistance (impedance) and give it here.
+# Vispectra warns that the line curves and covers less than a decade; the four samples give 116–135 uncorrected.
 vispectra: 1
 recipe:
   name: Tafel — OER (CHI760E)
-  description: log|i| contra E en la región de Tafel; pendiente, α, y por qué hay que corregir la caída óhmica.
+  description: log|i| against E in the Tafel region; slope, α, and why the ohmic drop must be corrected.
 
 data:
   x_unit: V
@@ -5261,34 +5288,35 @@ columns:
   y: [1]
 
 series:
-  1: {label: 'muestra 1'}
+  1: {label: 'sample 1'}
 
 pipeline:
   - type: echem.tafel
     range: [0.30, 0.40]
-    # resistance: 1.5          # Ω, de la impedancia (corrección iR)
+    # resistance: 1.5          # Ω, from impedance (iR correction)
 
 axis:
-  x: {label: 'E contra referencia (V)'}
+  x: {label: 'E vs reference (V)'}
   y: {label: 'i (A)'}
 ```
 
-## pl_apagamiento_termico.yaml
+## pl_thermal_quenching.yaml
 
 ```yaml
-# Apagamiento térmico de la fotoluminiscencia: energía de activación del canal no radiativo (Arrhenius).
-# Ejemplo: examples/fluorescence/synthetic/pl_temperature_ccd.txt (sintético, 10–410 K; hecho con
-# I(T) = 60000 / (1 + 60·exp(−60 meV/kT)) para la banda principal y 20 meV para la banda de defectos de 708 nm).
-# Las temperaturas salen de los nombres de las columnas (T=10K … T=410K).
-# Resultado: Eₐ = 60.0 ± 0.1 meV, A = 59.9, T½ = 170 K.
-# Cuidado: sin suavizar, la altura de un pico débil y ruidoso sale un poco alta (el máximo del ruido),
-# y Eₐ baja a 59.1 meV. Por eso la mediana y Savitzky–Golay van primero. El fondo se toma donde no hay
-# emisión (520–530 nm): en 760–780 nm aún está la cola de la banda de defectos, intensa en frío.
-# Para la banda de defectos: range: [690, 730] da Eₐ = 19.6 meV.
+# English copy of ../pl_apagamiento_termico.yaml
+# Thermal quenching of photoluminescence: activation energy of the non-radiative channel (Arrhenius).
+# Example: examples/fluorescence/synthetic/pl_temperature_ccd.txt (synthetic, 10–410 K; made with
+# I(T) = 60000 / (1 + 60·exp(−60 meV/kT)) for the main band and 20 meV for the 708 nm defect band).
+# The temperatures come from the column names (T=10K … T=410K).
+# Result: Eₐ = 60.0 ± 0.1 meV, A = 59.9, T½ = 170 K.
+# Careful: without smoothing, the height of a weak, noisy peak comes out a little high (the maximum of the noise),
+# and Eₐ falls to 59.1 meV. That is why the median and Savitzky–Golay go first. The background is taken where there is
+# no emission (520–530 nm): at 760–780 nm the tail of the defect band is still there, strong when cold.
+# For the defect band: range: [690, 730] gives Eₐ = 19.6 meV.
 vispectra: 1
 recipe:
-  name: PL — apagamiento térmico (Arrhenius)
-  description: Altura de la banda contra temperatura; Eₐ, A y T½ del canal no radiativo.
+  name: PL — thermal quenching (Arrhenius)
+  description: Band height against temperature; Eₐ, A and T½ of the non-radiative channel.
 
 data:
   x_unit: nm
@@ -5303,30 +5331,31 @@ pipeline:
   - {type: smooth.savgol, window: 21, order: 3}
   - {type: baseline.offset, range: [520, 530]}
   - type: fluorescence.thermal_quenching
-    signal: max          # la altura; area si la banda conserva su forma
-    range: [560, 660]    # la banda principal, con su corrimiento (Varshni)
+    signal: max          # the height; area if the band keeps its shape
+    range: [560, 660]    # the main band, with its shift (Varshni)
 
 axis:
   x: {label: 'λ (nm)'}
-  y: {label: 'Intensidad (cuentas)'}
+  y: {label: 'Intensity (counts)'}
 ```
 
-## uvvis_titulacion_union.yaml
+## uvvis_binding_titration.yaml
 
 ```yaml
-# Titulación UV-Vis real: GDP sobre una proteína G (43 espectros, 240–330 nm). ¿Se une, y con qué constante?
-# Ejemplo: examples/uv-vis/public/titration_Gprotein_GDP.csv (Vander Griend 2024, doi:10.5281/zenodo.13972431, CC BY 4.0;
-# su conjunto «A», 23 °C, celda de 1 cm). La proteína se diluye un poco con cada adición: sus concentraciones
-# van en host_concs, una por espectro, y las del GDP en concentrations (mol/L).
-# Análisis global: todos los λ a la vez, reducidos a sus componentes principales, con el modelo 1:1 completo
-# (proteína libre, complejo y GDP libre, porque el GDP también absorbe aquí).
-# Resultado: K = (1.23 ± 0.17)×10⁵ M⁻¹; el autor, con su propio análisis global, 1.14×10⁵ M⁻¹.
-# La prueba F contra «proteína + GDP sin complejo» dice que la unión se ve (p ≈ 10⁻⁷⁵).
-# Benesi–Hildebrand no aplica aquí: el GDP absorbe y no está en gran exceso.
+# English copy of ../uvvis_titulacion_union.yaml
+# A real UV-Vis titration: GDP on a G protein (43 spectra, 240–330 nm). Does it bind, and with what constant?
+# Example: examples/uv-vis/public/titration_Gprotein_GDP.csv (Vander Griend 2024, doi:10.5281/zenodo.13972431, CC BY 4.0;
+# its set "A", 23 °C, 1 cm cell). The protein is diluted a little with each addition: its concentrations
+# go in host_concs, one per spectrum, and those of GDP in concentrations (mol/L).
+# Global analysis: every λ at once, reduced to its principal components, with the full 1:1 model
+# (free protein, complex and free GDP, because GDP also absorbs here).
+# Result: K = (1.23 ± 0.17)×10⁵ M⁻¹; the author, with their own global analysis, 1.14×10⁵ M⁻¹.
+# The F test against "protein + GDP with no complex" says binding is seen (p ≈ 10⁻⁷⁵).
+# Benesi–Hildebrand does not apply here: GDP absorbs and is not in large excess.
 vispectra: 1
 recipe:
-  name: Titulación UV-Vis — constante de unión 1:1 (global)
-  description: K de asociación 1:1 con todos los espectros a la vez; prueba si la unión se ve.
+  name: UV-Vis titration — 1:1 binding constant (global)
+  description: 1:1 association K with all the spectra at once; tests whether binding is seen.
 
 data:
   x_unit: nm
@@ -5339,9 +5368,9 @@ columns:
 
 pipeline:
   - type: titration.binding
-    signal: spectrum            # global: todos los λ de range
+    signal: spectrum            # global: every λ in range
     range: [240, 320]
-    guest_signal: true          # el GDP absorbe en este rango
+    guest_signal: true          # GDP absorbs in this range
     host_concs: [3.421e-06, 3.421e-06, 3.421e-06, 3.42e-06, 3.42e-06, 3.42e-06, 3.419e-06, 3.419e-06, 3.419e-06, 3.418e-06, 3.418e-06, 3.417e-06, 3.417e-06, 3.416e-06, 3.416e-06, 3.416e-06, 3.415e-06, 3.415e-06, 3.415e-06, 3.414e-06, 3.414e-06, 3.414e-06, 3.413e-06, 3.413e-06, 3.413e-06, 3.413e-06, 3.412e-06, 3.412e-06, 3.412e-06, 3.412e-06, 3.411e-06, 3.411e-06, 3.411e-06, 3.411e-06, 3.41e-06, 3.41e-06, 3.41e-06, 3.41e-06, 3.41e-06, 3.41e-06, 3.409e-06, 3.409e-06, 3.409e-06]
     concentrations: [3.514e-06, 4.46e-06, 5.314e-06, 6.244e-06, 7.235e-06, 8.117e-06, 9.853e-06, 1.155e-05, 1.316e-05, 1.469e-05, 1.615e-05, 1.757e-05, 1.898e-05, 2.058e-05, 2.189e-05, 2.317e-05, 2.438e-05, 2.556e-05, 2.672e-05, 2.782e-05, 2.891e-05, 2.995e-05, 3.095e-05, 3.194e-05, 3.289e-05, 3.383e-05, 3.473e-05, 3.562e-05, 3.647e-05, 3.732e-05, 3.813e-05, 3.892e-05, 3.969e-05, 4.044e-05, 4.118e-05, 4.188e-05, 4.258e-05, 4.327e-05, 4.393e-05, 4.459e-05, 4.522e-05, 4.584e-05, 4.645e-05]
 
@@ -5353,17 +5382,18 @@ axis:
 ## uvvis_job.yaml
 
 ```yaml
-# Método de Job (variación continua): la estequiometría de un complejo.
-# Ejemplo: examples/uv-vis/synthetic/uvvis_job_1a2.csv (sintético, examples/tools/generate_titration.mjs:
-# concentración total 1.0×10⁻⁴ M, fracción molar del anfitrión de 0 a 1, complejo 1:2 que absorbe a 470 nm).
-# A 470 nm, menos la recta entre los componentes puros (x = 0 y x = 1), contra la fracción molar del anfitrión.
-# Resultado: máximo en x = 0.333 → 1:2 (anfitrión:huésped).
-# Cuidado: el máximo de Job solo es confiable con unión fuerte; con unión débil se desplaza
-# (Ulatowski et al. 2016). Confírmalo con titration.binding.
+# English copy of ../uvvis_job.yaml
+# Job's method (continuous variation): the stoichiometry of a complex.
+# Example: examples/uv-vis/synthetic/uvvis_job_1a2.csv (synthetic, examples/tools/generate_titration.mjs:
+# total concentration 1.0×10⁻⁴ M, host mole fraction from 0 to 1, a 1:2 complex absorbing at 470 nm).
+# At 470 nm, minus the line between the pure components (x = 0 and x = 1), against the host mole fraction.
+# Result: maximum at x = 0.333 → 1:2 (host:guest).
+# Careful: Job's maximum is only reliable with strong binding; with weak binding it shifts
+# (Ulatowski et al. 2016). Confirm it with titration.binding.
 vispectra: 1
 recipe:
-  name: Método de Job — estequiometría
-  description: Señal corregida contra fracción molar; el máximo da la estequiometría.
+  name: Job's method — stoichiometry
+  description: Corrected signal against mole fraction; the maximum gives the stoichiometry.
 
 data:
   x_unit: nm
@@ -5384,24 +5414,25 @@ axis:
   y: {label: 'A'}
 ```
 
-## uvvis_fotocatalisis_comparacion.yaml
+## uvvis_photocatalysis_comparison.yaml
 
 ```yaml
-# Fotocatálisis: ¿qué catalizador es mejor, y la diferencia es real?
-# Ejemplo: examples/uv-vis/synthetic/uvvis_photocatalysis_compare.csv (sintético,
-# examples/tools/generate_photocatalysis.mjs): azul de metileno, P25 y N-TiO2 por triplicado
-# (hechos con k = 0.030 y 0.045 min⁻¹), fotólisis (0.004) y oscuridad (0.0003); luz a los 30 min.
-# Cada columna se llama {corrida}_r{réplica}_{tiempo}min: de ahí salen corrida, réplica y tiempo.
-# Cada réplica se ajusta a pseudo-primer orden; k es su media y su EE la DE/√n (la dispersión
-# entre corridas, que un solo ajuste no ve). La fotólisis se resta: k_cat = k − k(fotólisis).
-# Resultado: N-TiO2 0.041 ± 0.001 contra P25 0.026 ± 0.001 min⁻¹ (ya sin fotólisis), 1.58 veces (hechos con 0.041 y 0.026),
-# p = 0.0007; fotólisis 0.0040 y oscuridad 0.0003 min⁻¹, como se hicieron.
-# Cuidado: un colorante bajo luz visible puede decolorarse por sensibilización y no por el
-# catalizador; con illumination: visible Vispectra lo advierte. Confírmalo con una sonda incolora.
+# English copy of ../uvvis_fotocatalisis_comparacion.yaml
+# Photocatalysis: which catalyst is better, and is the difference real?
+# Example: examples/uv-vis/synthetic/uvvis_photocatalysis_compare.csv (synthetic,
+# examples/tools/generate_photocatalysis.mjs): methylene blue, P25 and N-TiO2 in triplicate
+# (made with k = 0.030 and 0.045 min⁻¹), photolysis (0.004) and dark (0.0003); light on at 30 min.
+# Each column is named {run}_r{replicate}_{time}min: run, replicate and time come from there.
+# Each replicate is fitted to pseudo-first order; k is their mean and its SE the SD/√n (the scatter
+# between runs, which a single fit does not see). Photolysis is subtracted: k_cat = k − k(photolysis).
+# Result: N-TiO2 0.041 ± 0.001 against P25 0.026 ± 0.001 min⁻¹ (photolysis already out), 1.58 times (made with 0.041 and 0.026),
+# p = 0.0007; photolysis 0.0040 and dark 0.0003 min⁻¹, as they were made.
+# Careful: a dye under visible light can bleach by sensitisation and not through the
+# catalyst; with illumination: visible Vispectra warns about it. Confirm it with a colourless probe.
 vispectra: 1
 recipe:
-  name: Fotocatálisis — comparar catalizadores
-  description: k por corrida con réplicas y controles; la diferencia con su prueba.
+  name: Photocatalysis — comparing catalysts
+  description: k per run with replicates and controls; the difference with its test.
 
 data:
   x_unit: nm
@@ -5427,24 +5458,25 @@ axis:
   y: {label: 'A'}
 ```
 
-## uvvis_rendimiento_cuantico.yaml
+## uvvis_quantum_yield.yaml
 
 ```yaml
-# Rendimiento cuántico aparente (AQY) de una corrida fotocatalítica.
-# Ejemplo: examples/uv-vis/synthetic/uvvis_photocatalysis_compare.csv, solo la corrida N-TiO2_r1
-# (sintética: hecha con k = 0.0468 min⁻¹, azul de metileno 10 mg/L (9.2 al encender la luz), 50 mL, M = 319.85 g/mol, y un
-# flujo de fotones de 0.50 µmol/s; AQY esperado 0.224 %).
-# La calibración (0.12 A por mg/L) pasa la absorbancia a concentración; el volumen y M la pasan a
-# mol/s; el flujo de fotones viene de actinometría (ferrioxalato) o de un radiómetro: aquí se da.
-# AQY = velocidad inicial / flujo de fotones × 100 %. La velocidad inicial es la pendiente en t = 0
-# (una parábola sobre los primeros puntos, hasta ~20 % de conversión) y también k·C₀ de primer orden.
-# Resultado: 0.2202 ± 0.0003 % (velocidad inicial) y 0.2245 % (k·C₀); hecho con 0.224 %.
-# Cuidado: con la potencia de la lámpara (power_mw y wavelength) el AQY es contra los fotones que
-# llegan, no los que se absorben, y solo vale para luz monocromática.
+# English copy of ../uvvis_rendimiento_cuantico.yaml
+# Apparent quantum yield (AQY) of a photocatalytic run.
+# Example: examples/uv-vis/synthetic/uvvis_photocatalysis_compare.csv, run N-TiO2_r1 only
+# (synthetic: made with k = 0.0468 min⁻¹, methylene blue 10 mg/L (9.2 when the light goes on), 50 mL, M = 319.85 g/mol, and a
+# photon flux of 0.50 µmol/s; expected AQY 0.224 %).
+# The calibration (0.12 A per mg/L) turns absorbance into concentration; the volume and M turn it into
+# mol/s; the photon flux comes from actinometry (ferrioxalate) or a radiometer: here it is given.
+# AQY = initial rate / photon flux × 100 %. The initial rate is the slope at t = 0
+# (a parabola over the first points, up to ~20 % conversion) and also first-order k·C₀.
+# Result: 0.2202 ± 0.0003 % (initial rate) and 0.2245 % (k·C₀); made with 0.224 %.
+# Careful: with the lamp power (power_mw and wavelength) the AQY is against the photons that
+# arrive, not those absorbed, and it only holds for monochromatic light.
 vispectra: 1
 recipe:
-  name: Fotocatálisis — rendimiento cuántico aparente
-  description: Velocidad inicial en mol/s contra el flujo de fotones.
+  name: Photocatalysis — apparent quantum yield
+  description: Initial rate in mol/s against the photon flux.
 
 data:
   x_unit: nm
@@ -5461,10 +5493,10 @@ pipeline:
     signal: at_x
     at: 664
     light_on: 30
-    calibration_slope: 0.12     # A por mg/L
-    molar_mass: 319.85          # azul de metileno, g/mol
+    calibration_slope: 0.12     # A per mg/L
+    molar_mass: 319.85          # methylene blue, g/mol
     volume_ml: 50
-    photon_flux: 0.5            # µmol de fotones por segundo
+    photon_flux: 0.5            # µmol of photons per second
 
 axis:
   x: {label: 'λ (nm)'}
@@ -5474,24 +5506,25 @@ axis:
 ## xps_sn3d_vamas.yaml
 
 ```yaml
-# XPS real de Sn 3d leído de un archivo VAMAS (.vms) de CasaXPS: corrección de carga y un doblete
-# con anchos acotados.
-# Ejemplo: examples/xps/public/casaxps_SnS_300C_sample03.vms (Bronusiene & Plšek, Zenodo 17791762;
-# CC BY 4.0): películas de sulfuro de estaño recocidas a 300 °C; survey, S 2p, C 1s, Sn 3d y O 1s.
-# Cada región trae su propia X: layout: keep deja los pares x/y como vienen, y el Sn 3d es el par
-# 6–7 (columna 7, asta03_04sn3d).
-# Carga: el C 1s del mismo archivo está en 285.31 eV; −0.51 eV lo lleva a 284.8.
-# Doblete: 3d3/2 a +8.41 eV con 2/3 del área (4:6), mismo ancho. fwhm_range y eta_range acotan
-# el ancho (0.8–2.2 eV) y la fracción lorentziana (0.1–0.5); si un valor queda en el límite,
-# Vispectra lo dice: entonces lo fijó el límite, no los datos.
-# Resultado: Sn 3d5/2 en 486.78 ± 0.004 eV, FWHM 1.71 eV, η 0.23, sobre un Shirley activo; ningún
-# valor en su límite.
+# English copy of ../xps_sn3d_vamas.yaml
+# Real XPS of Sn 3d read from a CasaXPS VAMAS (.vms) file: charge correction and a doublet
+# with bounded widths.
+# Example: examples/xps/public/casaxps_SnS_300C_sample03.vms (Bronusiene & Plšek, Zenodo 17791762;
+# CC BY 4.0): tin sulfide films annealed at 300 °C; survey, S 2p, C 1s, Sn 3d and O 1s.
+# Each region has its own X: layout: keep leaves the x/y pairs as they come, and Sn 3d is the pair
+# 6–7 (column 7, asta03_04sn3d).
+# Charge: the C 1s of the same file is at 285.31 eV; −0.51 eV takes it to 284.8.
+# Doublet: 3d3/2 at +8.41 eV with 2/3 of the area (4:6), the same width. fwhm_range and eta_range bound
+# the width (0.8–2.2 eV) and the Lorentzian fraction (0.1–0.5); if a value ends at a bound,
+# Vispectra says so: then the bound fixed it, not the data.
+# Result: Sn 3d5/2 at 486.78 ± 0.004 eV, FWHM 1.71 eV, η 0.23, on an active Shirley; no
+# value at its bound.
 layout: keep
 
 vispectra: 1
 recipe:
-  name: XPS — Sn 3d desde VAMAS
-  description: Archivo .vms de CasaXPS; carga corregida; doblete Sn 3d con anchos acotados.
+  name: XPS — Sn 3d from VAMAS
+  description: A CasaXPS .vms file; charge corrected; Sn 3d doublet with bounded widths.
 
 data:
   x_unit: eV
@@ -5514,24 +5547,25 @@ pipeline:
     domain: native
 
 axis:
-  x: {label: 'Energía de enlace (eV)', invert: true}
-  y: {label: 'Cuentas'}
+  x: {label: 'Binding energy (eV)', invert: true}
+  y: {label: 'Counts'}
 ```
 
 ## echem_cottrell.yaml
 
 ```yaml
-# Cronoamperometría: un escalón de potencial y la ecuación de Cottrell, i = nFAC·√D/√(πt).
-# Ejemplo: examples/electrochemistry/synthetic/chrono_ferricyanide_step.csv (sintético,
-# examples/tools/generate_hydro.mjs: ferricianuro 5.0 mM, D = 7.2×10⁻⁶ cm²/s, disco de 3 mm, n = 1,
-# con la carga de la doble capa en los primeros milisegundos).
-# La ventana deja fuera esos primeros milisegundos (carga) y los tiempos largos (convección).
-# Resultado: D = 7.2×10⁻⁶ cm²/s; i·√t plano dentro de la ventana. Desde t = 0, Vispectra avisa que
-# i·√t no es plano: la carga de la doble capa no es difusión.
+# English copy of ../echem_cottrell.yaml
+# Chronoamperometry: a potential step and the Cottrell equation, i = nFAC·√D/√(πt).
+# Example: examples/electrochemistry/synthetic/chrono_ferricyanide_step.csv (synthetic,
+# examples/tools/generate_hydro.mjs: ferricyanide 5.0 mM, D = 7.2×10⁻⁶ cm²/s, 3 mm disk, n = 1,
+# with the double-layer charging in the first milliseconds).
+# The window leaves out those first milliseconds (charging) and the long times (convection).
+# Result: D = 7.2×10⁻⁶ cm²/s; i·√t flat within the window. From t = 0, Vispectra warns that
+# i·√t is not flat: double-layer charging is not diffusion.
 vispectra: 1
 recipe:
-  name: Cronoamperometría — Cottrell
-  description: i contra t^-½; D con el área, la concentración y n.
+  name: Chronoamperometry — Cottrell
+  description: i against t^-½; D from the area, the concentration and n.
 
 data:
   y_quantity: current
@@ -5553,23 +5587,24 @@ axis:
   y: {label: 'i (µA)'}
 ```
 
-## echem_eis_ajuste.yaml
+## echem_eis_fit.yaml
 
 ```yaml
-# Impedancia real ajustada a un circuito equivalente.
-# Ejemplo: examples/electrochemistry/public/chi660e_eis_NiOH2.txt (CHI660E, Ni(OH)₂; Abd El-salam,
-# Zenodo 24040977, CC BY 4.0): 0.1 Hz – 10 kHz, Z′ y Z″ en las columnas 1 y 2.
-# Circuito: R0-p(R1,CPE1)-p(R2,CPE2): la resistencia de la solución y dos arcos (cada uno una
-# resistencia con un elemento de fase constante). Vispectra ajusta Z′ y Z″ a la vez, pesando cada
-# punto por |Z|, y lee el signo de Z″ solo (aquí viene negativo, como lo escribe CHI).
-# Resultado: R0 = 51.3 ± 0.2 Ω, R1 = 1.21 ± 0.08 kΩ (α 0.92), R2 = 558 ± 10 kΩ (α 0.92);
-# residuo 1.1 % de |Z|. Con un solo arco, R0-p(R1,CPE1), el residuo sube a 4.4 % y el AIC lo
-# confirma: el segundo arco está en los datos. Con elementos que los datos no fijan (un CPE2 en
-# serie, un Warburg), Vispectra lo dice.
+# English copy of ../echem_eis_ajuste.yaml
+# Real impedance fitted to an equivalent circuit.
+# Example: examples/electrochemistry/public/chi660e_eis_NiOH2.txt (CHI660E, Ni(OH)₂; Abd El-salam,
+# Zenodo 24040977, CC BY 4.0): 0.1 Hz – 10 kHz, Z′ and Z″ in columns 1 and 2.
+# Circuit: R0-p(R1,CPE1)-p(R2,CPE2): the solution resistance and two arcs (each a
+# resistance with a constant phase element). Vispectra fits Z′ and Z″ together, weighting each
+# point by |Z|, and reads the sign of Z″ by itself (here it comes negative, as CHI writes it).
+# Result: R0 = 51.3 ± 0.2 Ω, R1 = 1.21 ± 0.08 kΩ (α 0.92), R2 = 558 ± 10 kΩ (α 0.92);
+# residual 1.1 % of |Z|. With a single arc, R0-p(R1,CPE1), the residual rises to 4.4 % and the AIC
+# agrees: the second arc is in the data. With elements the data do not fix (a CPE2 in
+# series, a Warburg), Vispectra says so.
 vispectra: 1
 recipe:
-  name: EIS — ajuste a un circuito
-  description: Z′ y Z″ contra frecuencia ajustados a R0-p(R1,CPE1)-p(R2,CPE2).
+  name: EIS — equivalent circuit fit
+  description: Z′ and Z″ against frequency fitted to R0-p(R1,CPE1)-p(R2,CPE2).
 
 columns:
   x: 0
@@ -5587,18 +5622,19 @@ axis:
 ## echem_koutecky_levich.yaml
 
 ```yaml
-# Electrodo de disco rotatorio: Koutecký–Levich para la reducción de oxígeno.
-# Ejemplo: examples/electrochemistry/synthetic/rde_orr_rpm.csv (sintético,
-# examples/tools/generate_hydro.mjs: O₂ en KOH 0.1 M, n = 4, disco de 5 mm, 400–2500 rpm).
-# En cada potencial: 1/i contra ω^-½ (ω en rad/s). La pendiente da B = 0.62·nFAC·D^⅔·ν^-⅙; con
-# C, D y ν del O₂ (1.2 mM, 1.9×10⁻⁵ cm²/s, 0.01 cm²/s), n. La ordenada da la corriente cinética.
-# Resultado: n = 4.0 en 0.70, 0.75 y 0.80 V; la corriente límite a 1600 rpm es 5.7 mA/cm², el
-# valor de los libros para 4 e⁻.
-# Cuidado: C, D y ν cambian con el electrolito y la temperatura; si no son los tuyos, n tampoco.
+# English copy of ../echem_koutecky_levich.yaml
+# Rotating disk electrode: Koutecký–Levich for oxygen reduction.
+# Example: examples/electrochemistry/synthetic/rde_orr_rpm.csv (synthetic,
+# examples/tools/generate_hydro.mjs: O₂ in 0.1 M KOH, n = 4, 5 mm disk, 400–2500 rpm).
+# At each potential: 1/i against ω^-½ (ω in rad/s). The slope gives B = 0.62·nFAC·D^⅔·ν^-⅙; with
+# C, D and ν of O₂ (1.2 mM, 1.9×10⁻⁵ cm²/s, 0.01 cm²/s), n. The intercept gives the kinetic current.
+# Result: n = 4.0 at 0.70, 0.75 and 0.80 V; the limiting current at 1600 rpm is 5.7 mA/cm², the
+# textbook value for 4 e⁻.
+# Careful: C, D and ν change with the electrolyte and the temperature; if they are not yours, neither is n.
 vispectra: 1
 recipe:
   name: RDE — Koutecký–Levich
-  description: 1/i contra ω^-½ en varios potenciales; n y la corriente cinética.
+  description: 1/i against ω^-½ at several potentials; n and the kinetic current.
 
 data:
   x_unit: V
@@ -5610,7 +5646,7 @@ columns:
 
 pipeline:
   - type: echem.koutecky_levich
-    rotation_rpm: [400, 900, 1600, 2500]   # en el orden de las columnas
+    rotation_rpm: [400, 900, 1600, 2500]   # in the order of the columns
     potentials: [0.70, 0.75, 0.80]          # V
     current_unit: mA
     area_cm2: 0.196
@@ -5623,15 +5659,16 @@ axis:
   y: {label: 'i (mA)'}
 ```
 
-## xps_c1s_carga.yaml
+## xps_c1s_charge.yaml
 
 ```yaml
-# XPS de C 1s: cuánto correr la energía por la carga (C adventicio a 284.8 eV).
-# Ejemplo: examples/xps/synthetic/xps_TiO2_C1s.csv (sintético, cargado +0.6 eV). El corrimiento queda en «Lo que Vispectra notó».
+# English copy of ../xps_c1s_carga.yaml
+# XPS of C 1s: how much to shift the energy for charging (adventitious C at 284.8 eV).
+# Example: examples/xps/synthetic/xps_TiO2_C1s.csv (synthetic, charged +0.6 eV). The shift is in "What Vispectra noticed".
 vispectra: 1
 recipe:
-  name: XPS — C 1s, corrección de carga
-  description: Mueve el máximo de C 1s a 284.8 eV y dice cuánto se movió; usa ese número en las demás regiones.
+  name: XPS — C 1s, charge correction
+  description: Moves the C 1s maximum to 284.8 eV and says how far it moved; use that number in the other regions.
 
 expect:
   x_range: [278, 296]
@@ -5645,23 +5682,24 @@ pipeline:
   - {type: baseline.shirley}
 
 axis:
-  x: {label: 'Energía de enlace (eV)', invert: true}
-  y: {label: 'Cuentas'}
+  x: {label: 'Binding energy (eV)', invert: true}
+  y: {label: 'Counts'}
 ```
 
 ## xps_survey.yaml
 
 ```yaml
-# XPS general (survey): composición en % atómico.
-# Ejemplo: examples/xps/synthetic/xps_TiO2_survey.csv (sintético, cargado +0.6 eV; hecho con C 20 %, O 54 %, Ti 26 %).
-# Los factores de sensibilidad (rsf) de aquí son ilustrativos: usa los de la biblioteca de tu equipo.
+# English copy of ../xps_survey.yaml
+# XPS survey: composition in atomic %.
+# Example: examples/xps/synthetic/xps_TiO2_survey.csv (synthetic, charged +0.6 eV; made with C 20 %, O 54 %, Ti 26 %).
+# The sensitivity factors (rsf) here are illustrative: use those of your instrument's library.
 vispectra: 1
 recipe:
-  name: XPS — composición (% atómico)
-  description: Corrige la carga y da el % atómico de C 1s, O 1s y Ti 2p, cada área sobre su propio fondo Shirley.
+  name: XPS — composition (atomic %)
+  description: Corrects the charge and gives the atomic % of C 1s, O 1s and Ti 2p, each area over its own Shirley background.
 
 expect:
-  x_range: [0, 1400]        # eV (energía de enlace)
+  x_range: [0, 1400]        # eV (binding energy)
 
 data:
   x_unit: eV
@@ -5672,23 +5710,24 @@ pipeline:
   - {type: xps.atomic_percent, peaks: [284.8, 530, 458.8], rsf: [1, 2.93, 7.81], window: 10}
 
 axis:
-  x: {label: 'Energía de enlace (eV)', invert: true}
-  y: {label: 'Cuentas'}
+  x: {label: 'Binding energy (eV)', invert: true}
+  y: {label: 'Counts'}
 ```
 
 ## raman_carbon.yaml
 
 ```yaml
-# Raman de un carbono: bandas D y G, su cociente y el tamaño de cristalito La.
-# Ejemplo: examples/raman/synthetic/raman_carbon_DG_532nm.csv (sintético, hecho con La = 20 nm a 532 nm).
-# En ese archivo da A_D/A_G = 0.960 ± 0.004 y La = 20.0 ± 0.1 nm.
+# English copy of ../raman_carbon.yaml
+# Raman of a carbon: D and G bands, their ratio and the crystallite size La.
+# Example: examples/raman/synthetic/raman_carbon_DG_532nm.csv (synthetic, made with La = 20 nm at 532 nm).
+# On that file it gives A_D/A_G = 0.960 ± 0.004 and La = 20.0 ± 0.1 nm.
 vispectra: 1
 recipe:
-  name: Raman — carbono, D/G y La
-  description: Ajusta D y G juntas (lorentzianas y un fondo recto), da A_D/A_G y La por Cançado (2006).
+  name: Raman — carbon, D/G and La
+  description: Fits D and G together (Lorentzians and a straight background), gives A_D/A_G and La by Cançado (2006).
 
 expect:
-  x_range: [800, 3500]      # cm⁻¹: un barrido de primer y segundo orden
+  x_range: [800, 3500]      # cm⁻¹: a first- and second-order scan
 
 data:
   x_unit: cm-1
@@ -5698,8 +5737,8 @@ pipeline:
   - {type: peaks.ratio, band_a: [1150, 1480], band_b: [1480, 1750], measure: bands, profile: lorentzian, laser_nm: 532}
 
 axis:
-  x: {label: 'Desplazamiento Raman (cm^{-1})'}
-  y: {label: 'Intensidad (cuentas)'}
+  x: {label: 'Raman shift (cm^{-1})'}
+  y: {label: 'Intensity (counts)'}
 
 focus:
   x: [1000, 1900]

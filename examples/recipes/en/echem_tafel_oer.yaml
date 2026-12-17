@@ -1,0 +1,33 @@
+# English copy of ../echem_tafel_oer.yaml
+# A real Tafel slope of the oxygen evolution reaction (OER) on a CoS–NiFe-LDH catalyst, 10 mV/s (CHI760E).
+# Example: examples/electrochemistry/public/chi760e_oer_lsv_1.csv (Qian, Zenodo 18616779; CC BY 4.0; four samples from
+# four repeated syntheses, _1 to _4). Potential against the reference electrode; the authors also give
+# E vs RHE = E + 0.9268 V in another column.
+# Careful: above ~0.45 V the current grows in a straight line with E (≈ 1.9 Ω): that is ohmic drop, not kinetics.
+# The Tafel region is short (0.30–0.40 V, less than a decade) and the slope depends on the resistance:
+# 118 mV/dec uncorrected, 88 with resistance: 1.0 and 63 with 1.5 (Ω). Measure the resistance (impedance) and give it here.
+# Vispectra warns that the line curves and covers less than a decade; the four samples give 116–135 uncorrected.
+vispectra: 1
+recipe:
+  name: Tafel — OER (CHI760E)
+  description: log|i| against E in the Tafel region; slope, α, and why the ohmic drop must be corrected.
+
+data:
+  x_unit: V
+  y_quantity: current
+
+columns:
+  x: 0
+  y: [1]
+
+series:
+  1: {label: 'sample 1'}
+
+pipeline:
+  - type: echem.tafel
+    range: [0.30, 0.40]
+    # resistance: 1.5          # Ω, from impedance (iR correction)
+
+axis:
+  x: {label: 'E vs reference (V)'}
+  y: {label: 'i (A)'}

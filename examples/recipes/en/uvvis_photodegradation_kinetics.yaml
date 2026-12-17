@@ -1,0 +1,46 @@
+# English copy of ../uvvis_cinetica_fotodegradacion.yaml
+# UV-Vis photodegradation kinetics (e.g. methylene blue).
+# Example: examples/uv-vis/synthetic/uvvis_kinetics_MB_photobleaching.csv
+vispectra: 1
+recipe:
+  name: UV-Vis kinetics
+  description: Corrects the lamp step, smooths, subtracts the baseline at 790 nm, fits pseudo-first order to the main band and highlights the first and last spectra.
+  author: Photocatalysis lab
+
+expect:                     # if the file does not look like this, it asks
+  x_range: [190, 1100]      # nm
+  min_series: 3
+
+data:
+  x_unit: nm
+  y_quantity: absorbance
+
+columns:
+  x: 'wavelength|longitud|nm'          # by name, not by column number
+  y: {match: '^t_', drop_flat: true}   # only the spectra with a time; flat ones out
+times: header                          # t_30s → 30 s, without typing
+labels: {replace: '^t_(\d+)s$', with: '$1 s'}
+
+pipeline:
+  - {type: correct.step, at: 350, side: left, points: 5}
+  - {type: smooth.savgol, window: 15, order: 2}
+  - {type: baseline.offset, at: 790}
+  - {type: kinetics.pseudo_first_order, signal: max, range: [600, 700]}
+
+axis:
+  x: {label: 'Wavelength (nm)'}
+  y: {label: 'Absorbance'}
+
+focus:                                  # focus on the main band, not the whole scan
+  x: {around: max, in: [400, 800], width: 320}
+  y: {from: 0, pad: 0.06}
+
+highlight:
+  series: ends                          # first and last; the rest in grey
+  others: fade
+
+export:
+  format: png
+  width: 1200
+  height: 750
+  name: '{file}_kinetics'

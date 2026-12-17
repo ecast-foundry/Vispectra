@@ -398,6 +398,7 @@ energy when the file gives kinetic. The regions come on different grids:
 of the same file at 285.31 eV gives the charge (−0.51 eV), and the Sn 3d
 doublet (8.41 eV, 2:3) with bounded widths on an active Shirley puts Sn
 3d5/2 at 486.78 eV, FWHM 1.71 eV.
+- **Ref.** Wagner et al., *Surf. Interface Anal.* 3 (1981) 211.
 
 ## Electrochemistry
 
@@ -440,6 +441,7 @@ positive, the IUPAC convention); `current_unit` says what unit it is.
   ratio 0.93–0.99. The couple survives 100 cycles. A dye in THF
   ([`echem_cv_colorante.yaml`](../../examples/recipes/echem_cv_colorante.yaml))
   has no anodic peak before 0.85 V: it says so, and gives the cathodic one.
+- **Ref.** Nicholson, *Anal. Chem.* 38 (1966) 1406; Elgrishi et al., *J. Chem. Educ.* 95 (2018) 197.
 
 ### `echem.scan_rate` — Scan rate (Randles–Ševčík, b)
 
@@ -465,6 +467,7 @@ positive, the IUPAC convention); `current_unit` says what unit it is.
   On real Ni(OH)₂ CVs at 20–100 mV/s, which have no clear peaks, b at
   0.3 V is 1.26 ± 0.09 (surface); at 0.4–0.5 V the rates scatter too much
   to say, and it says so.
+- **Ref.** Bard & Faulkner (2001), §6.2; Lindström et al., *J. Phys. Chem. B* 101 (1997) 7717.
 
 ### `echem.tafel` — Tafel slope
 
@@ -486,6 +489,7 @@ positive, the IUPAC convention); `current_unit` says what unit it is.
   uncorrected, 88 with 1.0 Ω and 63 with 1.5 Ω. The four samples give
   116–135 uncorrected. The slope you report depends on the resistance more
   than on the fit: give both.
+- **Ref.** Bard & Faulkner, *Electrochemical Methods*, 2nd ed. (2001), §3.4; Shinagawa, Garcia-Esparza & Takanabe, *Sci. Rep.* 5 (2015) 13801.
 
 ### `echem.cottrell` — Chronoamperometry (Cottrell)
 

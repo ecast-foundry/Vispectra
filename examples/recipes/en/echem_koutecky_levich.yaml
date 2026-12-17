@@ -1,0 +1,35 @@
+# English copy of ../echem_koutecky_levich.yaml
+# Rotating disk electrode: Koutecký–Levich for oxygen reduction.
+# Example: examples/electrochemistry/synthetic/rde_orr_rpm.csv (synthetic,
+# examples/tools/generate_hydro.mjs: O₂ in 0.1 M KOH, n = 4, 5 mm disk, 400–2500 rpm).
+# At each potential: 1/i against ω^-½ (ω in rad/s). The slope gives B = 0.62·nFAC·D^⅔·ν^-⅙; with
+# C, D and ν of O₂ (1.2 mM, 1.9×10⁻⁵ cm²/s, 0.01 cm²/s), n. The intercept gives the kinetic current.
+# Result: n = 4.0 at 0.70, 0.75 and 0.80 V; the limiting current at 1600 rpm is 5.7 mA/cm², the
+# textbook value for 4 e⁻.
+# Careful: C, D and ν change with the electrolyte and the temperature; if they are not yours, neither is n.
+vispectra: 1
+recipe:
+  name: RDE — Koutecký–Levich
+  description: 1/i against ω^-½ at several potentials; n and the kinetic current.
+
+data:
+  x_unit: V
+  y_quantity: current
+
+columns:
+  x: 0
+  y: [1, 2, 3, 4]
+
+pipeline:
+  - type: echem.koutecky_levich
+    rotation_rpm: [400, 900, 1600, 2500]   # in the order of the columns
+    potentials: [0.70, 0.75, 0.80]          # V
+    current_unit: mA
+    area_cm2: 0.196
+    conc_mm: 1.2
+    diffusion_cm2s: 1.9e-5
+    viscosity_cm2s: 0.01
+
+axis:
+  x: {label: 'E (V vs RHE)'}
+  y: {label: 'i (mA)'}

@@ -408,6 +408,7 @@ vienen en rejillas distintas: `layout: keep` las deja como pares x/y. Con
 del mismo archivo en 285.31 eV da la carga (−0.51 eV), y el doblete Sn 3d
 (8.41 eV, 2:3) con anchos acotados sobre un Shirley activo pone el Sn 3d5/2
 en 486.78 eV, FWHM 1.71 eV.
+- **Ref.** Wagner et al., *Surf. Interface Anal.* 3 (1981) 211.
 
 ## Electroquímica
 
@@ -452,6 +453,7 @@ dice en qué unidad viene.
   cociente 0.93–0.99. El par aguanta 100 ciclos. Un colorante en THF
   ([`echem_cv_colorante.yaml`](../../examples/recipes/echem_cv_colorante.yaml))
   no tiene pico anódico antes de 0.85 V: lo dice, y da el catódico.
+- **Ref.** Nicholson, *Anal. Chem.* 38 (1966) 1406; Elgrishi et al., *J. Chem. Educ.* 95 (2018) 197.
 
 ### `echem.scan_rate` — Velocidad de barrido (Randles–Ševčík, b)
 
@@ -477,6 +479,7 @@ dice en qué unidad viene.
   En voltametrías reales de Ni(OH)₂ a 20–100 mV/s, sin picos claros, b a
   0.3 V es 1.26 ± 0.09 (superficie); a 0.4–0.5 V las velocidades dispersan
   demasiado para decir, y lo dice.
+- **Ref.** Bard & Faulkner (2001), §6.2; Lindström et al., *J. Phys. Chem. B* 101 (1997) 7717.
 
 ### `echem.tafel` — Pendiente de Tafel
 
@@ -498,6 +501,7 @@ dice en qué unidad viene.
   con 1.0 Ω y 63 con 1.5 Ω. Las cuatro muestras dan 116–135 sin
   corregir. La pendiente que reportes depende más de la resistencia que
   del ajuste: da las dos.
+- **Ref.** Bard & Faulkner, *Electrochemical Methods*, 2nd ed. (2001), §3.4; Shinagawa, Garcia-Esparza & Takanabe, *Sci. Rep.* 5 (2015) 13801.
 
 ### `echem.cottrell` — Cronoamperometría (Cottrell)
 

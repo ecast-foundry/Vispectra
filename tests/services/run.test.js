@@ -54,11 +54,16 @@ test('the command line: run writes its files; --json for a program; check and re
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'vispectra-'));
   const bin = path.join(ROOT, 'bin/vispectra.mjs');
   execFileSync('node', [bin, 'run', 'examples/recipes/xps_ti2p_real.yaml', 'examples/xps/public/xps_TiO2_300C_Ti2p_O1s.xlsx', '--out', out, '--lang', 'en'], { cwd: ROOT, stdio: 'pipe' });
-  for (const f of ['run.json', 'results.csv', 'xps_TiO2_300C_Ti2p_O1s.md', 'xps_TiO2_300C_Ti2p_O1s.treated.csv', 'xps_TiO2_300C_Ti2p_O1s.svg']) assert.ok(fs.existsSync(path.join(out, f)), f);
+  for (const f of ['run.json', 'results.csv', 'xps_TiO2_300C_Ti2p_O1s.md', 'xps_TiO2_300C_Ti2p_O1s.treated.csv', 'xps_TiO2_300C_Ti2p_O1s.svg', 'xps_TiO2_300C_Ti2p_O1s.html', 'xps_TiO2_300C_Ti2p_O1s.report.json']) assert.ok(fs.existsSync(path.join(out, f)), f);
   const svg = fs.readFileSync(path.join(out, 'xps_TiO2_300C_Ti2p_O1s.svg'), 'utf8');
   assert.match(svg, /^<svg xmlns=/);
   assert.ok((svg.match(/<path /g) || []).length >= 4, 'the data and the fit drawn');
   assert.equal(JSON.parse(fs.readFileSync(path.join(out, 'run.json'), 'utf8')).files[0].figure.file, 'xps_TiO2_300C_Ti2p_O1s.svg');
+  const report = JSON.parse(fs.readFileSync(path.join(out, 'xps_TiO2_300C_Ti2p_O1s.report.json'), 'utf8'));
+  assert.match(report.data.sha256, /^[0-9a-f]{64}$/);
+  assert.match(report.recipe_yaml, /fit\.deconvolve/, 'the recipe to redo it');
+  assert.ok(report.references.some((r) => r.op === 'fit.deconvolve'));
+  assert.match(fs.readFileSync(path.join(out, 'xps_TiO2_300C_Ti2p_O1s.html'), 'utf8'), /<figure class="fig"><svg/);
   const csv = fs.readFileSync(path.join(out, 'results.csv'), 'utf8');
   assert.match(csv, /components\.1\.center,458\.79/);
   const json = JSON.parse(execFileSync('node', [bin, 'run', 'examples/recipes/xps_ti2p_real.yaml', 'examples/xps/public/xps_TiO2_300C_Ti2p_O1s.xlsx', '--json'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }));

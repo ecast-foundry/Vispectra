@@ -1,0 +1,30 @@
+# English copy of ../uvvis_job.yaml
+# Job's method (continuous variation): the stoichiometry of a complex.
+# Example: examples/uv-vis/synthetic/uvvis_job_1a2.csv (synthetic, examples/tools/generate_titration.mjs:
+# total concentration 1.0×10⁻⁴ M, host mole fraction from 0 to 1, a 1:2 complex absorbing at 470 nm).
+# At 470 nm, minus the line between the pure components (x = 0 and x = 1), against the host mole fraction.
+# Result: maximum at x = 0.333 → 1:2 (host:guest).
+# Careful: Job's maximum is only reliable with strong binding; with weak binding it shifts
+# (Ulatowski et al. 2016). Confirm it with titration.binding.
+vispectra: 1
+recipe:
+  name: Job's method — stoichiometry
+  description: Corrected signal against mole fraction; the maximum gives the stoichiometry.
+
+data:
+  x_unit: nm
+  y_quantity: absorbance
+
+columns:
+  x: 0
+  y: all
+
+pipeline:
+  - type: titration.job
+    signal: at_x
+    at: 470
+    mole_fractions: [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1]
+
+axis:
+  x: {label: 'λ (nm)'}
+  y: {label: 'A'}

@@ -1,0 +1,29 @@
+# English copy of ../pl_temperatura.yaml
+# Photoluminescence against temperature (CCD, irregular nm grid).
+# Example: examples/fluorescence/synthetic/pl_temperature_ccd.txt
+vispectra: 1
+recipe:
+  name: PL vs temperature
+  description: Median against hot pixels, SG (resamples the grid by itself), normalised to the maximum; focuses where there is signal and highlights the three strongest curves.
+
+data:
+  x_unit: nm
+  y_quantity: intensity
+
+columns:
+  x: 'wavelength|nm'
+  y: {match: '^T='}
+labels: {replace: '^T=(\d+)K$', with: '$1 K'}
+
+pipeline:
+  - {type: smooth.median, window: 5}
+  - {type: smooth.savgol, window: 21, order: 3}
+  - {type: baseline.offset, range: [760, 780]}
+
+focus:
+  x: {signal: 0.08}           # where some curve passes 8 % of its peak
+  y: {from: 0}
+
+highlight:
+  top: 3
+  by: area                    # the largest areas (low temperatures)

@@ -1,0 +1,43 @@
+# English copy of ../xps_sn3d_vamas.yaml
+# Real XPS of Sn 3d read from a CasaXPS VAMAS (.vms) file: charge correction and a doublet
+# with bounded widths.
+# Example: examples/xps/public/casaxps_SnS_300C_sample03.vms (Bronusiene & Plšek, Zenodo 17791762;
+# CC BY 4.0): tin sulfide films annealed at 300 °C; survey, S 2p, C 1s, Sn 3d and O 1s.
+# Each region has its own X: layout: keep leaves the x/y pairs as they come, and Sn 3d is the pair
+# 6–7 (column 7, asta03_04sn3d).
+# Charge: the C 1s of the same file is at 285.31 eV; −0.51 eV takes it to 284.8.
+# Doublet: 3d3/2 at +8.41 eV with 2/3 of the area (4:6), the same width. fwhm_range and eta_range bound
+# the width (0.8–2.2 eV) and the Lorentzian fraction (0.1–0.5); if a value ends at a bound,
+# Vispectra says so: then the bound fixed it, not the data.
+# Result: Sn 3d5/2 at 486.78 ± 0.004 eV, FWHM 1.71 eV, η 0.23, on an active Shirley; no
+# value at its bound.
+layout: keep
+
+vispectra: 1
+recipe:
+  name: XPS — Sn 3d from VAMAS
+  description: A CasaXPS .vms file; charge corrected; Sn 3d doublet with bounded widths.
+
+data:
+  x_unit: eV
+  y_quantity: intensity
+
+columns:
+  x: 6
+  y: [7]
+
+pipeline:
+  - {type: correct.x_shift, by: -0.51}
+  - type: fit.deconvolve
+    profile: pseudo_voigt
+    centers: [486.5]
+    doublet_split: 8.41
+    doublet_ratio: 0.667
+    fwhm_range: [0.8, 2.2]
+    eta_range: [0.1, 0.5]
+    baseline: shirley
+    domain: native
+
+axis:
+  x: {label: 'Binding energy (eV)', invert: true}
+  y: {label: 'Counts'}

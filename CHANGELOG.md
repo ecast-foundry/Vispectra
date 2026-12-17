@@ -9,6 +9,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The report.** One model of an analysis, written three ways that
+  cannot disagree: Markdown ("Copy summary", as before), an HTML page
+  for people, and JSON for programs. It holds the file and its
+  SHA-256, how it was read, the steps, every result with its error,
+  unit and method, the warnings, **where each method comes from** (the
+  references of the science pages, now also in the summary) and the
+  recipe that redoes it. The HTML carries the figure inline, runs
+  nothing and fetches nothing, and prints cleanly to PDF; the JSON adds
+  the record of each step. In the app: `.html` and `.json` beside
+  "Copy summary"; the command line and the MCP server write all three.
+  Tafel, scan rate, CV peaks, SVD and XPS composition got their
+  references in the science pages.
+- **English copies of the example recipes** in `examples/recipes/en/`:
+  names, descriptions, comments and axis titles in English, the same
+  treatment (a test compares each with its original). llms.txt and
+  llms-full.txt point to them, so an assistant that copies one no
+  longer carries Spanish titles over.
+- **The record in batches:** each file's reading (reader, separator,
+  rows left out) and what each step did and decided, and the same for a
+  series, in a new download, "Record of each step (JSON)".
+- **What Vispectra carries from others, checked:** a test keeps the
+  libraries and fonts listed with their SHA-256, and the sums true. The
+  interface font, Archivo, is now listed too, with its licence (SIL OFL
+  1.1) beside it.
 - **Recipes say their format:** `vispectra: 1` at the top. The app, the
   summary and the package write it; a recipe without it is format 1. A
   recipe from a newer Vispectra is still applied, and the check says what

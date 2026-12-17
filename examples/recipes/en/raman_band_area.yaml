@@ -1,0 +1,22 @@
+# English copy of ../raman_area_banda.yaml
+# The area of a Raman band, with the background subtracted.
+# Example: examples/raman/public/NiOH2_raw_with_rayleigh.txt
+# (Ni(OH)₂; Abd El-salam, 2026, CC BY 4.0).
+vispectra: 1
+recipe:
+  name: Raman — area of a band
+  description: Crops to 150–1200 cm⁻¹ (the Rayleigh line out), removes one-point spikes with a median filter, subtracts the background with arPLS and integrates the 400–520 cm⁻¹ band.
+
+data:
+  x_unit: cm-1
+  y_quantity: intensity
+
+pipeline:
+  - {type: interpolate.uniform, range: [150, 1200]}
+  - {type: smooth.median}
+  - {type: baseline.arpls}
+  - {type: integrate.area, range: [400, 520]}
+  - {type: peaks.find}
+
+focus:
+  x: [150, 1200]

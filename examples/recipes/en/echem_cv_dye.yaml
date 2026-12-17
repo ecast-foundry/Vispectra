@@ -1,0 +1,25 @@
+# English copy of ../echem_cv_colorante.yaml
+# A real cyclic voltammogram of a dye (PCD2) in THF: a case with no anodic peak.
+# Example: examples/electrochemistry/public/cv_PCD2_THF.txt (D'Amico et al., Zenodo 21393181; CC BY 4.0).
+# Result: going forward, the current keeps rising up to the switching potential (0.85 V): there is no anodic peak,
+# and Vispectra says so instead of taking the end of the sweep as a peak. On the way back there is a cathodic peak near 0.62 V.
+# To see the anodic peak, sweep further.
+vispectra: 1
+recipe:
+  name: CV — a dye in THF
+  description: Peaks of a dye's voltammogram; says which one is missing and why.
+
+data:
+  x_unit: V
+  y_quantity: current
+
+columns:
+  x: {match: 'Voltage', monotonic: false}
+  y: {match: 'Current'}
+
+pipeline:
+  - {type: echem.cv_peaks}
+
+axis:
+  x: {label: 'E (V)'}
+  y: {label: 'i (A)'}

@@ -200,12 +200,15 @@ export function initResultsPanel({ ids = {}, summary = null } = {}) {
       try { await navigator.clipboard.writeText(text); copy.textContent = t('sci.summary.copied'); } catch { copy.textContent = t('sci.ui.copy_failed'); }
       setTimeout(() => { copy.textContent = t('sci.summary.copy'); }, 1500);
     });
-    const save = el('button', 'sci-copy', '.md');
-    save.type = 'button';
-    save.title = t('sci.summary.save');
-    save.setAttribute('aria-label', t('sci.summary.save'));
-    save.addEventListener('click', () => summary.save?.());
-    box.append(copy, save);
+    box.append(copy);
+    for (const [kind, key] of [['md', 'sci.summary.save'], ['html', 'sci.summary.save_html'], ['json', 'sci.summary.save_json']]) {
+      const save = el('button', 'sci-copy', `.${kind}`);
+      save.type = 'button';
+      save.title = t(key);
+      save.setAttribute('aria-label', t(key));
+      save.addEventListener('click', () => summary.save?.(kind));
+      box.append(save);
+    }
     return box;
   };
   const box = () => document.getElementById(id.results);

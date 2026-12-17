@@ -1,0 +1,37 @@
+# English copy of ../xps_ti2p_real.yaml
+# Real XPS of Ti 2p: TiO₂ annealed at 300 °C, a Ti⁴⁺ doublet with its active Shirley background.
+# Example: examples/xps/public/xps_TiO2_300C_Ti2p_O1s.xlsx (Belko et al., Zenodo 15267936; CC BY 4.0). Vispectra opens the
+# first sheet (Ti2p); column 1 is what was measured (the others are the authors' fit, useful to compare).
+# The energy is already corrected (Ti 2p3/2 at 458.8 eV): no correct.x_shift needed.
+# Ti 2p1/2 is broader than 2p3/2 (Coster–Kronig decay): doublet_width: free gives it its own width and fixes the 1:2 area.
+# Result: 458.80 eV, FWHM 1.04 and 1.98 eV, areas 2:1; the authors: 458.80 eV, 1.0 and 1.8 eV.
+# With the same width for both (doublet_width: same), R² falls from 0.993 to 0.956: the 2p1/2 does not fit.
+vispectra: 1
+recipe:
+  name: XPS — real Ti 2p (TiO₂, 300 °C)
+  description: Ti 2p doublet with widths of their own and areas 2:1, on a Shirley fitted with the bands.
+
+expect:
+  x_range: [445, 480]
+
+data:
+  x_unit: eV
+  y_quantity: intensity
+
+columns:
+  y: [1]                    # what was measured
+
+pipeline:
+  - type: fit.deconvolve
+    profile: pseudo_voigt
+    centers: [458.8]
+    doublet_split: 5.7
+    doublet_ratio: 0.5
+    doublet_width: free
+    baseline: shirley
+    domain: native
+    range: [450, 472]
+
+axis:
+  x: {label: 'Binding energy (eV)', invert: true}
+  y: {label: 'Counts/s'}

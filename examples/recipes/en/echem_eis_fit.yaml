@@ -1,0 +1,27 @@
+# English copy of ../echem_eis_ajuste.yaml
+# Real impedance fitted to an equivalent circuit.
+# Example: examples/electrochemistry/public/chi660e_eis_NiOH2.txt (CHI660E, Ni(OH)₂; Abd El-salam,
+# Zenodo 24040977, CC BY 4.0): 0.1 Hz – 10 kHz, Z′ and Z″ in columns 1 and 2.
+# Circuit: R0-p(R1,CPE1)-p(R2,CPE2): the solution resistance and two arcs (each a
+# resistance with a constant phase element). Vispectra fits Z′ and Z″ together, weighting each
+# point by |Z|, and reads the sign of Z″ by itself (here it comes negative, as CHI writes it).
+# Result: R0 = 51.3 ± 0.2 Ω, R1 = 1.21 ± 0.08 kΩ (α 0.92), R2 = 558 ± 10 kΩ (α 0.92);
+# residual 1.1 % of |Z|. With a single arc, R0-p(R1,CPE1), the residual rises to 4.4 % and the AIC
+# agrees: the second arc is in the data. With elements the data do not fix (a CPE2 in
+# series, a Warburg), Vispectra says so.
+vispectra: 1
+recipe:
+  name: EIS — equivalent circuit fit
+  description: Z′ and Z″ against frequency fitted to R0-p(R1,CPE1)-p(R2,CPE2).
+
+columns:
+  x: 0
+  y: [1, 2]
+
+pipeline:
+  - type: echem.eis_fit
+    circuit: R0-p(R1,CPE1)-p(R2,CPE2)
+
+axis:
+  x: {label: 'f (Hz)', scale: log10}
+  y: {label: 'Z (Ω)'}

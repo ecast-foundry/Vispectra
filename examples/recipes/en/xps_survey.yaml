@@ -1,0 +1,23 @@
+# English copy of ../xps_survey.yaml
+# XPS survey: composition in atomic %.
+# Example: examples/xps/synthetic/xps_TiO2_survey.csv (synthetic, charged +0.6 eV; made with C 20 %, O 54 %, Ti 26 %).
+# The sensitivity factors (rsf) here are illustrative: use those of your instrument's library.
+vispectra: 1
+recipe:
+  name: XPS — composition (atomic %)
+  description: Corrects the charge and gives the atomic % of C 1s, O 1s and Ti 2p, each area over its own Shirley background.
+
+expect:
+  x_range: [0, 1400]        # eV (binding energy)
+
+data:
+  x_unit: eV
+  y_quantity: intensity
+
+pipeline:
+  - {type: correct.x_shift, by: -0.6}
+  - {type: xps.atomic_percent, peaks: [284.8, 530, 458.8], rsf: [1, 2.93, 7.81], window: 10}
+
+axis:
+  x: {label: 'Binding energy (eV)', invert: true}
+  y: {label: 'Counts'}

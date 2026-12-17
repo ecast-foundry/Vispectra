@@ -1,0 +1,35 @@
+# English copy of ../fluorescence_quench.yaml
+# Fluorescence quenching (Stern–Volmer) in a real screen: an acridinium photocatalyst (MesAcrMe⁺, 10⁻⁴ M)
+# with no additive (e, f, g) and with benzoic acid at two concentrations, in triplicate.
+# Example: examples/fluorescence/public/cary_eclipse_stern_volmer_quench.csv (Zhang, Sahoo, Ren et al., 2023; CC BY 4.0).
+# The concentrations are our reading of the names: "10-4" = 1.0×10⁻⁴ M (the catalyst's absorbance,
+# 0.76 at 422 nm, confirms it), so "50-3" = 5.0×10⁻³ M and "10-1" = 0.1 M; "BenzAc" = benzoic acid.
+# The paper (Chem. Commun. 2022, 58, 11454) says only the substrate quenches the catalyst: here, the same.
+# Result: benzoic acid does not quench; the emission rises 5.5 % at 0.1 M and Vispectra says that is not quenching.
+# The series with the substrate, which does quench: fluorescence_sv_series.yaml.
+vispectra: 1
+recipe:
+  name: Fluorescence — quenching (Stern–Volmer)
+  description: Emission area from 480 to 650 nm of each spectrum; F₀ from the blanks; K_SV with its error and which kind of quenching it is.
+
+data:
+  x_unit: nm
+  y_quantity: intensity
+  conc_unit: mol/L
+
+columns:
+  y: {match: '10-4 [efg]$|BenzAc'}     # the blanks and benzoic acid
+
+pipeline:
+  - {type: smooth.savgol, window: 11, order: 2}
+  - type: fluorescence.stern_volmer
+    signal: area
+    range: [480, 650]
+    concentrations: [0, 0, 0, 0.005, 0.005, 0.005, 0.1, 0.1, 0.1]   # in the order of the series above
+
+axis:
+  x: {label: 'Wavelength (nm)'}
+  y: {label: 'Intensity (a.u.)'}
+
+focus:
+  x: [470, 700]

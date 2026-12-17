@@ -361,6 +361,7 @@ vez, como una matriz D (espectros × longitudes de onda).
   rango 1 significa solo desaparición, rango 2 significa A → B, rango ≥ 3
   significa más especies. Hazlo siempre antes de MCR-ALS o de un ajuste global.
 - **Fase:** S3.
+- **Ref.** Henry & Hofrichter, *Methods Enzymol.* 210 (1992) 129.
 
 ### `series.mcr_als` — Especies puras (MCR-ALS)
 
