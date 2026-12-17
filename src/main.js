@@ -3,6 +3,7 @@
 // ============================================================
 
 import { readFile } from './compiler/00_reading.js';
+import { readDates } from './compiler/dates.js';
 import { sample } from './compiler/01_sampling.js';
 import { detectTrailingCommaPolicy } from './compiler/01b_trailing_comma.js';
 import { lex } from './compiler/02_lexer.js';
@@ -24,6 +25,13 @@ import { initDesktop } from './desktop.js';
 const DEFAULT_MAX_FAILURE_RATIO = 0.20;
 
 export async function compile(file, options = {}) {
+  const hold = {};
+  const r = await compileOnce(file, options, hold);
+  // A first column of dates or times, read as seconds (compiler/dates.js).
+  return hold.datetime && r.columns ? { ...r, datetime: hold.datetime } : r;
+}
+
+async function compileOnce(file, options, hold) {
   const {
     resolutions: userResolutions = undefined,
     maxFailureRatio = DEFAULT_MAX_FAILURE_RATIO,
@@ -41,7 +49,9 @@ export async function compile(file, options = {}) {
   };
 
   // --- Phase 00 ---
-  const { text, sheet, decoded, diagnostics: d00 } = await readFile(file);
+  const read = await readFile(file);
+  const { sheet, decoded, diagnostics: d00 } = read;
+  let { text } = read;
   collect(d00, { phase: '00_reading', fileName: file.name });
 
   // An Excel sheet says what each cell is: decoded, not inferred.
@@ -64,6 +74,14 @@ export async function compile(file, options = {}) {
   if (isVamas(text)) {
     const { series, diagnostics: dv } = parseVamas(text);
     return compileSeries(series, dv, 'vamas', collect, file, log, diagnostics);
+  }
+
+  // Dates or times in the first column: numbers before the compiler reads them.
+  const dates = readDates(text);
+  if (dates) {
+    text = dates.text;
+    hold.datetime = dates.meta;
+    collect(dates.diagnostics, { phase: '00b_dates', fileName: file.name });
   }
 
   // --- Phase 01 ---

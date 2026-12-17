@@ -5,6 +5,7 @@
 // figure drawn (services/run.js, plot/headless.js), and every code given
 // its sentence in the chosen language.
 // ============================================================
+import { wallText } from '../plot/timeTicks.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -185,7 +186,9 @@ export function writeRun(run, dir) {
       entry.figure = { file: `${fig}.svg`, width: figure.width, height: figure.height, ...(figure.asked ? { asked: figure.asked } : {}), ...(figure.checks ? { checks: figure.checks } : {}) };
     }
     if (processed?.x) {
-      const rows = processed.x.map((xv, i) => Object.fromEntries([[f.x.name, xv], ...processed.y.map((c) => [c.name, c.values[i]])]));
+      // An X of dates or times: written as they read (2026-12-17 10:15:00).
+      const xv0 = f.x.dates ? (v) => wallText(Number(v), f.x.dates) : (v) => v;
+      const rows = processed.x.map((xv, i) => Object.fromEntries([[f.x.name, xv0(xv)], ...processed.y.map((c) => [c.name, c.values[i]])]));
       put(`${base}.treated.csv`, toCSV(rows));
       entry.treated_file = `${base}.treated.csv`;
     }

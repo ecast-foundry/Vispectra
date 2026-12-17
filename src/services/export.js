@@ -1,6 +1,7 @@
 import { state } from '../plot/state.js';
 import { inlineSvgImages } from './svgInline.js';
 import { t } from '../i18n.js';
+import { wallText } from '../plot/timeTicks.js';
 import { applyPipeline } from './pipeline.js';
 import { embedPdfFonts, flattenBaselineShift, rasterFontFaces } from './pdfFonts.js';
 import { rasterScale, pngWithDpi, jpegWithDpi, RASTER_FORMATS } from './raster.js';
@@ -284,8 +285,10 @@ export function exportarCSV(columnasGlobales, xIndex, yIndices, pipeline, proces
   yIndices.forEach((idx) => headers.push(`${t('col_prefix')}_${idx}`));
   csvContent += headers.join(',') + '\n';
 
+  // An X of dates or times: written as they read (2026-12-17 10:15:00).
+  const xText = options.dates ? (v) => (v === null || v === undefined ? '' : wallText(Number(v), options.dates.kind)) : (v) => v;
   for (let i = 0; i < xData.length; i++) {
-    const row = [xData[i]];
+    const row = [xText(xData[i])];
     ySeries.forEach((yData) => row.push(yData[i] !== null && yData[i] !== undefined ? yData[i] : ''));
     csvContent += row.join(',') + '\n';
   }

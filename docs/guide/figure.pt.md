@@ -91,7 +91,29 @@ passo), marcas pequenas entre elas, formato dos números e **Inverter** (útil
 no IV, de maior a menor). Um eixo logarítmico curto (três décadas ou
 menos) numera também 2 e 5 entre as décadas quando cabem (10, 20, 50, 100),
 senão 3, e então escreve as décadas como números; **Números entre décadas**
-desligado deixa só 10ⁿ (`axis: {y: {logNumbers: decades}}`). Embaixo, para os dois eixos: caixa ao redor, para
+desligado deixa só 10ⁿ (`axis: {y: {logNumbers: decades}}`).
+
+**Datas e horas.** Um arquivo cuja primeira coluna tem datas ou horas (um
+registrador de dados, a lâmpada e a temperatura de um fotorreator, uma
+medição in situ longa) é lido com elas: `2026-12-17 10:15:00` (ISO,
+também com `T`, `Z` ou fuso), `17/12/2026 10:15`, `17.12.2026`,
+`12/17/2026 10:15 PM`, uma hora sozinha (`10:15:30`; passada a
+meia-noite, o dia seguinte), ou a data e a hora em duas células. Dia ou
+mês primeiro: um dia maior que 12 decide, pontos indicam dia primeiro;
+senão, toma-se dia primeiro e isso é dito. O eixo X põe então suas marcas
+em horas redondas (a cada 15 min, cada dia, cada mês) e as escreve
+conforme o passo (10:15, 17 dez, dez 2026); a data é dita uma vez ao lado
+do título (17–18 dez 2026 ao cruzar a meia-noite, cuja marca leva sua
+data). **Datas e horas**, nas opções do eixo X: *Calendário*, *Tempo
+decorrido* (desde o primeiro ponto, em s, min, h ou d conforme o
+intervalo) ou *Segundos, como números* (`axis: {x: {dates: elapsed}}`). A
+leitura com o ponteiro, as caixas do intervalo (escritas como
+`2026-12-17 23:00`) e o CSV exportado escrevem datas; o registro de
+leitura diz como foram lidas (`reading.dates`). Exemplos:
+`examples/edge-cases/synthetic/photoreactor_log.csv` e
+`logger_day_first.csv`.
+
+Embaixo, para os dois eixos: caixa ao redor, para
 onde apontam as marcas, marcas nos quatro lados, grade, expoentes como ×10ⁿ
 e espessura das linhas. Em **Mais opções**: quais lados são desenhados
 (caixa, os dois eixos, só o esquerdo ou o inferior, ou nenhum: só as

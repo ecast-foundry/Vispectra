@@ -132,6 +132,22 @@ export function drawFigure(svg, columns, xIndex = 0, yIndices = [1], { interacti
     return null;
   }
   if (!yIndices || yIndices.length === 0) return null;
+  // X of dates or times (compiler/dates.js): only when it is the X drawn.
+  {
+    const d = state.xDatesFile;
+    let lo = Infinity;
+    if (d && d.column === xIndex) for (const v of columns[xIndex]) { const n = Number(v); if (v !== null && Number.isFinite(n) && n < lo) lo = n; }
+    state.xDates = d && d.column === xIndex ? { kind: d.kind, zone: d.zone, origin: lo } : null;
+    // Its choice in the Axes panel, shown only then.
+    if (interactive) {
+      const box = document.querySelector('.cfg-dates-only');
+      if (box) {
+        box.hidden = !state.xDates;
+        const sel = document.getElementById('ax-x-dates');
+        if (sel) sel.value = state.axisConfig.x.dates || 'auto';
+      }
+    }
+  }
 
   const xData = columns[xIndex];
   const ySeries = yIndices.map(i => columns[i]).filter(col => col !== undefined && col !== null);

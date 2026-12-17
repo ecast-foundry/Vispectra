@@ -79,7 +79,7 @@ export async function runOne(file, config, { compile, force = false, recipeName 
   // Spectra in rows, X in the header, x/y pairs: the proposed reading,
   // unless the recipe says keep. Without a recipe's word, it is said.
   const [proposal] = detectLayouts(result);
-  let table, names, after = {};
+  let table, names, after = {}, datesAt = null;
   if (proposal && recipe?.layout !== 'keep') {
     const lay = applyLayout(proposal, result, 0);
     table = lay.columns;
@@ -94,6 +94,8 @@ export async function runOne(file, config, { compile, force = false, recipeName 
     table = merged ? d.unique : result.columns;
     const idx = merged ? d.originalIndices : result.columns.map((_, i) => i);
     names = givenNames || guessColumnNames(result.preamble || [], idx, result.firstRow) || {};
+    // A first column of dates or times (compiler/dates.js): where it is now.
+    if (result.datetime) datesAt = { ...result.datetime, column: idx.indexOf(result.datetime.column ?? 0) };
     if (merged) after.duplicate_columns_merged = result.columns.length - d.unique.length;
   }
   out.reading = readingOf(result, after);
@@ -118,7 +120,7 @@ export async function runOne(file, config, { compile, force = false, recipeName 
   const candidates = table.map((_, i) => i).filter((i) => i !== x && !isUninformative(columnProfile(table[i])) && columnProfile(table[i]).kind !== 'index');
   if (!Array.isArray(y) || !y.length) y = patch.columnConfig?.selectedY === 'first' ? candidates.slice(0, 1) : candidates;
   if (!y.length) return { ...out, status: 'failed', diagnostics: [{ severity: 'error', code: 'RUN_NO_Y_COLUMNS', params: {} }] };
-  out.x = { index: x, name: label(names, x) };
+  out.x = { index: x, name: label(names, x), ...(datesAt && datesAt.column === x ? { dates: datesAt.kind } : {}) };
   out.y = y.map((i) => ({ index: i, name: label(names, i) }));
 
   // Does the file look like what the recipe was written for?
@@ -175,6 +177,7 @@ export async function runOne(file, config, { compile, force = false, recipeName 
     try {
       const f = figure({
         columns: r.columns, xIndex: x, yIndices: y, patch, labels, units: r.units,
+        dates: datesAt && datesAt.column === x ? datesAt : null,
         // Each series' time, concentration, temperature: for graph.colorBy.
         values: { time: times, conc, temp: temps, timeUnit, concUnit: sc.concUnit || 'mg/L', tempUnit: 'K' },
         overlays: r.figureOverlays || [], results: r.results, steps: pipeline, changed: r.changed || [],

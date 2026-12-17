@@ -91,6 +91,25 @@ A short log axis (three decades or less) also numbers 2 and 5 between the
 decades when they fit (10, 20, 50, 100), else 3, and then writes the
 decades plainly; **Numbers between decades** off keeps 10ⁿ only
 (`axis: {y: {logNumbers: decades}}`).
+
+**Dates and times.** A file whose first column holds dates or times (a
+data logger, a photoreactor's lamp and temperature, a long in-situ run)
+is read with them: `2026-12-17 10:15:00` (ISO, also with `T`, `Z` or a
+zone), `17/12/2026 10:15`, `17.12.2026`, `12/17/2026 10:15 PM`, a time
+alone (`10:15:30`, past midnight the next day), or the date and the time
+in two cells. Day or month first: a day above 12 decides, points mean
+day first; otherwise day first is taken and said. The X axis then puts
+its ticks on round times (every 15 min, each day, each month) and writes
+them as the step needs (10:15, 17 Dec, Dec 2026); the date is said once
+beside the title (17–18 Dec 2026 across midnight, whose tick carries its
+date). **Dates and times** in the X axis's options: *Calendar*, *Time
+elapsed* (since the first point, in s, min, h or d, by the span) or
+*Seconds, as numbers* (`axis: {x: {dates: elapsed}}`). The readout, the
+range boxes (typed as `2026-12-17 23:00`) and the exported CSV write
+dates; the reading record says how they were read (`reading.dates`).
+Examples: `examples/edge-cases/synthetic/photoreactor_log.csv` and
+`logger_day_first.csv`.
+
 Below, for both axes: a box around the plot, where ticks point, ticks on all
 four sides, grid, exponents as ×10ⁿ and line widths. Their **More
 options**: which sides are drawn (a box, the two axes, only the left or the

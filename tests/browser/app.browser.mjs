@@ -83,6 +83,23 @@ describe('the app in a browser', () => {
     assert.deepEqual(b.errors, []);
   });
 
+  it('an X of dates: calendar ticks, the date once in the title, time elapsed, the range typed as dates', async (t) => {
+    if (noBrowser) return t.skip(noBrowser);
+    await open('es');
+    await give(ex('examples/edge-cases/synthetic/photoreactor_log.csv'));
+    await until("/17–18 dic 2026/.test(document.getElementById('spectrumSvg').textContent)", 20000);
+    const texts = () => js("[...document.querySelectorAll('#spectrumSvg text')].map((t) => t.textContent)");
+    const got = await texts();
+    assert.ok(got.includes('20:00') && got.includes('18 dic') && got.includes('04:00'), got.join(' | '));
+    assert.equal(await js("document.querySelector('.cfg-dates-only').hidden"), false);
+    assert.equal(await js("document.getElementById('rangeXMin').value"), '2026-12-17 20:00:00');
+    await js("(() => { const e = document.getElementById('rangeXMin'); e.value = '2026-12-17 23:00'; e.dispatchEvent(new Event('blur')); return 1; })()");
+    await until("![...document.querySelectorAll('#spectrumSvg text')].some((t) => t.textContent === '20:00')");
+    await set('#ax-x-dates', 'elapsed');
+    await until("/Timestamp \\(h\\)/.test(document.getElementById('spectrumSvg').textContent)");
+    assert.deepEqual(b.errors, []);
+  });
+
   it('several files at once: asked once (together proposed), curves of one figure; a recipe that says each lists them', async (t) => {
     if (noBrowser) return t.skip(noBrowser);
     await open('es');

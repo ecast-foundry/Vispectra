@@ -92,7 +92,29 @@ paso), marcas pequeñas entre ellas, formato de los números e **Invertir**
 (útil en IR, de mayor a menor). Un eje logarítmico corto (tres décadas o
 menos) numera también 2 y 5 entre las décadas cuando caben (10, 20, 50,
 100), si no 3, y entonces escribe las décadas como números; **Números entre
-décadas** apagado deja solo 10ⁿ (`axis: {y: {logNumbers: decades}}`). Abajo, para los dos ejes: caja alrededor,
+décadas** apagado deja solo 10ⁿ (`axis: {y: {logNumbers: decades}}`).
+
+**Fechas y horas.** Un archivo cuya primera columna tiene fechas u horas
+(un registrador de datos, la lámpara y la temperatura de un fotorreactor,
+una medición in situ larga) se lee con ellas: `2026-12-17 10:15:00` (ISO,
+también con `T`, `Z` o zona), `17/12/2026 10:15`, `17.12.2026`,
+`12/17/2026 10:15 PM`, una hora sola (`10:15:30`; pasada la medianoche,
+el día siguiente), o la fecha y la hora en dos celdas. Día o mes primero:
+un día mayor que 12 lo decide, los puntos indican día primero; si no, se
+toma día primero y se dice. El eje X pone entonces sus marcas en horas
+redondas (cada 15 min, cada día, cada mes) y las escribe según el paso
+(10:15, 17 dic, dic 2026); la fecha se dice una vez junto al título
+(17–18 dic 2026 al cruzar la medianoche, cuya marca lleva su fecha).
+**Fechas y horas**, en las opciones del eje X: *Calendario*, *Tiempo
+transcurrido* (desde el primer punto, en s, min, h o d según el
+intervalo) o *Segundos, como números* (`axis: {x: {dates: elapsed}}`). La
+lectura con el puntero, las casillas del rango (se escriben como
+`2026-12-17 23:00`) y el CSV exportado escriben fechas; el registro de
+lectura dice cómo se leyeron (`reading.dates`). Ejemplos:
+`examples/edge-cases/synthetic/photoreactor_log.csv` y
+`logger_day_first.csv`.
+
+Abajo, para los dos ejes: caja alrededor,
 hacia dónde apuntan las marcas, marcas en los cuatro lados, cuadrícula,
 exponentes como ×10ⁿ y grosor de las líneas. En sus **Más opciones**: qué
 lados se dibujan (caja, los dos ejes, solo el izquierdo o el inferior, o

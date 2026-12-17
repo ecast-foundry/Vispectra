@@ -152,6 +152,8 @@ export function readingOf(result, after = {}) {
     columns: result.numColumns ?? result.columns?.length ?? null,
     ...(segs.length > 1 ? { formats_in_file: segs.length } : {}),
     ...(result.looseRows?.length ? { lines_left_out: result.looseRows.length, first_left_out: String(result.looseRows[0].content).slice(0, 80) } : {}),
+    // A first column of dates or times, read as seconds (compiler/dates.js).
+    ...(result.datetime ? { dates: { kind: result.datetime.kind, written: result.datetime.form, order: result.datetime.order, zone: result.datetime.zone } } : {}),
     ...(result.units ? { declared: { x: result.units.x ?? result.units.xUnit ?? null, y: result.units.y ?? result.units.yQuantity ?? null } } : {}),
     ...after,
   };

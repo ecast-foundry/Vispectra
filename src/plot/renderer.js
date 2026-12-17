@@ -3,7 +3,8 @@ import { axisTicks, thinLabels, decimalsFor, commonPower, titleWithFactor, facto
 import { sizesPx, figureLimits, PT_TO_PX } from './sizes.js';
 import { InkGrid, placeLegend, placeLabels, labelDecimals } from './layout.js';
 import { state, defaultStyleFor, drawnStyle, dashArrayOf } from './state.js';
-import { t } from '../i18n.js';
+import { t, getLanguage } from '../i18n.js';
+import { timeTicks } from './timeTicks.js';
 import { downsampleMinMaxLTTB } from './downsampler.js';
 import { setSvgRichText, plainRichText } from './richText.js';
 import { topAxisPlan, topTicks } from './topAxis.js';
@@ -361,6 +362,9 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   const configX = state.axisConfig.x;
   const configY = state.axisConfig.y;
   const isLogX = configX.scale === 'log10';
+  // An X of dates or times (compiler/dates.js): calendar ticks, unless the
+  // axis asks for the plain numbers (axis.x.dates: number).
+  const xDates = state.xDates && !isLogX && configX.dates !== 'number' ? { ...state.xDates, mode: configX.dates === 'elapsed' ? 'elapsed' : 'auto' } : null;
   const isLogY = configY.scale === 'log10';
   const invertX = configX.invert === true;
   const invertY = configY.invert === true;
@@ -399,7 +403,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   // plot clips); limits and the pointer keep the sorted points.
   const pathPoints = opts.pathPoints || null;
   // A broken X axis (plot/breaks.js): no sample inside a break, and the line stops at it.
-  const xBreaksAsked = !isLogX ? resolveBreaks(configX.breaks) : [];
+  const xBreaksAsked = !isLogX && !xDates ? resolveBreaks(configX.breaks) : [];
   const drawableDataPoints = gapAtBreaks(pathPoints || dataPoints.slice(drawStart, drawEnd + 1), xBreaksAsked);
   const pointsForLimits = dataPoints.slice(strictStart, strictEnd + 1);
   const limitsForY = pointsForLimits.length > 0 ? pointsForLimits : drawableDataPoints;
@@ -499,6 +503,13 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   // The common factor: off, the user's power, or chosen from the numbers
   // (from the data's range, then from the numbers the axis ends up with).
   const planAxis = (cfg, lo, hi, isLog, auto, axis, length) => {
+    if (axis === 'x' && xDates && cfg.format !== 'none') {
+      return timeTicks({
+        min: lo, max: hi, length, fontPx: SZ.tick, measure: (s) => textWidth(s, SZ.tick, fontStack),
+        kind: xDates.kind, mode: xDates.mode, origin: xDates.origin, lang: getLanguage(),
+        gap: Number.isFinite(cfg.labelGap) ? cfg.labelGap : null,
+      });
+    }
     if (isLog || cfg.format !== 'auto' || cfg.factor === 'off') return planOnce(cfg, lo, hi, isLog, auto, axis, length, 0);
     if (Number.isInteger(cfg.factorPower)) return planOnce(cfg, lo, hi, isLog, auto, axis, length, cfg.factorPower);
     const p = commonPower([lo, hi]);
@@ -555,7 +566,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   }
   let xTicksData = planAxis(configX, transformX(minX), transformX(maxX), isLogX, viewLimits.minX === null || viewLimits.maxX === null, 'x', plotWidth);
   // The last X number must not leave the figure.
-  if (!isLogX && configX.format !== 'none' && xTicksData.labelled.length) {
+  if (!isLogX && !xDates && configX.format !== 'none' && xTicksData.labelled.length) {
     const end = invertX ? xTicksData.labelled[0] : xTicksData.labelled[xTicksData.labelled.length - 1];
     const half = tickWidth(configX, xTicksData.power)(end, xTicksData.decimals) / 2 + 2 * kT;
     if (Math.abs(end - (invertX ? xTicksData.min : xTicksData.max)) < 1e-9 * Math.abs(xTicksData.max - xTicksData.min) && half > margin.right) {
@@ -666,7 +677,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
       ? (decade
         ? formatLabelParts(Math.round(exp), ticksData.decimals, activeConfig.format, true, useSuper)
         : formatLabelParts(Number(val.toPrecision(3)), val < 1 ? Math.ceil(-Math.log10(val)) : 0, activeConfig.format === 'auto' ? 'fixed' : activeConfig.format, false, useSuper))
-      : formatLabelParts(ticksData.power ? val / 10 ** ticksData.power : val, ticksData.decimals, activeConfig.format, isLog, useSuper);
+      : ticksData.labels?.has(val) ? { pre: ticksData.labels.get(val), sup: null }
+        : formatLabelParts(ticksData.power ? val / 10 ** ticksData.power : val, ticksData.decimals, activeConfig.format, isLog, useSuper);
     const text = document.createElementNS(SVG_NS, 'text');
     text.setAttribute('font-size', `${SZ.tick}px`);
     text.setAttribute('font-family', fontStack);
@@ -860,7 +872,10 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   const factorWidth = (power, size) => textWidth('×10', size, fontStack) + 0.7 * textWidth(String(power), size, fontStack);
   const titleWidth = state.graphConfig.title ? textWidth(state.graphConfig.title, SZ.title, fontStack) : 0;
   const yRight = !!segment?.yRight;
-  const xTitleRaw = configX.label || state.axisDefaults?.x || t('axis_x');
+  // A time axis says its date once (within a day), its year, or the unit of the time elapsed.
+  const xTitleBase = configX.label || state.axisDefaults?.x || (xDates ? t(`axis_time_${xDates.mode === 'elapsed' ? 'elapsed' : xDates.kind}`) : t('axis_x'));
+  const xTitleRaw = xDates && xTicksData.unit ? `${xTitleBase.replace(/\s*\([^)]*\)\s*$/, '')} (${xTicksData.unit})`
+    : xDates && xTicksData.context ? `${xTitleBase} (${xTicksData.context})` : xTitleBase;
   const yTitleRaw = configY.label || state.axisDefaults?.y || t('axis_y');
   let yFactor = null;   // 'axis' | 'title' | null
   if (yTicksData.power && configY.format !== 'none' && !segment?.hideFactor) {

@@ -2221,6 +2221,8 @@ export function initUI(procesarFn, graficarFn) {
 
         columnasGlobales = finalColumns;
         currentOriginalIndices = finalIndices;
+        // A first column of dates or times (compiler/dates.js): its place now.
+        state.xDatesFile = result.datetime && !layout ? { ...result.datetime, column: finalIndices.indexOf(result.datetime.column ?? 0) } : null;
         // Times written in the header (t_0, t_5s, 2 min…): a suggestion.
         // Sample names in the header become the series names.
         if (layout) {
@@ -2409,7 +2411,7 @@ export function initUI(procesarFn, graficarFn) {
       const selectX = document.getElementById('selectX');
       if (!selectX) return;
       const xIndex = parseInt(selectX.value);
-      exportarCSV(columnasGlobales, xIndex, getActiveYIndices(), state.science.pipeline, false, scienceOptions());
+      exportarCSV(columnasGlobales, xIndex, getActiveYIndices(), state.science.pipeline, false, { ...scienceOptions(), dates: state.xDatesFile?.column === xIndex ? state.xDatesFile : null });
     });
   }
 
@@ -2418,7 +2420,7 @@ export function initUI(procesarFn, graficarFn) {
       const selectX = document.getElementById('selectX');
       if (!selectX) return;
       const xIndex = parseInt(selectX.value);
-      exportarCSV(columnasGlobales, xIndex, getActiveYIndices(), state.science.pipeline, true, scienceOptions());
+      exportarCSV(columnasGlobales, xIndex, getActiveYIndices(), state.science.pipeline, true, { ...scienceOptions(), dates: state.xDatesFile?.column === xIndex ? state.xDatesFile : null });
     });
   }
 

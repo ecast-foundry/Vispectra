@@ -42,7 +42,7 @@ function resetState() {
  *   transparent  no white background
  * @returns {{ svg: string, width: number, height: number, notes: object[] } | null}
  */
-export function figureSVG({ columns, xIndex, yIndices, patch = {}, labels = {}, units = {}, values = null, overlays = [], results = [], steps = [], changed = [], focus = null, highlight = null, t = (k) => k, unitSymbol = (u) => u, transparent = false }) {
+export function figureSVG({ columns, xIndex, yIndices, dates = null, patch = {}, labels = {}, units = {}, values = null, overlays = [], results = [], steps = [], changed = [], focus = null, highlight = null, t = (k) => k, unitSymbol = (u) => u, transparent = false }) {
   const doc = installDocument();
   resetState();
   const notes = [];
@@ -55,6 +55,8 @@ export function figureSVG({ columns, xIndex, yIndices, patch = {}, labels = {}, 
     state.frame.fit = false;
   }
   state.exportMode = true;
+  // An X of dates or times (compiler/dates.js).
+  state.xDatesFile = dates ? { ...dates, column: xIndex } : null;
 
   // Series: their names, the recipe's styles, then the app's palette.
   let ys = [...yIndices];

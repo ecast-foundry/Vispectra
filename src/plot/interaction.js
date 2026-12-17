@@ -2,6 +2,8 @@ import { state, clearPin, pushHistory, resetView } from './state.js';
 import { setSvgRichText } from './richText.js';
 import { attachTouch } from './touchGestures.js';
 import { SVG_NS } from '../util/dom.js';
+import { formatTime } from './timeTicks.js';
+import { getLanguage } from '../i18n.js';
 
 
 export function attachInteraction(ctx) {
@@ -171,7 +173,11 @@ export function attachInteraction(ctx) {
     // Drawing units per screen pixel: the tag keeps its size on screen.
     const box = svg.getBoundingClientRect();
     const k = box.width > 0 ? width / box.width : 1;
-    xtText.textContent = formatReading(point.x, unmapX(margin.left), unmapX(baseWidth - margin.right), plotWidth / k);
+    // An X of dates or times: the date and time, or the time elapsed.
+    const dates = state.xDates && state.axisConfig.x.dates !== 'number' ? state.xDates : null;
+    xtText.textContent = dates
+      ? formatTime(point.x, { kind: dates.kind, lang: getLanguage(), mode: state.axisConfig.x.dates === 'elapsed' ? 'elapsed' : 'auto', origin: dates.origin })
+      : formatReading(point.x, unmapX(margin.left), unmapX(baseWidth - margin.right), plotWidth / k);
     xtText.setAttribute('font-size', `${(12 * k).toFixed(2)}px`);
     xTooltip.setAttribute('style', 'display: block; pointer-events: none;');
     let textW = 0;

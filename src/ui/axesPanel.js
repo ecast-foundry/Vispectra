@@ -41,6 +41,7 @@ export function initAxesPanel(onUpdate) {
       <div class="cfg-log-only">${switchRow({ id: `ax-${axis}-log-between`, label: t('axis_log_between'), hint: t('axis_log_between_hint') })}</div>
       ${field({ label: t('axis_format'), forId: `ax-${axis}-format`, control: sel('cfg-format', [['auto', 'axis_format_auto'], ['fixed', 'axis_format_fixed'], ['scientific', 'axis_format_scientific'], ['none', 'axis_format_none']]).replace('<select', `<select id="ax-${axis}-format"`) })}
       ${switchRow({ id: `ax-${axis}-invert`, label: t('axis_invert') })}
+      ${axis === 'x' ? `<div class="cfg-dates-only">${field({ label: t('axis_dates'), forId: 'ax-x-dates', control: `<select id="ax-x-dates">${['auto', 'elapsed', 'number'].map((v) => `<option value="${v}">${t(`axis_dates_${v}`)}</option>`).join('')}</select>` })}<p class="field__hint">${t('axis_dates_hint')}</p></div>` : ''}
       ${axis === 'x' ? `<div>${field({ label: t('axis_top'), forId: 'ax-x-top', control: `<select id="ax-x-top">${TOP_UNITS.map((u) => `<option value="${u}">${t(u === 'none' ? 'axis_top_none' : `sci.unit.${u}`)}</option>`).join('')}</select>` })}
         <div class="fig-sub" id="ax-x-top-more">${field({ label: t('axis_top_label'), forId: 'ax-x-top-label', control: `<input type="text" data-tex id="ax-x-top-label" placeholder="${t('legend_auto')}">` })}
         <p class="field__hint">${t('axis_top_help')}</p>
@@ -156,6 +157,12 @@ export function initAxesPanel(onUpdate) {
     group.querySelector('.cfg-minor-labels').hidden = !(conf.minor > 0);
     group.querySelector('.cfg-log-only').hidden = !isLog;
     group.querySelector(`#ax-${axis}-log-between`).checked = conf.logNumbers !== 'decades';
+    // Dates: only when the X column is one (compiler/dates.js).
+    const datesBox = group.querySelector('.cfg-dates-only');
+    if (datesBox) {
+      datesBox.hidden = !state.xDates;
+      group.querySelector('#ax-x-dates').value = conf.dates || 'auto';
+    }
 
     if (!isLog) {
       group.querySelector('.cfg-row-count').hidden = conf.mode !== 'count';
@@ -194,6 +201,8 @@ export function initAxesPanel(onUpdate) {
     group.querySelector('.cfg-minor').onchange = (e) => handleChange('minor', parseInt(e.target.value) || 0);
     group.querySelector(`#ax-${axis}-minor-labels`).onchange = (e) => handleChange('showMinorLabels', e.target.checked);
     group.querySelector(`#ax-${axis}-log-between`).onchange = (e) => handleChange('logNumbers', e.target.checked ? 'auto' : 'decades');
+    const datesSel = group.querySelector('#ax-x-dates');
+    if (datesSel) datesSel.onchange = (e) => handleChange('dates', e.target.value);
     group.querySelector('.cfg-format').onchange = (e) => handleChange('format', e.target.value);
     group.querySelector('.cfg-count').onchange = (e) => handleChange('count', parseInt(e.target.value) || 5);
     group.querySelector('.cfg-step').onchange = (e) => handleChange('step', parseFloat(e.target.value) || 1);

@@ -66,6 +66,7 @@ const axis = {
     minor: int('Minor ticks between two major ones.', { min: 0 }),
     label: str('The axis title (TeX-like markup: _{sub}, ^{sup}, \\alpha).'),
     showMinorLabels: bool('Numbers on the minor ticks too.'),
+    dates: oneOf(['auto', 'elapsed', 'number'], 'An X of dates or times (read from the file): auto, calendar ticks (10:15, 17 Dec, Dec 2026) with the date said once; elapsed, the time since the first point in s, min, h or d; number, the seconds as numbers.'),
     logNumbers: oneOf(['auto', 'decades'], 'Log scale: auto adds 2 and 5 (or 3) between decades on a short axis when they fit, and then writes the decades as plain numbers (10, 100); decades: only 10ⁿ.'),
     invert: bool('Runs right to left (or top to bottom), as wavenumbers are often drawn.'),
     breaks: { type: 'array', desc: 'X only: ranges left out of the plot, [[from, to], …]; the pieces that stay share the width, with a break mark (//) between them. Linear X.', items: { type: 'array', desc: 'A range [from, to].', items: num('') } },

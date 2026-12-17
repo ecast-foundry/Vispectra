@@ -700,7 +700,12 @@ defaults draw what was drawn before.
   of a 1052 px screen figure labels 100, 1000, 2000, 3200).
   Done (2026-12-17): a short log axis numbers 2 and 5 (or 3) between its
   decades when they fit, the decades then plain (`logNumbers`).
-  Still to do: a date/time axis.
+  Done (2026-12-17): a date/time axis. A first column of dates or times
+  is read (ISO with or without zone, day or month first, points, AM/PM,
+  a time alone across midnight, date and time in two cells;
+  `compiler/dates.js`), the axis ticks fall on calendar steps with the
+  date said once (`plot/timeTicks.js`), or the time elapsed; readout,
+  range boxes and exported CSV in dates (`axis.x.dates`).
   Sources: Talbot, Lin & Hanrahan, *An Extension of Wilkinson's Algorithm
   for Positioning Tick Labels on Axes* (IEEE TVCG 2010); Nature's figure
   guide (labels must not overlap each other or the data); 3–5 labelled

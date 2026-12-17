@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = '9c8817bd3333';
+const VERSION = '3780b58694e8';
 const SHELL = [
   './',
   'index.html',
@@ -27,6 +27,7 @@ const SHELL = [
   'assets/vendor/svg2pdf.umd.min.js',
   'src/main.js',
   'src/compiler/00_reading.js',
+  'src/compiler/dates.js',
   'src/compiler/01_sampling.js',
   'src/compiler/01b_trailing_comma.js',
   'src/compiler/02_lexer.js',
@@ -141,6 +142,7 @@ const SHELL = [
   'src/processor.js',
   'src/util/text.js',
   'src/services/svgInline.js',
+  'src/plot/timeTicks.js',
   'src/services/pdfFonts.js',
   'src/services/tiff.js',
   'src/plot/checks.js',

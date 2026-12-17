@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Dates and times on the X axis.** A file whose first column holds
+  dates or times (a data logger, a photoreactor's lamp log, a long
+  in-situ run) is read with them: ISO (with `T`, `Z` or a zone), day or
+  month first (a day above 12 or points decide; otherwise day first, and
+  said), two-digit years, AM/PM, a time alone across midnight, the date
+  and the time in two cells (their header names joined too). The axis
+  puts its ticks on calendar steps (15 min, a day, a month…), writes them
+  as the step needs (10:15, 17 Dec, Dec 2026, midnight as its date) and
+  says the date once beside the title; or the time elapsed in s, min, h
+  or d (`axis.x.dates: auto | elapsed | number`). The readout, the range
+  boxes and the exported CSV (app and command line) write dates; the
+  reading record says how they were read. Two new examples.
+
 - **Package for sharing, for many files and for an infographic.** The
   list of files packs the whole work: a project (`vispectra.yaml`, which
   recipe for which file, each with its size and SHA-256), the recipes,

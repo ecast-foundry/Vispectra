@@ -138,6 +138,7 @@ export function configToStatePatch(config) {
       if (typeof src.label === 'string')                         dst.label = src.label;
       if (typeof src.showMinorLabels === 'boolean')              dst.showMinorLabels = src.showMinorLabels;
       if (['auto', 'decades'].includes(src.logNumbers))          dst.logNumbers = src.logNumbers;
+      if (['auto', 'elapsed', 'number'].includes(src.dates))     dst.dates = src.dates;
       if (typeof src.invert === 'boolean')                       dst.invert = src.invert;
       if (ax === 'x' && Array.isArray(src.breaks))               dst.breaks = resolveBreaks(src.breaks);
       if (AXIS_LIMITS.includes(src.limits))                      dst.limits = src.limits;

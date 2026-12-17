@@ -1,5 +1,9 @@
 import { state, pushHistory, clearPin, undoAxis, resetAxis, setHomeView } from '../plot/state.js';
 import { t } from '../i18n.js';
+import { wallText, parseWall } from '../plot/timeTicks.js';
+
+// An X of dates or times: its limits written and typed as dates.
+const xDates = () => (state.xDates && state.axisConfig.x.dates !== 'number' ? state.xDates : null);
 
 let lastRenderCtx = null;
 
@@ -62,8 +66,9 @@ export function initRangePanel(redraw) {
   };
 
   const applyRangeChange = () => {
-    const xmin = parseFloat(inputs.xMin.value);
-    const xmax = parseFloat(inputs.xMax.value);
+    const d = xDates();
+    const xmin = d ? parseWall(inputs.xMin.value, d.kind) : parseFloat(inputs.xMin.value);
+    const xmax = d ? parseWall(inputs.xMax.value, d.kind) : parseFloat(inputs.xMax.value);
     const ymin = parseFloat(inputs.yMin.value);
     const ymax = parseFloat(inputs.yMax.value);
 
@@ -175,8 +180,10 @@ function showHome() {
   if (!box || !clear) return;
   const h = state.homeView;
   const f = (v) => String(Number(Number(v).toPrecision(4)));
+  const d = xDates();
+  const fx = (v) => (d ? wallText(v, d.kind) : f(v));
   box.textContent = h
-    ? t('home_state_fixed', { x: `${f(h.minX)} – ${f(h.maxX)}`, y: `${f(h.minY)} – ${f(h.maxY)}` })
+    ? t('home_state_fixed', { x: `${fx(h.minX)} – ${fx(h.maxX)}`, y: `${f(h.minY)} – ${f(h.maxY)}` })
     : t('home_state_all');
   clear.hidden = !h;
 }
@@ -194,11 +201,14 @@ export function updateRangePanel(renderCtx) {
     ['rangeYMax', renderCtx.maxY],
   ];
 
+  const d = xDates();
   for (const [id, val] of fields) {
     const el = document.getElementById(id);
     if (!el) continue;
     if (document.activeElement === el) continue;
-    el.value = fmt(val);
+    const isX = id.startsWith('rangeX');
+    if (isX) el.type = d ? 'text' : 'number';
+    el.value = isX && d ? wallText(val, d.kind) : fmt(val);
     el.removeAttribute('aria-invalid');
   }
 

@@ -5,7 +5,7 @@ function defaultAxis() {
   // factor: a power of ten written once (×10⁴) so the numbers stay short:
   // 'auto' | 'off'; factorPower null: chosen from the numbers; factorAt:
   // 'axis' (at the end of the axis) | 'title' (in its title).
-  return { scale: 'linear', mode: 'auto', count: 5, step: 0.5, format: 'auto', minor: 0, label: '', showMinorLabels: false, logNumbers: 'auto', invert: false, limits: 'loose', maxTicks: 0, labelGap: null, factor: 'auto', factorPower: null, factorAt: 'axis', factorForm: 'times', decimals: null, labelPad: null };
+  return { scale: 'linear', mode: 'auto', count: 5, step: 0.5, format: 'auto', minor: 0, label: '', showMinorLabels: false, logNumbers: 'auto', dates: 'auto', invert: false, limits: 'loose', maxTicks: 0, labelGap: null, factor: 'auto', factorPower: null, factorAt: 'axis', factorForm: 'times', decimals: null, labelPad: null };
 }
 
 export const state = {
