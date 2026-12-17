@@ -19,6 +19,9 @@ import { runBatch, toCSV, batchRecord } from '../services/batch.js';
 import { previewNames } from '../services/filenameMeta.js';
 import { formatDiagnostic } from './sciencePanel.js';
 import { el, downloadBlob } from '../util/dom.js';
+import { makeBundle } from '../services/bundle.js';
+import { stringifyYAML } from '../services/yaml.js';
+import { RECIPE_FORMAT } from '../services/recipe.js';
 
 export const BATCH_IDS = {
   open: 'btnBatch',
@@ -146,14 +149,42 @@ export function initBatchPanel({ ids = {}, compile, getContext, onOpenSeries = n
     };
     const tidy = button('sci.batch.download_results', () => downloadBlob(toCSV(last.tidy), `vispectra_batch_results_${stamp}.csv`, 'text/csv;charset=utf-8'));
     tidy.disabled = !last.tidy.length;
-    button('sci.batch.download_diagnostics', () => {
+    const diagnosticsCSV = () => {
       const rows = [];
       last.files.forEach((f) => f.diagnostics.forEach((d) => rows.push({ file: f.name, severity: d.severity, code: d.code, step: Number.isInteger(d.params?.step) ? d.params.step + 1 : '', message: diagText(d) })));
       (last.series?.diagnostics || []).forEach((d) => rows.push({ file: '(series)', severity: d.severity, code: d.code, step: Number.isInteger(d.params?.step) ? d.params.step + 1 : '', message: diagText(d) }));
-      downloadBlob(toCSV(rows, ['file', 'severity', 'code', 'step', 'message']), `vispectra_batch_diagnostics_${stamp}.csv`, 'text/csv;charset=utf-8');
-    });
+      return toCSV(rows, ['file', 'severity', 'code', 'step', 'message']);
+    };
+    button('sci.batch.download_diagnostics', () => downloadBlob(diagnosticsCSV(), `vispectra_batch_diagnostics_${stamp}.csv`, 'text/csv;charset=utf-8'));
     button('sci.batch.download_spectra', () => downloadBlob(toCSV(processedRows(last)), `vispectra_batch_spectra_${stamp}.csv`, 'text/csv;charset=utf-8'));
     button('sci.batch.download_record', () => downloadBlob(JSON.stringify(batchRecord(last), null, 2), `vispectra_batch_record_${stamp}.json`, 'application/json'));
+    // Everything in one .zip (services/bundle.js): in/ the files and the
+    // treatment as a recipe, out/ the tables and the record, MANIFEST.sha256.
+    const all = button('sci.batch.download_bundle', async () => {
+      all.disabled = true;
+      try {
+        const ctx = last.context || {};
+        const recipe = {
+          vispectra: RECIPE_FORMAT,
+          recipe: { name: t('sci.batch.bundle_recipe') },
+          ...(ctx.units?.xUnit || ctx.units?.yQuantity ? { data: { ...(ctx.units.xUnit ? { x_unit: ctx.units.xUnit } : {}), ...(ctx.units.yQuantity ? { y_quantity: ctx.units.yQuantity } : {}) } } : {}),
+          ...(Number.isInteger(ctx.columns?.x) ? { columns: { x: ctx.columns.x, ...(ctx.columns.y?.length ? { y: ctx.columns.y } : {}) } } : {}),
+          pipeline: (ctx.pipeline || []).map(({ id, pinned, ...step }) => step),
+        };
+        const head = `# ${t('sci.batch.bundle_note', { mode: ctx.mode || 'files', pattern: ctx.pattern || '—', n: last.files.length })}\n`;
+        const inputs = [];
+        for (const f of last.inputs || []) inputs.push({ path: f.webkitRelativePath || f.name, bytes: new Uint8Array(await f.arrayBuffer()) });
+        inputs.push({ path: 'recipe.yaml', bytes: head + stringifyYAML(recipe) });
+        const outputs = [
+          { path: 'results.csv', bytes: toCSV(last.tidy) },
+          { path: 'diagnostics.csv', bytes: diagnosticsCSV() },
+          { path: 'spectra.csv', bytes: toCSV(processedRows(last)) },
+          { path: 'record.json', bytes: JSON.stringify(batchRecord(last), null, 2) },
+        ];
+        const b = await makeBundle({ inputs, outputs, name: `vispectra_batch_${stamp}` });
+        downloadBlob(b.bytes, `vispectra_batch_${stamp}.zip`, 'application/zip');
+      } finally { all.disabled = false; }
+    });
     if (last.series && onOpenSeries) {
       const open = button('sci.batch.open_series', () => { onOpenSeries(last.series, { name: t('sci.batch.series_name', { n: last.series.y.length }) }); $('dialog')?.close(); });
       open.className = 'btn-primary';
@@ -183,6 +214,7 @@ export function initBatchPanel({ ids = {}, compile, getContext, onOpenSeries = n
     const bar = $('progress');
     const ctx = getContext();
     try {
+      const runFiles = files.slice();
       last = await runBatch(files, {
         compile,
         pipeline: ctx.pipeline,
@@ -199,6 +231,8 @@ export function initBatchPanel({ ids = {}, compile, getContext, onOpenSeries = n
           bar.title = name;
         },
       });
+      last.inputs = runFiles;
+      last.context = { pipeline: ctx.pipeline, units: ctx.units, columns: ctx.columns, mode: mode(), pattern: $('pattern')?.value.trim() || '' };
     } finally {
       running = false;
       if (runBtn) runBtn.disabled = false;

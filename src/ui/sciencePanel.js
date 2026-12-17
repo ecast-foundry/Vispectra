@@ -225,7 +225,10 @@ export function formatDiagnostic(entry, columnLabel = (i) => `Col ${i}`) {
 const ICON = { error: '✗', warn: '⚠', info: 'ℹ' };
 
 /** Fields that sum up an analysis in one short value, in order of preference. */
-const SUMMARY_FIELDS = ['k_app', 'k_r', 'rank', 'degradation_pct', 'shift', 'band_gap', 'onset', 'urbach_energy_meV', 'count', 'area', 'scale', 'components'];
+// The value that sums a step up: a known main field, else its first value
+// with a standard error, else a count or an area.
+const SUMMARY_FIELDS = ['k_app', 'k_r', 'rank', 'degradation_pct', 'shift', 'band_gap', 'onset', 'urbach_energy_meV', 'rutile_fraction', 'mean_size'];
+const SUMMARY_LAST = ['count', 'area', 'scale', 'components'];
 
 /**
  * One short text for a step's results (first series), e.g. "3.21 ± 0.02 eV"
@@ -234,7 +237,8 @@ const SUMMARY_FIELDS = ['k_app', 'k_r', 'rank', 'degradation_pct', 'shift', 'ban
 export function stepSummary(results) {
   if (!results?.length) return null;
   const v = results[0].result?.values || {};
-  for (const k of SUMMARY_FIELDS) {
+  const withError = Object.keys(v).find((k) => !SUMMARY_FIELDS.includes(k) && !SUMMARY_LAST.includes(k) && v[k] && typeof v[k] === 'object' && 'value' in v[k] && Number.isFinite(v[k].stderr) && Number.isFinite(v[k].value));
+  for (const k of [...SUMMARY_FIELDS, ...(withError ? [withError] : []), ...SUMMARY_LAST]) {
     const val = v[k];
     if (val === undefined || val === null) continue;
     let text;

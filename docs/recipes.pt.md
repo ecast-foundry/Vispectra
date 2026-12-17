@@ -285,6 +285,43 @@ per_file:                           # o que muda em alguns arquivos
 `per_file` pega padrões sobre o nome do arquivo; suas chaves vão sobre o
 resto da receita, em ordem. Um padrão que começa com `*` vai entre aspas.
 
+### Um projeto: qual receita para quais arquivos, sem editá-las
+
+Quando as receitas são gerais (uma para DRS, outra para DRX, talvez de
+um colega ou de `examples/recipes/en/`), um **projeto** diz qual vai com
+quais arquivos, e as receitas ficam como estão. É o mesmo arquivo de
+projeto que nomeia amostras ([amostras](samples.pt.md)), com `use:`:
+
+```yaml
+vispectra: project
+project: TiO₂ — três amostras por DRS e DRX
+use:
+  - {recipe: drs_band_gap_tauc.yaml, files: ['*_drs.csv']}
+  - {recipe: xrd_tio2.yaml, files: ['*_xrd.csv']}
+  - {recipe: drs_band_gap_tauc.yaml, files: [brancos/branco_01.csv], name: Brancos}
+  - recipe: {pipeline: [{type: normalize.max}]}   # uma receita escrita aqui
+    files: ['raman/*.txt']
+```
+
+Uma receita é encontrada pelo seu caminho (`receitas/drs.yaml`), ou pelo
+seu nome quando só um arquivo o tem; a mesma receita pode servir a
+vários grupos. Os `files` do projeto substituem os da receita. As
+receitas da pasta que o projeto não nomeia ficam de fora, e isso é dito;
+sobre um arquivo que não nomeia, pergunta-se. Solte o projeto com suas
+receitas e seus dados (ou seu `.zip`); na linha de comando, dê todos
+([`examples/project/`](../examples/project/tio2_drs_xrd.yaml)).
+
+### Um só pacote com o que entrou e o que saiu
+
+`vispectra run … --zip` (e `zip: true` via MCP) grava um `.zip`: `in/`
+os dados e as receitas como chegaram, `out/` tudo o que foi gravado (a
+página de todo o trabalho, `report.html`, e o relatório, a tabela e a
+figura de cada arquivo), e `MANIFEST.sha256` com o SHA-256 de cada
+arquivo (`sha256sum -c MANIFEST.sha256` o verifica). No app, **Tudo
+(.zip)** de um lote faz o mesmo: os arquivos, o tratamento como receita,
+as tabelas e o registro. Pronto para o Zenodo, um material suplementar
+ou um colega.
+
 ## Empacotar para compartilhar
 
 **Configuração → Empacotar para compartilhar** faz um `.zip` da figura na

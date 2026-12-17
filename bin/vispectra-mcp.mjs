@@ -27,7 +27,9 @@ import { globTakes } from '../src/services/expected.js';
 import { columnProfile } from '../src/services/columns.js';
 import { guessColumnNames } from '../src/services/seriesTimes.js';
 import { CITATION } from '../src/citation.js';
-import { compile, t, useLanguage, expand, fileFor, DATA_SKIP, isRecipeFile, runAndDescribe, writeRun } from '../src/cli/common.js';
+import { compile, t, useLanguage, expand, fileFor, DATA_SKIP, isRecipeFile, runAndDescribe, writeRun, writeBundle } from '../src/cli/common.js';
+import { isWorkProject } from '../src/services/project.js';
+import { parseYAML } from '../src/services/yaml.js';
 
 const PROTOCOL = '2025-06-18';
 const MAX_FILES = 500;
@@ -95,12 +97,13 @@ const TOOLS = [
     description: 'Applies a recipe to data files with Vispectra\'s own code and returns, per file: the columns taken, the answers taken by default where the app would ask, every result with its standard error and unit, the warnings, a Markdown summary and the figure (SVG, written to the output folder). Results are computed by Vispectra; report them with their errors.',
     inputSchema: { type: 'object', properties: {
       recipe: { type: 'string', description: 'The recipe as YAML text.' },
-      recipe_path: { type: 'string', description: 'Or a .yaml file in the data folder.' },
+      recipe_path: { type: 'string', description: 'Or a .yaml file in the data folder. A project (vispectra: project, with use:) applies each recipe it names to its files; then files and pattern may be left out (every data file in the folder).' },
       files: { type: 'array', items: { type: 'string' }, description: 'Data files, relative to the data folder.' },
       pattern: { type: 'string', description: 'Or the data files whose path matches, e.g. "uvvis/*.csv".' },
       force: { type: 'boolean', description: 'Treat files even when they do not look like what the recipe expects (expect:). Default false: they are left untreated.' },
       figure: { type: 'boolean', description: 'Draw each file\'s figure (SVG). Default true.' },
       record: { type: 'boolean', description: 'Include the record of each step (what each operation did and decided). Default false.' },
+      zip: { type: 'boolean', description: 'Also one .zip beside the output: in/ the data and recipes, out/ everything written, MANIFEST.sha256. Default false.' },
       output: { type: 'string', description: 'A name for this run\'s subfolder in the output folder. Default: the date and time.' },
     } },
   },
@@ -158,26 +161,48 @@ function checkRecipe(args) {
 
 async function runRecipe(args) {
   const rec = recipeText(args);
+  // A project (vispectra: project, use:) brings the recipes it names from the folder.
+  let project = false;
+  try { project = isWorkProject(parseYAML(rec.text)); } catch { project = false; }
+  const yamlFiles = project ? expand([ROOT], { skip: [OUT] }).filter((f) => isInside(f.abs) && isRecipeFile(f.abs)).map((f) => ({ ...f, rel: relOf(f.abs) })) : [];
+  const recipes = project
+    ? [{ ...rec, id: args.recipe_path ? relOf(inside(args.recipe_path)) : rec.id, path: args.recipe_path ? relOf(inside(args.recipe_path)) : rec.id },
+      ...yamlFiles.filter((f) => !args.recipe_path || f.abs !== inside(args.recipe_path)).map((f) => ({ id: f.rel, path: f.rel, text: fs.readFileSync(f.abs, 'utf8') }))]
+    : [rec];
   let data = [];
   if (Array.isArray(args.files) && args.files.length) data = args.files.map((f) => { const abs = inside(f); return { abs, rel: relOf(abs), size: fs.statSync(abs).size }; });
   else if (args.pattern) data = expand([ROOT], { skip: [OUT] }).filter((f) => isInside(f.abs)).filter((f) => globTakes(args.pattern, path.basename(f.abs), relOf(f.abs))).map((f) => ({ ...f, rel: relOf(f.abs) }));
+  else if (project) data = expand([ROOT], { skip: [OUT] }).filter((f) => isInside(f.abs) && !DATA_SKIP.test(path.basename(f.abs))).map((f) => ({ ...f, rel: relOf(f.abs) }));
   else throw new ToolError('give files (a list) or a pattern');
   data = data.filter((f) => !isRecipeFile(f.abs));
   if (!data.length) throw new ToolError('no data files matched');
   if (data.length > MAX_FILES) throw new ToolError(`too many files (${data.length}; at most ${MAX_FILES} per run)`);
   const big = data.find((f) => f.size > MAX_BYTES);
   if (big) throw new ToolError(`too large: ${big.rel}`);
-  const run = await runAndDescribe({ recipes: [rec], files: data.map(fileFor), force: args.force === true, figure: args.figure !== false });
+  const run = await runAndDescribe({ recipes, files: data.map(fileFor), force: args.force === true, figure: args.figure !== false });
   const name = String(args.output || new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)).replace(/[^\w.-]+/g, '_').slice(0, 80) || 'run';
   const dir = path.join(OUT, name);
-  const { json } = writeRun(run, dir);
-  const recipeInfo = loadRecipe(rec.text, rec.id);
+  const { json, written } = writeRun(run, dir);
+  const recipeInfo = project ? null : loadRecipe(rec.text, rec.id);
+  let zip = null;
+  if (args.zip) {
+    zip = `${dir}.zip`;
+    const used = recipes.map((r) => ({ abs: path.join(ROOT, r.path || r.id), rel: r.path || r.id })).filter((f) => fs.existsSync(f.abs));
+    await writeBundle({ inputs: [...used, ...data], dir, written, zipPath: zip, name });
+  }
   return {
-    recipe: recipeInfo.name,
-    recipe_problems: recipeInfo.problems.map((p) => ({ path: p.path, code: p.code, text: recipeProblemText(p, t) })),
+    ...(project ? {
+      project: { name: run.project?.name || null, problems: (run.project?.problems || []).map((p) => p.text), unused_recipes: run.project?.unused || [], groups: (run.project?.uses || []).map((u) => ({ recipe: u.name, from: u.recipe, files: u.files })) },
+      recipes: run.recipes.map((r) => ({ id: r.id, name: r.name, problems: r.problems.map((p) => recipeProblemText(p, t)) })),
+    } : {
+      recipe: recipeInfo.name,
+      recipe_problems: recipeInfo.problems.map((p) => ({ path: p.path, code: p.code, text: recipeProblemText(p, t) })),
+    }),
     output_folder: dir,
+    work_report: path.join(dir, 'report.html'),
+    ...(zip ? { zip } : {}),
     files: json.files.map((f) => ({
-      file: f.name, status: f.status, headline: f.headline || null,
+      file: f.name, status: f.status, ...(project ? { recipe: f.recipe || null } : {}), headline: f.headline || null,
       x: f.x?.name ?? null, y: f.y ? (f.y.length > 8 ? `${f.y.length} series: ${f.y.slice(0, 3).map((c) => c.name).join(', ')}, …` : f.y.map((c) => c.name)) : null,
       units: f.outUnits || f.units || null,
       by_default: (f.by_default || []).map((d) => d.text),
@@ -189,7 +214,7 @@ async function runRecipe(args) {
       figure: f.figure ? path.join(dir, f.figure.file) : null,
       ...(args.record ? { record: f.record } : {}),
     })),
-    written: ['results.csv', 'run.json', 'per file: the summary (.md), the report (.html, with the figure; .report.json), the treated data (.treated.csv) and the figure (.svg)'],
+    written: ['report.html (the whole work)', 'results.csv', 'run.json', 'per file: the summary (.md), the report (.html, with the figure; .report.json), the treated data (.treated.csv) and the figure (.svg)'],
   };
 }
 

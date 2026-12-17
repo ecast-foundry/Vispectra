@@ -78,3 +78,24 @@ test('the MCP server: tools over stdio, inside its folder only', async () => {
     fs.rmSync(secret, { force: true });
   }
 });
+
+test('the MCP server runs a project: each recipe it names on its files, and one .zip', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vispectra-mcp-project-'));
+  fs.mkdirSync(path.join(dir, 'recipes'));
+  fs.mkdirSync(path.join(dir, 'data'));
+  fs.copyFileSync(path.join(ROOT, 'examples/project/tio2_drs_xrd.yaml'), path.join(dir, 'project.yaml'));
+  for (const r of ['drs_band_gap_tauc.yaml', 'xrd_tio2.yaml']) fs.copyFileSync(path.join(ROOT, 'examples/recipes/en', r), path.join(dir, 'recipes', r));
+  for (const d of ['P25_drs.csv', 'P25_xrd.csv']) fs.copyFileSync(path.join(ROOT, 'examples/batch', d), path.join(dir, 'data', d));
+  const s = server(dir);
+  try {
+    await s.call('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } });
+    const r = (await s.tool('run_recipe', { recipe_path: 'project.yaml', zip: true, figure: false, output: 'p1' })).structuredContent;
+    assert.equal(r.project.name, 'TiO₂ — three samples by DRS and XRD');
+    assert.deepEqual(r.files.map((f) => [f.file, f.recipe]), [['P25_drs.csv', 'Band gap by Tauc (DRS)'], ['P25_xrd.csv', 'XRD — TiO2, phases and crystallite size']]);
+    assert.ok(fs.existsSync(r.work_report));
+    assert.ok(fs.existsSync(r.zip) && r.zip.startsWith(path.join(dir, 'vispectra-out')));
+  } finally {
+    await s.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

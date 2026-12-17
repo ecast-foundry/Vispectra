@@ -285,6 +285,43 @@ per_file:                           # lo que cambia en algunos archivos
 el resto de la receta, en orden. Un patrón que empieza con `*` va entre
 comillas.
 
+### Un proyecto: qué receta para qué archivos, sin editarlas
+
+Cuando las recetas son generales (una para DRS, otra para DRX, quizá de
+un colega o de `examples/recipes/en/`), un **proyecto** dice cuál va con
+qué archivos, y las recetas quedan como están. Es el mismo archivo de
+proyecto que nombra muestras ([muestras](samples.es.md)), con `use:`:
+
+```yaml
+vispectra: project
+project: TiO₂ — tres muestras por DRS y DRX
+use:
+  - {recipe: drs_band_gap_tauc.yaml, files: ['*_drs.csv']}
+  - {recipe: xrd_tio2.yaml, files: ['*_xrd.csv']}
+  - {recipe: drs_band_gap_tauc.yaml, files: [blancos/blanco_01.csv], name: Blancos}
+  - recipe: {pipeline: [{type: normalize.max}]}   # una receta escrita aquí
+    files: ['raman/*.txt']
+```
+
+Una receta se encuentra por su ruta (`recetas/drs.yaml`), o por su nombre
+cuando solo un archivo lo tiene; la misma receta puede servir a varios
+grupos. Los `files` del proyecto reemplazan los de la receta. Las
+recetas de la carpeta que el proyecto no nombra se dejan fuera, y se
+dice; por un archivo que no nombra se pregunta. Suelta el proyecto con
+sus recetas y sus datos (o su `.zip`); en la línea de comandos, dalos
+todos ([`examples/project/`](../examples/project/tio2_drs_xrd.yaml)).
+
+### Un solo paquete con lo que entró y lo que salió
+
+`vispectra run … --zip` (y `zip: true` por MCP) escribe un `.zip`: `in/`
+los datos y las recetas como llegaron, `out/` todo lo escrito (la página
+de todo el trabajo, `report.html`, y el reporte, la tabla y la figura de
+cada archivo), y `MANIFEST.sha256` con el SHA-256 de cada archivo
+(`sha256sum -c MANIFEST.sha256` lo comprueba). En la app, **Todo (.zip)**
+de un lote hace lo mismo: los archivos, el tratamiento como receta, las
+tablas y el registro. Listo para Zenodo, un material suplementario o un
+colega.
+
 ## Empaquetar para compartir
 
 **Configuración → Empaquetar para compartir** hace un `.zip` de la figura

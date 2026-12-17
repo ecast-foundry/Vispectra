@@ -22,7 +22,7 @@ import path from 'node:path';
 import { loadRecipe, recipeProblemText, RUN_FORMAT } from '../src/services/run.js';
 import { readingOf } from '../src/services/audit.js';
 import { CITATION } from '../src/citation.js';
-import { compile, t, useLanguage, expand, fileFor, DATA_SKIP, isRecipeFile, runAndDescribe, writeRun } from '../src/cli/common.js';
+import { compile, t, useLanguage, expand, fileFor, DATA_SKIP, isRecipeFile, runAndDescribe, writeRun, writeBundle } from '../src/cli/common.js';
 
 const HELP = `Vispectra ${CITATION.version} — spectra from files, with recipes, on the command line.
 
@@ -30,9 +30,11 @@ const HELP = `Vispectra ${CITATION.version} — spectra from files, with recipes
   vispectra check <recipe.yaml…>
   vispectra read  <data files…>
 
-  run     applies each recipe to its files (by the recipe's files:, its
-          expect:, or the only one) and writes, in --out:
-          results.csv, run.json, <file>.md, <file>.treated.csv, <file>.svg
+  run     applies each recipe to its files (a project's use:, the recipe's
+          files:, its expect:, or the only one) and writes, in --out:
+          report.html (the whole work), results.csv, run.json, and per
+          file <file>.html (its report), .report.json, .md, .treated.csv
+          and .svg
   check   says what a recipe does and what in it is not understood
   read    says how each file is read: separator, decimal mark, columns
 
@@ -40,6 +42,8 @@ Options
   --out <folder>   where to write (default: vispectra-out)
   --json           print everything as JSON on the standard output
   --no-figure      no figure (by default each treated file gets its SVG)
+  --zip            also <out>.zip: in/ the data and recipes, out/ all of
+                   the above, MANIFEST.sha256 (sha256sum -c checks it)
   --force          treat files even when they do not look like the
                    recipe's (expect:); by default they are left untreated
   --lang en|es|pt  language of the texts (default: from LANG, else en)
@@ -56,6 +60,7 @@ function parseArgs(argv) {
     else if (a === '--json') o.json = true;
     else if (a === '--force') o.force = true;
     else if (a === '--no-figure') o.figure = false;
+    else if (a === '--zip') o.zip = true;
     else if (a === '--lang') o.lang = argv[++i];
     else if (a === '-h' || a === '--help') o.cmd = 'help';
     else if (a.startsWith('--')) { o.bad = a; }
@@ -68,7 +73,7 @@ const ICON = { ok: '✓', warnings: '⚠', errors: '✗', failed: '✗', not_its
 
 async function cmdRun(o) {
   const all = expand(o.paths, { skip: [o.out] });
-  const recipes = all.filter((f) => isRecipeFile(f.abs)).map((f) => ({ id: path.basename(f.abs), text: fs.readFileSync(f.abs, 'utf8') }));
+  const recipes = all.filter((f) => isRecipeFile(f.abs)).map((f) => ({ id: f.rel, path: f.rel, text: fs.readFileSync(f.abs, 'utf8') }));
   const data = all.filter((f) => !isRecipeFile(f.abs) && !DATA_SKIP.test(path.basename(f.abs)));
   if (!data.length) throw Object.assign(new Error('no data files given'), { usage: true });
   const run = await runAndDescribe({
@@ -82,7 +87,12 @@ async function cmdRun(o) {
     process.stdout.write(`${JSON.stringify(json, null, 2)}\n`);
     return failed;
   }
-  writeRun(run, o.out);
+  const { written } = writeRun(run, o.out);
+  if (run.project) {
+    console.log(`${t('run.project', { name: run.project.name || run.project.file, file: run.project.file, n: run.project.uses.length })}`);
+    for (const p of run.project.problems) console.log(`  ⚠ ${p.text}`);
+    if (run.project.unused.length) console.log(`  ${t('sci.work.unused', { list: run.project.unused.join(', ') })}`);
+  }
   // The recipes that took a file, or that have something to say.
   const took = new Set(run.files.map((f) => f.routed?.recipe).filter(Boolean));
   for (const r of run.recipes.filter((q) => took.has(q.id) || q.problems.length)) {
@@ -100,6 +110,11 @@ async function cmdRun(o) {
     if (f.figure?.asked) console.log(`    ${t('run.figure_svg_only', { format: f.figure.asked.toUpperCase() })}`);
   }
   console.log(t('run.written', { dir: o.out, n: run.tidy.length }));
+  if (o.zip) {
+    const zipPath = `${o.out.replace(/[\/]+$/, '')}.zip`;
+    const b = await writeBundle({ inputs: [...all.filter((f) => isRecipeFile(f.abs)), ...data], dir: o.out, written, zipPath, name: path.basename(path.resolve(o.out)) });
+    console.log(t('run.zip', { zip: zipPath, n: b.files.length }));
+  }
   return failed;
 }
 

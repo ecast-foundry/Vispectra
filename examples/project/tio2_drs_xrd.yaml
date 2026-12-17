@@ -1,0 +1,16 @@
+# A work with two recipes: which recipe goes with which files, without
+# editing the recipes. Three TiO₂ samples (examples/batch/, synthetic):
+# their band gap by DRS and their phases and crystallite size by XRD.
+#
+#   node bin/vispectra.mjs run examples/project/tio2_drs_xrd.yaml \
+#     examples/recipes/en/drs_band_gap_tauc.yaml examples/recipes/en/xrd_tio2.yaml \
+#     examples/batch/*_drs.csv examples/batch/*_xrd.csv --zip
+#
+# In the app: drop this file, the two recipes and the data together.
+vispectra: project
+project: TiO₂ — three samples by DRS and XRD
+use:
+  - recipe: drs_band_gap_tauc.yaml
+    files: ['*_drs.csv']
+  - recipe: xrd_tio2.yaml
+    files: ['*_xrd.csv']

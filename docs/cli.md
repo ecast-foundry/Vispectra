@@ -50,7 +50,14 @@ with the text measured from the fonts Vispectra carries: the same
 drawing as the app's export, up to a pixel or two in the width of some
 texts. `--no-figure` leaves it out.
 
-Options: `--out <folder>`, `--no-figure`, `--json` (everything on the standard output,
+With a project (`vispectra: project` and `use:`) among the YAML files,
+each recipe it names goes to its files ([how](recipes.md#a-project-which-recipe-for-which-files-without-editing-them)).
+`report.html` is the whole work on one page: every file with its recipe,
+status and main result, linked to its own report. `--zip` also writes
+`<out>.zip`: `in/` the data and recipes, `out/` all of the above, and
+`MANIFEST.sha256`.
+
+Options: `--out <folder>`, `--zip`, `--no-figure`, `--json` (everything on the standard output,
 for a program), `--force`, `--lang en|es|pt` (default: from `LANG`).
 
 The exit code is 0 when every file was treated without errors, 1 when

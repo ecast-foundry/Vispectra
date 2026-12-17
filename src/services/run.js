@@ -22,6 +22,7 @@ import { parseYAML } from './yaml.js';
 import { recipeFromConfig, resolveColumns, checkExpect, relabel, exportPlan } from './recipe.js';
 import { validateRecipe } from './recipeSchema.js';
 import { routeFiles, configForFile } from './route.js';
+import { findWorkProject, projectRecipes } from './project.js';
 import { detectLayouts, applyLayout, layoutNames } from './layout.js';
 import { deduplicateColumns, guessXColumn, columnProfile, isUninformative } from './columns.js';
 import { guessColumnNames, guessColumnTimes } from './seriesTimes.js';
@@ -198,7 +199,19 @@ export async function runOne(file, config, { compile, force = false, recipeName 
  * @param {{ recipes: Array<{ id, text }>, files: Array<{ name, path? }>, compile, force?, t?, onFile? }} o
  */
 export async function runRecipes({ recipes = [], files = [], compile, force = false, t = null, figure = null, onFile = () => {} }) {
-  const loaded = recipes.map((r) => loadRecipe(r.text, r.id));
+  // A project that says which recipe goes with which files (project.js):
+  // its recipes, with its files, and only those.
+  const proj = findWorkProject(recipes.map((r) => ({ ...r, path: r.path || r.id })));
+  let loaded, project = null;
+  if (proj) {
+    const others = recipes.filter((r) => r !== proj.yaml && r.id !== proj.yaml.id).map((r) => ({ ...r, path: r.path || r.id }));
+    const p = projectRecipes(proj.config, others);
+    project = { file: proj.yaml.id, name: p.name, problems: p.problems, unused: p.unused, uses: p.recipes.map((r) => ({ id: r.id, name: r.name, recipe: r.of, files: r.files })) };
+    loaded = p.recipes.map((r) => {
+      const l = loadRecipe(r.text, r.id);
+      return { ...l, text: r.text, name: r.name, config: l.config ? { ...l.config, files: r.files } : null };
+    });
+  } else loaded = recipes.map((r) => ({ ...loadRecipe(r.text, r.id), text: r.text }));
   const usable = loaded.filter((r) => r.config);
   // Several recipes: each file is read first, so that its X range can
   // choose the recipe when its name does not (route.js, by content).
@@ -219,7 +232,7 @@ export async function runRecipes({ recipes = [], files = [], compile, force = fa
   const route = usable.length
     ? routeFiles(usable.map((r) => ({ id: r.id, files: recipeFromConfig(r.config).files, expect: r.config.expect })), files.map((f, k) => ({ name: f.name, path: f.path || f.name, x: xRange(read[k]) })))
     : files.map((f) => ({ name: f.name, recipe: null, by: null, candidates: [] }));
-  const out = { format: RUN_FORMAT, recipes: loaded.map(({ id, name, problems }) => ({ id, name, problems })), files: [], tidy: [] };
+  const out = { format: RUN_FORMAT, ...(project ? { project } : {}), recipes: loaded.map(({ id, name, problems, text }) => ({ id, name, problems, text })), files: [], tidy: [] };
   for (let k = 0; k < files.length; k++) {
     const f = files[k];
     const rt = route[k] || {};

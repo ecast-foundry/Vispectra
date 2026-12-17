@@ -709,15 +709,20 @@ early so that later work is not ad hoc.
       their relative paths (as names only, never used on disk). Matching by
       path, then by name, then by SHA-256; patterns and `per_file` with a
       folder (`drs/*.csv`) test the path.
-- [ ] **More than one recipe per work:** a project file (the same
+- [x] **More than one recipe per work:** a project file (the same
       `vispectra.yaml`, another kind) that says which recipe goes with
       which files (`{use: drs.yaml, files: ["drs/*.csv"]}`), for a deposit
       with blanks and samples, or DRS and XRD together. Today a batch
-      applies one treatment to every file.
-- [ ] **One bundle for what goes in and what comes out:** the same zip
+      applies one treatment to every file. (`vispectra: project` with
+      `use:`, services/project.js; the app, the CLI and MCP follow it;
+      `examples/project/`. A page for the whole work, `report.html`.)
+- [x] **One bundle for what goes in and what comes out:** the same zip
       service packs the data and recipe (for Zenodo) and the results
       (figures, tables, the report, the recipe, the files' SHA-256). Today
-      a batch gives separate downloads.
+      a batch gives separate downloads. (services/bundle.js: in/, out/,
+      MANIFEST.sha256 for `sha256sum -c`; CLI `--zip`, MCP `zip: true`,
+      the batch's "Everything (.zip)". Still: the routed files' "Export
+      all" in the app gives figures only.)
 - [x] **The report:** one model of a work (files and their SHA-256,
       Vispectra's version and DOI, the recipe, each step with its
       parameters, results with uncertainties, warnings, the figures, the

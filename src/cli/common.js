@@ -12,8 +12,9 @@ import { compile } from '../main.js';
 import { runRecipes } from '../services/run.js';
 import { t, hasTranslation, setLanguage } from '../i18n.js';
 import { formatDiagnostic, stepSummary } from '../ui/sciencePanel.js';
-import { buildReport, reportMarkdown, reportJSON } from '../ui/summary.js';
-import { reportHtml } from '../ui/reportHtml.js';
+import { buildReport, reportMarkdown, reportJSON, buildWorkReport, workReportMarkdown } from '../ui/summary.js';
+import { reportHtml, workReportHtml } from '../ui/reportHtml.js';
+import { makeBundle } from '../services/bundle.js';
 import { resultLabel } from '../ui/resultsPanel.js';
 import { setFontLoader } from '../plot/vdom.js';
 import { figureSVG } from '../plot/headless.js';
@@ -112,6 +113,7 @@ export async function runAndDescribe({ recipes, files, force = false, figure = t
     figure: figure ? (args) => figureSVG({ ...args, t, unitSymbol }) : null,
     onFile,
   });
+  if (run.project) run.project.problems = run.project.problems.map((p) => ({ ...p, text: t(`sci.work.problem.${p.code}`, p.params) }));
   for (const f of run.files) {
     f.diagnostics = (f.diagnostics || []).map((d) => ({ ...d, text: diagnosticText(d) }));
     f.notes = (f.notes || []).map((n) => ({ ...n, text: t(n.key, n.params) }));
@@ -126,7 +128,7 @@ export async function runAndDescribe({ recipes, files, force = false, figure = t
         columnLabel: (i) => (i === null || i === undefined ? t('sci.ui.whole_series') : f.labels?.[i] ?? `Col ${i}`),
         date: new Date().toISOString().slice(0, 10),
         ...(f.record ? { record: f.record } : {}),
-        recipeYaml: recipes.find((q) => q.id === f.routed?.recipe)?.text || '',
+        recipeYaml: run.recipes.find((q) => q.id === f.routed?.recipe)?.text || '',
       });
       f.summary = reportMarkdown(f.report);
     }
@@ -174,9 +176,28 @@ export function writeRun(run, dir) {
     }
     files.push(entry);
   }
+  // The whole work on one page: every file, its recipe, status and result.
+  const links = Object.fromEntries(files.map((e) => [e.name, { ...(e.report_files ? { report: e.report_files.html } : {}), ...(e.figure ? { figure: e.figure.file } : {}) }]));
+  const work = buildWorkReport(run, { date: new Date().toISOString().slice(0, 10), links });
+  put('report.html', workReportHtml(work));
+  put('report.md', workReportMarkdown(work));
   const json = { ...run, vispectra: CITATION.version, files };
   delete json.tidy;
   json.results_file = 'results.csv';
+  json.report_files = { html: 'report.html', md: 'report.md' };
   put('run.json', JSON.stringify(json, null, 2));
   return { json, written };
+}
+
+/**
+ * One .zip with what went in and what came out (services/bundle.js):
+ * in/ the data and recipes as given (by their paths), out/ what writeRun
+ * wrote, and MANIFEST.sha256.
+ */
+export async function writeBundle({ inputs, dir, written, zipPath, name }) {
+  const outputs = written.map((n) => ({ path: n, bytes: fs.readFileSync(path.join(dir, n)) }));
+  const ins = inputs.map((f) => ({ path: f.rel, bytes: fs.readFileSync(f.abs) }));
+  const b = await makeBundle({ inputs: ins, outputs, name });
+  fs.writeFileSync(zipPath, b.bytes);
+  return b;
 }

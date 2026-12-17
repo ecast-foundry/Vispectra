@@ -22,6 +22,7 @@ import { updateStackHint, updateLogHint } from './ui/stackPanel.js';
 import { renderWait, describeFiles, orderedFiles, matchExpected } from './ui/waitPanel.js';
 import { renderRoutes } from './ui/routePanel.js';
 import { routeFiles, configForFile } from './services/route.js';
+import { findWorkProject, projectRecipes } from './services/project.js';
 import { parseLink, parseAppLink, sortDeposit } from './services/link.js';
 import { packRecipe, packReadme, packName, packDoi, RECIPE_FILE } from './services/pack.js';
 import { sha256Hex } from './services/expected.js';
@@ -1666,6 +1667,27 @@ export function initUI(procesarFn, graficarFn) {
         } catch { /* said when it is read below */ }
       }
       const data = all.filter((f) => !/\.ya?ml$/i.test(f.name));
+      // A project that says which recipe goes with which files (services/project.js).
+      const texts = [];
+      for (const f of yamls) { try { texts.push({ id: pathOf(f), path: pathOf(f), text: await f.text(), f }); } catch { /* unreadable: said below */ } }
+      const work = !poster && data.length ? findWorkProject(texts) : null;
+      if (work) {
+        const p = projectRecipes(work.config, texts.filter((x) => x !== work.yaml));
+        if (work.config.samples) samplesPanel.loadProjectText(work.yaml.text);
+        waiting = null;
+        renderWait(null);
+        routing = {
+          recipes: p.recipes.map((r) => ({ id: r.id, name: r.name, text: r.text, config: r.config, files: expectedFiles(r.files), expect: r.config.expect || null })),
+          files: data, choices: new Map(), current: '',
+        };
+        const said = [...p.problems.map((q) => t(`sci.work.problem.${q.code}`, q.params)), ...(p.unused.length ? [t('sci.work.unused', { list: p.unused.join(', ') })] : [])];
+        setStatus('project_work_loaded', { name: p.name || work.yaml.id, n: p.recipes.length, more: said.length ? ` ${said.join(' ')}` : '' }, { kind: said.length ? 'warn' : 'ok' });
+        await routeAll();
+        showRoutes();
+        const first = routing.routes.find((x) => x.recipe);
+        if (first) await openRouted(first.name);
+        return;
+      }
       // An infographic's YAML leads: its panels name their recipes.
       if (recipesHere.length >= 2 && data.length && !poster) {
         waiting = null;

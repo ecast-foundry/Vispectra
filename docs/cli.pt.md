@@ -50,7 +50,14 @@ com o texto medido com as fontes que o Vispectra traz: o mesmo desenho
 que o app exporta, salvo um ou dois pixels na largura de alguns textos.
 `--no-figure` a deixa de fora.
 
-Opções: `--out <pasta>`, `--no-figure`, `--json` (tudo na saída padrão, para um
+Com um projeto (`vispectra: project` e `use:`) entre os YAML, cada
+receita que ele nomeia vai para seus arquivos ([como](recipes.pt.md)).
+`report.html` é todo o trabalho numa página: cada arquivo com sua
+receita, seu estado e seu resultado principal, com link para seu
+relatório. `--zip` grava também `<out>.zip`: `in/` os dados e as
+receitas, `out/` tudo o acima, e `MANIFEST.sha256`.
+
+Opções: `--out <pasta>`, `--zip`, `--no-figure`, `--json` (tudo na saída padrão, para um
 programa), `--force`, `--lang en|es|pt` (por padrão: conforme `LANG`).
 
 O código de saída é 0 quando todos os arquivos foram tratados sem erros,

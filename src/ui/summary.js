@@ -259,3 +259,66 @@ export function reportJSON(m) {
 export function buildSummary(o) {
   return reportMarkdown(buildReport(o));
 }
+
+// ── A work: many files, one or more recipes ──
+
+/**
+ * The model of a whole run (services/run.js runRecipes, described by
+ * cli/common.js): each file with its recipe, status, headline result,
+ * warnings and SHA-256, the recipes used (verbatim), and the project
+ * that assigned them, if any. links: by file name, { report, figure }.
+ */
+export function buildWorkReport(run, { date = null, links = {} } = {}) {
+  const files = run.files.map((f) => ({
+    name: f.name,
+    sha256: f.report?.data?.sha256 || f.sha256 || null,
+    recipe: f.recipe || null,
+    by: f.routed?.by || null,
+    candidates: f.routed?.candidates || [],
+    status: f.status,
+    headline: f.headline || '',
+    warnings: (f.diagnostics || []).filter((d) => d.severity === 'warn' || d.severity === 'error').length,
+    ...(links[f.name] || {}),
+  }));
+  const used = new Map();
+  run.files.forEach((f) => { if (f.routed?.recipe) used.set(f.routed.recipe, (used.get(f.routed.recipe) || 0) + 1); });
+  return {
+    format: REPORT_FORMAT,
+    kind: 'vispectra-work',
+    title: run.project?.name || t('sci.work.title'),
+    date,
+    vispectra: { version: CITATION.version, doi: CITATION.zenodoVersion, site: SITE_URL },
+    ...(run.project ? { project: { file: run.project.file, name: run.project.name, problems: run.project.problems || [], unused: run.project.unused || [] } } : {}),
+    counts: { files: files.length, treated: files.filter((f) => f.recipe).length, warnings: files.filter((f) => f.warnings).length, failed: files.filter((f) => ['failed', 'errors'].includes(f.status)).length },
+    files,
+    recipes: (run.recipes || []).map((r) => ({ id: r.id, name: r.name, files: used.get(r.id) || 0, problems: (r.problems || []).map((p) => p.text || p.code), text: r.text || '' })),
+    links: { operations: `${SITE_URL}docs/operations.md`, llms: `${SITE_URL}llms.txt` },
+  };
+}
+
+/** A file's status in words. */
+export const workStatus = (s) => (hasTranslation(`sci.work.status.${s}`) ? t(`sci.work.status.${s}`) : s);
+
+/** The work as Markdown. */
+export function workReportMarkdown(w) {
+  const out = [`# ${w.title}`, '', `${w.date || ''} · Vispectra ${w.vispectra.version} (DOI ${w.vispectra.doi})`.replace(/^ · /, ''), ''];
+  out.push(t('sci.work.counts', w.counts), '');
+  if (w.project) {
+    out.push(`${t('sci.work.project')}: \`${w.project.file}\``, '');
+    w.project.problems.forEach((p) => out.push(`- ⚠ ${p.text || p.code}`));
+    if (w.project.unused.length) out.push(`- ${t('sci.work.unused', { list: w.project.unused.join(', ') })}`);
+    out.push('');
+  }
+  out.push(`## ${t('sci.work.files')}`, '');
+  out.push(...mdTable([t('sci.summary.file'), t('sci.summary.recipe'), t('sci.work.status'), t('sci.work.result'), t('sci.work.report')],
+    w.files.map((f) => [f.name, f.recipe || (f.by === 'undecided' ? t('sci.work.undecided', { which: f.candidates.join(', ') }) : t('sci.work.no_recipe')), `${workStatus(f.status)}${f.warnings ? ` (${f.warnings} ⚠)` : ''}`, f.headline, f.report || '']), { cut: false }));
+  out.push('', `## ${t('sci.work.recipes')}`, '');
+  for (const r of w.recipes) {
+    out.push(`### ${r.name} (\`${r.id}\`): ${t('sci.work.recipe_files', { n: r.files })}`, '');
+    r.problems.forEach((p) => out.push(`- ⚠ ${p}`));
+    if (r.text) out.push('```yaml', r.text.trim(), '```', '');
+  }
+  out.push(`## SHA-256`, '', ...w.files.filter((f) => f.sha256).map((f) => `- \`${f.sha256}\`  ${f.name}`), '');
+  out.push('---', '', t('sci.summary.footer', { ops: w.links.operations, llms: w.links.llms }));
+  return `${out.join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`;
+}

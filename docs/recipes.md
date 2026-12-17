@@ -275,6 +275,43 @@ per_file:                           # what changes for some files
 of the recipe, in order. A pattern that starts with `*` is written in
 quotes.
 
+### A project: which recipe for which files, without editing them
+
+When the recipes are general (one for DRS, one for XRD, perhaps from a
+colleague or from `examples/recipes/en/`), a **project** says which goes
+with which files, and the recipes stay as they are. It is the same
+project file that names samples ([samples](samples.md)), with `use:`:
+
+```yaml
+vispectra: project
+project: TiO₂ — three samples by DRS and XRD
+use:
+  - {recipe: drs_band_gap_tauc.yaml, files: ['*_drs.csv']}
+  - {recipe: xrd_tio2.yaml, files: ['*_xrd.csv']}
+  - {recipe: drs_band_gap_tauc.yaml, files: [blanks/blank_01.csv], name: Blanks}
+  - recipe: {pipeline: [{type: normalize.max}]}   # a recipe written here
+    files: ['raman/*.txt']
+```
+
+A recipe is found by its path (`recipes/drs.yaml`), or by its name when
+only one file has it; the same recipe may serve several groups. The
+project's `files` replace the recipe's own. Recipes in the folder that
+the project does not name are left out, and said; a file it does not
+name is asked about. Drop the project with its recipes and data (or
+their `.zip`); on the command line, give them all
+([`examples/project/`](../examples/project/tio2_drs_xrd.yaml)).
+
+### One bundle for what went in and what came out
+
+`vispectra run … --zip` (and `zip: true` through MCP) writes one `.zip`:
+`in/` the data and recipes as given, `out/` everything written (the
+page for the whole work, `report.html`, and each file's report, table
+and figure), and `MANIFEST.sha256` with the SHA-256 of every file
+(`sha256sum -c MANIFEST.sha256` checks it). In the app, a batch's
+**Everything (.zip)** does the same: the files, the treatment as a
+recipe, the tables and the record. Ready for Zenodo, a supplementary
+file or a colleague.
+
 ## Package for sharing
 
 **Configuration → Package for sharing** makes one `.zip` of the figure on

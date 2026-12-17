@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A work with several recipes.** A project file (`vispectra: project`)
+  now also says which recipe goes with which files (`use:`), without
+  editing the recipes: DRS and XRD of the same samples, blanks and
+  samples, a recipe written in the project itself. The app, the command
+  line and the MCP server follow it; recipes it does not name are left
+  out and said. Example: `examples/project/tio2_drs_xrd.yaml`.
+- **A page for the whole work** (`report.html` on the command line and
+  through MCP): every file with its recipe, status and main result,
+  linked to its own report, the recipes as used, and each file's
+  SHA-256.
+- **One bundle for what went in and what came out:** `--zip` (CLI),
+  `zip: true` (MCP) and a batch's **Everything (.zip)** in the app:
+  `in/` the data and recipes, `out/` everything written, and
+  `MANIFEST.sha256`, which `sha256sum -c` checks.
+- A step's one-line result prefers a value with its error: XRD now says
+  its rutile fraction and crystallite size, not how many reflections it
+  counted.
 - **The report.** One model of an analysis, written three ways that
   cannot disagree: Markdown ("Copy summary", as before), an HTML page
   for people, and JSON for programs. It holds the file and its
