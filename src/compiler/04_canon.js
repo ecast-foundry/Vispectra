@@ -32,7 +32,8 @@ export function buildCanon(ir, lines, centralBlock) {
   // BRIDGE such rows, and main.js reads them by their own block or, if
   // none fits, keeps them as a row of nulls (and in looseRows). A line
   // with words ("Sample 2") always ends the body.
-  const numbersOnly = (i) => NUMERIC_ROW.test(lines[i].content) && lexLine(i) !== '';
+  // A written missing value ("NaN", "n/a") between tabs or semicolons is no word (R116).
+  const numbersOnly = (i) => NUMERIC_ROW.test(lines[i].content.replace(/(^|[\t;])\s*(NaN|nan|NAN|NA|N\/A|n\/a|null|NULL)\s*(?=[\t;]|$)/g, '$1')) && lexLine(i) !== '';
   const bridge = (from, step) => {
     for (let k = 1; k <= BRIDGE; k++) {
       const j = from + step * k;

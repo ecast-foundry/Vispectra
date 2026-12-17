@@ -1338,6 +1338,15 @@
             "µmol/L",
             "mg/L"
           ]
+        },
+        "commas": {
+          "description": "How to read commas the file leaves open (1,200: a decimal comma, a thousands separator, or two columns). Only where the reader would ask; elsewhere the file decides.",
+          "type": "string",
+          "enum": [
+            "decimal",
+            "thousands",
+            "separator"
+          ]
         }
       },
       "additionalProperties": false

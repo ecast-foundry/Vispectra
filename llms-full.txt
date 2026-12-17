@@ -474,6 +474,20 @@ These sections work as in a saved config. Each operation id with its
 parameters and defaults: [operations.md](operations.md); every key of a
 recipe with the values it takes: [recipe-keys.md](recipe-keys.md).
 
+**Commas the file leaves open.** `1,200` in a file may be a decimal
+comma (1.2), a thousands separator (1200) or two columns. Where the file
+itself cannot tell, the app asks; a recipe can answer in advance, which a
+command line or an AI assistant needs:
+
+```yaml
+data:
+  commas: thousands   # decimal | thousands | separator
+```
+
+It applies only where the reader would ask; elsewhere the file decides.
+How each file was read (separator, decimal mark, thousands) is in its
+report.
+
 ### `columns`: which columns, by criteria
 
 ```yaml
@@ -1075,6 +1089,7 @@ What the data are: units of X and the quantity in Y.
 - `y_quantity` (`absorbance` \| `transmittance_pct` \| `transmittance` \| `reflectance_pct` \| `reflectance` \| `kubelka_munk` \| `alpha` \| `epsilon` \| `intensity` \| `derivative` \| `tauc` \| `current` \| `unknown`): What Y is.
 - `time_unit` (`s` \| `min` \| `h`): Unit of the series' times.
 - `conc_unit` (`mol/L` \| `mmol/L` \| `µmol/L` \| `mg/L`): Unit of the series' concentrations.
+- `commas` (`decimal` \| `thousands` \| `separator`): How to read commas the file leaves open (1,200: a decimal comma, a thousands separator, or two columns). Only where the reader would ask; elsewhere the file decides.
 
 ## `vispectra`
 

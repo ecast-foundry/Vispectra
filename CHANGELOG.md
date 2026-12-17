@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+Found by a reader of the repository; each one gave wrong numbers with
+`status: ok` and no warning, against "nothing is guessed in silence".
+
+- **`1,200` next to a decimal point was read as 1.2.** With tabs or
+  semicolons every comma was a decimal comma by definition (R107). Now a
+  comma between a whole number of 1–3 digits and a group of exactly
+  three is a possible thousands separator (R114): the app asks, with
+  thousands proposed when the same rows use a decimal point
+  (`400.5\t1,200`) and the decimal comma otherwise; a reading that only
+  fits as thousands (`1,234,567`) is taken and said. A recipe answers in
+  advance with `data: {commas: decimal | thousands | separator}`, which
+  the command line, MCP and the JavaScript API (`read(path, {commas})`)
+  use; the reading of each file says "comma as thousands separator".
+- **A footer longer than the data was read as data.** The centre of the
+  file decides the shape of a row; with 15 rows of data under a longer
+  report, the centre fell in the report. Now, when the middle third is
+  mostly not data, the centre moves to the longest run of lines that read
+  as data (more numbers than words, three or more lines; it was twenty
+  lines of numbers only) (R75b).
+- **A row with its last cell empty was lost whole.** `3,0.3,`,
+  `3\t0.3\t` or `3;0,3;` formed a shape of their own that was left out,
+  silently. Now such a row is read with the main shape, its missing cells
+  empty, and said (R115). Empty cells in the middle between tabs or
+  semicolons, or a written missing value (`--`, `NaN`, `n/a`), keep the
+  row in its columns too (R116; the empty-cell symbol `v` is now emitted).
+  Rows of numbers that still cannot be read are said, and the file is
+  `partial`, never `ok`.
+
 ### Added
 
 - **The figure with its report.** *With its report*, under the export

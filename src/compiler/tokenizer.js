@@ -57,7 +57,39 @@ export function tokenize(line) {
     });
   }
 
-  return tokens;
+  return splitEmptyCells(tokens);
+}
+
+// R116: a written missing value. Only between delimiters, as a whole cell.
+const MISSING = /^(-{1,3}|—|NaN|nan|NAN|NA|N\/A|n\/a|null|NULL|\?)$/;
+
+/**
+ * R116: between two numbers, a separator made of two or more tabs or
+ * semicolons with nothing (or a written missing value: "--", "NaN",
+ * "n/a") between them holds empty cells: "1\t\t3" is 1, empty, 3. It
+ * becomes separator, gap, separator… so the lexer can write 'v' and the
+ * parser keeps the columns in place. Blanks alone never make a cell
+ * (aligned columns), nor does a word ("Vis" is a text cell).
+ */
+function splitEmptyCells(tokens) {
+  const out = [];
+  for (let k = 0; k < tokens.length; k++) {
+    const tok = tokens[k];
+    if (tok.type !== 'separator' || tokens[k - 1]?.type !== 'number' || tokens[k + 1]?.type !== 'number') { out.push(tok); continue; }
+    const delims = tok.raw.match(/[\t;]/g) || [];
+    if (delims.length < 2) { out.push(tok); continue; }
+    const cells = tok.raw.split(/[\t;]/).map((c) => c.trim());
+    const inner = cells.slice(1, -1);
+    if (cells[0] !== '' || cells[cells.length - 1] !== '' || !inner.every((c) => c === '' || MISSING.test(c))) { out.push(tok); continue; }
+    let at = tok.start;
+    inner.forEach((c, n) => {
+      out.push({ type: 'separator', raw: delims[n], start: at, end: at + 1 });
+      out.push({ type: 'gap', raw: c, start: at + 1, end: at + 1, written: c !== '' });
+      at += 1 + c.length;
+    });
+    out.push({ type: 'separator', raw: delims[delims.length - 1], start: at, end: tok.end });
+  }
+  return out;
 }
 
 function isNumberStart(line, i) {

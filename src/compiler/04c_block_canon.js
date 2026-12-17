@@ -115,6 +115,12 @@ function applyResolution(structure, commas) {
         slots.push(pending === null ? 'v' : pending);
         pending = null;
         i++;
+      } else if (dec === 'thou') {
+        // A thousands group (R114): a whole number, unless the group carries decimals.
+        if (pending !== 'z') return null;
+        if (i + 1 >= structure.length || (structure[i + 1] !== 'z' && structure[i + 1] !== 'n')) return null;
+        pending = structure[i + 1];
+        i += 2;
       } else {
         if (pending !== 'z') return null;
         if (i + 1 >= structure.length || structure[i + 1] !== 'z') return null;

@@ -3,6 +3,7 @@
 // ============================================================
 
 import { lex } from './02_lexer.js';
+import { tokenize } from './tokenizer.js';
 
 const MAX_COMMAS = 20;
 
@@ -24,28 +25,54 @@ export function detectAmbiguities(blocks, lines) {
       continue;
     }
 
-    // R107: hard separator present → all commas are decimal by definition.
-    // Must run BEFORE hasN, otherwise a dot-decimal in any structure
-    // (e.g. "8.9E-4") would force allSep and split european numbers.
-    // Structural validity is required: if allDec does not fit, the block
-    // is garbage (commas are mandated to be decimal but do not compose).
+    // Hard separator present: commas are not column separators (R107, R114).
     if (hasHardSeparator) {
+      const fitsAll = (roles) => {
+        let columns = -1;
+        for (const struct of structures) {
+          const result = countColumns(struct, roles);
+          if (!result.ok) return -1;
+          if (columns === -1) columns = result.columns;
+          else if (columns !== result.columns) return -1;
+        }
+        return structures.length ? columns : -1;
+      };
       const allDec = Array.from({ length: commaCount }, (_, k) => roleFor(k, 'dec'));
-      let columns = -1;
-      let consistent = structures.length > 0;
-      for (const struct of structures) {
-        const result = countColumns(struct, allDec);
-        if (!result.ok) { consistent = false; break; }
-        if (columns === -1) columns = result.columns;
-        else if (columns !== result.columns) { consistent = false; break; }
+      const decCols = fitsAll(allDec);
+      // R114: every comma between a whole number of 1–3 digits and a group
+      // of exactly three ("1,200", "12,345,678"): it may be a thousands
+      // separator. When the decimal comma also fits, asked, never assumed:
+      // with a decimal point in the same block ("400.5\t1,200") thousands
+      // is proposed, otherwise the decimal comma of R107. When only
+      // thousands fits ("1,234,567"), it is read so, and said.
+      const example = thousandsFit(block, lines, forcedSep);
+      const allThou = Array.from({ length: commaCount }, (_, k) => roleFor(k, 'thou'));
+      const thouCols = example ? fitsAll(allThou) : -1;
+      if (thouCols !== -1 && decCols !== -1) {
+        const hasDot = structures.some((s) => s.includes('n'));
+        const dec = { id: allDec.join(','), commas: allDec, columns: decCols, isDefault: !hasDot };
+        const thou = { id: allThou.join(','), commas: allThou, columns: thouCols, isDefault: hasDot };
+        diagnostics.push({ severity: 'warn', code: 'THOUSANDS_OR_DECIMAL', params: { pattern: block.pattern, example, proposed: hasDot ? 'thousands' : 'decimal' } });
+        enriched.push({ ...block, resolutions: hasDot ? [thou, dec] : [dec, thou], isAmbiguous: true });
+        continue;
       }
-      if (!consistent) {
+      if (thouCols !== -1) {
+        diagnostics.push({ severity: 'info', code: 'THOUSANDS_READ', params: { pattern: block.pattern, example } });
+        enriched.push({ ...block, resolutions: [{ id: allThou.join(','), commas: allThou, columns: thouCols, isDefault: true }], isAmbiguous: false });
+        continue;
+      }
+      // R107: hard separator present → all commas are decimal by definition.
+      // Must run BEFORE hasN, otherwise a dot-decimal in any structure
+      // (e.g. "8.9E-4") would force allSep and split european numbers.
+      // Structural validity is required: if allDec does not fit, the block
+      // is garbage (commas are mandated to be decimal but do not compose).
+      if (decCols === -1) {
         enriched.push({ ...block, resolutions: [], isAmbiguous: false });
         continue;
       }
       enriched.push({
         ...block,
-        resolutions: [{ id: allDec.join(','), commas: allDec, columns, isDefault: true }],
+        resolutions: [{ id: allDec.join(','), commas: allDec, columns: decCols, isDefault: true }],
         isAmbiguous: false,
       });
       continue;
@@ -127,6 +154,39 @@ export function detectAmbiguities(blocks, lines) {
     hasAmbiguity: enriched.some(b => b.isAmbiguous),
     diagnostics,
   };
+}
+
+/**
+ * R114: in every row of the block, every comma not fixed as a separator
+ * stands between a whole number (1–3 digits, not starting with 0; or
+ * three digits right after another such comma) and exactly three digits
+ * (with a decimal part only at the end of the number: "1,234.5").
+ * Returns one such number as written ("1,200"), or null.
+ */
+function thousandsFit(block, lines, forcedSep) {
+  if (!block.instances.length) return null;
+  let example = null;
+  for (const i of block.instances) {
+    const toks = tokenize(lines[i].content);
+    let t = 0;
+    while (t < toks.length && toks[t].type === 'separator') t++;
+    while (t < toks.length && toks[t].type === 'comma') t++;
+    let k = 0, any = false;
+    for (; t < toks.length; t++) {
+      if (toks[t].type !== 'comma') continue;
+      if (forcedSep[k++]) continue;
+      const left = toks[t - 1], right = toks[t + 1];
+      if (!left || !right || left.type !== 'number' || right.type !== 'number') return null;
+      const chained = toks[t - 2]?.type === 'comma';
+      if (!(chained ? /^\d{3}$/ : /^[+-]?[1-9]\d{0,2}$/).test(left.raw)) return null;
+      const more = toks[t + 2]?.type === 'comma';
+      if (!(more ? /^\d{3}$/ : /^\d{3}(\.\d*)?([eE][+-]?\d+)?$/).test(right.raw)) return null;
+      example = example || `${left.raw},${right.raw}`;
+      any = true;
+    }
+    if (!any) return null;
+  }
+  return example;
 }
 
 function countCommas(pattern) {
@@ -282,6 +342,13 @@ function countColumns(structure, resolution) {
         pending = false;
         pendingHasDot = false;
         i++;
+      } else if (dec === 'thou') {
+        // A thousands group: the right part may carry the decimals.
+        if (!pending || pendingHasDot) return { ok: false };
+        if (i + 1 >= structure.length) return { ok: false };
+        if (structure[i + 1] !== 'z' && structure[i + 1] !== 'n') return { ok: false };
+        pendingHasDot = structure[i + 1] === 'n';
+        i += 2;
       } else {
         if (!pending || pendingHasDot) return { ok: false };
         if (i + 1 >= structure.length) return { ok: false };

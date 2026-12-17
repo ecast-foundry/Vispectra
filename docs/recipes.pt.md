@@ -86,6 +86,20 @@ parâmetros e valores padrão: [operations.md](operations.md) (em inglês,
 gerado do código); cada chave de uma receita com os valores que aceita:
 [recipe-keys.md](recipe-keys.md).
 
+**Vírgulas que o arquivo deixa em aberto.** `1,200` num arquivo pode ser
+vírgula decimal (1.2), separador de milhar (1200) ou duas colunas. Onde o
+próprio arquivo não diz, o app pergunta; uma receita pode responder de
+antemão, o que a linha de comando ou um assistente de IA precisam:
+
+```yaml
+data:
+  commas: thousands   # decimal | thousands | separator
+```
+
+Só se aplica onde o leitor perguntaria; no resto decide o arquivo. Como
+cada arquivo foi lido (separador, marca decimal, milhar) está no seu
+relatório.
+
 ### `columns`: que colunas, por critério
 
 ```yaml

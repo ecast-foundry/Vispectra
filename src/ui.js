@@ -2208,7 +2208,9 @@ export function initUI(procesarFn, graficarFn) {
     setStatus('status_processing');
 
     try {
-      let result = await onProcesar(archivos[0], {});
+      // The active recipe may say how to read commas the file leaves open.
+      const commas = activeRecipe?.config?.data?.commas || null;
+      let result = await onProcesar(archivos[0], commas ? { commas } : {});
 
       if (result && result.status === 'needs_disambiguation') {
         const resolutions = await openDisambiguationModal(result.ambiguities);

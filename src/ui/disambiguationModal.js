@@ -11,15 +11,16 @@
 import { t } from '../i18n.js';
 
 /**
- * The example line read with these commas ('dec' or 'sep', in order):
- * separators become " | ", decimals a point. null if they do not match.
+ * The example line read with these commas ('dec', 'sep' or 'thou', in
+ * order): separators become " | ", decimals a point, thousands nothing
+ * ("1,200" → "1200"). null if they do not match.
  */
 export function readWith(example, commas) {
   const text = String(example ?? '');
   const n = (text.match(/,/g) || []).length;
   if (!Array.isArray(commas) || n !== commas.length || n === 0) return null;
   let k = 0;
-  return text.replace(/,/g, () => (commas[k++] === 'dec' ? '.' : ' | '));
+  return text.replace(/,/g, () => { const c = commas[k++]; return c === 'dec' ? '.' : c === 'thou' ? '' : ' | '; });
 }
 
 export function openDisambiguationModal(ambiguities) {
@@ -55,7 +56,7 @@ export function openDisambiguationModal(ambiguities) {
       for (const res of block.resolutions) {
         const cols = res.columns === -1 ? '?' : res.columns;
         const reading = readWith(block.example && block.example.length <= 120 ? block.example : example, res.commas);
-        const parts = res.commas.map((c) => (c === 'dec' ? 'D' : 'S')).slice(0, 10).join('') + (res.commas.length > 10 ? '…' : '');
+        const parts = res.commas.map((c) => (c === 'dec' ? 'D' : c === 'thou' ? 'T' : 'S')).slice(0, 10).join('') + (res.commas.length > 10 ? '…' : '');
         const label = reading !== null
           ? t(cols === 1 ? 'disamb_modal_reads_one' : 'disamb_modal_reads', { reading: reading.length > 70 ? `${reading.slice(0, 70)}…` : reading, cols })
           : t('disamb_modal_resolution', { parts, cols });

@@ -82,6 +82,20 @@ parámetros y valores por omisión: [operations.md](operations.md) (en
 inglés, generado del código); cada clave de una receta con los valores
 que acepta: [recipe-keys.md](recipe-keys.md).
 
+**Comas que el archivo deja abiertas.** `1,200` en un archivo puede ser
+coma decimal (1.2), separador de miles (1200) o dos columnas. Donde el
+archivo mismo no lo dice, la app pregunta; una receta puede responder de
+antemano, lo que la línea de comandos o un asistente de IA necesitan:
+
+```yaml
+data:
+  commas: thousands   # decimal | thousands | separator
+```
+
+Solo aplica donde el lector preguntaría; en lo demás decide el archivo.
+Cómo se leyó cada archivo (separador, marca decimal, miles) está en su
+reporte.
+
 ### `columns`: qué columnas, por criterio
 
 ```yaml

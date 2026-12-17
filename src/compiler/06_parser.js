@@ -75,6 +75,8 @@ export function parseLine(line, plan) {
       if (tokenIdx < tokens.length && tokens[tokenIdx].type === 'number') {
         return fail('UNEXPECTED_NUMBER_IN_V_SLOT', { patternIdx });
       }
+      // The empty cell itself (R116), when the tokenizer wrote one.
+      if (tokenIdx < tokens.length && tokens[tokenIdx].type === 'gap') tokenIdx++;
       pending = { kind: 'empty' };
       patternIdx++;
     }
@@ -150,6 +152,24 @@ export function parseLine(line, plan) {
         }
         patternIdx += 2; // Saltamos la coma y el guion bajo
       }
+      else if (role === 'thou') {
+        // R114: a thousands separator. The right part is a group of exactly
+        // three digits (its decimals may follow at the end: "1,234.5").
+        if (!pending || pending.kind !== 'value') return fail('THOU_WITHOUT_LEFT_VALUE', { patternIdx });
+        skipGaps();
+        if (tokenIdx >= tokens.length || tokens[tokenIdx].type !== 'number') return fail('EXPECTED_NUMBER_AFTER_THOU', { patternIdx });
+        const rightRaw = tokens[tokenIdx].raw;
+        if (!/^\d{3}(\.\d*)?([eE][+-]?\d+)?$/.test(rightRaw) || /[.eE]/.test(pending.raw)) {
+          return fail('THOUSANDS_GROUP_INVALID', { left: pending.raw, right: rightRaw });
+        }
+        const fusedText = `${pending.raw}${rightRaw}`;
+        const fused = Number(fusedText);
+        if (!Number.isFinite(fused)) return fail('FUSION_UNSAFE', { left: pending.raw, right: rightRaw });
+        pending = { kind: 'value', value: fused, raw: fusedText };
+        tokenIdx++;
+        if (patternIdx + 1 >= pattern.length || pattern[patternIdx + 1] !== '_') return fail('DEC_MISSING_RIGHT_PLACEHOLDER', { patternIdx });
+        patternIdx += 2;
+      }
       else {
         return fail('UNKNOWN_COMMA_ROLE', { patternIdx, role });
       }
@@ -170,7 +190,9 @@ export function parseLine(line, plan) {
     });
   }
 
-  if (values.length !== numColumns) {
+  // A row with its last cells missing (plan.short, main.js): fewer values
+  // are fine; the caller fills the rest with nulls.
+  if (values.length !== numColumns && !(plan.short && values.length < numColumns)) {
     return fail('COLUMN_COUNT_MISMATCH', {
       expected: numColumns,
       got: values.length,

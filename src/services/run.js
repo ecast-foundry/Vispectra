@@ -65,7 +65,12 @@ export async function runOne(file, config, { compile, force = false, recipeName 
   const say = (key, params = {}) => (t ? t(key, params) : key);
   const out = { name: file.name, recipe: recipeName || null, status: 'ok', notes: [], by_default: [], diagnostics: [], results: [] };
   let result;
-  try { result = compiled || await compile(file, {}); } catch (e) {
+  // A recipe's data.commas answers how to read the commas a file leaves open.
+  const commas = config?.data?.commas || null;
+  try {
+    result = compiled || await compile(file, commas ? { commas } : {});
+    if (commas && result?.status === 'needs_disambiguation' && compiled) result = await compile(file, { commas });
+  } catch (e) {
     return { ...out, status: 'failed', diagnostics: [{ severity: 'error', code: 'RUN_READ_FAILED', params: { message: String(e?.message || e) } }] };
   }
   if (!result || !result.columns || ['failed', 'needs_disambiguation'].includes(result.status)) {

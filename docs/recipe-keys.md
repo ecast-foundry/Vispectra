@@ -192,6 +192,7 @@ What the data are: units of X and the quantity in Y.
 - `y_quantity` (`absorbance` \| `transmittance_pct` \| `transmittance` \| `reflectance_pct` \| `reflectance` \| `kubelka_munk` \| `alpha` \| `epsilon` \| `intensity` \| `derivative` \| `tauc` \| `current` \| `unknown`): What Y is.
 - `time_unit` (`s` \| `min` \| `h`): Unit of the series' times.
 - `conc_unit` (`mol/L` \| `mmol/L` \| `µmol/L` \| `mg/L`): Unit of the series' concentrations.
+- `commas` (`decimal` \| `thousands` \| `separator`): How to read commas the file leaves open (1,200: a decimal comma, a thousands separator, or two columns). Only where the reader would ask; elsewhere the file decides.
 
 ## `vispectra`
 

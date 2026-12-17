@@ -6,6 +6,7 @@
 //   'z' — number without decimal point
 //   ',' — literal comma
 //   '|' — hard column separator (;, space, tab, etc.)
+//   'v' — an empty cell between two tabs or semicolons (R116)
 // ============================================================
 
 import { tokenize } from './tokenizer.js';
@@ -24,6 +25,9 @@ export function lex(line) {
       spaced.push(Boolean(tok.spaced));
     } else if (tok.type === 'separator') {
       structure.push('|');
+      spaced.push(false);
+    } else if (tok.type === 'gap') {
+      structure.push('v');
       spaced.push(false);
     }
   }

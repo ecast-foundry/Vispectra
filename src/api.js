@@ -62,6 +62,7 @@ export function fileOf(src) {
 /**
  * Reads a data file: its table, the column names and which is X.
  * @param {string|object} src  a path, or { name, bytes }
+ * @param {object} [o]  commas: 'decimal' | 'thousands' | 'separator', for commas the file leaves open (as a recipe's data.commas)
  * @returns {Promise<{ status, columns, names, x, y, dates, units, diagnostics, raw }>}
  *   status: 'ok' | 'partial' | 'failed' | 'needs_disambiguation';
  *   columns: arrays of numbers (null where a cell is empty), repeated
@@ -69,9 +70,9 @@ export function fileOf(src) {
  *   the curves worth drawing; dates: the X of dates or times (seconds,
  *   compiler/dates.js), or null; diagnostics: each with its sentence (text)
  */
-export async function read(src) {
+export async function read(src, { commas = null } = {}) {
   const file = fileOf(src);
-  const raw = await compile(file, {});
+  const raw = await compile(file, commas ? { commas } : {});
   const say = (d) => ({ ...d, text: readDiagText(d, { t, name: file.name }) });
   if (!raw?.columns) return { status: raw?.status || 'failed', columns: null, names: {}, x: null, y: [], dates: null, units: raw?.units || null, diagnostics: (raw?.diagnostics || []).map(say), raw };
   const d = deduplicateColumns(raw.columns);

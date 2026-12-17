@@ -59,10 +59,11 @@ export function sample(text, rng = Math.random) {
     numlines,
     Math.max(start + 1, Math.round(2 * numlines / 3))
   );
-  // R75b: when the middle third is mostly not rows of numbers (an
+  // R75b: when the middle third is mostly not rows of data (an
   // instrument's method footer longer than the data: Cary Eclipse writes
-  // ~26 lines per spectrum), centre on the longest run of rows that are
-  // only numbers instead. Files whose middle third is data keep R75.
+  // ~26 lines per spectrum; 15 rows of data under a long report), centre on
+  // the longest run of rows that read as data instead (three or more).
+  // Files whose middle third is data keep R75.
   const moved = numericRunBlock(lines, start, end);
   if (moved) ({ start, end } = moved);
   const centralBlock = { start, end };
@@ -90,19 +91,26 @@ export function sample(text, rng = Math.random) {
 
 
 // ------------------------------------------------------------
-// R75b: a line of numbers only (two or more, separated by commas,
-// semicolons, tabs or spaces; empty fields allowed).
+// R75b: a line that reads as data: two or more numbers, and more numbers
+// than words ("400,0.12", "p0A1,4.0,3.9", "1,0.5,4,Vis,34.2"). A line of
+// prose with a few numbers in it ("Line 3: value 3, another 6", "Date
+// 2026-12-01, slit 2 nm") is not.
 // ------------------------------------------------------------
 const NUMBER = /^[+-]?(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/;
-function onlyNumbers(content) {
+function dataLike(content) {
   const t = content.replace(/\r$/, '').trim();
   if (!t) return false;
   const fields = t.split(/[,;\t]|\s+/).filter((f) => f !== '');
-  return fields.length >= 2 && fields.every((f) => NUMBER.test(f));
+  const numbers = fields.filter((f) => NUMBER.test(f)).length;
+  return numbers >= 2 && numbers > fields.length - numbers;
 }
 
+// The shortest run of data lines that moves the centre (R75b): fewer
+// than this is too little to tell data from a numbered list.
+const MIN_RUN = 3;
+
 function numericRunBlock(lines, start, end) {
-  const flags = lines.map((l) => onlyNumbers(l.content));
+  const flags = lines.map((l) => dataLike(l.content));
   let inMiddle = 0;
   for (let i = start; i < end; i++) if (flags[i]) inMiddle++;
   if (inMiddle >= 0.5 * (end - start)) return null;
@@ -115,7 +123,7 @@ function numericRunBlock(lines, start, end) {
       runStart = -1;
     }
   }
-  if (!best || best.len < 20) return null;
+  if (!best || best.len < MIN_RUN) return null;
   const s = best.from + Math.round(best.len / 3);
   return { start: s, end: Math.max(s + 1, best.from + Math.round((2 * best.len) / 3)) };
 }

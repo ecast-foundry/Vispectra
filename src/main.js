@@ -34,6 +34,9 @@ export async function compile(file, options = {}) {
 async function compileOnce(file, options, hold) {
   const {
     resolutions: userResolutions = undefined,
+    // How to read commas the file leaves open (a recipe's data.commas):
+    // 'decimal' | 'thousands' | 'separator'. Only for blocks that would be asked.
+    commas: commaChoice = null,
     maxFailureRatio = DEFAULT_MAX_FAILURE_RATIO,
   } = options;
 
@@ -121,7 +124,7 @@ async function compileOnce(file, options, hold) {
   collect(d04b, { phase: '04b_disambiguation', fileName: file.name });
 
   // --- Resolve ambiguities ---
-  let chosen = selectResolutions(enrichedBlocks, userResolutions, hasAmbiguity);
+  let chosen = selectResolutions(enrichedBlocks, userResolutions, hasAmbiguity, commaChoice);
 
   if (chosen === 'NEEDS_DECISION') {
     const ambiguities = buildAmbiguitiesReport(enrichedBlocks, lines);
@@ -142,8 +145,14 @@ async function compileOnce(file, options, hold) {
   // --- Phases 04c + 05 (per block) ---
   const plans = [];
   let maxNumColumns = 0;
+  // R116: rows with an empty cell ('v') do not decide the columns; they are
+  // read with the main block's plan, cell by cell (below). Only a file made
+  // of nothing else is read by them.
+  const shaped = enrichedBlocks.filter((b) => !b.pattern.includes('v'));
+  const gapped = shaped.length ? enrichedBlocks.filter((b) => b.pattern.includes('v')) : [];
+  const ownBlocks = shaped.length ? shaped : enrichedBlocks;
 
-  for (const block of enrichedBlocks) {
+  for (const block of ownBlocks) {
     const resolution = chosen.get(block.pattern);
     const blockCanon = buildBlockCanon(block, lines, resolution);
     if (!blockCanon.canon) continue;
@@ -167,7 +176,7 @@ async function compileOnce(file, options, hold) {
   // real data block, and so equal-row-count blocks still pick the wider.
   let biggestBlock = null;
   let biggestBlockCols = 0;
-  for (const block of enrichedBlocks) {
+  for (const block of ownBlocks) {
     const resolution = chosen.get(block.pattern);
     const blockCanon = buildBlockCanon(block, lines, resolution);
     if (!blockCanon.canon) continue;
@@ -189,7 +198,7 @@ async function compileOnce(file, options, hold) {
 
   const ignoreSmallerBlocks = (biggestBlockCols === maxNumColumns);
 
-  for (const block of enrichedBlocks) {
+  for (const block of ownBlocks) {
     const resolution = chosen.get(block.pattern);
     const blockCanon = buildBlockCanon(block, lines, resolution);
     collect(blockCanon.diagnostics, { phase: '04c_block_canon', fileName: file.name, pattern: block.pattern });
@@ -206,6 +215,52 @@ async function compileOnce(file, options, hold) {
   const lineToPlan = new Map();
   for (const p of plans) {
     for (const idx of p.block.instances) lineToPlan.set(idx, p);
+  }
+  // R115: a row of numbers with its last cells missing ("3,0.3,",
+  // "3\t0.3\t") has the start of the main block's shape. It is read with
+  // that block's plan, the missing cells left empty, and said; before, it
+  // formed a block of its own that was left out, and the whole row was lost.
+  const main = plans.find((p) => p.block === biggestBlock) || plans[0];
+  const shortRows = [];
+  const gapRows = [];
+  if (main) {
+    for (const block of ownBlocks) {
+      if (plans.some((p) => p.block === block)) continue;
+      // A whole other table is not a row cut short: at most half as many rows.
+      if (block.instances.length * 2 > main.block.instances.length) continue;
+      const P = block.pattern;
+      const next = main.plan.pattern[P.length];
+      if (!/[,|]/.test(P) || !main.plan.pattern.startsWith(P) || (next !== ',' && next !== '|')) continue;
+      const k = (P.match(/,/g) || []).length;
+      const plan = { ...main.plan, pattern: P, commaRoles: main.plan.commaRoles.slice(0, k), short: true };
+      for (const idx of block.instances) {
+        if (/\p{L}/u.test(lines[idx].content)) continue;
+        lineToPlan.set(idx, { ...main, plan, short: true });
+        shortRows.push(idx);
+      }
+    }
+    // R116: rows with empty cells, read cell by cell against the main
+    // block (split on hard separators; an empty cell stands for one whole
+    // cell of it, with its commas).
+    const mainCells = main.plan.pattern.split('|');
+    const rolesOf = [];
+    let c = 0;
+    for (const cell of mainCells) {
+      const k = (cell.match(/,/g) || []).length;
+      rolesOf.push(main.plan.commaRoles.slice(c, c + k));
+      c += k;
+    }
+    for (const block of gapped) {
+      const cells = block.pattern.split('|');
+      const fits = cells.length <= mainCells.length && cells.every((cell, i) => cell === 'v' || cell === mainCells[i]);
+      if (!fits || cells.every((cell) => cell === 'v')) continue;
+      const commaRoles = cells.flatMap((cell, i) => (cell === 'v' ? [] : rolesOf[i]));
+      const plan = { ...main.plan, pattern: block.pattern, commaRoles, short: cells.length < mainCells.length };
+      for (const idx of block.instances) {
+        lineToPlan.set(idx, { ...main, plan, short: true });
+        gapRows.push(idx);
+      }
+    }
   }
 
   const segments = [];
@@ -227,7 +282,8 @@ async function compileOnce(file, options, hold) {
       continue;
     }
 
-    const verified = verify(parsed, p.plan);
+    if (p.short) while (parsed.values.length < numColumns) parsed.values.push(null);
+    const verified = verify(parsed, p.short ? main.plan : p.plan);
     collect(verified.diagnostics, { phase: '07_semantics', fileName: file.name, index: i });
 
     if (!verified.ok) {
@@ -255,10 +311,27 @@ async function compileOnce(file, options, hold) {
   }
   if (currentSegment) segments.push(currentSegment);
   markExceptions(segments);
+  if (gapRows.length) {
+    const written = [...new Set(gapRows.flatMap((i) => tokenize(lines[i].content).filter((t) => t.type === 'gap' && t.written).map((t) => t.raw)))];
+    collect([{ severity: 'info', code: 'CELLS_EMPTY', params: { n: gapRows.length, index: Math.min(...gapRows), written: written.join(' ') } }], { phase: 'main', fileName: file.name });
+  }
+  if (shortRows.length) {
+    collect([{ severity: 'warn', code: 'ROWS_SHORT', params: { n: shortRows.length, index: Math.min(...shortRows), expected: numColumns } }], { phase: 'main', fileName: file.name });
+  }
+  // Rows of numbers inside the data that no block read: said, and the file
+  // is 'partial', never 'ok' (they do not count as failed rows: the rest is
+  // read as before).
+  const lost = [];
+  for (let i = body.start; i < body.end; i++) {
+    if (!lineToPlan.has(i) && /\d/.test(lines[i].content) && !/\p{L}/u.test(lines[i].content)) lost.push(i);
+  }
+  if (lost.length) {
+    collect([{ severity: 'warn', code: 'ROWS_LEFT_OUT', params: { n: lost.length, index: lost[0], example: lines[lost[0]].content.trim().slice(0, 60) } }], { phase: 'main', fileName: file.name });
+  }
 
   const failureRatio = totalRows > 0 ? failedRows / totalRows : 0;
   let status;
-  if (failureRatio === 0) status = 'ok';
+  if (failureRatio === 0) status = lost.length ? 'partial' : 'ok';
   else if (failureRatio <= maxFailureRatio) status = 'partial';
   else status = 'failed';
 
@@ -415,7 +488,28 @@ function defaultResolutionFor(block) {
   return { commas: Array(countCommasInPattern(block.pattern)).fill('sep') };
 }
 
-function selectResolutions(blocks, input, hasAmbiguity) {
+const COMMA_ROLE = { decimal: 'dec', thousands: 'thou', separator: 'sep' };
+
+/** For an asked block, the resolution that reads its open commas as `role` (the others separate). */
+function resolutionFor(block, role) {
+  const fits = block.resolutions.filter((r) => r.commas.every((c) => c === role || c === 'sep'));
+  const count = (r) => r.commas.filter((c) => c === role).length;
+  return fits.sort((a, b) => count(b) - count(a))[0] || null;
+}
+
+function selectResolutions(blocks, input, hasAmbiguity, commaChoice = null) {
+  // A recipe's data.commas answers the question where it can.
+  const role = COMMA_ROLE[commaChoice] || null;
+  if (role && hasAmbiguity && !(input && typeof input === 'object')) {
+    const map = new Map();
+    let open = false;
+    for (const b of blocks) {
+      const r = b.isAmbiguous ? resolutionFor(b, role) : null;
+      if (b.isAmbiguous && !r) open = true;
+      map.set(b.pattern, r || defaultResolutionFor(b));
+    }
+    if (!open) return map;
+  }
   if (input === 'auto') {
     const map = new Map();
     for (const b of blocks) map.set(b.pattern, defaultResolutionFor(b));

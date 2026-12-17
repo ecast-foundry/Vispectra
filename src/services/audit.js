@@ -146,6 +146,8 @@ export function readingOf(result, after = {}) {
     status: result.status,
     ...(separator ? { separator } : {}),
     ...(decimal ? { decimal } : {}),
+    // Commas read as thousands separators (R114): said, so it can be checked.
+    ...(res.includes('thou') ? { thousands: 'comma' } : {}),
     header_lines: result.body?.start ?? 0,
     rows: result.totalRows ?? 0,
     rows_failed: result.failedRows ?? 0,

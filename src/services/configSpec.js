@@ -233,6 +233,7 @@ export const CONFIG_SECTIONS = {
       y_quantity: oneOf(Y_QUANTITIES, 'What Y is.'),
       time_unit: oneOf(TIME_UNITS, 'Unit of the series\' times.'),
       conc_unit: oneOf(CONC_UNITS, 'Unit of the series\' concentrations.'),
+      commas: oneOf(['decimal', 'thousands', 'separator'], 'How to read commas the file leaves open (1,200: a decimal comma, a thousands separator, or two columns). Only where the reader would ask; elsewhere the file decides.'),
     },
   },
 };

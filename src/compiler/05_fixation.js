@@ -11,7 +11,7 @@
 // Output: {
 //   plan: {
 //     pattern:     string,          // '_,_,_'
-//     commaRoles:  ['dec'|'sep'],   // one per comma in pattern
+//     commaRoles:  ['dec'|'sep'|'thou'],   // one per comma in pattern (R114)
 //     columnTypes: ['n'|'z'|'i'|'v'], // from blockCanon.columns
 //     numColumns:  number,
 //   } | null,

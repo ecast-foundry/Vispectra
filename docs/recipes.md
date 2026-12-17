@@ -79,6 +79,20 @@ These sections work as in a saved config. Each operation id with its
 parameters and defaults: [operations.md](operations.md); every key of a
 recipe with the values it takes: [recipe-keys.md](recipe-keys.md).
 
+**Commas the file leaves open.** `1,200` in a file may be a decimal
+comma (1.2), a thousands separator (1200) or two columns. Where the file
+itself cannot tell, the app asks; a recipe can answer in advance, which a
+command line or an AI assistant needs:
+
+```yaml
+data:
+  commas: thousands   # decimal | thousands | separator
+```
+
+It applies only where the reader would ask; elsewhere the file decides.
+How each file was read (separator, decimal mark, thousands) is in its
+report.
+
 ### `columns`: which columns, by criteria
 
 ```yaml

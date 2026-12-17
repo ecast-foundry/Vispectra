@@ -128,6 +128,7 @@ export function readingText(rd) {
   const bits = [t('audit_read_by', { reader: hasTranslation(`audit_reader_${rd.reader}`) ? t(`audit_reader_${rd.reader}`) : rd.reader })];
   if (rd.separator) bits.push(t('audit_read_sep', { sep: rd.separator.split('+').map((q) => t(`audit_sep_${q}`)).join(' + ') }));
   if (rd.decimal) bits.push(t(`audit_read_dec_${rd.decimal}`));
+  if (rd.thousands) bits.push(t(`audit_read_thousands_${rd.thousands}`));
   if (rd.header_lines) bits.push(t('audit_read_header', { n: rd.header_lines }));
   bits.push(t('audit_read_rows', { n: rd.rows, failed: rd.rows_failed }));
   if (rd.lines_left_out) bits.push(t('audit_read_left', { n: rd.lines_left_out, first: rd.first_left_out }));
