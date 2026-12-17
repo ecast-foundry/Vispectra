@@ -39,7 +39,8 @@ import { sampleForText } from '../services/samples.js';
 import { h, downloadBlob, SVG_NS } from '../util/dom.js';
 import { loadQrLib, qrMatrix, qrPath, PUBLIC_URL } from '../services/qr.js';
 import { linkFor, cleanDoi } from '../services/link.js';
-import { renderPage, resolvePage, pagePictureNames, tilePlan } from '../services/page.js';
+import { renderPage, resolvePage, pagePictureNames, tilePlan, pageFontStack } from '../services/page.js';
+import { pageFontReady } from './pageFonts.js';
 import { resultLabel } from './resultsPanel.js';
 import { initPageEditor } from './pageEditor.js';
 import { zenodoId } from '../services/remote.js';
@@ -226,6 +227,9 @@ export function initInfographicPanel(hooks = {}) {
   function composePage(m, { editing = false } = {}) {
     const fontStack = getFontStack(state.graphConfig.fontFamily);
     const measure = makeMeasure(fontStack);
+    // The page's text measured in the page's own font (the panels keep theirs).
+    const pageFont = resolvePage(m.page).theme.font;
+    const pageMeasure = makeMeasure(pageFontStack(pageFont));
     try {
       const plain = composeMosaic(m, { measure, fontStack, legendSize: legendPx(m) });
       // A page whose height is free (a journal figure): as tall as the mosaic needs.
@@ -241,13 +245,12 @@ export function initInfographicPanel(hooks = {}) {
         mosaic: plain.svg,
         images: m.pictures || {},
         qr: qrLib ? (url) => qrPath(qrMatrix(qrLib, url), 4) : null,
-        measure,
-        fontStack: (f) => getFontStack(f === 'sans' ? 'sans' : f === 'serif' ? 'serif' : 'cm'),
+        measure: pageMeasure,
         editing,
       });
       if (m === mosaic) lastPage = r;
       return r;
-    } finally { measure.done(); }
+    } finally { measure.done(); pageMeasure.done(); }
   }
 
   function compose(withPoster = mosaic.posterOn, m = mosaic, opts = {}) {
@@ -354,6 +357,7 @@ export function initInfographicPanel(hooks = {}) {
 
   async function exportNow(opts = {}, m = mosaic) {
     if (!m.panels.length) return;
+    if (m.page && (opts.poster ?? mosaic.posterOn)) await pageFontReady(resolvePage(m.page).theme.font);
     const fmt = opts.format || mosaic.print.format;
     const { svg } = compose(opts.poster ?? mosaic.posterOn, m);
     const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
@@ -407,6 +411,7 @@ export function initInfographicPanel(hooks = {}) {
   /** A designed page on A4 or Letter sheets, to tape together (one PDF). */
   async function exportTiles(sheetKind) {
     if (!mosaic.page) return;
+    await pageFontReady(resolvePage(mosaic.page).theme.font);
     const r = composePage(mosaic);
     const plan = tilePlan(r.width / (96 / 25.4) - 2 * r.offset, r.height / (96 / 25.4) - 2 * r.offset, { sheet: sheetKind });
     const doc = new DOMParser().parseFromString(r.svg, 'image/svg+xml');
@@ -880,6 +885,9 @@ export function initInfographicPanel(hooks = {}) {
       return;
     }
     const paged = mosaic.posterOn && mosaic.page;
+    // Its font not loaded yet: drawn now, and again (measured right) once it is.
+    const ready = paged ? pageFontReady(resolvePage(mosaic.page).theme.font) : true;
+    if (ready !== true) ready.then(() => render());
     const { svg, width, height } = paged ? compose(true, mosaic, { editing: true }) : compose();
     const sheet = h('div', { class: `info-sheet${paged ? ' info-sheet--page' : ''}` });
     sheet.innerHTML = svg;

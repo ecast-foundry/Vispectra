@@ -42,6 +42,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rounds. The shared legend follows the panels' own legend size.
 - **Block tools on the page:** duplicate (Ctrl+D), lock, and align to the
   edges or the centre of the content area.
+- **Fonts for pages.** Inter and Source Serif 4 (SIL OFL 1.1, vendored
+  in assets/fonts/pdf with their SHA-256) join CMU, Tinos and Arimo. A
+  page chooses among five; the PDF embeds the font and the screen loads
+  the same file on demand (not on first load), so text is measured and
+  broken into lines as it prints. Fixed: a page's text was measured in
+  the figure's font.
 - **A thumbnail and each panel apart.** The infographic's export makes a
   1200 px PNG thumbnail (for a conference site or a repository), and a
   .zip with every panel as its own file in the chosen format, named by

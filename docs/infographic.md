@@ -103,7 +103,10 @@ and the QR are kept as they were.
   - the margin, the safe area, and the bleed with crop marks for the
     print shop;
   - the grid (columns, rows, gutter);
-  - the background, accent, text colour and font.
+  - the background, accent, text colour and font: Inter (sans-serif, for
+    posters), Source Serif 4 (for reading), Arimo and Tinos (Arial's and
+    Times' metrics, when a journal asks for them) or Computer Modern. The
+    screen shows the very files the PDF embeds, so lines break the same.
 - **Blocks:**
   - text, with headings, paragraphs and bullets in our LaTeX-style
     markup, shrunk to fit if you ask;

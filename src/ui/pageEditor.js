@@ -19,7 +19,7 @@
 import { t, hasTranslation } from '../i18n.js';
 import { h } from '../util/dom.js';
 import {
-  PAGE_FORMATS, PAGE_FORMAT_IDS, TEXT_STYLES, MM_TO_PX, resolvePage, pageAreas, snapToGrid, posterToPage, formatEstimate, orcidValid,
+  PAGE_FORMATS, PAGE_FORMAT_IDS, PAGE_FONTS, TEXT_STYLES, MM_TO_PX, resolvePage, pageAreas, snapToGrid, posterToPage, formatEstimate, orcidValid,
 } from '../services/page.js';
 import { linkFor } from '../services/link.js';
 import { PUBLIC_URL } from '../services/qr.js';
@@ -383,7 +383,7 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
       row(t('page_background'), color(r.background.color || r.background.from, (v) => { p.background = v; })),
       row(t('info_accent'), color(r.theme.accent, (v) => { p.theme = { ...(p.theme || {}), accent: v }; })),
       row(t('page_text_color'), color(r.theme.text, (v) => { p.theme = { ...(p.theme || {}), text: v }; }))));
-    out.push(row(t('page_font'), sel(['sans', 'serif', 'cm'], r.theme.font, (v) => { p.theme = { ...(p.theme || {}), font: v }; }, (v) => t(`page_font_${v}`))));
+    out.push(row(t('page_font'), sel(PAGE_FONTS, r.theme.font, (v) => { p.theme = { ...(p.theme || {}), font: v }; }, (v) => t(`page_font_${v}`))));
     out.push(h('div', { class: 'field-pair' },
       row(t('page_bleed_mm'), num(r.bleed, (v) => { p.bleed = v; }, { max: 20, step: 0.5 }), t('page_bleed_help')),
       row(t('page_crop_marks'), check(r.cropMarks, (v) => { p.crop_marks = v; }))));

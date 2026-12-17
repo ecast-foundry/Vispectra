@@ -17,7 +17,7 @@
 //     bleed: 0      the background beyond the trim; crop_marks: true
 //     grid: { columns: 3, rows: 12, gutter: 10 }
 //     background: "#ffffff" | { from, to, angle } | { picture, fit }
-//     theme: { font: cm|serif|sans, accent, text, styles: { title: {size (pt),
+//     theme: { font: sans|serif|arial|times|cm, accent, text, styles: { title: {size (pt),
 //              weight, color, italic, leading}, heading, body, caption, label, key } }
 //     blocks:
 //       - type: text | picture | panel | mosaic | key | qr | shape
@@ -190,7 +190,7 @@ export function resolvePage(raw = {}) {
     },
     background: resolveBackground(p.background),
     theme: {
-      font: ['cm', 'serif', 'sans'].includes(t.font) ? t.font : 'sans',
+      font: Object.keys(FONTS).includes(t.font) ? t.font : 'sans',
       accent: HEX.test(t.accent || '') ? t.accent : '#1f4e79',
       text: HEX.test(t.text || '') ? t.text : '#1a1a1a',
       styles,
@@ -516,11 +516,17 @@ export function withReferences(page) {
 
 // ── Drawing ──
 
+// The page's fonts: the same files on screen and in the PDF (assets/fonts/pdf/).
 const FONTS = {
+  sans: "'Inter', Arimo, Arial, sans-serif",
+  serif: "'Source Serif 4', Tinos, Georgia, serif",
+  arial: "Arimo, Arial, 'Liberation Sans', Helvetica, sans-serif",
+  times: "Tinos, 'Times New Roman', 'Liberation Serif', serif",
   cm: "'CMU Serif', 'Latin Modern Roman', 'Computer Modern', serif",
-  serif: "'Source Serif 4', Georgia, 'Times New Roman', serif",
-  sans: "'Inter', 'Helvetica Neue', Arial, sans-serif",
 };
+export const PAGE_FONTS = Object.keys(FONTS);
+/** The CSS font list of a page font. */
+export const pageFontStack = (f) => FONTS[f] || FONTS.sans;
 
 /**
  * The page as SVG, with what the checks found.

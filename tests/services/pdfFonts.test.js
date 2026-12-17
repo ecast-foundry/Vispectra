@@ -65,3 +65,13 @@ test('fontSizeOf: px, plain numbers, em and % of the parent', async () => {
   assert.equal(fontSizeOf(node('12')), 12);
   assert.equal(fontSizeOf(node(null)), 16, 'the default');
 });
+
+test('page fonts: Inter and Source Serif 4 embed as themselves, Arimo and Tinos as the Arial and Times sets', async () => {
+  const { fontKeyOf, PDF_FONTS } = await import('../../src/services/pdfFonts.js');
+  const { pageFontStack, PAGE_FONTS } = await import('../../src/services/page.js');
+  const keys = Object.fromEntries(PAGE_FONTS.map((f) => [f, fontKeyOf(pageFontStack(f))]));
+  assert.deepEqual(keys, { sans: 'inter', serif: 'sourceserif', arial: 'sans', times: 'serif', cm: 'cm' });
+  const fs = await import('node:fs');
+  for (const k of ['inter', 'sourceserif']) for (const file of Object.values(PDF_FONTS[k].files)) assert.ok(fs.existsSync(new URL(`../../assets/fonts/pdf/${file}`, import.meta.url)), file);
+  assert.equal(fontKeyOf("system-ui, 'Segoe UI', Roboto, sans-serif"), 'sans', 'the figure fonts as before');
+});

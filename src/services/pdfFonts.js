@@ -26,6 +26,11 @@ const BASE = (() => {
 const CMU = 'cmu/';
 const TINOS = 'tinos/';
 const ARIMO = 'arimo/';
+const INTER = 'inter/';
+const SSERIF = 'source-serif-4/';
+
+/** The URL of a font file of this folder (for the screen's FontFace too). */
+export const pdfFontUrl = (file) => `${BASE}${file}`;
 
 export const PDF_FONTS = {
   cm: {
@@ -40,6 +45,21 @@ export const PDF_FONTS = {
     files: {
       normal: `${TINOS}Tinos_400Regular.ttf`, bold: `${TINOS}Tinos_700Bold.ttf`,
       italic: `${TINOS}Tinos_400Regular_Italic.ttf`, bolditalic: `${TINOS}Tinos_700Bold_Italic.ttf`,
+    },
+  },
+  // A page's own fonts (services/page.js): Inter and Source Serif 4.
+  inter: {
+    family: 'VxInter',
+    files: {
+      normal: `${INTER}Inter_400Regular.ttf`, bold: `${INTER}Inter_700Bold.ttf`,
+      italic: `${INTER}Inter_400Regular_Italic.ttf`, bolditalic: `${INTER}Inter_700Bold_Italic.ttf`,
+    },
+  },
+  sourceserif: {
+    family: 'VxSourceSerif4',
+    files: {
+      normal: `${SSERIF}SourceSerif4_400Regular.ttf`, bold: `${SSERIF}SourceSerif4_700Bold.ttf`,
+      italic: `${SSERIF}SourceSerif4_400Regular_Italic.ttf`, bolditalic: `${SSERIF}SourceSerif4_700Bold_Italic.ttf`,
     },
   },
   sans: {
@@ -57,7 +77,11 @@ const FALLBACK = 'serif';
 export function fontKeyOf(fontFamily) {
   const s = String(fontFamily || '').toLowerCase();
   if (/katex|latin modern|cmu|computer modern/.test(s)) return 'cm';
-  if (/system-ui|sans-serif|helvetica|arial|roboto|segoe/.test(s)) return 'sans';
+  // A list names its first choice first: Inter or Source Serif 4 before the generic ones.
+  const first = s.split(',')[0];
+  if (/\binter\b/.test(first)) return 'inter';
+  if (/source serif/.test(first)) return 'sourceserif';
+  if (/system-ui|sans-serif|helvetica|arial|arimo|roboto|segoe/.test(s)) return 'sans';
   if (/times|serif/.test(s)) return 'serif';
   return 'cm';
 }

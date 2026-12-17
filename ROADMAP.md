@@ -836,8 +836,9 @@ assistant can write a poster too, Area 6), and it works offline.
 - [ ] A theme: named styles (title, heading, body, caption, label) with
       family, size, weight, line spacing, colour; change once, everywhere.
       Panels follow it (font and sizes of their axes).
-- [ ] More open fonts, vendored and embedded in the PDF (offline): a few
-      good families, not a hundred.
+- [x] More open fonts, vendored and embedded in the PDF (offline): a few
+      good families, not a hundred. (Inter and Source Serif 4 joined
+      CMU, Tinos and Arimo; the screen loads the same files.)
 - [ ] Palettes: the poster's (accent, background, text, boxes) and the
       samples' (Area 2); institution colours saved; contrast checked
       (WCAG) and a colour-blind preview.
@@ -850,16 +851,16 @@ assistant can write a poster too, Area 6), and it works offline.
       fit, a size, moved inside; the panels' text drawn again larger).
 
 **6. Export:**
-- [ ] PDF at real size with fonts embedded, crop marks and bleed when
+- [x] PDF at real size with fonts embedded, crop marks and bleed when
       asked; SVG; PNG/JPEG at a dpi; tiles on A4/Letter to print at home
       and tape together; a thumbnail for the conference site; each panel
       also as its own file.
       Done: PDF at real size with crop marks and bleed, SVG, PNG/JPEG at a
       dpi, tiles on A4/Letter, a thumbnail, each panel as its own file.
-      Still: the vendored fonts (§4).
-- [ ] The folder (.zip) carries the pictures, fonts used and data, so it
-      opens the same elsewhere. Done: pictures, logos and data. Still: the
-      fonts (with the vendored fonts, §4).
+      The PDF embeds its fonts.
+- [x] The folder (.zip) carries the pictures, fonts used and data, so it
+      opens the same elsewhere. Done: pictures, logos and data; the fonts
+      are part of the app (assets/fonts/pdf), so the folder needs none.
 
 **7. Templates, rebuilt on blocks:**
 - [ ] Conference posters: classic three-column A0 (portrait), four-column

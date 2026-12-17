@@ -101,7 +101,11 @@ logo e o QR ficam como estavam.
   - a margem, a área segura, e a sangria com marcas de corte para a
     gráfica;
   - a grade (colunas, linhas, espaçamento);
-  - o fundo, o destaque, a cor do texto e a fonte.
+  - o fundo, o destaque, a cor do texto e a fonte: Inter (sem serifa,
+    para pôsteres), Source Serif 4 (para ler), Arimo e Tinos (com as
+    medidas da Arial e da Times, quando uma revista as pede) ou Computer
+    Modern. A tela usa os mesmos arquivos que o PDF incorpora, então as
+    linhas quebram igual.
 - **Blocos:**
   - texto, com títulos, parágrafos e marcadores na nossa marcação tipo
     LaTeX, reduzido para caber se você pedir;

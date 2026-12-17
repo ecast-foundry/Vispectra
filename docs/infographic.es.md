@@ -103,7 +103,11 @@ notas, el logo y el QR se conservan como estaban.
   - el margen, la zona segura, y el sangrado con marcas de corte para la
     imprenta;
   - la retícula (columnas, filas, separación);
-  - el fondo, el acento, el color del texto y la fuente.
+  - el fondo, el acento, el color del texto y la fuente: Inter (sin
+    serifa, para carteles), Source Serif 4 (para leer), Arimo y Tinos (con
+    las medidas de Arial y Times, cuando una revista las pide) o Computer
+    Modern. La pantalla usa los mismos archivos que el PDF incrusta, así
+    que las líneas se cortan igual.
 - **Bloques:**
   - texto, con encabezados, párrafos y viñetas en nuestro marcado tipo
     LaTeX, reducido para que quepa si lo pides;
