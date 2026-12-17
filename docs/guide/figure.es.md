@@ -315,3 +315,10 @@ texto sobre el máximo de una revista (Nature, 7 pt).
 **Ver como** muestra la figura como la ve alguien con protanopía,
 deuteranopía o tritanopía, o impresa en gris: una forma de comprobar que las
 curvas se siguen distinguiendo. Solo en pantalla; el archivo no cambia.
+
+**Con su reporte.** Márcalo y la figura sale con su reporte al lado, con
+su mismo nombre (`figura_report.html`): una página HTML con la figura
+dentro, el archivo y su SHA-256, los pasos, cada número con su error y las
+referencias de los métodos, lista para leer o imprimir a PDF. El reporte
+solo, en Markdown, HTML o JSON, está en **Resultados**. Una receta lo pide
+con `export: {report: true}` (o `md`, `json`).

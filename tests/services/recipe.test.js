@@ -237,9 +237,15 @@ test('checkExpect: data out of the expected x range or too few series → questi
 test('exportPlan: format, size and a name from the file and the recipe', () => {
   const p = exportPlan({ format: 'PNG', width: 1200, name: '{file}_{recipe}_{date}', auto: true },
     { file: 'run 3.csv', recipe: 'UV', date: new Date('2026-12-03T10:00:00Z') });
-  assert.deepEqual(p, { format: 'png', width: 1200, name: 'run 3_UV_2026-12-03', auto: true });
+  assert.deepEqual(p, { format: 'png', width: 1200, name: 'run 3_UV_2026-12-03', auto: true, report: null });
   assert.equal(exportPlan(null), null);
   assert.equal(exportPlan({ format: 'gif' }).format, undefined);
+  // With the figure, its report: true is the HTML one.
+  assert.equal(exportPlan({ report: true }).report, 'html');
+  assert.equal(exportPlan({ report: 'JSON' }).report, 'json');
+  assert.equal(exportPlan({ report: 'md' }).report, 'md');
+  assert.equal(exportPlan({ report: 'pdf' }).report, null);
+  assert.equal(exportPlan({ report: false }).report, null);
 });
 
 test('stateToRecipe: what is shared (units, treatment, style), not the zoom or column indices', () => {

@@ -12,6 +12,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import { start, ex, sleep } from './helpers.mjs';
 
 let app, b, srv, requests, js, until, open, give, status, set, openPanel;
@@ -217,6 +218,32 @@ describe('the app in a browser', () => {
     assert.match(await until("/L8/.test(document.getElementById('doe-w-info').textContent) && document.getElementById('doe-w-info').textContent"), /8 corridas · L8: columnas 1, 2, 4, 7 · resolución IV/);
     await js(`(() => { const v = document.getElementById('doe-w-vars'); v.value = 'A 0 1\\nB 0 1\\nC 0 1\\nD 0 1\\nE 0 1\\nF 0 1\\nG 0 1'; v.dispatchEvent(new Event('input')); return 1; })()`);
     assert.match(await until("/resolución III/.test(document.getElementById('doe-w-info').textContent) && document.getElementById('doe-w-advice').textContent"), /resolución IV con 16 corridas/);
+    assert.deepEqual(b.errors, []);
+  });
+
+  it('the figure exported with its report: the box, and a recipe that asks for it', async (t) => {
+    if (noBrowser) return t.skip(noBrowser);
+    await open('es');
+    // The downloads, caught (their names and the report's text).
+    await js(`(() => { window.__got = []; const click = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function () { if (this.download) { const name = this.download; fetch(this.href).then((r) => r.text()).then((text) => window.__got.push({ name, text })); return; } return click.call(this); }; return 1; })()`);
+    await give(ex('examples/recipes/en/raman_band_area.yaml'), ex('examples/batch/P25_raman.csv'));
+    await until("document.querySelector('#spectrumSvg path')", 20000);
+    await js("(() => { const f = document.getElementById('selectFormat'); f.value = 'svg'; f.dispatchEvent(new Event('change')); const r = document.getElementById('exportReport'); r.checked = true; r.dispatchEvent(new Event('change')); document.getElementById('botonExportar').click(); return 1; })()");
+    const got = JSON.parse(await until("window.__got.length >= 2 && JSON.stringify(window.__got.map((g) => ({ name: g.name, head: g.text.slice(0, 400), svg: g.text.includes('<svg') })))", 20000));
+    assert.ok(got.some((g) => /\.svg$/.test(g.name)), 'the figure');
+    const rep = got.find((g) => /_report\.html$/.test(g.name));
+    assert.ok(rep, 'its report, named after it');
+    assert.ok(rep.svg, 'the figure inside the report');
+    // A recipe asks for the JSON report: the box is ticked, the JSON comes out.
+    await js("(() => { window.__got = []; const r = document.getElementById('exportReport'); r.checked = false; r.dispatchEvent(new Event('change')); return 1; })()");
+    const dir = fs.mkdtempSync(`${os.tmpdir()}/vsp-`);
+    fs.writeFileSync(`${dir}/report_json.yaml`, 'vispectra: 1\nrecipe: {name: R}\nexport: {format: svg, report: json}\n');
+    await give(`${dir}/report_json.yaml`, ex('examples/batch/P25_raman.csv'));
+    await until("document.getElementById('exportReport').checked");
+    await js("document.getElementById('botonExportar').click(); 1");
+    const got2 = JSON.parse(await until("window.__got.length >= 2 && JSON.stringify(window.__got.map((g) => g.name))", 20000));
+    assert.ok(got2.some((n) => /_report\.json$/.test(n)), got2.join(', '));
     assert.deepEqual(b.errors, []);
   });
 

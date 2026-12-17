@@ -1550,6 +1550,8 @@ export default {
   lang_label: "Idioma",
   close: 'Cerrar',
     export_transparent: 'Transparente',
+    export_report: "Con su reporte",
+    export_report_help: "Exportar el reporte con la figura: una página HTML con la figura dentro, sus números con sus errores, los pasos y las referencias de los métodos (para leer o imprimir a PDF). En Resultados está el reporte solo (Markdown, HTML, JSON).",
       // ── Panel labels ──
   panel_xy: 'Eje X y Series Y',
 

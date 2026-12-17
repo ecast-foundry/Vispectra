@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The figure with its report.** *With its report*, under the export
+  format, saves beside the figure its report named after it: the HTML
+  page with the figure inside, every number with its error, the steps and
+  the methods' references (to read or print to PDF). In a recipe,
+  `export: {report: true}` (or `html`, `md`, `json`); with `auto`, every
+  file comes out with its figure and its report. The report alone is
+  still in Results.
+
 ### Changed
 
 - **A new title for citing it:** "Vispectra: open, reproducible

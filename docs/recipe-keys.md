@@ -257,6 +257,7 @@ How the figure is exported.
 - `dpi` (number (≥ 72, ≤ 2400)): Resolution of PNG or JPEG.
 - `name` (string): File name: {file}, {recipe} and {date} are replaced.
 - `auto` (boolean): Export each file right after the recipe is applied.
+- `report` (boolean · or `html` \| `md` \| `json`): With the figure, its report: true or html (to read or print, with the figure inside), md (the summary) or json (for programs).
 
 ## `files`
 

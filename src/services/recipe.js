@@ -706,6 +706,9 @@ export function exportPlan(spec, { file = '', recipe = '', date = new Date() } =
       .replace(/\{date\}/g, day);
   }
   plan.auto = spec.auto === true;
+  // With the figure, its report: true is the HTML one (the figure inside).
+  const rep = spec.report === true ? 'html' : String(spec.report ?? '').toLowerCase();
+  plan.report = ['html', 'md', 'json'].includes(rep) ? rep : null;
   return plan;
 }
 

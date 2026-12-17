@@ -144,6 +144,7 @@ export const RECIPE_SECTIONS_SPEC = {
       dpi: num('Resolution of PNG or JPEG.', { min: 72, max: 2400 }),
       name: str('File name: {file}, {recipe} and {date} are replaced.'),
       auto: bool('Export each file right after the recipe is applied.'),
+      report: { anyOf: [bool(''), oneOf(['html', 'md', 'json'], '')], desc: 'With the figure, its report: true or html (to read or print, with the figure inside), md (the summary) or json (for programs).' },
     },
   },
   files: {

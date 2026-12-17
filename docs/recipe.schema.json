@@ -1668,6 +1668,22 @@
         "auto": {
           "description": "Export each file right after the recipe is applied.",
           "type": "boolean"
+        },
+        "report": {
+          "description": "With the figure, its report: true or html (to read or print, with the figure inside), md (the summary) or json (for programs).",
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "html",
+                "md",
+                "json"
+              ]
+            }
+          ]
         }
       },
       "additionalProperties": false

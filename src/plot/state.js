@@ -46,6 +46,7 @@ export const state = {
   // Legend entries of the last drawing (renderer.js), for the mosaic.
   lastLegendEntries: [],
   exportName: null,   // file name of exported figures, from a recipe (services/recipe.js)
+  exportReportKind: null, // with the figure, its report: 'html', 'md' or 'json' (a recipe's export.report)
   zoomControlsHidden: false,
 
   columnConfig: {

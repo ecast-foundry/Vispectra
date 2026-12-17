@@ -1551,6 +1551,8 @@ export default {
   lang_label: "Language",
   close: 'Close',
   export_transparent: 'Transparent',
+  export_report: "With its report",
+  export_report_help: "Export the report with the figure: an HTML page with the figure inside, its numbers with their errors, the steps and the methods' references (to read or print to PDF). Results has the report on its own (Markdown, HTML, JSON).",
 
   // ── Panel labels ──
   panel_xy: 'X-Axis & Y-Series',

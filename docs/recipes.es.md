@@ -181,6 +181,7 @@ export:
   dpi: 600                # PNG/JPEG: resolución (300 si no se dice)
   name: '{file}_{recipe}_{date}'
   auto: true              # exporta cada archivo en cuanto se le aplica la receta
+  report: true            # con la figura, su reporte (html; o md, json)
 ```
 
 **Resolución.** PNG y JPEG se dibujan a `dpi` del tamaño de la figura
@@ -189,6 +190,11 @@ fuentes de la figura dentro, y los ppp quedan escritos en el archivo para
 que el programa de impresión sepa el tamaño. En la app: el selector *ppp*
 junto al formato. Para imprimir, PDF y SVG son vectoriales y no lo
 necesitan.
+
+Con `report`, cada figura sale con su reporte al lado, con su mismo
+nombre: `true` o `html` (la página con la figura dentro, para leer o
+imprimir), `md` (el resumen) o `json` (para programas). La línea de
+comandos siempre escribe los tres.
 
 Con `auto: true`, soltar la receta junto con varios archivos da una figura
 por archivo: cada uno se abre, se trata, se enfoca y se exporta en turno.

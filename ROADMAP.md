@@ -875,12 +875,17 @@ early so that later work is not ad hoc.
   Decided 2026-12-16.
 - The project file: its keys, and whether a recipe's own `files:` is
   enough for the simple case (one recipe, one folder).
-- How a report is made by default: with the figure export, on its own
-  button, or both.
-- The single executable (Bun, decided): shipped with the desktop app or
-  apart.
-- The MCP server written here or on the official SDK (here: no
-  dependencies, but its protocol updates are ours to follow).
+- ~~How a report is made by default~~: both. Its own button in Results
+  (Markdown, HTML, JSON), and **With its report** when the figure is
+  exported (the HTML page with the figure inside, named after it;
+  `export.report` in a recipe). Decided and done 2026-12-17.
+- ~~The single executable~~: apart, as files of each release (the
+  installer does not grow 120 MB for whoever only wants the app). Decided
+  2026-12-17; first shipped with v0.4.1.
+- ~~The MCP server written here or on the official SDK~~: here, with no
+  dependencies (offline and vendored, like the rest); the protocol
+  changes little, and its updates are ours to follow. Decided
+  2026-12-17.
 
 **Area closure criteria:** a paper can say "data and figure:
 10.5281/zenodo.X" with a QR, and whoever opens it sees the same spectra,

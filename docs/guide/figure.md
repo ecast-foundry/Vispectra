@@ -302,3 +302,10 @@ a journal's maximum (Nature 7 pt).
 **See as** shows the figure as someone with protanopia, deuteranopia or
 tritanopia sees it, or printed in grey: a way to check that the curves can
 still be told apart. Only on screen; the file is not changed.
+
+**With its report.** Tick it and the figure comes out with its report
+beside it, named after it (`figure_report.html`): an HTML page with the
+figure inside, the file and its SHA-256, the steps, every number with its
+error and the methods' references, ready to read or print to PDF. The
+report alone, as Markdown, HTML or JSON, is in **Results**. A recipe asks
+for it with `export: {report: true}` (or `md`, `json`).

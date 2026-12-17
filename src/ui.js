@@ -184,6 +184,9 @@ export function initUI(procesarFn, graficarFn) {
   const botonExportCsvRaw = document.getElementById('botonExportCsvRaw');
   const botonGraficar = document.getElementById('botonGraficar');
   const botonExportar = document.getElementById('botonExportar');
+  const exportReport = document.getElementById('exportReport');
+  // The box by hand: the HTML report (a recipe may ask for md or json).
+  exportReport?.addEventListener('change', () => { state.exportReportKind = exportReport.checked ? (state.exportReportKind || 'html') : null; });
   const botonExportCsvProcessed = document.getElementById('botonExportCsvProcessed');
   const selectFormat = document.getElementById('selectFormat');
   const exportTransparent = document.getElementById('exportTransparent');
@@ -390,21 +393,28 @@ export function initUI(procesarFn, graficarFn) {
     };
   };
   const summaryText = () => { const o = reportInputs(); return o ? buildSummary(o) : null; };
+  /** The report as a file: html (with the figure), json (with the record) or md; null without a run. */
+  const reportFile = async (kind = 'md', base = null) => {
+    const o = reportInputs();
+    if (!o) return null;
+    base = base || (currentFileName ? currentFileName.replace(/\.[^.]+$/, '') : 'vispectra');
+    if (kind === 'html') {
+      const figure = await withExportFigure(async (svg) => ({ svg: new XMLSerializer().serializeToString(exportableCopy(svg)), width: state.frame.width, height: state.frame.height }));
+      return { text: reportHtml(buildReport({ ...o, figure })), name: `${base}_report.html`, mime: 'text/html;charset=utf-8' };
+    }
+    if (kind === 'json') {
+      const record = lastRun?.full?.audit ? auditForAssistant({ ...lastRun.full.audit, ...auditContext() }) : null;
+      return { text: reportJSON(buildReport({ ...o, ...(record ? { record } : {}) })), name: `${base}_report.json`, mime: 'application/json' };
+    }
+    return { text: buildSummary(o), name: `${base}_summary.md`, mime: 'text/markdown;charset=utf-8' };
+  };
   const resultsPanel = initResultsPanel({
     summary: {
       text: summaryText,
       // .md: the summary; .html: the report with its figure, to read or print to PDF; .json: for programs, with the record.
       save: async (kind = 'md') => {
-        const o = reportInputs();
-        if (!o) return;
-        const base = currentFileName ? currentFileName.replace(/\.[^.]+$/, '') : 'vispectra';
-        if (kind === 'html') {
-          const figure = await withExportFigure(async (svg) => ({ svg: new XMLSerializer().serializeToString(exportableCopy(svg)), width: state.frame.width, height: state.frame.height }));
-          downloadBlob(reportHtml(buildReport({ ...o, figure })), `${base}_report.html`, 'text/html;charset=utf-8');
-        } else if (kind === 'json') {
-          const record = lastRun?.full?.audit ? auditForAssistant({ ...lastRun.full.audit, ...auditContext() }) : null;
-          downloadBlob(reportJSON(buildReport({ ...o, ...(record ? { record } : {}) })), `${base}_report.json`, 'application/json');
-        } else downloadBlob(buildSummary(o), `${base}_summary.md`, 'text/markdown;charset=utf-8');
+        const f = await reportFile(kind);
+        if (f) downloadBlob(f.text, f.name, f.mime);
       },
     },
   });
@@ -1026,6 +1036,8 @@ export function initUI(procesarFn, graficarFn) {
       if (plan.width) state.frame.exportWidth = plan.width;
       if (plan.height) state.frame.exportHeight = plan.height;
       state.exportName = plan.name || null;
+      if (exportReport) exportReport.checked = !!plan.report;
+      state.exportReportKind = plan.report || null;
       notes.push({ key: 'recipe.note.export', params: { format: (plan.format || selectFormat?.value || '').toUpperCase(), name: plan.name || '—' } });
     }
 
@@ -1209,6 +1221,8 @@ export function initUI(procesarFn, graficarFn) {
     waiting = null;
     renderWait(null);
     state.exportName = null;
+    // The box stays as it is; what it gives is the HTML report again.
+    state.exportReportKind = exportReport?.checked ? 'html' : null;
     renderRecipeChip();
   }
   {
@@ -2389,6 +2403,13 @@ export function initUI(procesarFn, graficarFn) {
         const transparent = !!(exportTransparent && exportTransparent.checked);
         return exportarPlot(svg, selectFormat.value, { transparent, name: state.exportName, dpi: chosenDpi(), ...(exportSink ? { sink: exportSink } : {}) });
       });
+      // With its report (the checkbox, or a recipe's export.report), named as the figure.
+      const kind = exportReport?.checked ? (state.exportReportKind || 'html') : null;
+      if (kind) {
+        const f = await reportFile(kind, state.exportName || null);
+        if (f && exportSink) exportSink(new TextEncoder().encode(f.text), f.name, f.mime);
+        else if (f) downloadBlob(f.text, f.name, f.mime);
+      }
       const notice = exportNotice(result);
       if (notice) setStatus(notice.key, notice.params, { kind: notice.kind });
       else { status = prevStatus; renderStatus(); }

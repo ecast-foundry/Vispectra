@@ -175,6 +175,7 @@ export:
   dpi: 600                # PNG/JPEG: resolution (default 300)
   name: '{file}_{recipe}_{date}'
   auto: true              # export every file right after the recipe is applied
+  report: true            # with the figure, its report (html; or md, json)
 ```
 
 **Resolution.** PNG and JPEG are drawn at `dpi` of the figure's size
@@ -182,6 +183,11 @@ export:
 fonts inside, and the dpi is written in the file so printing software
 knows the size. In the app: the *dpi* selector next to the format. For
 print, PDF and SVG are vector and need none of this.
+
+With `report`, each figure comes out with its report beside it, named
+after it: `true` or `html` (the page with the figure inside, to read or
+print), `md` (the summary) or `json` (for programs). The command line
+always writes all three.
 
 With `auto: true`, dropping the recipe together with several files gives
 one figure per file. Each file is opened, treated, focused and exported in

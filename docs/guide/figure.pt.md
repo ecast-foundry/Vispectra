@@ -308,3 +308,10 @@ legenda incluídas) e avisa do texto abaixo de 5 pt, das linhas abaixo de
 **Ver como** mostra a figura como alguém com protanopia, deuteranopia ou
 tritanopia a vê, ou impressa em cinza: um jeito de conferir que as curvas
 ainda se distinguem. Só na tela; o arquivo não muda.
+
+**Com seu relatório.** Marque e a figura sai com seu relatório ao lado,
+com o mesmo nome (`figura_report.html`): uma página HTML com a figura
+dentro, o arquivo e seu SHA-256, os passos, cada número com seu erro e as
+referências dos métodos, pronta para ler ou imprimir em PDF. O relatório
+sozinho, em Markdown, HTML ou JSON, está em **Resultados**. Uma receita o
+pede com `export: {report: true}` (ou `md`, `json`).
