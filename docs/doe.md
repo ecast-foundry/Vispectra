@@ -8,6 +8,10 @@ the usual models of a designed experiment to it, with their uncertainty,
 and draws the figures that go with them, in the same figure system as
 everything else (journal sizes, the checks before export, colour maps).
 
+![A ternary plot of a mixture design](img/en/doe-ternary.webp "Doped TiO₂: the band gap over the feasible blends (contours), the runs as points and the colour bar.")
+
+![A 3D response surface](img/en/doe-surface.webp "A central composite in temperature and time: the fitted band gap as a surface you turn by dragging, with the runs as points.")
+
 ## The table and its roles
 
 Open the table (CSV, semicolon or tab separated; a text column, such as

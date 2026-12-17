@@ -116,7 +116,7 @@ async function open({ lang, w = 1440, h = 900, theme = 'light', file = null, url
   if (file) {
     const doc = await send('DOM.getDocument', { depth: 0 });
     const q = await send('DOM.querySelector', { nodeId: doc.root.nodeId, selector: '#entradaArchivos' });
-    await send('DOM.setFileInputFiles', { nodeId: q.nodeId, files: [path.join(ROOT, file)] });
+    await send('DOM.setFileInputFiles', { nodeId: q.nodeId, files: [].concat(file).map((f) => path.join(ROOT, f)) });
     await sleep(2500);
   }
 }
@@ -199,6 +199,18 @@ const scene = (name, { file = null, yaml = null, w, h, url, js = '', shot = '[da
 });
 
 // ── The scenes ──
+// A design of experiments: its recipe (in the page's language where there is one) and its run table.
+const doeRecipe = (lang, es, en) => (lang === 'en' ? `examples/recipes/en/${en}` : `examples/recipes/${es}`);
+const doeScene = (name, { es, en, data, js }) => ({
+  name,
+  async run(lang) {
+    await open({ lang, w: 1440, h: 1000, file: [doeRecipe(lang, es, en), data] });
+    await evaluate(`(async () => { await __until(() => document.querySelector('#spectrumSvg .doe-runs, #spectrumSvg .doe-surface, #spectrumSvg .doe-bands'), 30000); ${js}
+      await __s(900); window.scrollTo(0, 0); __mark(document.getElementById('plotWrapper')); })()`);
+    await shoot(this.name, lang, '[data-shot]', 4);
+  },
+});
+
 const SCENES = [
   // Getting started
   scene('app-empty', { shot: null }),
@@ -230,6 +242,10 @@ const SCENES = [
   scene('kinetics-figure', { file: SAMPLE, yaml: recipe(KINETICS), js: `await __mode(1); window.scrollTo(0, 0); __mark(document.getElementById('plotWrapper'));` }),
   scene('xrd-figure', { file: 'examples/xrd/synthetic/xrd_nacl_kcl_cuka.xy', yaml: recipe('examples/recipes/xrd_patron.yaml'), js: `await __mode(1); window.scrollTo(0, 0); __mark(document.getElementById('plotWrapper'));` }),
   scene('raman-figure', { file: 'examples/raman/synthetic/raman_minerals_fluorescence.csv', yaml: recipe('examples/recipes/raman_minerales.yaml'), js: `await __mode(1); window.scrollTo(0, 0); __mark(document.getElementById('plotWrapper'));` }),
+  // Design of experiments
+  doeScene('doe-ternary', { es: 'doe_dopaje_mezcla.yaml', en: 'doe_doping_mixture.yaml', data: 'examples/doe/doping_mixture.csv', js: `await __until(() => document.querySelector('.doe-best'), 20000);` }),
+  doeScene('doe-surface', { es: 'doe_calcinacion_ccd.yaml', en: 'doe_calcination_ccd.yaml', data: 'examples/doe/synthesis_ccd.csv',
+    js: `const k = document.getElementById('doe-kind'); k.value = 'surface3d'; k.dispatchEvent(new Event('change', { bubbles: true })); await __until(() => document.querySelector('#spectrumSvg .doe-surface path'), 20000);` }),
   scene('raman-analysis', { file: 'examples/raman/synthetic/raman_minerals_fluorescence.csv', yaml: recipe('examples/recipes/raman_minerales.yaml'), js: `await __mode(0); window.scrollTo(0, 0);`, shot: null }),
   // Infographic templates, opened with the example (the gallery's pictures).
   ...['article', 'column', 'pair', 'feature', 'strip', 'poster', 'portrait', 'poster9', 'poster12', 'poster16', 'poster24', 'poster30'].map((tpl) => ({

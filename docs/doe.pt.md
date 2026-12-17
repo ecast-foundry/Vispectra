@@ -9,6 +9,10 @@ planejado, com sua incerteza, e desenha as figuras que os acompanham, no
 mesmo sistema de figuras de todo o resto (tamanhos de revista, a
 conferência antes de exportar, mapas de cor).
 
+![Um gráfico ternário de um planejamento de misturas](img/pt/doe-ternary.webp "TiO₂ dopado: o band gap sobre as misturas possíveis (contornos), os ensaios como pontos e a barra de cor.")
+
+![Uma superfície de resposta em 3D](img/pt/doe-surface.webp "Um composto central em temperatura e tempo: o band gap ajustado como superfície que você gira arrastando, com os ensaios como pontos.")
+
 ## A tabela e seus papéis
 
 Abra a tabela (CSV, separada por ponto e vírgula ou tabulação; uma coluna

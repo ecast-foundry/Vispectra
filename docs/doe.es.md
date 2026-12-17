@@ -9,6 +9,10 @@ diseñado, con su incertidumbre, y dibuja las figuras que van con ellos,
 en el mismo sistema de figuras que todo lo demás (tamaños de revista, la
 revisión antes de exportar, mapas de color).
 
+![Una gráfica ternaria de un diseño de mezclas](img/es/doe-ternary.webp "TiO₂ dopado: el band gap sobre las mezclas posibles (contornos), las corridas como puntos y la barra de color.")
+
+![Una superficie de respuesta en 3D](img/es/doe-surface.webp "Un compuesto central en temperatura y tiempo: el band gap ajustado como superficie que giras arrastrando, con las corridas como puntos.")
+
 ## La tabla y sus papeles
 
 Abre la tabla (CSV, separada por punto y coma o tabulador; una columna de
