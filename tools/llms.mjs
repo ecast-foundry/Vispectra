@@ -241,7 +241,7 @@ CSV, TSV, TXT, DAT, ASC, XY, PRN, Excel (.xlsx), JCAMP-DX, Galactic SPC, Thermo 
 - By technique: XRD d-spacings (Bragg), crystallite size (Scherrer, instrument width removed), size and strain (Williamson–Hall), anatase/rutile fractions of TiO₂, Kα₂ removal; ratio of two bands (Raman I_D/I_G with the crystallite size La, A260/A280); fluorescence quenching (Stern–Volmer, k_q, static or dynamic) and relative quantum yields; XPS charge correction, Shirley background (also fitted with the bands), spin–orbit doublets and atomic %.
 - Figures: journal sizes, LaTeX-like text (\`E_{g}\`, \`cm^{-1}\`), annotations, chemical structures from SMILES or InChI, stacked panels over one X with a Y axis each, log axes; SVG and PDF in vector, PNG/JPEG at a chosen dpi.
 - Infographics and posters of up to 30 panels, and batches (one sheet per sample).
-- Sharing: **Configuration → Package for sharing** makes one .zip with the data, the full recipe (\`vispectra.yaml\`, each file's SHA-256) and the figure. Uploaded to Zenodo, the link \`${SITE}#doi=10.5281/zenodo.N\` (or its QR) opens the deposit, downloads the recipe and the data after asking, checks them and makes the same figure.
+- Sharing: **Configuration → Package for sharing** zips the data, the recipe (\`vispectra.yaml\`, with SHA-256s) and the figure. On Zenodo, \`${SITE}#doi=10.5281/zenodo.N\` (or its QR) opens it, downloads recipe and data after asking, checks them and makes the figure. A recipe alone fits a link: \`#r=1;Sg,window=15\` (docs/recipes.md).
 
 ### How an assistant helps with Vispectra
 

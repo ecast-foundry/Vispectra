@@ -28,6 +28,9 @@ export function cleanDoi(text) {
 export function parseLink(hash) {
   const h = String(hash || '').replace(/^#/, '');
   if (!h) return null;
+  // #r=1;…: a recipe in the link itself (services/compact.js), read raw.
+  const r = /^r=([^&]*)/.exec(h);
+  if (r) return { recipe: r[1] };
   let params;
   try { params = new URLSearchParams(h); } catch { return null; }
   // #zenodo=N: the record number alone.
@@ -64,16 +67,18 @@ export function parseAppLink(text) {
 }
 
 /** The desktop app's link for a deposit or a file. */
-export function appLinkFor({ doi, url } = {}) {
+export function appLinkFor({ doi, url, recipe } = {}) {
   if (doi) return `vispectra://doi/${cleanDoi(doi)}`;
+  if (recipe) return `vispectra://open#r=${recipe}`;
   if (url) return `vispectra://url/${encodeURIComponent(url)}`;
   return '';
 }
 
 /** The link that opens a deposit or a file, on the public page. */
-export function linkFor(base, { doi, url } = {}) {
+export function linkFor(base, { doi, url, recipe } = {}) {
   const b = String(base).replace(/#.*$/, '');
   if (doi) return `${b}#doi=${cleanDoi(doi)}`;
+  if (recipe) return `${b}#r=${recipe}`;
   if (url) return `${b}#url=${encodeURIComponent(url)}`;
   return b;
 }

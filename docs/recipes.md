@@ -353,6 +353,34 @@ at a size in cm, for the poster). Only Zenodo
 DOIs open from a link for now; for others, and for Google Drive or
 OneDrive, the recipe waits for the files dropped by hand.
 
+### The recipe in the link itself
+
+Without a deposit, the link can carry the recipe: the treatment, not the
+data. Whoever opens it gets the same units, columns, steps and
+parameters, and applies them to their own files.
+
+```
+https://ecast-foundry.github.io/Vispectra/#r=1;x=nm;y=reflectance_pct;Rf;Km;Tb,transition=indirect
+```
+
+- `1` first: the notation's version. A link made today opens the same in
+  any later Vispectra; a newer link in an older one says so.
+- `x=`, `y=`: `data.x_unit` and `data.y_quantity`; `time_unit=` and
+  `conc_unit=` by their own names. `c=0_1_2`: the columns by number (X,
+  then the Y's; `c=_1`, only Y). `t=header`: times from the column names.
+- Then each step, separated by `;`: the operation's symbol (the one in its
+  table, Ctrl+K) or its full id (`optical.tauc`), and after `,` only the
+  parameters that differ from the default, by their YAML names. Lists are
+  joined with `_` (`range=450_472`), booleans are `yes`/`no`, and a step
+  that is off says `enabled=no`.
+
+The symbols are frozen: a new operation gets a new one and none is ever
+reused, so an old link never changes meaning. The chip's link button
+gives this link when the recipe has no deposit; it says what stays only
+in the YAML (titles, axes, focus, highlight, expected values). The DRS
+recipe above is 98 characters; a titration with 43 concentrations is
+about 1,000, and then the deposit's link is the one to use.
+
 ## Checking a recipe
 
 What a recipe says that Vispectra cannot follow is left out and said in the

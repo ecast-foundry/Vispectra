@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = '605939869811';
+const VERSION = '2a95f98f8e8d';
 const SHELL = [
   './',
   'index.html',
@@ -74,6 +74,7 @@ const SHELL = [
   'src/ui/routePanel.js',
   'src/services/route.js',
   'src/services/project.js',
+  'src/services/compact.js',
   'src/services/bundle.js',
   'src/services/link.js',
   'src/services/pack.js',

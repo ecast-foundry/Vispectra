@@ -364,6 +364,34 @@ no tamanho em cm que quiser, para o pôster). Por enquanto só
 DOIs do Zenodo abrem a partir de um link; para outros, e para Google
 Drive ou OneDrive, a receita espera os arquivos arrastados à mão.
 
+### A receita no próprio link
+
+Sem depósito, o link pode levar a receita: o tratamento, não os dados.
+Quem o abrir recebe as mesmas unidades, colunas, passos e parâmetros, e
+os aplica aos próprios arquivos.
+
+```
+https://ecast-foundry.github.io/Vispectra/#r=1;x=nm;y=reflectance_pct;Rf;Km;Tb,transition=indirect
+```
+
+- `1` no início: a versão da notação. Um link feito hoje abre igual em
+  qualquer Vispectra posterior; um mais novo num antigo avisa.
+- `x=`, `y=`: `data.x_unit` e `data.y_quantity`; `time_unit=` e
+  `conc_unit=` com o próprio nome. `c=0_1_2`: as colunas por número (X,
+  depois os Y; `c=_1`, só Y). `t=header`: os tempos dos nomes de coluna.
+- Depois cada passo, separado por `;`: o símbolo da operação (o da sua
+  tabela, Ctrl+K) ou seu id completo (`optical.tauc`), e após `,` só os
+  parâmetros diferentes do padrão, com o nome do YAML. Listas se unem com
+  `_` (`range=450_472`), booleanos são `yes`/`no`, e um passo desligado
+  diz `enabled=no`.
+
+Os símbolos estão congelados: uma operação nova recebe um novo e nenhum é
+reutilizado, então um link antigo nunca muda de sentido. O botão de link
+da etiqueta dá este link quando a receita não tem depósito, e diz o que
+fica só no YAML (títulos, eixos, foco, destaque, valores esperados). A
+receita DRS acima tem 98 caracteres; uma titulação com 43 concentrações,
+uns 1.000, e então o link do depósito é o indicado.
+
 ## Conferir uma receita
 
 O que uma receita diz e o Vispectra não consegue seguir é omitido e dito no

@@ -78,6 +78,7 @@
     <link rel="modulepreload" href="src/ui/routePanel.js">
     <link rel="modulepreload" href="src/services/route.js">
     <link rel="modulepreload" href="src/services/project.js">
+    <link rel="modulepreload" href="src/services/compact.js">
     <link rel="modulepreload" href="src/services/bundle.js">
     <link rel="modulepreload" href="src/services/link.js">
     <link rel="modulepreload" href="src/services/pack.js">
@@ -655,7 +656,7 @@
 <!-- The link and QR of the deposit on screen -->
 <dialog id="shareDialog" class="phone-dialog" aria-labelledby="shareTitle">
   <h2 id="shareTitle" data-i18n="share_title">Link and QR</h2>
-  <p data-i18n="share_text">Whoever opens it gets this recipe with these data, downloaded from the deposit, and the same figure. For a poster, a slide or a paper.</p>
+  <p id="shareText" data-i18n="share_text">Whoever opens it gets this recipe with these data, downloaded from the deposit, and the same figure. For a poster, a slide or a paper.</p>
   <p><strong id="shareWhat" class="link-what"></strong></p>
   <div id="shareQr" class="phone-qr"></div>
   <label class="phone-url"><span class="sr-only" data-i18n="phone_link">Link</span>

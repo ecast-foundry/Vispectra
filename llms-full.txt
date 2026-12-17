@@ -17,7 +17,7 @@ CSV, TSV, TXT, DAT, ASC, XY, PRN, Excel (.xlsx), JCAMP-DX, Galactic SPC, Thermo 
 - By technique: XRD d-spacings (Bragg), crystallite size (Scherrer, instrument width removed), size and strain (Williamson–Hall), anatase/rutile fractions of TiO₂, Kα₂ removal; ratio of two bands (Raman I_D/I_G with the crystallite size La, A260/A280); fluorescence quenching (Stern–Volmer, k_q, static or dynamic) and relative quantum yields; XPS charge correction, Shirley background (also fitted with the bands), spin–orbit doublets and atomic %.
 - Figures: journal sizes, LaTeX-like text (`E_{g}`, `cm^{-1}`), annotations, chemical structures from SMILES or InChI, stacked panels over one X with a Y axis each, log axes; SVG and PDF in vector, PNG/JPEG at a chosen dpi.
 - Infographics and posters of up to 30 panels, and batches (one sheet per sample).
-- Sharing: **Configuration → Package for sharing** makes one .zip with the data, the full recipe (`vispectra.yaml`, each file's SHA-256) and the figure. Uploaded to Zenodo, the link `https://ecast-foundry.github.io/Vispectra/#doi=10.5281/zenodo.N` (or its QR) opens the deposit, downloads the recipe and the data after asking, checks them and makes the same figure.
+- Sharing: **Configuration → Package for sharing** zips the data, the recipe (`vispectra.yaml`, with SHA-256s) and the figure. On Zenodo, `https://ecast-foundry.github.io/Vispectra/#doi=10.5281/zenodo.N` (or its QR) opens it, downloads recipe and data after asking, checks them and makes the figure. A recipe alone fits a link: `#r=1;Sg,window=15` (docs/recipes.md).
 
 ### How an assistant helps with Vispectra
 
@@ -704,6 +704,34 @@ and its QR (copy, share, or save the QR in SVG, PDF, EPS, PNG or JPEG
 at a size in cm, for the poster). Only Zenodo
 DOIs open from a link for now; for others, and for Google Drive or
 OneDrive, the recipe waits for the files dropped by hand.
+
+### The recipe in the link itself
+
+Without a deposit, the link can carry the recipe: the treatment, not the
+data. Whoever opens it gets the same units, columns, steps and
+parameters, and applies them to their own files.
+
+```
+https://ecast-foundry.github.io/Vispectra/#r=1;x=nm;y=reflectance_pct;Rf;Km;Tb,transition=indirect
+```
+
+- `1` first: the notation's version. A link made today opens the same in
+  any later Vispectra; a newer link in an older one says so.
+- `x=`, `y=`: `data.x_unit` and `data.y_quantity`; `time_unit=` and
+  `conc_unit=` by their own names. `c=0_1_2`: the columns by number (X,
+  then the Y's; `c=_1`, only Y). `t=header`: times from the column names.
+- Then each step, separated by `;`: the operation's symbol (the one in its
+  table, Ctrl+K) or its full id (`optical.tauc`), and after `,` only the
+  parameters that differ from the default, by their YAML names. Lists are
+  joined with `_` (`range=450_472`), booleans are `yes`/`no`, and a step
+  that is off says `enabled=no`.
+
+The symbols are frozen: a new operation gets a new one and none is ever
+reused, so an old link never changes meaning. The chip's link button
+gives this link when the recipe has no deposit; it says what stays only
+in the YAML (titles, axes, focus, highlight, expected values). The DRS
+recipe above is 98 characters; a titration with 43 concentrations is
+about 1,000, and then the deposit's link is the one to use.
 
 ## Checking a recipe
 

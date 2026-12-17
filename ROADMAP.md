@@ -522,7 +522,7 @@ Rules that do not bend:
       (`services/link.js`). A recipe that lists its data takes them from
       the deposit (by name, pattern, or inside its archives); otherwise
       the deposit comes in whole.
-- [ ] A short recipe inline in the link (needs the compact notation, 5).
+- [x] A short recipe inline in the link: `#r=1;…` (the compact notation, 5).
 - [x] One question before any download, saying from where and what is
       sent (nothing of the user's); nothing is asked of Zenodo before it.
       `https` only, 512 MB, each file checked by its SHA-256 and read by
@@ -545,11 +545,14 @@ Rules that do not bend:
       instance would hand it to the first).
 
 **5. A compact notation (for links, QR and tokens):**
-- [ ] The same recipe in a short form, from the operations' symbols:
-      `v1:Rf>Km>Tb(indirect)` instead of 427 characters of YAML. Defaults
-      left out; a version at the start so old links keep working; YAML
-      stays the canonical, readable form.
-- [ ] A round-trip test (YAML → short → YAML) over every recipe.
+- [x] The same recipe in a short form, from the operations' symbols:
+      `#r=1;x=nm;y=reflectance_pct;Rf;Km;Tb,transition=indirect`
+      (`services/compact.js`): parameters by their own names, defaults
+      left out, `1` first so old links keep working; YAML stays the
+      canonical, readable form. Median 79 characters over the 34 example
+      recipes (their YAML, 231), a QR of version 8.
+- [x] A round-trip test (YAML → short → YAML) over every recipe, and the
+      85 symbols of version 1 frozen in the test.
 - Measured: deflate + base64url of the YAML saves only ~10 % (427 → 383
   characters); the words are what make it long, not redundancy.
   Encryption makes nothing shorter.
@@ -787,9 +790,11 @@ early so that later work is not ad hoc.
 **Open decisions:**
 - ~~The link's keys~~: English (`#doi=`, `#zenodo=`, `#url=`), decided
   with the first links (2026-12-16).
-- The compact notation's syntax: separators, how parameters and units are
-  written, and freezing the symbols (once used in links they cannot
-  change, even if the table is reordered).
+- ~~The compact notation's syntax~~: by names (`;` between steps, `,`
+  between parameters, `k=v`, lists with `_`), over positional and over
+  abbreviations, so a new parameter never breaks an old link; a new
+  operation gets a new symbol, or is written by its id. Decided
+  2026-12-17.
 - ~~The default hash length in `files:`~~: the packer writes all 64 hex
   digits (it proves the file; 16 also match). Decided 2026-12-16.
 - ~~The size limit for downloads from a link, and whether any `https`

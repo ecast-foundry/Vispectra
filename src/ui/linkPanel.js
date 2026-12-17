@@ -46,10 +46,14 @@ export function askLink(target) {
 /** The link (and its QR) that opens a deposit or a file. */
 export async function openShare(target) {
   const dialog = $('shareDialog');
-  if (!dialog || !(target?.doi || target?.url)) return;
+  if (!dialog || !(target?.doi || target?.url || target?.recipe)) return;
   const url = linkFor(PUBLIC_URL, target);
   $('shareUrl').value = url;
-  $('shareWhat').textContent = target.doi ? `doi:${target.doi}` : target.url;
+  // A recipe in the link itself (services/compact.js): the treatment, not the data.
+  $('shareText').textContent = t(target.recipe ? 'share_text_recipe' : 'share_text');
+  $('shareWhat').textContent = target.recipe
+    ? `${t('share_recipe_what', { name: target.name || '—', n: url.length })}${target.left?.length ? ` ${t('share_recipe_left', { list: target.left.join(', ') })}` : ''}`
+    : target.doi ? `doi:${target.doi}` : target.url;
   $('shareApp').textContent = appLinkFor(target);
   $('shareStatus').textContent = '';
   $('shareNative').hidden = typeof navigator.share !== 'function';

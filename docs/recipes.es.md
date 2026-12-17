@@ -365,6 +365,37 @@ ahora solo se abren desde un vínculo los DOI de Zenodo; para otros, y
 para Google Drive u OneDrive, la receta espera los archivos arrastrados
 a mano.
 
+### La receta en el vínculo mismo
+
+Sin depósito, el vínculo puede llevar la receta: el tratamiento, no los
+datos. Quien lo abra recibe las mismas unidades, columnas, pasos y
+parámetros, y los aplica a sus propios archivos.
+
+```
+https://ecast-foundry.github.io/Vispectra/#r=1;x=nm;y=reflectance_pct;Rf;Km;Tb,transition=indirect
+```
+
+- `1` al inicio: la versión de la notación. Un vínculo hecho hoy se abre
+  igual en cualquier Vispectra posterior; uno más nuevo en uno viejo lo
+  dice.
+- `x=`, `y=`: `data.x_unit` y `data.y_quantity`; `time_unit=` y
+  `conc_unit=` con su propio nombre. `c=0_1_2`: las columnas por número
+  (X, luego las Y; `c=_1`, solo Y). `t=header`: los tiempos de los
+  nombres de columna.
+- Luego cada paso, separado por `;`: el símbolo de la operación (el de su
+  tabla, Ctrl+K) o su id completo (`optical.tauc`), y tras `,` solo los
+  parámetros distintos del valor por defecto, con su nombre del YAML. Las
+  listas se unen con `_` (`range=450_472`), los booleanos son `yes`/`no`,
+  y un paso apagado dice `enabled=no`.
+
+Los símbolos están congelados: una operación nueva recibe uno nuevo y
+ninguno se reutiliza, así que un vínculo viejo nunca cambia de
+significado. El botón de vínculo de la etiqueta da este vínculo cuando la
+receta no tiene depósito, y dice qué se queda solo en el YAML (títulos,
+ejes, enfoque, resaltado, valores esperados). La receta DRS de arriba
+mide 98 caracteres; una titulación con 43 concentraciones, unos 1,000, y
+entonces conviene el vínculo del depósito.
+
 ## Revisar una receta
 
 Lo que una receta dice y Vispectra no puede seguir se omite y se dice en el

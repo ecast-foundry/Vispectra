@@ -23,6 +23,7 @@ import { renderWait, describeFiles, orderedFiles, matchExpected } from './ui/wai
 import { renderRoutes } from './ui/routePanel.js';
 import { routeFiles, configForFile } from './services/route.js';
 import { findWorkProject, projectRecipes } from './services/project.js';
+import { toCompact, fromCompact } from './services/compact.js';
 import { makeBundle } from './services/bundle.js';
 import { parseLink, parseAppLink, sortDeposit } from './services/link.js';
 import { packRecipe, packReadme, packName, packDoi, RECIPE_FILE } from './services/pack.js';
@@ -1169,6 +1170,11 @@ export function initUI(procesarFn, graficarFn) {
     if (src?.doi && zenodoId(src.doi)) return { doi: src.doi };
     if (openedFrom) return openedFrom;
     if (src?.url) return { url: src.url };
+    // No deposit: the recipe itself, in the link (services/compact.js).
+    if (activeRecipe?.config) {
+      const c = toCompact(activeRecipe.config);
+      if (c.text) return { recipe: c.text, left: c.left.filter((k) => !['files', 'source', 'expect'].includes(k)), name: recipeName(activeRecipe) };
+    }
     return null;
   }
 
@@ -1858,6 +1864,18 @@ export function initUI(procesarFn, graficarFn) {
   }
 
   async function openLinked(target) {
+    // A recipe written in the link: nothing to download, nothing to ask.
+    if (target.recipe !== undefined) {
+      const { config, problems } = fromCompact(target.recipe);
+      // Not an app error (a newer link, or not a recipe): a warning, with no report link.
+      if (!config) { setStatus(`link.${problems[0]?.code || 'COMPACT_NOT_ONE'}`, problems[0]?.params || {}, { kind: 'warn' }); return; }
+      config.recipe = { name: t('link_recipe_name') };
+      const r = await activateRecipeText(stringifyYAML(config), 'link', { applyToCurrent: !!columnasGlobales });
+      const steps = config.pipeline?.length || 0;
+      const said = problems.map((p) => t(`link.${p.code}`, p.params)).join(' ');
+      if (r?.recipe !== false) setStatus(columnasGlobales ? 'link_recipe_applied' : 'link_recipe_ready', { n: steps, more: said ? ` ${said}` : '' }, { kind: said ? 'warn' : 'ok' });
+      return;
+    }
     if (!(await askLink(target)) || target.error) return;
     const say = (key, params) => setStatus(key, params);
     try {

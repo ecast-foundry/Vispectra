@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A recipe in the link itself.** `#r=1;x=nm;y=reflectance_pct;Rf;Km;Tb,transition=indirect`
+  carries the treatment (units, columns, steps and their non-default
+  parameters) without a deposit; whoever opens it applies it to their own
+  data. The recipe chip's Link and QR gives it when there is no deposit,
+  and says what stays in the YAML. The symbols of version 1 are frozen;
+  every example recipe goes to a link and back in the tests.
+
 - **Where more methods come from.** Thirteen more operations name their
   literature in the science pages, and so in every report: noise (MAD),
   scattering correction, shoulders, zero-, first- and second-order
