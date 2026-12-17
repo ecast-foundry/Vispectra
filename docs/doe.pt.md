@@ -134,6 +134,63 @@ corridas em ordem aleatória (com semente, para poder escrevê-la de novo):
   fatorial completo e a rede {3, 2} saem onde são ótimos, e um quadrático
   de 6 corridas coincide com o melhor das 593 775 escolhas possíveis.
 
+## Taguchi: arranjos ortogonais e S/N
+
+Muitos laboratórios planejam com os **arranjos ortogonais de Taguchi**
+(L4, L8, L9, L12, L16, L18, L27) e julgam com sua **razão sinal/ruído**
+(S/N, em dB). O Vispectra os escreve e lê como vêm impressos, e diz o que
+eles não conseguem dizer.
+
+**Escrever um:** *Escrever um planejamento* → *Taguchi (arranjo
+ortogonal)*. Escolha o arranjo ou deixe que ele escolha o menor para seus
+fatores (2 ou 3 níveis); o campo numérico são as repetições por corrida (2
+ou mais para medir a dispersão: a folha traz colunas "Rendimento 1",
+"Rendimento 2"…). Os fatores vão nas colunas que menos confundem, não só
+nas primeiras: quatro fatores num L8 ficam nas colunas 1, 2, 4, 7
+(resolução IV), onde 1–4 poria o terceiro fator sobre a interação A×B. Ele
+diz que interações caem em que coluna livre.
+
+**Ler um:** marque as repetições como respostas (as colunas
+"Rendimento 1", "Rendimento 2"… viram uma resposta com suas réplicas) e
+escolha *S/N de Taguchi*: maior é melhor, menor é melhor, nominal é
+melhor, ou conforme a meta de cada resposta. Para cada resposta:
+
+- por corrida sua média, s e S/N; por fator a S/N média em cada nível, seu
+  delta e sua posição, e o melhor nível;
+- a previsão aditiva nos melhores níveis;
+- a **resposta dual**: a média e ln s, cada uma com seu modelo de efeitos
+  principais, que dizem que fatores movem a resposta e quais a dispersão
+  (a S/N junta as duas num número);
+- a figura *S/N por nível*: um painel por fator, a média geral tracejada e
+  o melhor nível marcado.
+
+**E a forma melhor.** Abaixo dos resultados, *O que este planejamento não
+consegue dizer* lista, para qualquer planejamento (Taguchi ou não), o que
+vigiar:
+
+- interações que caem sobre as colunas de outros fatores (resolução III;
+  num L9 com quatro fatores, todas as de dois fatores), e como separá-las;
+- um arranjo não regular (L12, L18): as interações se espalham um pouco
+  por toda parte;
+- um fator de cada vez; uma mistura tomada como fatores independentes; sem
+  pontos centrais; sem corridas repetidas; um modelo que usa todas as
+  corridas;
+- a previsão aditiva da S/N supõe que não há interações: confirme-a;
+- os melhores níveis estão entre os testados: uma superfície de resposta
+  (composto central, Box–Behnken) ao redor deles encontra o ótimo entre os
+  níveis.
+
+O escritor dá o mesmo conselho antes das corridas: um 3ᵏ que um
+Box–Behnken faz com muito menos corridas, um 2ᵏ ao qual basta meia
+fração, pontos centrais a acrescentar.
+
+Exemplo: [`taguchi_l9.csv`](../examples/doe/taguchi_l9.csv) com
+[`doe_taguchi_l9.yaml`](../examples/recipes/en/doe_taguchi_l9.yaml): um L9
+da síntese de um fotocatalisador, três repetições por corrida. A S/N
+escolhe os níveis; ln s encontra que o pH deixa o resultado mais ruidoso;
+o conselho diz que a interação temperatura × tempo fica escondida nas
+colunas do dopante e do pH.
+
 ## Respostas a partir dos espectros
 
 Uma resposta pode vir dos espectros tratados na mesma execução da linha

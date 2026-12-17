@@ -17,6 +17,7 @@ import { escapeHtml } from '../util/text.js';
 import { downloadBlob } from '../util/dom.js';
 import { switchRow, field } from './controls.js';
 import { analyzeDesign, MIXTURE_MODELS, PROCESS_MODELS, CROSSINGS } from '../science/doe/index.js';
+import { TAGUCHI_ARRAYS, SN_KINDS, chooseArray, taguchiDesign, writerAdvice } from '../science/doe/taguchi.js';
 import { modelTerms } from '../science/doe/models.js';
 import { parseRunTable, GOALS } from '../science/doe/table.js';
 import { figuresFor, resolveDoeFigure } from '../plot/doe.js';
@@ -108,6 +109,18 @@ function specFromRoles(roles, extra, tab) {
     } else if (role === 'component') c[name] = [num(x.lower) ?? 0, num(x.upper) ?? null].filter((v, k) => k === 0 || v !== null);
     else if (role === 'response') r[name] = x.goal && x.goal !== 'none' ? { goal: x.goal, ...(num(x.low) !== null ? { low: num(x.low) } : {}), ...(num(x.high) !== null ? { high: num(x.high) } : {}), ...(num(x.target) !== null ? { target: num(x.target) } : {}) } : null;
   }
+  // Repeats of one measurement ("Yield 1", "Yield 2"…): one response with its replicates.
+  const stems = new Map();
+  for (const name of Object.keys(r)) {
+    const m = name.match(/^(.*?\S)[\s_-]*(\d+)$/);
+    if (m) { if (!stems.has(m[1])) stems.set(m[1], []); stems.get(m[1]).push(name); }
+  }
+  for (const [stem, names] of stems) {
+    if (names.length < 2 || r[stem] !== undefined) continue;
+    const first = r[names[0]];
+    for (const n of names) delete r[n];
+    r[stem] = { ...(first || {}), replicates: names };
+  }
   delete spec.factors; delete spec.components; delete spec.responses;
   // Components and factors may go together (a mixture under process conditions).
   if (Object.keys(c).length) spec.components = c;
@@ -123,7 +136,12 @@ function rolesFromSpec(spec) {
   const entries = (m) => (Array.isArray(m) ? m.map((k) => [k, null]) : m && typeof m === 'object' ? Object.entries(m) : []);
   for (const [k, v] of entries(spec.factors)) { roles[k] = 'factor'; if (Array.isArray(v) && v.every((x) => typeof x === 'number')) cols[k] = { low: v[0], high: v[1] }; }
   for (const [k, v] of entries(spec.components)) { roles[k] = 'component'; if (Array.isArray(v)) cols[k] = { lower: v[0], upper: v[1] }; }
-  for (const [k, v] of entries(spec.responses)) { roles[k] = 'response'; if (v && typeof v === 'object') cols[k] = { goal: v.goal, low: v.low, high: v.high, target: v.target }; }
+  for (const [k, v] of entries(spec.responses)) {
+    roles[k] = 'response';
+    if (v && typeof v === 'object') cols[k] = { goal: v.goal, low: v.low, high: v.high, target: v.target };
+    // Each repeat's column is the response too.
+    if (Array.isArray(v?.replicates)) for (const n of v.replicates) { roles[n] = 'response'; cols[n] = cols[k]; }
+  }
   return { roles, cols };
 }
 
@@ -163,11 +181,29 @@ export function initDoePanel({ onUpdate }) {
       const preds = a.best.responses.map((n, i) => `${escapeHtml(n)} ≈ ${fmt(a.best.y[i])}`).join(', ');
       parts.push(`<p class="doe-best"><strong>${t('doe_md_best')}</strong> (D = ${fmt(a.best.D, 2)}): ${settings}; ${preds}</p>`);
     }
+    for (const tg of a.taguchi || []) {
+      const lv = (v) => escapeHtml(typeof v === 'number' ? String(Number(v.toPrecision(6))) : String(v));
+      // By rank: each factor, its best level and delta, then the S/N at each level.
+      const items = [...tg.factors].sort((x, y) => x.rank - y.rank).map((f) => `<li><strong>${escapeHtml(f.name)}</strong> · ${t('doe_md_best_level').toLowerCase()} ${lv(f.best)} · Δ ${fmt(f.delta, 2)} dB
+        <span class="doe-sn__levels">${f.levels.map((l) => `${lv(l.value)}: ${fmt(l.sn, 2)}`).join(' · ')}</span></li>`).join('');
+      const dual = tg.dual ? Object.entries(tg.dual).filter(([, f]) => f).map(([k, f]) => `<p class="field__hint">${t(k === 'lnS' ? 'doe_md_dual_ln_s' : 'doe_md_dual_mean')}: ${f.coefficients.filter((c) => c.term !== 'Intercept').map((c) => `${escapeHtml(c.term)} (p ${c.p < 1e-4 ? '&lt;0.0001' : fmt(c.p, 3)})`).join(', ')}</p>`).join('') : '';
+      parts.push(`<details class="doe-fit doe-taguchi" open><summary>${t('doe_md_taguchi')}: ${escapeHtml(tg.response)} · S/N ${t(`doe_sn_${tg.kind}`)}</summary>
+        <p class="field__hint">${t('doe_md_levels_sn')}</p>
+        <ol class="doe-sn">${items}</ol>
+        <p class="field__hint">${t('doe_md_sn_predicted')}: S/N ≈ ${fmt(tg.predictedSn, 2)} dB, ${escapeHtml(tg.response)} ≈ ${fmt(tg.predictedMean, 2)}</p>
+        ${dual}${(tg.notes || []).map((n) => `<p class="doe-warn">${escapeHtml(t(n.key, n.params))}</p>`).join('')}</details>`);
+    }
+    if (a.advice?.length) parts.push(adviceHtml(a.advice));
     return parts.join('');
   }
 
+  /** What a design cannot tell, and the better way (science/doe/taguchi.js). */
+  function adviceHtml(list) {
+    return `<div class="doe-advice" role="note"><strong>${t('doe_md_advice')}</strong><ul>${list.map((x) => `<li>${escapeHtml(t(x.key, x.params))}</li>`).join('')}</ul></div>`;
+  }
+
   function writerHtml() {
-    const kinds = ['factorial2', 'factorial3', 'fractional', 'ccd', 'box_behnken', 'doptimal', 'lattice', 'centroid', 'vertices', 'doptimal_mixture'];
+    const kinds = ['factorial2', 'factorial3', 'fractional', 'ccd', 'box_behnken', 'taguchi', 'doptimal', 'lattice', 'centroid', 'vertices', 'doptimal_mixture'];
     const models = [...PROCESS_MODELS, ...MIXTURE_MODELS];
     return `<details class="doe-writer"><summary>${t('doe_writer')}</summary>
       ${field({ label: t('doe_writer_kind'), forId: 'doe-w-kind', control: `<select id="doe-w-kind">${kinds.map((k) => `<option value="${k}">${t(`doe_kind_${k}`)}</option>`).join('')}</select>` })}
@@ -176,12 +212,16 @@ export function initDoePanel({ onUpdate }) {
         ${field({ label: t('doe_writer_param'), forId: 'doe-w-param', control: '<input type="number" id="doe-w-param" min="0" max="200" step="1" value="1">', hint: t('doe_writer_param_hint') })}
         ${field({ label: t('doe_writer_seed'), forId: 'doe-w-seed', control: '<input type="number" id="doe-w-seed" min="1" step="1" value="1">' })}
       </div>
+      <div class="doe-writer__opt" id="doe-w-tg" hidden>
+        ${field({ label: t('doe_writer_array'), forId: 'doe-w-array', control: `<select id="doe-w-array"><option value="auto2">${t('doe_writer_array_auto2')}</option><option value="auto3">${t('doe_writer_array_auto3')}</option>${TAGUCHI_ARRAYS.map((n) => `<option value="${n}">${n}</option>`).join('')}</select>` })}
+      </div>
       <div class="doe-writer__opt" id="doe-w-dopt" hidden>
         ${field({ label: t('doe_model'), forId: 'doe-w-model', control: `<select id="doe-w-model">${models.map((m) => `<option value="${m}"${m === 'quadratic' ? ' selected' : ''}>${t(`doe_model_${m}`)}</option>`).join('')}</select>` })}
         <div id="doe-w-cons-row">${field({ label: t('doe_writer_cons'), forId: 'doe-w-cons', control: '<textarea id="doe-w-cons" rows="2" spellcheck="false" placeholder="Temperature + 50*Time <= 800"></textarea>', hint: t('doe_writer_cons_hint') })}</div>
       </div>
       ${field({ label: t('doe_writer_responses'), forId: 'doe-w-resp', control: '<input type="text" id="doe-w-resp" placeholder="Eg, k">' })}
       <p class="field__hint" id="doe-w-info" role="status"></p>
+      <div id="doe-w-advice"></div>
       <button type="button" class="btn-secondary" id="doe-w-go">${t('doe_writer_go')}</button>
     </details>`;
   }
@@ -223,6 +263,7 @@ export function initDoePanel({ onUpdate }) {
           ${field({ label: t('doe_process_model'), forId: 'doe-pmodel', control: `<select id="doe-pmodel">${PROCESS_MODELS.map((m) => `<option value="${m}"${(spec.process_model || 'linear') === m ? ' selected' : ''}>${t(`doe_model_${m}`)}</option>`).join('')}</select>` })}
           ${field({ label: t('doe_crossing'), forId: 'doe-crossing', control: `<select id="doe-crossing">${CROSSINGS.map((m) => `<option value="${m}"${(spec.crossing || 'kcv') === m ? ' selected' : ''}>${t(`doe_crossing_${m}`)}</option>`).join('')}</select>` })}
         </div><p class="field__hint">${t('doe_crossing_hint')}</p>` : ''}
+        ${!mixture ? field({ label: t('doe_sn_label'), forId: 'doe-sn', control: `<select id="doe-sn">${['', 'auto', ...SN_KINDS].map((v) => `<option value="${v}"${(spec.taguchi ? (spec.taguchi.sn || 'auto') : '') === v ? ' selected' : ''}>${t(v === '' ? 'doe_sn_off' : `doe_sn_${v}`)}</option>`).join('')}</select>` }) : ''}
         ${field({ label: t('doe_reduce'), forId: 'doe-reduce', control: `<select id="doe-reduce">${['', '0.05', '0.1'].map((v) => `<option value="${v}"${String(spec.reduce ?? '') === v ? ' selected' : ''}>${v ? `p > ${v}` : t('doe_reduce_none')}</option>`).join('')}</select>` })}
         ${a && kinds.length ? `<div class="doe-figure">
           ${field({ label: t('doe_figure'), forId: 'doe-kind', control: `<select id="doe-kind">${kinds.map((k) => `<option value="${k}"${fig?.kind === k ? ' selected' : ''}>${t(`doe_fig_${k}`)}</option>`).join('')}</select>` })}
@@ -295,6 +336,10 @@ export function initDoePanel({ onUpdate }) {
     box.querySelector('#doe-model')?.addEventListener('change', (e) => setSpec((s) => { s.model = e.target.value; }));
     box.querySelector('#doe-pmodel')?.addEventListener('change', (e) => setSpec((s) => { s.process_model = e.target.value; }));
     box.querySelector('#doe-crossing')?.addEventListener('change', (e) => setSpec((s) => { s.crossing = e.target.value; }));
+    box.querySelector('#doe-sn')?.addEventListener('change', (e) => setSpec((s) => {
+      if (!e.target.value) { delete s.taguchi; return; }
+      s.taguchi = e.target.value === 'auto' ? {} : { sn: e.target.value };
+    }));
     box.querySelector('#doe-reduce')?.addEventListener('change', (e) => setSpec((s) => { if (e.target.value) s.reduce = Number(e.target.value); else delete s.reduce; }));
     box.querySelector('#doe-kind')?.addEventListener('change', (e) => setSpec((s) => { s.figure = { ...(s.figure || {}), kind: e.target.value }; }));
     box.querySelector('#doe-resp')?.addEventListener('change', (e) => setSpec((s) => { s.figure = { ...(s.figure || {}), response: e.target.value }; }));
@@ -309,6 +354,7 @@ export function initDoePanel({ onUpdate }) {
     const kind = box.querySelector('#doe-w-kind'), vars = box.querySelector('#doe-w-vars'), param = box.querySelector('#doe-w-param');
     const seed = box.querySelector('#doe-w-seed'), resp = box.querySelector('#doe-w-resp'), info = box.querySelector('#doe-w-info');
     const model = box.querySelector('#doe-w-model'), cons = box.querySelector('#doe-w-cons'), dopt = box.querySelector('#doe-w-dopt');
+    const arr = box.querySelector('#doe-w-array'), tgBox = box.querySelector('#doe-w-tg'), adv = box.querySelector('#doe-w-advice');
     const read = () => vars.value.split(/\n+/).map((l) => l.trim()).filter(Boolean).map((l) => {
       const m = l.match(/^(.*?)[\s;,]+(-?[\d.,eE+-]+)[\s;,]+(-?[\d.,eE+-]+)\s*$/);
       return m ? { name: m[1].trim(), a: num(m[2]), b: num(m[3]) } : { name: l, a: null, b: null };
@@ -329,7 +375,19 @@ export function initDoePanel({ onUpdate }) {
           const f = D.fractional(k, gens);
           runs = f.runs;
           note = t('doe_writer_fraction', { gens: gens.join(', '), res: f.resolution });
-          break;
+          return { runs: f.runs, v, note, mixture: false, resolution: f.resolution };
+        }
+        case 'taguchi': {
+          const name = arr.value === 'auto2' ? chooseArray(k, 2) : arr.value === 'auto3' ? chooseArray(k, 3) : arr.value;
+          if (!name) return { error: t('doe_writer_too_many', { array: arr.value === 'auto2' ? 'L16' : 'L27', max: arr.value === 'auto2' ? 15 : 13 }) };
+          let d;
+          try { d = taguchiDesign(name, k); } catch (e) { return { error: t('doe_writer_too_many', { array: name, max: e.max ?? '' }) }; }
+          const reps = p >= 2 ? Math.min(10, p) : 1;
+          const bits = [t('doe_writer_taguchi', { array: name, cols: d.columns.join(', ') })];
+          if (d.regular && Number.isFinite(d.resolution)) bits.push(t('doe_writer_res', { res: ['', '', '', 'III', 'IV', 'V', 'VI'][d.resolution] || d.resolution }));
+          if (d.free.length) bits.push(t('doe_writer_free', { list: d.free.map((f) => `${f.column} (${f.holds.join(', ')})`).join('; ') }));
+          if (reps > 1) bits.push(t('doe_writer_taguchi_reps', { n: reps }));
+          return { runs: d.runs, v, note: bits.join(' · '), mixture: false, design: d, reps };
         }
         case 'ccd': runs = D.ccd(k, { center: p || undefined }).runs; break;
         case 'box_behnken': if (k < 3 || k > 5) return { error: t('doe_writer_bbd') }; runs = D.boxBehnken(k, { center: p || undefined }).runs; break;
@@ -368,6 +426,7 @@ export function initDoePanel({ onUpdate }) {
     const show = () => {
       const dk = ['doptimal', 'doptimal_mixture'].includes(kind.value);
       dopt.hidden = !dk;
+      tgBox.hidden = kind.value !== 'taguchi';
       box.querySelector('#doe-w-cons-row').hidden = kind.value !== 'doptimal';
       if (dk) {
         // The model follows the kind (process or Scheffé).
@@ -377,22 +436,27 @@ export function initDoePanel({ onUpdate }) {
       }
       const r = make();
       info.textContent = r.error || `${t('doe_writer_runs', { n: r.runs.length })}${r.note ? ` · ${r.note}` : ''}`;
+      // What this design cannot tell, and the better way.
+      const advice = r.error ? [] : writerAdvice(kind.value, read().length, { design: r.design || null, resolution: r.resolution ?? null });
+      adv.innerHTML = advice.length ? adviceHtml(advice) : '';
     };
     // A D-optimal search takes a moment: shown once the typing stops.
     let timer = null;
     const later = () => { clearTimeout(timer); timer = setTimeout(show, ['doptimal', 'doptimal_mixture'].includes(kind.value) ? 350 : 0); };
-    for (const el of [kind, vars, param, model, cons, seed]) { el.addEventListener('input', later); el.addEventListener('change', later); }
+    for (const el of [kind, vars, param, model, cons, seed, arr]) { el.addEventListener('input', later); el.addEventListener('change', later); }
     box.querySelector('#doe-w-go').addEventListener('click', () => {
       const r = make();
       if (r.error) { info.textContent = r.error; return; }
-      const responses = resp.value.split(/[,;]+/).map((s) => s.trim()).filter(Boolean);
+      const names = resp.value.split(/[,;]+/).map((s) => s.trim()).filter(Boolean);
+      // A Taguchi run repeated: one column per repeat ("Yield 1", "Yield 2"…).
+      const responses = r.reps > 1 ? names.flatMap((n) => Array.from({ length: r.reps }, (_, i) => `${n} ${i + 1}`)) : names;
       const opts = { responses, seed: Number(seed.value) || 1 };
       const csv = r.real
         ? D.runSheet(r.runs, { components: r.v.map((x) => ({ name: x.name, lower: 0 })), total: 1, ...opts })
         : r.mixture
           ? D.runSheet(r.runs, { components: r.v.map((x) => ({ name: x.name, lower: x.a ?? 0 })), total: 1, ...opts })
           : D.runSheet(r.runs, { factors: r.v.map((x) => ({ name: x.name, low: x.a ?? -1, high: x.b ?? 1 })), ...opts });
-      downloadBlob(csv, `design_${kind.value}.csv`, 'text/csv');
+      downloadBlob(csv, `design_${r.design ? r.design.array : kind.value}.csv`, 'text/csv');
     });
     show();
   }

@@ -1,0 +1,21 @@
+# Un L9 de Taguchi de la síntesis de un fotocatalizador
+# (examples/doe/taguchi_l9.csv): temperatura y tiempo de calcinación,
+# dopante y pH, cada corrida repetida tres veces. La S/N «mayor es mejor»
+# escoge los mejores niveles; la media y ln s, modeladas por separado,
+# dicen qué factores mueven la degradación y cuáles su dispersión. Y el
+# consejo: lo que un L9 no puede ver (la interacción temperatura × tiempo
+# cae sobre las columnas del dopante y del pH) y cómo seguir.
+vispectra: 1
+recipe:
+  name: Fotocatalizador, L9 de Taguchi
+files: [taguchi_l9.csv]
+
+design:
+  factors: [Temperature, Time, Dopant, pH]
+  responses:
+    Degradation: {goal: maximize, replicates: 3}
+  taguchi: {sn: larger}
+  figure: {kind: sn_effects}
+
+graph:
+  template: double_column

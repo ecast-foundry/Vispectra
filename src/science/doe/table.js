@@ -16,6 +16,11 @@
 //     reduce: 0.1        # drop terms with p above it (hierarchy kept)
 //   A response can come from the spectra: {from: 'Eg', file_column: File}
 //   takes, for each run, the result field of the file named in its row.
+//   A response measured several times per run: {replicates: [Y1, Y2, Y3]}
+//   (or a number n: the columns "<name> 1" … "<name> n"); its value in a
+//   run is their mean, and the repeats give the run's spread (S/N).
+//     taguchi: {sn: larger | smaller | nominal}   # Taguchi's analysis
+//                (none: from each response's goal); main effects model
 //
 // A factor's range (low, high) codes it to −1 … +1 (none: the range of
 // its column); a categorical factor (text, or levels listed) is coded by
@@ -77,11 +82,16 @@ export function resolveDesignSpec(spec = {}) {
       // Filled from the spectra's results in the same run (services/run.js):
       // the result field, and the column with each run's file.
       ...(typeof o.from === 'string' && o.from ? { from: o.from, fileColumn: typeof o.file_column === 'string' ? o.file_column : 'File' } : {}),
+      // Repeats of the measurement in each run: their columns, or how many ("<name> 1" …).
+      ...(Array.isArray(o.replicates) && o.replicates.length >= 2 ? { replicates: o.replicates.map(String) }
+        : Number.isInteger(o.replicates) && o.replicates >= 2 && o.replicates <= 50 ? { replicates: Array.from({ length: o.replicates }, (_, i) => `${name} ${i + 1}`) } : {}),
     };
   });
+  const tg = s.taguchi === true ? {} : s.taguchi && typeof s.taguchi === 'object' ? s.taguchi : null;
   const mixture = components.length > 0;
   const model = MODELS.includes(s.model) && isMixtureModel(s.model) === mixture
-    ? s.model : (mixture ? 'scheffe_quadratic' : 'quadratic');
+    // Taguchi's arrays hold main effects only: a linear model unless another is asked for.
+    ? s.model : (mixture ? 'scheffe_quadratic' : tg ? 'linear' : 'quadratic');
   const both = mixture && factors.length > 0;
   return {
     factors, components, responses, model, mixture,
@@ -93,6 +103,7 @@ export function resolveDesignSpec(spec = {}) {
     total: Number.isFinite(asNumber(s.total)) && asNumber(s.total) > 0 ? asNumber(s.total) : null,
     reduce: Number.isFinite(asNumber(s.reduce)) && asNumber(s.reduce) > 0 && asNumber(s.reduce) < 1 ? asNumber(s.reduce) : null,
     figure: s.figure && typeof s.figure === 'object' ? s.figure : {},
+    taguchi: tg ? { sn: ['larger', 'smaller', 'nominal'].includes(tg.sn) ? tg.sn : null } : null,
   };
 }
 
@@ -114,7 +125,15 @@ export function designTable(rawSpec, { columns, names }) {
   };
   const factors = spec.factors.map((f) => ({ ...f, index: col(f.name, 'factor') })).filter((f) => f.index >= 0);
   const components = spec.components.map((c) => ({ ...c, index: col(c.name, 'component') })).filter((c) => c.index >= 0);
-  const responses = spec.responses.map((r) => ({ ...r, index: col(r.name, 'response') })).filter((r) => r.index >= 0);
+  const responses = spec.responses.map((r) => {
+    if (!r.replicates) return { ...r, index: col(r.name, 'response') };
+    // Its repeats: each a column (those not found are said once).
+    const idx = r.replicates.map((n) => findColumn(n, names));
+    const missing = r.replicates.filter((_, i) => idx[i] < 0);
+    if (missing.length) problems.push({ key: 'doe.problem.no_column', params: { name: missing.join(', '), role: 'response' } });
+    const found = idx.filter((i) => i >= 0);
+    return { ...r, index: found.length ? found[0] : -1, repeatIndex: found };
+  }).filter((r) => r.index >= 0);
   if (!factors.length && !components.length) problems.push({ key: 'doe.problem.no_factors', params: {} });
 
   // Each factor's range or levels, from its column when not given.
@@ -189,7 +208,13 @@ export function designTable(rawSpec, { columns, names }) {
     spec, factors, components, responses, total, variables,
     mixture: components.length > 0, q, factorAt: at,
     runs: coded.length, rowIndex: kept, coded, real,
-    response: (resp) => kept.map((r) => asNumber(columns[resp.index][r])),
+    // A response's value in each run (the mean of its repeats), and its repeats.
+    response: (resp) => kept.map((r) => {
+      if (!resp.repeatIndex) return asNumber(columns[resp.index][r]);
+      const v = resp.repeatIndex.map((i) => asNumber(columns[i][r])).filter(Number.isFinite);
+      return v.length ? v.reduce((a, x) => a + x, 0) / v.length : NaN;
+    }),
+    repeats: (resp) => kept.map((r) => (resp.repeatIndex || [resp.index]).map((i) => asNumber(columns[i][r]))),
     problems,
     // From the model's point back to real units, and the other way.
     // Real values: the components' proportions, then each factor's value

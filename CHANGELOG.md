@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Taguchi's orthogonal arrays and S/N, with the better way.** The
+  design writer makes L4, L8, L9, L12, L16, L18 and L27 sheets (the
+  factors on the columns that confound least: four factors in an L8 take
+  1, 2, 4, 7, resolution IV), with repeats per run. A table with repeated
+  measurements is read with Taguchi's S/N (larger, smaller, nominal): S/N
+  per level, delta, rank, best levels, the additive prediction, a figure
+  of S/N by level, and the mean and ln s modelled apart (which factors
+  move the response, which its spread). For any design, a note on what it
+  cannot tell and the better way: interactions hidden on other factors'
+  columns, non-regular arrays, one factor at a time, a mixture taken as
+  factors, no centre points, no repeats; and in the writer, a 3ᵏ a
+  Box–Behnken does with fewer runs, a 2ᵏ a half fraction covers. Example:
+  `examples/doe/taguchi_l9.csv`.
+- **Link cards** for the app and the guide (Open Graph): title,
+  description and picture when the link is shared in a chat.
+
 - **Desktop app: one window, serving to a phone, editing pictures
   elsewhere.** A file or a `vispectra://` link opened while the app is
   open goes to its window. The phone button can serve Vispectra on the

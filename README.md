@@ -151,12 +151,13 @@ with a YAML rebuilds and exports a whole infographic by itself.
 
 ### Designs experiments and finds the best conditions
 
-Factorial, central composite, Box–Behnken, mixtures (simplex,
+Factorial, central composite, Box–Behnken, Taguchi arrays with S/N, mixtures (simplex,
 extreme vertices, D-optimal) and mixtures under process conditions.
 Models with their ANOVA, lack of fit and predicted R²; contour maps,
 ternary plots, 3D surfaces you can turn, and desirability for several
 responses at once. A response can come straight from the spectra (a band
-gap, a rate constant). [How](docs/doe.md)
+gap, a rate constant). And it says what a design cannot tell, and the
+better way. [How](docs/doe.md)
 
 </td>
 <td width="46%"><img src="docs/img/en/doe-ternary.webp" alt="A ternary plot of a doped TiO₂ mixture design: contours of the band gap over the region of feasible blends, with the runs as points"></td>

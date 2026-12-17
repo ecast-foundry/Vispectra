@@ -142,6 +142,64 @@ nuevo):
   óptimos, y un cuadrático de 6 corridas coincide con el mejor de las
   593 775 elecciones posibles.
 
+## Taguchi: arreglos ortogonales y S/N
+
+Muchos laboratorios planean con los **arreglos ortogonales de Taguchi**
+(L4, L8, L9, L12, L16, L18, L27) y juzgan con su **razón señal/ruido**
+(S/N, en dB). Vispectra los escribe y los lee como vienen impresos, y dice
+lo que no pueden decir.
+
+**Escribir uno:** *Escribir un diseño* → *Taguchi (arreglo ortogonal)*.
+Elige el arreglo o deja que escoja el más chico para tus factores (2 o 3
+niveles); el campo numérico son las repeticiones por corrida (2 o más para
+medir la dispersión: la hoja trae columnas «Rendimiento 1»,
+«Rendimiento 2»…). Los factores van en las columnas que menos confunden,
+no solo en las primeras: cuatro factores en un L8 toman las columnas 1, 2,
+4, 7 (resolución IV), donde 1–4 pondría el tercer factor sobre la
+interacción A×B. Dice qué interacciones caen en qué columna libre.
+
+**Leer uno:** marca las repeticiones como respuestas (las columnas
+«Rendimiento 1», «Rendimiento 2»… se vuelven una respuesta con sus
+réplicas) y elige *S/N de Taguchi*: mayor es mejor, menor es mejor,
+nominal es mejor, o según la meta de cada respuesta. Para cada respuesta:
+
+- por corrida su media, s y S/N; por factor la S/N media en cada nivel,
+  su delta y su rango, y el mejor nivel;
+- la predicción aditiva en los mejores niveles;
+- la **respuesta dual**: la media y ln s, cada una con su modelo de efectos
+  principales, que dicen qué factores mueven la respuesta y cuáles su
+  dispersión (la S/N junta las dos en un número);
+- la figura *S/N por nivel*: un panel por factor, la media general
+  punteada y el mejor nivel marcado.
+
+**Y la mejor forma.** Bajo los resultados, *Lo que este diseño no puede
+decir* enumera, para cualquier diseño (Taguchi o no), qué vigilar:
+
+- interacciones que caen sobre las columnas de otros factores (resolución
+  III; en un L9 con cuatro factores, todas las de dos factores), y cómo
+  separarlas;
+- un arreglo no regular (L12, L18): las interacciones se reparten un poco
+  en todas partes;
+- un factor a la vez; una mezcla tomada como factores independientes; sin
+  puntos centrales; sin corridas repetidas; un modelo que usa todas las
+  corridas;
+- la predicción aditiva de la S/N supone que no hay interacciones:
+  confírmala;
+- los mejores niveles están entre los probados: una superficie de
+  respuesta (compuesto central, Box–Behnken) a su alrededor encuentra el
+  óptimo entre niveles.
+
+El escritor da el mismo consejo antes de hacer las corridas: un 3ᵏ que un
+Box–Behnken hace con muchas menos corridas, un 2ᵏ al que le basta media
+fracción, puntos centrales que añadir.
+
+Ejemplo: [`taguchi_l9.csv`](../examples/doe/taguchi_l9.csv) con
+[`doe_taguchi_l9.yaml`](../examples/recipes/doe_taguchi_l9.yaml): un L9 de
+la síntesis de un fotocatalizador, tres repeticiones por corrida. La S/N
+escoge los niveles; ln s encuentra que el pH vuelve más ruidoso el
+resultado; el consejo dice que la interacción temperatura × tiempo queda
+escondida en las columnas del dopante y del pH.
+
 ## Respuestas desde los espectros
 
 Una respuesta puede venir de los espectros tratados en la misma corrida

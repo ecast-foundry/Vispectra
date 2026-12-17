@@ -1871,6 +1871,23 @@
                       "file_column": {
                         "description": "With from: the column with each run's file (File).",
                         "type": "string"
+                      },
+                      "replicates": {
+                        "description": "The measurement repeated in each run: its columns, or how many (\"<name> 1\" …). The run's value is their mean; the repeats give its spread (S/N).",
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "description": "A column.",
+                              "type": "string"
+                            }
+                          },
+                          {
+                            "type": "integer",
+                            "minimum": 2,
+                            "maximum": 50
+                          }
+                        ]
                       }
                     },
                     "additionalProperties": false
@@ -1910,6 +1927,29 @@
             "full"
           ]
         },
+        "taguchi": {
+          "description": "Taguchi's analysis: S/N per run and per level of each factor, the best levels, and the mean and ln s modelled apart (the model is linear unless another is given).",
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "sn": {
+                  "description": "Larger is better, smaller is better, nominal is best (none: from each response's goal).",
+                  "type": "string",
+                  "enum": [
+                    "larger",
+                    "smaller",
+                    "nominal"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
         "reduce": {
           "description": "Drop terms whose p is above this, one at a time, keeping the model hierarchical (0.05, 0.1).",
           "type": "number",
@@ -1933,7 +1973,8 @@
                 "interaction",
                 "trace",
                 "predicted",
-                "overlay"
+                "overlay",
+                "sn_effects"
               ]
             },
             "response": {

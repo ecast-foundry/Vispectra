@@ -11,12 +11,19 @@
 //   blend_process.csv     TiO2–ZnO–g-C3N4 blends (simplex-centroid) made
 //                         at two calcination temperatures and tested at
 //                         two pH: a mixture under process factors (KCV model)
+//   taguchi_l9.csv        a Taguchi L9 of a photocatalyst's synthesis
+//                         (temperature, time, dopant, pH; three repeats of
+//                         the degradation): a hidden temperature × time
+//                         interaction (the L9 puts it on other columns) and
+//                         a pH that makes the result noisier, which S/N
+//                         and the dual response tell apart
 //
 // node examples/tools/generate_doe.mjs
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { ccd, factorial, extremeVertices, simplexCentroid, seeded, randomOrder } from '../../src/science/doe/designs.js';
+import { taguchiDesign } from '../../src/science/doe/taguchi.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const out = path.join(here, '..', 'doe');
@@ -88,3 +95,17 @@ const csv = (head, rows) => [head.join(','), ...rows.map((row) => row.join(','))
   writeFileSync(path.join(out, 'blend_process.csv'), csv(['Run', 'TiO2', 'ZnO', 'C3N4', 'Calcination (°C)', 'pH', 'k (1/min)'], rows));
 }
 console.log(`written in ${out}`);
+
+// 5. A Taguchi L9 (after the others: their noise is unchanged). Coded:
+//    temperature 400–600 °C, time 1–3 h, dopant 0–2 %, pH 3–7; listed in
+//    the array's own order, as the books print it.
+{
+  const d = taguchiDesign('L9', 4);
+  const rows = d.runs.map(([xT, xt, xD, xp], i) => {
+    const mean = 70 + 6 * xT - 5 * xT * xT + 3 * xt + 4 * xD - 3 * xD * xD + 1 * xp + 4 * xT * xt;
+    const s = 1 + 1.6 * (xp + 1);
+    const reps = [0, 1, 2].map(() => r(mean + noise(s), 1));
+    return [i + 1, 500 + 100 * xT, 2 + xt, 1 + xD, 5 + 2 * xp, ...reps];
+  });
+  writeFileSync(path.join(out, 'taguchi_l9.csv'), csv(['Run', 'Temperature (°C)', 'Time (h)', 'Dopant (%)', 'pH', 'Degradation 1', 'Degradation 2', 'Degradation 3'], rows));
+}

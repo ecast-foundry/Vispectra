@@ -1025,8 +1025,15 @@ a print shop accepts, and that redraws itself when the data change.
       D-optimal designs (Fedorov exchange, constraints) added the same day.
       Mixtures under process conditions (KCV and fully crossed models) the
       same day: the proposal is complete.
-- Validation of the Windows "Open with" on a real install; serving the
-  desktop app on the local network with a QR (phones on the same Wi-Fi).
+- [x] **Taguchi, and the better way** (2026-12-17, `docs/doe.md`): the
+      orthogonal arrays L4–L27 as printed, the factors on the columns that
+      confound least, S/N (larger, smaller, nominal), level tables, the
+      additive prediction and the dual response (mean and ln s apart); and
+      for any design, what it cannot tell and the better way (resolution
+      III, interactions on other columns, one factor at a time, a mixture
+      as factors, no centre points or repeats), also before the runs.
+- Validation of the Windows "Open with" on a real install, and of serving
+  the desktop app to a real phone.
 - Large data (Raman maps, hundreds of thousands of spectra): the heavy
   calculation in Rust compiled to WebAssembly, if JavaScript is too slow.
 - More vendor formats by demand (each one with openly licensed samples and

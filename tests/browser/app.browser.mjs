@@ -196,6 +196,30 @@ describe('the app in a browser', () => {
     assert.deepEqual(b.errors, []);
   });
 
+  it('Taguchi: an L9 read with its S/N, the dual response and what it cannot tell; an L8 written on the right columns', async (t) => {
+    if (noBrowser) return t.skip(noBrowser);
+    await open('es');
+    await give(ex('examples/recipes/doe_taguchi_l9.yaml'), ex('examples/doe/taguchi_l9.csv'));
+    await until("document.querySelector('.doe-taguchi')", 20000);
+    assert.equal(await js("document.getElementById('doe-kind').value"), 'sn_effects');
+    assert.equal(await js("document.getElementById('doe-sn').value"), 'larger');
+    assert.match(await js("document.querySelector('.doe-taguchi').textContent"), /Temperature.*Time.*Dopant.*pH/s);
+    assert.match(await js("document.querySelector('.doe-taguchi').textContent"), /ln s/);
+    assert.match(await js("document.querySelector('.doe-advice').textContent"), /Temperature×Time → Dopant, pH/);
+    // Its figure: four panels of S/N, each with its best level marked.
+    assert.ok(await until("document.querySelectorAll('#spectrumSvg circle').length >= 12"));
+    // The writer: four factors in an L8 go on 1, 2, 4, 7; seven say what is lost.
+    await js(`(() => { document.querySelector('.doe-writer').open = true;
+      const k = document.getElementById('doe-w-kind'); k.value = 'taguchi'; k.dispatchEvent(new Event('change'));
+      document.getElementById('doe-w-array').value = 'L8';
+      document.getElementById('doe-w-vars').value = 'A 0 1\\nB 0 1\\nC 0 1\\nD 0 1';
+      document.getElementById('doe-w-vars').dispatchEvent(new Event('input')); return 1; })()`);
+    assert.match(await until("/L8/.test(document.getElementById('doe-w-info').textContent) && document.getElementById('doe-w-info').textContent"), /8 corridas · L8: columnas 1, 2, 4, 7 · resolución IV/);
+    await js(`(() => { const v = document.getElementById('doe-w-vars'); v.value = 'A 0 1\\nB 0 1\\nC 0 1\\nD 0 1\\nE 0 1\\nF 0 1\\nG 0 1'; v.dispatchEvent(new Event('input')); return 1; })()`);
+    assert.match(await until("/resolución III/.test(document.getElementById('doe-w-info').textContent) && document.getElementById('doe-w-advice').textContent"), /resolución IV con 16 corridas/);
+    assert.deepEqual(b.errors, []);
+  });
+
   it('a stacked figure: one panel per segment', async (t) => {
     if (noBrowser) return t.skip(noBrowser);
     await open('es');

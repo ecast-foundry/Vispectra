@@ -765,6 +765,12 @@ body.mode-figure #rolePanel > .export-figure {
 .doe-table tr.doe-sig th, .doe-table tr.doe-sig td { font-weight: 700; }
 .doe-warn { color: var(--c-warn, #8a5a00); font-size: 0.85rem; margin: 0; }
 .doe-best { font-size: 0.85rem; margin: 0; }
+.doe-advice { font-size: 0.82rem; margin: 6px 0 0; padding: 8px 10px; border-left: 3px solid var(--c-accent, #E3B93A); background: var(--c-surface-alt); }
+.doe-advice ul { margin: 4px 0 0; padding-left: 1.1em; }
+.doe-sn { margin: 4px 0; padding-left: 1.3em; font-size: 0.82rem; }
+.doe-sn li + li { margin-top: 3px; }
+.doe-sn__levels { display: block; color: var(--c-text-2); font-variant-numeric: tabular-nums; }
+.doe-advice li + li { margin-top: 3px; }
 .doe-writer { margin-top: 10px; }
 .doe-writer summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; margin-bottom: 6px; min-height: 24px; display: flex; align-items: center; }
 .doe-fit summary { min-height: 24px; display: flex; align-items: center; }

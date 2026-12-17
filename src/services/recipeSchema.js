@@ -203,6 +203,7 @@ export const RECIPE_SECTIONS_SPEC = {
                 importance: num('Its weight in the overall desirability.', { exclusiveMin: 0 }),
                 from: str('Filled from the spectra treated in the same run: the result field (Eg, k…) of the file named in each row.'),
                 file_column: str('With from: the column with each run\'s file (File).'),
+                replicates: { anyOf: [{ type: 'array', items: str('A column.'), desc: '' }, int('', { min: 2, max: 50 })], desc: 'The measurement repeated in each run: its columns, or how many ("<name> 1" …). The run\'s value is their mean; the repeats give its spread (S/N).' },
               },
             }],
             desc: '',
@@ -213,11 +214,18 @@ export const RECIPE_SECTIONS_SPEC = {
       model: oneOf(['linear', 'interactions', 'quadratic', 'scheffe_linear', 'scheffe_quadratic', 'scheffe_special_cubic', 'scheffe_cubic'], 'The model: process (coded units) or Scheffé for mixtures.'),
       process_model: oneOf(['linear', 'interactions', 'quadratic'], 'With components and factors together: the process model crossed with the Scheffé one (default linear).'),
       crossing: oneOf(['kcv', 'full'], 'kcv: each component\'s blending times each factor, plus the factors\' own interactions and squares (Kowalski–Cornell–Vining); full: every mixture term times every process term.'),
+      taguchi: {
+        anyOf: [{ type: 'boolean', desc: '' }, {
+          type: 'object', desc: '',
+          props: { sn: oneOf(['larger', 'smaller', 'nominal'], 'Larger is better, smaller is better, nominal is best (none: from each response\'s goal).') },
+        }],
+        desc: 'Taguchi\'s analysis: S/N per run and per level of each factor, the best levels, and the mean and ln s modelled apart (the model is linear unless another is given).',
+      },
       reduce: num('Drop terms whose p is above this, one at a time, keeping the model hierarchical (0.05, 0.1).', { exclusiveMin: 0, max: 0.5 }),
       figure: {
         type: 'object', desc: 'The figure of the design (it replaces the X–Y figure).',
         props: {
-          kind: oneOf(['contour', 'ternary', 'surface3d', 'pareto', 'halfnormal', 'effects', 'interaction', 'trace', 'predicted', 'overlay'], 'Which figure.'),
+          kind: oneOf(['contour', 'ternary', 'surface3d', 'pareto', 'halfnormal', 'effects', 'interaction', 'trace', 'predicted', 'overlay', 'sn_effects'], 'Which figure.'),
           response: str('The response drawn (none: the first).'),
           axes: { type: 'array', items: str('A factor or component.'), desc: 'The factors (2) or components (3) drawn.' },
           fixed: { type: 'map', desc: 'The value of each factor or component not drawn.', values: { anyOf: [num(''), str('')], desc: '' } },

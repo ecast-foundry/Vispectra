@@ -131,6 +131,59 @@ responses to leave as empty columns. It gives a run sheet in random order
   where they are optimal, and a 6-run quadratic matches the best of all
   593 775 choices.
 
+## Taguchi: orthogonal arrays and S/N
+
+Many laboratories plan with **Taguchi's orthogonal arrays** (L4, L8, L9,
+L12, L16, L18, L27) and judge with his **signal-to-noise ratio** (S/N, in
+dB). Vispectra writes and reads them as they are printed, and says what
+they cannot tell.
+
+**Writing one:** *Write a design* → *Taguchi (orthogonal array)*. Pick
+the array or let it choose the smallest for your factors (2 or 3
+levels); the number field is the repeats per run (2 or more to measure
+the spread: the sheet gets "Yield 1", "Yield 2"… columns). The factors go
+on the columns that confound least, not just the first ones: four factors
+in an L8 take columns 1, 2, 4, 7 (resolution IV), where 1–4 would put
+the third factor on the A×B interaction. It says which interactions fall
+on which free column.
+
+**Reading one:** mark the repeats as responses (columns "Yield 1",
+"Yield 2"… become one response with its replicates) and choose
+*Taguchi S/N*: larger is better, smaller is better, nominal is best, or
+from each response's goal. For each response:
+
+- per run its mean, s and S/N; per factor the mean S/N at each level,
+  its delta and rank, and the best level;
+- the additive prediction at the best levels;
+- the **dual response**: the mean and ln s, each with its own main-effects
+  model, which tell which factors move the response and which its spread
+  (S/N folds both into one number);
+- the figure *S/N by level*: one panel per factor, the grand mean dashed,
+  the best level marked.
+
+**And the better way.** Under the results, *What this design cannot tell*
+lists, for any design (Taguchi or not), what to watch:
+
+- interactions that fall on other factors' columns (resolution III; in
+  an L9 with four factors every two-factor interaction does), and how to
+  separate them;
+- a non-regular array (L12, L18): interactions spread thinly everywhere;
+- one factor at a time; a mixture taken as independent factors; no centre
+  points; no repeated runs; a model that uses every run;
+- the additive S/N prediction assumes no interactions: confirm it;
+- the best levels are among those tried: a response surface (central
+  composite, Box–Behnken) around them finds the optimum between levels.
+
+The writer gives the same advice before the runs are made: a 3ᵏ that a
+Box–Behnken does with far fewer runs, a 2ᵏ whose half fraction is enough,
+centre points to add.
+
+Example: [`taguchi_l9.csv`](../examples/doe/taguchi_l9.csv) with
+[`doe_taguchi_l9.yaml`](../examples/recipes/en/doe_taguchi_l9.yaml): an L9
+of a photocatalyst's synthesis, three repeats per run. The S/N picks the
+levels; ln s finds that pH makes the result noisier; the advice says the
+temperature × time interaction is hidden on the dopant and pH columns.
+
 ## Responses from the spectra
 
 A response can come from the spectra treated in the same run: the table

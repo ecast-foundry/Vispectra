@@ -154,12 +154,12 @@ com um YAML monta e exporta sozinha um infográfico inteiro.
 
 ### Planeja experimentos e encontra as melhores condições
 
-Fatoriais, composto central, Box–Behnken, misturas (simplex,
+Fatoriais, composto central, Box–Behnken, arranjos de Taguchi com S/N, misturas (simplex,
 vértices extremos, D-ótimos) e misturas com condições de processo.
 Modelos com ANOVA, falta de ajuste e R² de predição; mapas de contorno,
 gráficos ternários, superfícies 3D que você gira e desejabilidade para
 várias respostas ao mesmo tempo. Uma resposta pode vir direto dos
-espectros (um band gap, uma constante de velocidade). [Como](docs/doe.pt.md)
+espectros (um band gap, uma constante de velocidade). E diz o que um planejamento não consegue dizer, e a forma melhor. [Como](docs/doe.pt.md)
 
 </td>
 <td width="46%"><img src="docs/img/pt/doe-ternary.webp" alt="Um gráfico ternário de um planejamento de misturas de TiO₂ dopado: contornos do band gap sobre a região de misturas possíveis, com os ensaios como pontos"></td>

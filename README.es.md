@@ -154,12 +154,12 @@ una carpeta con un YAML arma y exporta sola una infografía completa.
 
 ### Diseña experimentos y encuentra las mejores condiciones
 
-Factoriales, compuesto central, Box–Behnken, mezclas (simplex,
+Factoriales, compuesto central, Box–Behnken, arreglos de Taguchi con S/N, mezclas (simplex,
 vértices extremos, D-óptimos) y mezclas con condiciones de proceso.
 Modelos con su ANOVA, falta de ajuste y R² de predicción; mapas de
 contorno, gráficas ternarias, superficies 3D que giras y deseabilidad para
 varias respuestas a la vez. Una respuesta puede salir directo de los
-espectros (un band gap, una constante de velocidad). [Cómo](docs/doe.es.md)
+espectros (un band gap, una constante de velocidad). Y dice lo que un diseño no puede decir, y la mejor forma. [Cómo](docs/doe.es.md)
 
 </td>
 <td width="46%"><img src="docs/img/es/doe-ternary.webp" alt="Una gráfica ternaria de un diseño de mezclas de TiO₂ dopado: contornos del band gap sobre la región de mezclas posibles, con las corridas como puntos"></td>

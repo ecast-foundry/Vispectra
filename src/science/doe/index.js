@@ -11,9 +11,11 @@
 import { designTable, resolveDesignSpec } from './table.js';
 import { modelTerms, mixtureProcessTerms, fitModel, reduceModel, effectsOf, isMixtureModel } from './models.js';
 import { bestDesirability } from './desirability.js';
+import { taguchiAnalysis, designAdvice, snKindFor } from './taguchi.js';
 
 export { resolveDesignSpec, designTable } from './table.js';
 export { MODELS, PROCESS_MODELS, MIXTURE_MODELS, CROSSINGS, modelTerms, mixtureProcessTerms, fitModel, reduceModel, effectsOf } from './models.js';
+export { TAGUCHI_ARRAYS, SN_KINDS, orthogonalArray, chooseArray, taguchiDesign, snRatio, taguchiAnalysis, writerAdvice, designAdvice } from './taguchi.js';
 
 /**
  * @param {object} section  the recipe's `design:`
@@ -55,8 +57,14 @@ export function analyzeDesign(section, table) {
       out.fits.push({ response: resp, error: { key: e.code === 'DOE_TOO_FEW_RUNS' ? 'doe.problem.too_few_runs' : 'doe.problem.aliased', params: { name: resp.name, runs: e.runs ?? ys.length, terms: e.terms ?? terms.length } } });
     }
   }
+  // Taguchi's analysis (S/N per run and per level) of each response, when asked for.
+  if (spec.taguchi && !mixture && dt.factors.length) {
+    out.taguchi = dt.responses.map((r) => taguchiAnalysis(dt, r, spec.taguchi.sn || snKindFor(r.goal)));
+  }
   // The best point when the responses have goals.
-  const withGoal = out.fits.filter((f) => f.fit && f.response.goal !== 'none');
+  // (With Taguchi's analysis the best levels come from S/N: a main-effects
+  // model would only send the best point to a corner.)
+  const withGoal = spec.taguchi ? [] : out.fits.filter((f) => f.fit && f.response.goal !== 'none');
   if (withGoal.length) {
     const live = withGoal.map((f) => {
       const r = f.response;
@@ -68,6 +76,8 @@ export function analyzeDesign(section, table) {
     const best = bestDesirability(live, vars.length, { mixture, numeric: vars.map((v) => v.numeric), inRegion, q: dt.q || 0 });
     if (best) out.best = { ...best, real: dt.toReal(best.point), responses: live.map((r) => r.name) };
   }
+  // What this design cannot tell, and the better way.
+  out.advice = designAdvice(dt, out);
   return out;
 }
 
@@ -111,6 +121,16 @@ export function designSummary(a) {
       ...(f.effects ? { effects: f.effects.effects.map((e) => ({ term: e.term, effect: r6(e.effect) })), lenth: { pse: r6(f.effects.pse), me: r6(f.effects.me) } } : {}),
       notes: f.fit.notes,
     })),
+    ...(a.taguchi?.length ? { taguchi: a.taguchi.map((tg) => ({
+      response: tg.response, sn: tg.kind, repeats: tg.repeats,
+      runs: tg.runs.map((r) => ({ settings: r.settings.map((v) => (typeof v === 'number' ? r6(v) : v)), mean: r6(r.mean), s: r6(r.s), sn_db: r6(r.sn) })),
+      factors: tg.factors.map((f) => ({ name: f.name, delta_db: r6(f.delta), rank: f.rank, best: typeof f.best === 'number' ? r6(f.best) : f.best,
+        levels: f.levels.map((l) => ({ level: typeof l.value === 'number' ? r6(l.value) : l.value, sn_db: r6(l.sn), mean: r6(l.mean) })) })),
+      predicted: { sn_db: r6(tg.predictedSn), mean: r6(tg.predictedMean) },
+      ...(tg.dual ? { dual: Object.fromEntries(Object.entries(tg.dual).filter(([, f]) => f).map(([k, f]) => [k === 'lnS' ? 'ln_s' : k, f.coefficients.map((c) => ({ term: c.term, estimate: r6(c.estimate), p: r6(c.p) }))])) } : {}),
+      notes: tg.notes,
+    })) } : {}),
+    ...(a.advice?.length ? { advice: a.advice } : {}),
     ...(a.best ? { best: { D: r6(a.best.D), settings: Object.fromEntries([...tb.components, ...tb.factors].map((x, i) => [x.name, typeof a.best.real[i] === 'string' ? a.best.real[i] : r6(a.best.real[i])]).filter(([, v]) => v !== null)), predicted: Object.fromEntries(a.best.responses.map((n, i) => [n, r6(a.best.y[i])])) } } : {}),
     problems: a.problems,
   };
@@ -138,6 +158,23 @@ export function designMarkdown(s, t = (k) => k) {
     lines.push(`## ${t('doe_md_best')}`, '', `D = ${f(s.best.D, 3)}`, '');
     for (const [k, v] of Object.entries(s.best.settings)) lines.push(`- ${k} = ${typeof v === 'string' ? v : f(v)}`);
     for (const [k, v] of Object.entries(s.best.predicted)) lines.push(`- ${k} (${t('doe_predicted').toLowerCase()}) = ${f(v)}`);
+    lines.push('');
+  }
+  for (const tg of s.taguchi || []) {
+    lines.push(`## ${t('doe_md_taguchi')}: ${tg.response} (S/N ${t(`doe_sn_${tg.sn}`)})`, '');
+    lines.push(`| ${t('doe_md_factor')} | ${t('doe_md_levels_sn')} | Δ (dB) | ${t('doe_md_rank')} | ${t('doe_md_best_level')} |`, '|---|---|---:|---:|---|');
+    for (const fc of tg.factors) lines.push(`| ${fc.name} | ${fc.levels.map((l) => `${l.level}: ${f(l.sn_db, 2)}`).join(' · ')} | ${f(fc.delta_db, 2)} | ${fc.rank} | ${fc.best} |`);
+    lines.push('', `${t('doe_md_sn_predicted')}: S/N ≈ ${f(tg.predicted.sn_db, 2)} dB, ${tg.response} ≈ ${f(tg.predicted.mean)}`, '');
+    if (tg.dual) {
+      for (const [k, terms] of Object.entries(tg.dual)) lines.push(`${t(`doe_md_dual_${k}`)}: ${terms.filter((c) => c.term !== 'Intercept').map((c) => `${c.term} (p ${p(c.p)})`).join(', ')}`);
+      lines.push('');
+    }
+    for (const n of tg.notes || []) lines.push(`- ${t(n.key, n.params)}`);
+    if (tg.notes?.length) lines.push('');
+  }
+  if (s.advice?.length) {
+    lines.push(`## ${t('doe_md_advice')}`, '');
+    for (const ad of s.advice) lines.push(`- ${t(ad.key, ad.params)}`);
     lines.push('');
   }
   for (const pr of s.problems || []) lines.push(`- ${t(pr.key, pr.params)}`);

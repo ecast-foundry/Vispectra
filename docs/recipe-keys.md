@@ -284,9 +284,11 @@ A designed experiment: the file is a table of runs (one row per run). Its column
 - `model` (`linear` \| `interactions` \| `quadratic` \| `scheffe_linear` \| `scheffe_quadratic` \| `scheffe_special_cubic` \| `scheffe_cubic`): The model: process (coded units) or Scheffé for mixtures.
 - `process_model` (`linear` \| `interactions` \| `quadratic`): With components and factors together: the process model crossed with the Scheffé one (default linear).
 - `crossing` (`kcv` \| `full`): kcv: each component's blending times each factor, plus the factors' own interactions and squares (Kowalski–Cornell–Vining); full: every mixture term times every process term.
+- `taguchi` (boolean · or mapping): Taguchi's analysis: S/N per run and per level of each factor, the best levels, and the mean and ln s modelled apart (the model is linear unless another is given).
+  - `sn` (`larger` \| `smaller` \| `nominal`): Larger is better, smaller is better, nominal is best (none: from each response's goal).
 - `reduce` (number (≤ 0.5)): Drop terms whose p is above this, one at a time, keeping the model hierarchical (0.05, 0.1).
 - `figure` (mapping): The figure of the design (it replaces the X–Y figure).
-  - `kind` (`contour` \| `ternary` \| `surface3d` \| `pareto` \| `halfnormal` \| `effects` \| `interaction` \| `trace` \| `predicted` \| `overlay`): Which figure.
+  - `kind` (`contour` \| `ternary` \| `surface3d` \| `pareto` \| `halfnormal` \| `effects` \| `interaction` \| `trace` \| `predicted` \| `overlay` \| `sn_effects`): Which figure.
   - `response` (string): The response drawn (none: the first).
   - `axes` (list of string): The factors (2) or components (3) drawn.
   - `fixed` (mapping: name → value): The value of each factor or component not drawn.

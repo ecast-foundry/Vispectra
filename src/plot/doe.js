@@ -24,6 +24,8 @@
 //   predicted   predicted against observed, with the 1:1 line
 //   overlay     every response with a goal: the region where all of them
 //               are met, shaded, and the limit of each
+//   sn_effects  Taguchi: each factor's mean S/N at each level (dB), the
+//               grand mean dashed, the best level marked
 // ============================================================
 
 import { state } from './state.js';
@@ -38,7 +40,7 @@ import { tQuantile } from '../science/core/distributions.js';
 import { SVG_NS } from '../util/dom.js';
 import { t } from '../i18n.js';
 
-export const DOE_FIGURES = ['contour', 'ternary', 'surface3d', 'pareto', 'halfnormal', 'effects', 'interaction', 'trace', 'predicted', 'overlay'];
+export const DOE_FIGURES = ['contour', 'ternary', 'surface3d', 'pareto', 'halfnormal', 'effects', 'interaction', 'trace', 'predicted', 'overlay', 'sn_effects'];
 const SERIES = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#000000'];
 const fmt = (v, d = null) => {
   if (!Number.isFinite(v)) return '—';
@@ -48,8 +50,10 @@ const fmt = (v, d = null) => {
 
 /** The figure kinds that make sense for an analysis. */
 export function figuresFor(a) {
-  if (!a?.fits?.some((f) => f.fit)) return [];
-  const out = [];
+  const sn = a?.taguchi?.some((tg) => tg.factors.some((f) => f.levels.length >= 2 && Number.isFinite(f.delta)));
+  if (!a?.fits?.some((f) => f.fit)) return sn ? ['sn_effects'] : [];
+  // Taguchi's analysis: its figure first.
+  const out = sn ? ['sn_effects'] : [];
   const numeric = a.table.variables.filter((v) => v.numeric).length;
   const numericFactors = a.table.factors.filter((f) => f.type === 'numeric').length;
   if (a.table.mixture) {
@@ -883,7 +887,35 @@ function drawOverlay(svg, a, fig, K, W, H) {
   return { width: W, height: H };
 }
 
-const DRAW = { contour: drawContour, ternary: drawTernary, surface3d: drawSurface3d, pareto: drawPareto, halfnormal: drawHalfNormal, effects: drawEffects, interaction: drawInteraction, trace: drawTrace, predicted: drawPredicted, overlay: drawOverlay };
+// ── Taguchi: mean S/N at each level of each factor ──
+function drawSnEffects(svg, a, fig, K, W, H) {
+  const { SZ, k, el, text } = K;
+  const want = fig.fit?.response.name;
+  const tg = a.taguchi.find((x) => x.response === want) || a.taguchi[0];
+  const panels = tg.factors.filter((f) => f.levels.length);
+  const ys = panels.flatMap((f) => f.levels.map((l) => l.sn)).filter(Number.isFinite);
+  const y0 = Math.min(...ys), y1 = Math.max(...ys), pad = (y1 - y0) * 0.12 || 1;
+  K.yNumW = yNumWidth(K, y0 - pad, y1 + pad, H);
+  const left = K.yNumW + SZ.label + 26 * k, top = 14 * k, right = 14 * k, bottom = SZ.tick + SZ.label + 30 * k;
+  const gap = 10 * k;
+  const pw = (W - left - right - gap * (panels.length - 1)) / panels.length;
+  panels.forEach((f, i) => {
+    const n = f.levels.length;
+    const ticks = f.levels.map((l, j) => ({ v: j, label: typeof l.value === 'number' ? String(Number(l.value.toPrecision(6))) : String(l.value) }));
+    const { mx, my } = cartesian(K, { left: left + i * (pw + gap), top, width: pw, height: H - top - bottom, x: [-0.5, n - 0.5], y: [y0 - pad, y1 + pad], xTitle: f.name, yTitle: i === 0 ? `${t('doe_sn_axis')} · ${tg.response}` : null, yTicks: i === 0, xLabels: ticks });
+    // The grand mean, dashed, across each panel.
+    el('line', { x1: mx(-0.5), x2: mx(n - 0.5), y1: my(tg.grand), y2: my(tg.grand), stroke: '#888', 'stroke-width': Math.max(0.6, k), 'stroke-dasharray': `${4 * k} ${3 * k}` });
+    el('path', { d: `M${f.levels.map((l, j) => `${mx(j).toFixed(2)} ${my(l.sn).toFixed(2)}`).join('L')}`, fill: 'none', stroke: '#0072B2', 'stroke-width': Math.max(1, 1.5 * k) });
+    f.levels.forEach((l, j) => {
+      const best = l.value === f.best;
+      el('circle', { cx: fmt(mx(j), 2), cy: fmt(my(l.sn), 2), r: (best ? 4 : 2.8) * k, fill: best ? '#D55E00' : '#0072B2' });
+    });
+  });
+  void text;
+  return { width: W, height: H };
+}
+
+const DRAW = { sn_effects: drawSnEffects, contour: drawContour, ternary: drawTernary, surface3d: drawSurface3d, pareto: drawPareto, halfnormal: drawHalfNormal, effects: drawEffects, interaction: drawInteraction, trace: drawTrace, predicted: drawPredicted, overlay: drawOverlay };
 
 /**
  * Draws a design's figure into `svg` (emptied first), the figure's frame
