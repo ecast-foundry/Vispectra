@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = 'ec2478eebd93';
+const VERSION = '14b3cfd9001f';
 const SHELL = [
   './',
   'index.html',
@@ -192,6 +192,7 @@ const SHELL = [
   'src/science/xrd/xrd.js',
   'src/science/features/ratio.js',
   'src/science/series/photophysics.js',
+  'src/science/xps/xps.js',
   'src/science/core/stats.js',
   'src/science/core/constants.js',
   'src/science/core/linalg/qr.js',

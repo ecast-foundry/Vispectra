@@ -238,6 +238,22 @@ Removes the Kα₂ doublet of the tube (Rachinger), leaving Kα₁ alone: needed
 
 Needs x in deg2theta (set under `data:`).
 
+### `baseline.shirley`: Shirley background (Sl)
+
+The background of inelastically scattered electrons under XPS peaks: at each energy, proportional to the peak area at lower binding energy, iterated. Give the range of the region.
+
+- `range` (range): Range
+- `average` (integer, default `3`, ≥ 1, ≤ 50): End points averaged
+- `max_iter` (integer, default `50`, ≥ 1): Max. iterations
+
+### `correct.x_shift`: Shift x (charge, zero) (Xs)
+
+Moves the axis by an amount, or so that the maximum in a range lands on a value: XPS charge correction (C 1s to 284.8 eV), an XRD zero shift, a Raman calibration line.
+
+- `by` (number): An amount added to every x (e.g. −0.6 eV).
+- `reference` (range): Where to find the reference peak, e.g. 283–288 eV for C 1s.
+- `to` (number): The value the reference peak’s maximum moves to, e.g. 284.8 eV.
+
 ## Analyses (they measure; the curve stays as it is)
 
 ### `noise.estimate`: Noise estimate (Ns)
@@ -336,7 +352,10 @@ Sum of bands + baseline by Levenberg–Marquardt, in eV. Each parameter ± error
 - `n_components` (integer, ≥ 1, ≤ 12): Number of bands
 - `fix_centers` (boolean, default `false`): Fix centers
 - `share_width` (boolean, default `false`): Same width for all
-- `baseline` (`none` \| `constant` \| `linear`, default `"none"`): Baseline
+- `center_tolerance` (number): Each centre may move at most this far from its starting value (in the fit’s axis).
+- `doublet_split` (number): Spin–orbit splitting: each band gets a partner this far away (Ti 2p 5.7 eV, Fe 2p 13.6, Au 4f 3.67), same width and shape.
+- `doublet_ratio` (number, default `0.5`, ≤ 1): 2p: 0.5; 3d: 0.667; 4f: 0.75.
+- `baseline` (`none` \| `constant` \| `linear` \| `shirley`, default `"none"`): Baseline
 - `domain` (`energy` \| `native`, default `"energy"`): Energy is the physically correct axis for electronic bands (ADR-0109).
 - `range` (range): Range
 - `max_iter` (integer, default `200`, ≥ 1): Max. iterations
@@ -422,6 +441,14 @@ Band A over band B, by height or area above a line, with its error: I_D/I_G of c
 - `baseline` (`linear` \| `none`, default `"linear"`): Baseline
 - `profile` (`pseudo_voigt` \| `lorentzian` \| `gaussian`, default `"pseudo_voigt"`): Band profile
 - `laser_nm` (number): With it, for carbons by area: crystallite size La (Cançado 2006).
+
+### `xps.atomic_percent`: Atomic % (XPS) (Ap)
+
+From a survey: the area of each core level above its own Shirley background, divided by its sensitivity factor, as atomic %. RSFs from your instrument’s library.
+
+- `peaks` (numbers, required): The binding energy of each core level to count, e.g. 284.8; 531; 458.8.
+- `rsf` (numbers, required): One per core level, in the same order, from your instrument’s library (they depend on the analyser and the source).
+- `window` (number, default `6`): Odd number of points. Keep it below the narrowest band width.
 
 ## Series (they work across several curves: kinetics, calibration, SVD…)
 

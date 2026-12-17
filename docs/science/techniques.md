@@ -1,4 +1,4 @@
-# By technique: XRD, Raman, fluorescence
+# By technique: XRD, Raman, fluorescence, XPS
 
 > English · [Español](techniques.es.md) · [Português](techniques.pt.md)
 
@@ -173,3 +173,75 @@ several.
   usually the largest: give it.
 - **Ref.** Würth et al., *Nat. Protoc.* 8 (2013) 1535; Brouwer, *Pure Appl.
   Chem.* 83 (2011) 2213.
+
+## XPS
+
+Binding energy goes in `x_unit: eV` (any direction: most files run from
+high to low), with `axis: {x: {invert: true}}` to draw it as usual.
+
+### `correct.x_shift` — Charge correction (and any shift of x)
+
+- **What it is.** Moves the axis: `by` a given amount, or so that the
+  maximum inside `reference` lands on `to` (a parabola over the top of the
+  peak, finer than the grid). The shift applied is reported.
+- **Charge.** On insulators, open the C 1s region with
+  `{reference: [283, 288], to: 284.8}`, read the shift, and apply it
+  (`by`) to every other region of that sample. Adventitious carbon at
+  284.8 eV is a convention, not a law: say it in the paper, or use an
+  internal reference (Au 4f₇/₂ 84.0 eV).
+- **Also.** An XRD zero shift, or a Raman spectrum calibrated on a known
+  line.
+- **Check.** The example C 1s, charged by +0.60 eV, gives −0.598 eV.
+
+### `baseline.shirley` — Shirley background
+
+- **What it is.** The background of electrons that lost energy on the way
+  out: at each energy, proportional to the peak area at lower binding
+  energy, iterated until it no longer changes (Proctor–Sherwood). The ends
+  of the range are averaged over a few points (`average`).
+- **Use it when.** To see or export a region without its background, or
+  before measuring areas. For fitting, prefer the **active Shirley** below.
+- **Watch out.** The result depends on where the range ends: put both ends
+  on flat background. Lorentzian tails beyond the range are lost to any
+  Shirley.
+- **Ref.** Shirley, *Phys. Rev. B* 5 (1972) 4709; Proctor & Sherwood,
+  *Anal. Chem.* 54 (1982) 13.
+
+### Fitting a region: doublets and an active Shirley
+
+`fit.deconvolve` with:
+
+- `doublet_split` and `doublet_ratio`: each band brings its spin–orbit
+  partner, at a fixed distance, with the same width and shape and a fixed
+  area ratio (2p: 0.5; 3d: 0.667; 4f: 0.75). Ti 2p 5.7 eV, Fe 2p 13.6,
+  Au 4f 3.67, Ce 3d 18.6, Cu 2p 19.8.
+- `baseline: shirley`: the background b₀ + k·(area of the fitted bands at
+  lower energy), fitted together with the bands. More stable than
+  subtracting a Shirley first: on the example Ti 2p the Ti³⁺ share stays
+  at 14–15 % whatever the window, where subtracting first gave 13.6–17.7 %
+  depending on how the ends were averaged.
+- `center_tolerance`: each centre within ± that of where it starts.
+- `domain: native`: fit on the binding-energy axis as it is.
+
+On [`xps_TiO2_Ti2p.csv`](../../examples/xps/synthetic/xps_TiO2_Ti2p.csv)
+(made with Ti³⁺ = 15 % of Ti), the recipe
+[`xps_ti2p.yaml`](../../examples/recipes/xps_ti2p.yaml) gives 15.0 %.
+
+### `xps.atomic_percent` — Composition
+
+- **What it is.** From a survey: for each core level (`peaks`, in eV), its
+  area above its own Shirley background, divided by its relative
+  sensitivity factor (`rsf`, same order), as atomic %, with its error.
+  Each peak is named from a table of common lines (C 1s, O 1s, Ti 2p…).
+- **RSFs.** They depend on the analyser, its transmission and the source:
+  use your instrument's library (Thermo Avantage, Kratos, CasaXPS for your
+  instrument). The ones in the example recipe are illustrative.
+- **Watch out.** XPS sees the first few nanometres; atomic % is of the
+  surface, with an uncertainty of about 10 % relative from the RSFs alone,
+  more than the error from the counts reported here.
+- **Check.** [`xps_TiO2_survey.csv`](../../examples/xps/synthetic/xps_TiO2_survey.csv)
+  (made with C 20, O 54, Ti 26 %) gives 20.0, 54.0 and 26.1 %
+  ([`xps_survey.yaml`](../../examples/recipes/xps_survey.yaml)).
+
+Not yet: Tougaard background, reading VAMAS (`.vms`) files (export the
+regions as text), bounds on widths.

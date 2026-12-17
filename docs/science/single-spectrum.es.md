@@ -211,8 +211,15 @@ fijarlas.
   - Restricciones disponibles hoy: fijar los centros (`fix_centers`) y
     compartir un ancho entre todos los componentes (`share_width`). Los
     límites físicos se aplican siempre (alturas ≥ 0, 0 ≤ η ≤ 1, γ ≥ 0,
-    centros dentro del rango). Pendiente: límites por componente y áreas
-    ligadas.
+    centros dentro del rango). Cada centro dentro de ± una tolerancia de su
+    inicio (`center_tolerance`). Dobletes: cada banda tiene una pareja a una
+    distancia fija, con el mismo ancho y forma y un cociente de áreas fijo
+    (`doublet_split`, `doublet_ratio`), para los pares espín–órbita de XPS.
+  - Fondo dentro del ajuste: ninguno, constante, lineal, o `shirley` (un
+    Shirley activo, ajustado con las bandas: ver
+    [Por técnica](techniques.es.md#xps)).
+  - Pendiente: límites a anchos y alturas, cualquier parámetro ligado a
+    cualquier otro.
   - El ajuste se hace **en energía** por defecto (ADR-0109).
 - **Elegir el número de componentes.** `suggest.components` ajusta de 1 a N
   componentes y compara AIC y BIC. Agregar una componente siempre baja el

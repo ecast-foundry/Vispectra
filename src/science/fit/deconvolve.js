@@ -10,7 +10,11 @@
 // axis could have been converted.
 //
 // Constraints: fix_centers keeps every center at its seed;
-// share_width makes all components use the first one's width(s).
+// center_tolerance keeps each center within ± that of its seed;
+// share_width makes all components use the first one's width(s);
+// doublet_split adds to each component a partner (spin–orbit: XPS 2p,
+// 3d, 4f) at + split on the fit axis, with the same width and shape and
+// doublet_ratio times its height (so its area: same shape and width).
 // Skewed profiles are started from skew 0, +2 and −2 (best χ² kept).
 // Seeds come from the caller: { center, fwhm? } in native x units
 // (the pipeline builds them from peaks.find/peaks.shoulders when the
@@ -30,7 +34,11 @@ import { estimate, makeResult } from '../model/result.js';
 import { PROFILES, paramBounds, shapeStats } from './profiles.js';
 import { fitMetrics, correlation, correlatedPairs, deltaMethodSE } from './metrics.js';
 
-const BASELINE_PARAMS = { none: [], constant: ['b0'], linear: ['b0', 'b1'] };
+// shirley: an "active" Shirley background fitted with the bands (XPS):
+// b0 + k·(area of the fitted bands at lower u), so the step under the
+// peaks follows them instead of being fixed beforehand from two noisy
+// ends (Herrera-Gomez et al., Surf. Interface Anal. 46, 897 (2014)).
+const BASELINE_PARAMS = { none: [], constant: ['b0'], linear: ['b0', 'b1'], shirley: ['b0', 'shirley_k'] };
 
 function windowOf(s, range, op) {
   let i0 = 0, i1 = s.x.length - 1;
@@ -114,39 +122,91 @@ export function deconvolve(s, p) {
     for (const name of profile.params) {
       if (name === 'center' && p.fix_centers) { slots[name] = { fixed: c }; continue; }
       if (p.share_width && i > 0 && profile.widths.includes(name)) { slots[name] = { link: 0 }; continue; }
-      slots[name] = { index: addFree(`${i + 1}.${name}`, guess[name], paramBounds(name, span, [umin, umax])) };
+      let bounds = paramBounds(name, span, [umin, umax]);
+      if (name === 'center' && p.center_tolerance > 0) bounds = [Math.max(umin, c - p.center_tolerance), Math.min(umax, c + p.center_tolerance)];
+      slots[name] = { index: addFree(`${i + 1}.${name}`, guess[name], bounds) };
     }
     return slots;
   });
+  // Doublet partners: every parameter follows its main component.
+  const split = Number(p.doublet_split);
+  const nMain = comps.length;
+  if (split) {
+    const ratio = p.doublet_ratio ?? 0.5;
+    for (let i = 0; i < nMain; i++) {
+      const slots = {};
+      for (const name of profile.params) {
+        if (name === 'center') slots[name] = { derive: { from: i, name, add: split } };
+        else if (name === 'height') slots[name] = { derive: { from: i, name, mul: ratio } };
+        else slots[name] = { link: i };
+      }
+      slots.partnerOf = i;
+      comps.push(slots);
+    }
+  }
   // Resolve links to the first component's slot.
   comps.forEach((slots) => {
-    for (const [name, slot] of Object.entries(slots)) if (slot.link !== undefined) slots[name] = comps[slot.link][name];
+    for (const [name, slot] of Object.entries(slots)) if (slot?.link !== undefined) slots[name] = comps[slot.link][name];
   });
   const base = BASELINE_PARAMS[baselineKind];
   if (!base) throw new ScienceError('SCI_BAD_PARAM', { op, param: 'baseline', value: baselineKind, expected: Object.keys(BASELINE_PARAMS) });
-  const baseIdx = base.map((name) => addFree(`baseline.${name}`, name === 'b0' ? ymin : 0, [-Infinity, Infinity]));
+  // Points in increasing u, for the Shirley's running area.
+  const ord = Array.from(u.keys()).sort((a, b) => u[a] - u[b]);
+  let kGuess = 0;
+  if (baselineKind === 'shirley') {
+    const lo = y[ord[0]], hi = y[ord[n - 1]];
+    let area = 0;
+    for (let j = 1; j < n; j++) area += 0.5 * (u[ord[j]] - u[ord[j - 1]]) * (y[ord[j]] - lo + y[ord[j - 1]] - lo);
+    kGuess = area > 0 ? (hi - lo) / area : 0;
+  }
+  const baseIdx = base.map((name) => addFree(`baseline.${name}`, name === 'b0' ? (baselineKind === 'shirley' ? y[ord[0]] : ymin) : name === 'shirley_k' ? kGuess : 0, [-Infinity, Infinity]));
 
   const k = names.length;
   if (n <= k) throw new ScienceError('SCI_UNDERDETERMINED', { op, rows: n, cols: k });
 
+  const valueOf = (vec, slot) => {
+    if (slot.fixed !== undefined) return slot.fixed;
+    if (slot.derive) {
+      const v = valueOf(vec, comps[slot.derive.from][slot.derive.name]);
+      return slot.derive.mul !== undefined ? v * slot.derive.mul : v + slot.derive.add;
+    }
+    return vec[slot.index];
+  };
   const params = (vec, slots) => {
     const P = {};
-    for (const [name, slot] of Object.entries(slots)) P[name] = slot.fixed !== undefined ? slot.fixed : vec[slot.index];
+    for (const name of profile.params) P[name] = valueOf(vec, slots[name]);
     return P;
   };
-  const baselineAt = (vec, uu) => (baseIdx.length ? vec[baseIdx[0]] + (baseIdx[1] !== undefined ? vec[baseIdx[1]] * (uu - umid) : 0) : 0);
   const component = (vec, i, uu) => {
     const P = params(vec, comps[i]);
     return profile.value(uu - P.center, P);
   };
-  const model = (vec, uu) => {
-    let v = baselineAt(vec, uu);
+  const bands = (vec, uu) => {
+    let v = 0;
     for (let i = 0; i < comps.length; i++) v += component(vec, i, uu);
     return v;
   };
+  /** The background at every fit point (an array: the Shirley needs them all). */
+  const baselineOf = (vec) => {
+    if (!baseIdx.length) return new Float64Array(n);
+    if (baselineKind === 'shirley') {
+      const pk = Float64Array.from(u, (uu) => bands(vec, uu));
+      const out = new Float64Array(n);
+      let acc = 0;
+      out[ord[0]] = vec[baseIdx[0]];
+      for (let j = 1; j < n; j++) {
+        const a = ord[j - 1], b = ord[j];
+        acc += 0.5 * (u[b] - u[a]) * (pk[a] + pk[b]);
+        out[b] = vec[baseIdx[0]] + vec[baseIdx[1]] * acc;
+      }
+      return out;
+    }
+    return Float64Array.from(u, (uu) => vec[baseIdx[0]] + (baseIdx[1] !== undefined ? vec[baseIdx[1]] * (uu - umid) : 0));
+  };
   const residual = (vec) => {
+    const B = baselineOf(vec);
     const r = new Float64Array(n);
-    for (let i = 0; i < n; i++) r[i] = model(vec, u[i]) - y[i];
+    for (let i = 0; i < n; i++) r[i] = bands(vec, u[i]) + B[i] - y[i];
     return r;
   };
 
@@ -173,9 +233,11 @@ export function deconvolve(s, p) {
     const P = params(vec, slots);
     const pe = (name) => {
       const slot = slots[name];
-      return estimate(P[name], { stderr: slot.fixed !== undefined ? null : se(slot.index), unit: name === 'height' ? s.yQuantity : (['eta', 'skew'].includes(name) ? null : uUnit) });
+      const unit = name === 'height' ? s.yQuantity : (['eta', 'skew'].includes(name) ? null : uUnit);
+      if (slot.derive) return estimate(P[name], { stderr: deltaMethodSE((v) => params(v, slots)[name], vec, cov), unit });
+      return estimate(P[name], { stderr: slot.fixed !== undefined ? null : se(slot.index), unit });
     };
-    const row = { index: i + 1, profile: p.profile ?? 'gaussian' };
+    const row = { index: i + 1, profile: p.profile ?? 'gaussian', ...(slots.partnerOf !== undefined ? { partner_of: slots.partnerOf + 1 } : {}) };
     for (const name of profile.params) row[name] = pe(name);
     if (profile.fwhm) {
       row.fwhm = estimate(profile.fwhm(P), { stderr: deltaMethodSE((v) => profile.fwhm(params(v, slots)), vec, cov), unit: uUnit });
@@ -218,6 +280,7 @@ export function deconvolve(s, p) {
     ? Object.fromEntries(base.map((name, j) => [name, estimate(vec[baseIdx[j]], { stderr: se(baseIdx[j]) })]))
     : null;
 
+  const B = baselineOf(vec);
   const result = makeResult('fit', {
     components: rows,
     baseline,
@@ -229,9 +292,9 @@ export function deconvolve(s, p) {
   }, {
     diagnostics,
     overlays: [
-      { name: 'fit_total', x: Array.from(x), y: Array.from(u, (uu) => model(vec, uu)) },
-      ...comps.map((_, i) => ({ name: 'fit_component', index: i + 1, x: Array.from(x), y: Array.from(u, (uu) => component(vec, i, uu) + baselineAt(vec, uu)) })),
-      ...(base.length ? [{ name: 'fit_baseline', x: Array.from(x), y: Array.from(u, (uu) => baselineAt(vec, uu)) }] : []),
+      { name: 'fit_total', x: Array.from(x), y: Array.from(u, (uu, i) => bands(vec, uu) + B[i]) },
+      ...comps.map((_, c) => ({ name: 'fit_component', index: c + 1, x: Array.from(x), y: Array.from(u, (uu, i) => component(vec, c, uu) + B[i]) })),
+      ...(base.length ? [{ name: 'fit_baseline', x: Array.from(x), y: Array.from(B) }] : []),
     ],
   });
   result.residuals = { x: Array.from(x), y: Array.from(fit.residuals, (r) => -r) };

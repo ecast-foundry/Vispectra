@@ -2733,11 +2733,25 @@
               "type": "boolean",
               "default": false
             },
+            "center_tolerance": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "doublet_split": {
+              "type": "number"
+            },
+            "doublet_ratio": {
+              "type": "number",
+              "maximum": 1,
+              "exclusiveMinimum": 0,
+              "default": 0.5
+            },
             "baseline": {
               "enum": [
                 "none",
                 "constant",
-                "linear"
+                "linear",
+                "shirley"
               ],
               "default": "none"
             },
@@ -4003,6 +4017,114 @@
             "type",
             "reference_qy",
             "absorbance"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Sl — Shirley background",
+          "description": "The background of inelastically scattered electrons under XPS peaks: at each energy, proportional to the peak area at lower binding energy, iterated. Give the range of the region.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "baseline.shirley"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "average": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 3
+            },
+            "max_iter": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 50
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Xs — Shift x (charge, zero)",
+          "description": "Moves the axis by an amount, or so that the maximum in a range lands on a value: XPS charge correction (C 1s to 284.8 eV), an XRD zero shift, a Raman calibration line.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "correct.x_shift"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "by": {
+              "type": "number"
+            },
+            "reference": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "to": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Ap — Atomic % (XPS)",
+          "description": "From a survey: the area of each core level above its own Shirley background, divided by its sensitivity factor, as atomic %. RSFs from your instrument’s library.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "xps.atomic_percent"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "peaks": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "rsf": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "window": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 6
+            }
+          },
+          "required": [
+            "type",
+            "peaks",
+            "rsf"
           ],
           "additionalProperties": false
         }

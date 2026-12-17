@@ -1,0 +1,35 @@
+# XPS de Ti 2p: corrección de carga y dobletes Ti⁴⁺ / Ti³⁺ con separación y cociente fijos, sobre un Shirley activo.
+# En ese archivo da Ti³⁺ = 15.0 % del Ti (el valor con que se hizo: 15 %).
+# Ejemplo: examples/xps/synthetic/xps_TiO2_Ti2p.csv (sintético: Ti⁴⁺ 458.8 eV, Ti³⁺ 457.3 eV y 15 % del Ti, carga +0.6 eV).
+# La carga sale de C 1s: abre xps_TiO2_C1s.csv con xps_c1s_carga.yaml; dice cuánto correr (aquí −0.6 eV).
+recipe:
+  name: XPS — Ti 2p, Ti⁴⁺ y Ti³⁺
+  description: Corre la energía por la carga y ajusta dos dobletes 2p (5.7 eV, áreas 1:2) junto con su fondo Shirley.
+
+expect:
+  x_range: [445, 480]       # eV (energía de enlace)
+
+data:
+  x_unit: eV
+  y_quantity: intensity
+
+pipeline:
+  - {type: correct.x_shift, by: -0.6}             # de C 1s: 285.4 → 284.8 eV
+  # El fondo Shirley se ajusta con las bandas (baseline: shirley): más estable que restarlo antes.
+  # La ventana debe incluir fondo plano a los dos lados.
+  - type: fit.deconvolve
+    profile: pseudo_voigt
+    centers: [458.8, 457.3]                       # 2p3/2 de Ti⁴⁺ y Ti³⁺
+    doublet_split: 5.7
+    doublet_ratio: 0.5
+    center_tolerance: 0.5
+    baseline: shirley
+    domain: native
+    range: [450, 475]
+
+axis:
+  x: {label: 'Energía de enlace (eV)', invert: true}
+  y: {label: 'Cuentas'}
+
+focus:
+  x: [452, 470]

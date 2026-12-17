@@ -50,6 +50,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   spectra made with known K_SV and Φ, and on a real screen
   (`fluorescence_quench.yaml`), where nothing quenches and Vispectra says
   so. The guide page is now *By technique*.
+- **XPS.** `correct.x_shift` (charge correction: the C 1s maximum to
+  284.8 eV, by a parabola over the top; or any shift, also an XRD zero or a
+  Raman calibration), `baseline.shirley`, `xps.atomic_percent` (areas over
+  their own Shirley, over the instrument's sensitivity factors; peaks
+  named from a table of core levels). `fit.deconvolve` gains spin–orbit
+  doublets (`doublet_split`, `doublet_ratio`: a partner with the same
+  width and shape and a fixed area ratio), `center_tolerance`, and
+  `baseline: shirley`, an active Shirley fitted with the bands: on the
+  example Ti 2p the Ti³⁺ share is 15.0 % (made with 15 %) and stays at
+  14–15 % whatever the window, where subtracting a Shirley first gave
+  13.6–17.7 %. Synthetic XPS examples with their generator, and three
+  recipes.
 - **Copy summary.** Results → **Copy summary** (or **.md** to save it)
   gives the whole analysis as Markdown: the file and its units, the steps
   in order with their parameters, every result with its standard error and

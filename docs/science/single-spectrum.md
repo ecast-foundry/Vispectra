@@ -202,7 +202,15 @@ them in the step to fix them.
   - Constraints available now: fix the centers (`fix_centers`) and share one
     width between all components (`share_width`). Physical limits are always
     applied (heights ≥ 0, 0 ≤ η ≤ 1, γ ≥ 0, centers inside the range).
-    Planned: per-component bounds and linked areas.
+    Each center within ± a tolerance of its start (`center_tolerance`).
+    Doublets: each band gets a partner at a fixed distance, with the same
+    width and shape and a fixed area ratio (`doublet_split`,
+    `doublet_ratio`), for XPS spin–orbit pairs.
+  - Background inside the fit: none, constant, linear, or `shirley` (an
+    active Shirley, fitted with the bands: see
+    [By technique](techniques.md#xps)).
+  - Still to come: bounds on widths and heights, any parameter linked to
+    any other.
   - The fit works **in energy** by default (ADR-0109).
 - **Choosing the number of components.** `suggest.components` fits 1…N and
   compares AIC and BIC. Adding a component always lowers the residual, but

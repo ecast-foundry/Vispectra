@@ -1,0 +1,21 @@
+# XPS general (survey): composición en % atómico.
+# Ejemplo: examples/xps/synthetic/xps_TiO2_survey.csv (sintético, cargado +0.6 eV; hecho con C 20 %, O 54 %, Ti 26 %).
+# Los factores de sensibilidad (rsf) de aquí son ilustrativos: usa los de la biblioteca de tu equipo.
+recipe:
+  name: XPS — composición (% atómico)
+  description: Corrige la carga y da el % atómico de C 1s, O 1s y Ti 2p, cada área sobre su propio fondo Shirley.
+
+expect:
+  x_range: [0, 1400]        # eV (energía de enlace)
+
+data:
+  x_unit: eV
+  y_quantity: intensity
+
+pipeline:
+  - {type: correct.x_shift, by: -0.6}
+  - {type: xps.atomic_percent, peaks: [284.8, 530, 458.8], rsf: [1, 2.93, 7.81], window: 10}
+
+axis:
+  x: {label: 'Energía de enlace (eV)', invert: true}
+  y: {label: 'Cuentas'}

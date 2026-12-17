@@ -14,7 +14,7 @@ CSV, TSV, TXT, DAT, ASC, XY, PRN, Excel (.xlsx), JCAMP-DX, Galactic SPC, Thermo 
 
 - Treatments: smoothing, baselines (arPLS, AsLS, airPLS, polynomial, rubber band, scattering), normalisation, unit conversions (%T ↔ absorbance, Kubelka–Munk…).
 - Analyses with standard errors: peaks, areas, band gap (Tauc, Kubelka–Munk, absorption onset), Urbach energy, band deconvolution, kinetics (zero, pseudo-first and second order, Langmuir–Hinshelwood), calibration with LOD/LOQ, isosbestic points, SVD.
-- By technique: XRD d-spacings (Bragg), crystallite size (Scherrer, instrument width removed), size and strain (Williamson–Hall), anatase/rutile fractions of TiO₂, Kα₂ removal; ratio of two bands (Raman I_D/I_G with the crystallite size La, A260/A280); fluorescence quenching (Stern–Volmer, k_q, static or dynamic) and relative quantum yields.
+- By technique: XRD d-spacings (Bragg), crystallite size (Scherrer, instrument width removed), size and strain (Williamson–Hall), anatase/rutile fractions of TiO₂, Kα₂ removal; ratio of two bands (Raman I_D/I_G with the crystallite size La, A260/A280); fluorescence quenching (Stern–Volmer, k_q, static or dynamic) and relative quantum yields; XPS charge correction, Shirley background (also fitted with the bands), spin–orbit doublets and atomic %.
 - Figures: journal sizes, LaTeX-like text (`E_{g}`, `cm^{-1}`), annotations, chemical structures from SMILES or InChI, stacked panels over one X with a Y axis each, log axes; SVG and PDF in vector, PNG/JPEG at a chosen dpi.
 - Infographics and posters of up to 30 panels, and batches (one sheet per sample).
 - Sharing: **Configuration → Package for sharing** makes one .zip with the data, the full recipe (`vispectra.yaml`, each file's SHA-256) and the figure. Uploaded to Zenodo, the link `https://ecast-foundry.github.io/Vispectra/#doi=10.5281/zenodo.N` (or its QR) opens the deposit, downloads the recipe and the data after asking, checks them and makes the same figure.
@@ -52,14 +52,14 @@ export: {format: pdf}
 - `graph.template`: `screen`, `single_column`, `double_column`, `presentation`, `custom` (single column = 8.5 cm wide). `export.format`: `svg`, `png`, `jpeg`, `pdf`.
 - Text in titles uses TeX-like markup without dollars: `E_{g}`, `cm^{-1}`, `(\alpha h\nu)^{2}`.
 - `optical.tauc_plot` turns the figure into the Tauc plot: put the measurement (`optical.tauc`) before it.
-- XPS: `x_unit: eV` (binding energy), `axis: {x: {invert: true}}`, and `fit.deconvolve` with `domain: native`; its background is none, constant or linear.
+- XPS: `x_unit: eV` (binding energy), `axis: {x: {invert: true}}`; charge with `correct.x_shift` (C 1s to 284.8); regions with `fit.deconvolve`, `domain: native`, `baseline: shirley` (fitted with the bands) and `doublet_split`/`doublet_ratio` for spin–orbit pairs; composition with `xps.atomic_percent` and the instrument's RSFs.
 - The example recipes below are written in Spanish (names, comments, axis titles): write titles in the user's language.
 
 ### Not available (say so instead of inventing)
 
 - Recipe steps named in the science pages but not built yet: `fit.fsd`, `kinetics.apparent_quantum_yield`, `kinetics.compare`, `series.align`, `series.divide`, `series.global_fit`, `series.mcr_als`, `smooth.fourier`.
 - `batch.*`, `figure.*` and `suggest.*` in those pages are app features (the Batch dialog, figure templates, "suggest" buttons), not recipe steps.
-- No Shirley or Tougaard background, no per-band bounds or linked parameters in deconvolution, no fixed Gaussian/Lorentzian mix.
+- No Tougaard background; in deconvolution no bounds on widths or heights and no fixed Gaussian/Lorentzian mix (centers can be held within a tolerance, and doublets are linked).
 - It does not read .xls (old Excel), .rar, .7z, or XPS VAMAS files: export to CSV first.
 
 ### Two worked recipes
@@ -126,7 +126,7 @@ axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
 ## Science: methods and when to use them
 
 - [Single spectrum](docs/science/single-spectrum.md): peaks, areas, band gap, Urbach, deconvolution.
-- [By technique](docs/science/techniques.md): XRD (d-spacing, crystallite size by Scherrer, size and strain by Williamson–Hall, anatase/rutile fractions, Kα₂ removal), Raman band ratios (I_D/I_G and La), fluorescence (Stern–Volmer quenching, relative quantum yield).
+- [By technique](docs/science/techniques.md): XRD (d-spacing, crystallite size by Scherrer, size and strain by Williamson–Hall, anatase/rutile fractions, Kα₂ removal), Raman band ratios (I_D/I_G and La), fluorescence (Stern–Volmer quenching, relative quantum yield), XPS (charge correction, Shirley, doublets, atomic %).
 - [Preprocessing](docs/science/preprocessing.md): smoothing, baselines, normalisation, conversions; what each can distort.
 - [Series and kinetics](docs/science/series-and-kinetics.md): kinetic models, isosbestic points, SVD.
 - [Calibration](docs/science/calibration.md): linear and weighted fits, LOD/LOQ, inverse prediction.
@@ -148,6 +148,9 @@ axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
 - [xrd_patron.yaml](examples/recipes/xrd_patron.yaml): XRD pattern: background (amorphous halo) removed with arPLS, peaks marked.
 - [xrd_tio2.yaml](examples/recipes/xrd_tio2.yaml): XRD of TiO₂: anatase/rutile fractions (Zhang & Banfield), crystallite size (Scherrer) and d-spacings.
 - [fluorescence_quench.yaml](examples/recipes/fluorescence_quench.yaml): Fluorescence quenching on a real screen (Stern–Volmer on emission areas, concentrations in the step): here nothing quenches, and Vispectra says so.
+- [xps_ti2p.yaml](examples/recipes/xps_ti2p.yaml): XPS Ti 2p: charge correction, Ti⁴⁺/Ti³⁺ spin–orbit doublets with fixed split and area ratio, on an active Shirley background.
+- [xps_c1s_carga.yaml](examples/recipes/xps_c1s_carga.yaml): XPS C 1s: how much to shift for charge (adventitious carbon to 284.8 eV).
+- [xps_survey.yaml](examples/recipes/xps_survey.yaml): XPS survey: atomic % of C, O and Ti from areas over their own Shirley backgrounds and sensitivity factors.
 - [raman_carbon.yaml](examples/recipes/raman_carbon.yaml): Raman of a carbon: D and G fitted together, A_D/A_G and the crystallite size La (Cançado).
 - [Infographic example](examples/infographic/infografia_TiO2.yaml): three TiO₂ samples by XRD, Tauc, Raman and photocatalysis, in one YAML.
 - [Batch example](examples/batch/lote_TiO2.yaml): one sheet per sample and a comparison sheet.
@@ -1140,6 +1143,22 @@ Removes the Kα₂ doublet of the tube (Rachinger), leaving Kα₁ alone: needed
 
 Needs x in deg2theta (set under `data:`).
 
+### `baseline.shirley`: Shirley background (Sl)
+
+The background of inelastically scattered electrons under XPS peaks: at each energy, proportional to the peak area at lower binding energy, iterated. Give the range of the region.
+
+- `range` (range): Range
+- `average` (integer, default `3`, ≥ 1, ≤ 50): End points averaged
+- `max_iter` (integer, default `50`, ≥ 1): Max. iterations
+
+### `correct.x_shift`: Shift x (charge, zero) (Xs)
+
+Moves the axis by an amount, or so that the maximum in a range lands on a value: XPS charge correction (C 1s to 284.8 eV), an XRD zero shift, a Raman calibration line.
+
+- `by` (number): An amount added to every x (e.g. −0.6 eV).
+- `reference` (range): Where to find the reference peak, e.g. 283–288 eV for C 1s.
+- `to` (number): The value the reference peak’s maximum moves to, e.g. 284.8 eV.
+
 ## Analyses (they measure; the curve stays as it is)
 
 ### `noise.estimate`: Noise estimate (Ns)
@@ -1238,7 +1257,10 @@ Sum of bands + baseline by Levenberg–Marquardt, in eV. Each parameter ± error
 - `n_components` (integer, ≥ 1, ≤ 12): Number of bands
 - `fix_centers` (boolean, default `false`): Fix centers
 - `share_width` (boolean, default `false`): Same width for all
-- `baseline` (`none` \| `constant` \| `linear`, default `"none"`): Baseline
+- `center_tolerance` (number): Each centre may move at most this far from its starting value (in the fit’s axis).
+- `doublet_split` (number): Spin–orbit splitting: each band gets a partner this far away (Ti 2p 5.7 eV, Fe 2p 13.6, Au 4f 3.67), same width and shape.
+- `doublet_ratio` (number, default `0.5`, ≤ 1): 2p: 0.5; 3d: 0.667; 4f: 0.75.
+- `baseline` (`none` \| `constant` \| `linear` \| `shirley`, default `"none"`): Baseline
 - `domain` (`energy` \| `native`, default `"energy"`): Energy is the physically correct axis for electronic bands (ADR-0109).
 - `range` (range): Range
 - `max_iter` (integer, default `200`, ≥ 1): Max. iterations
@@ -1324,6 +1346,14 @@ Band A over band B, by height or area above a line, with its error: I_D/I_G of c
 - `baseline` (`linear` \| `none`, default `"linear"`): Baseline
 - `profile` (`pseudo_voigt` \| `lorentzian` \| `gaussian`, default `"pseudo_voigt"`): Band profile
 - `laser_nm` (number): With it, for carbons by area: crystallite size La (Cançado 2006).
+
+### `xps.atomic_percent`: Atomic % (XPS) (Ap)
+
+From a survey: the area of each core level above its own Shirley background, divided by its sensitivity factor, as atomic %. RSFs from your instrument’s library.
+
+- `peaks` (numbers, required): The binding energy of each core level to count, e.g. 284.8; 531; 458.8.
+- `rsf` (numbers, required): One per core level, in the same order, from your instrument’s library (they depend on the analyser and the source).
+- `window` (number, default `6`): Odd number of points. Keep it below the narrowest band width.
 
 ## Series (they work across several curves: kinetics, calibration, SVD…)
 
@@ -2383,7 +2413,15 @@ them in the step to fix them.
   - Constraints available now: fix the centers (`fix_centers`) and share one
     width between all components (`share_width`). Physical limits are always
     applied (heights ≥ 0, 0 ≤ η ≤ 1, γ ≥ 0, centers inside the range).
-    Planned: per-component bounds and linked areas.
+    Each center within ± a tolerance of its start (`center_tolerance`).
+    Doublets: each band gets a partner at a fixed distance, with the same
+    width and shape and a fixed area ratio (`doublet_split`,
+    `doublet_ratio`), for XPS spin–orbit pairs.
+  - Background inside the fit: none, constant, linear, or `shirley` (an
+    active Shirley, fitted with the bands: see
+    [By technique](techniques.md#xps)).
+  - Still to come: bounds on widths and heights, any parameter linked to
+    any other.
   - The fit works **in energy** by default (ADR-0109).
 - **Choosing the number of components.** `suggest.components` fits 1…N and
   compares AIC and BIC. Adding a component always lowers the residual, but
@@ -2469,7 +2507,7 @@ them in the step to fix them.
 
 <!-- https://ecast-foundry.github.io/Vispectra/docs/science/techniques.md -->
 
-# By technique: XRD, Raman, fluorescence
+# By technique: XRD, Raman, fluorescence, XPS
 
 > English · [Español](techniques.es.md) · [Português](techniques.pt.md)
 
@@ -2644,6 +2682,78 @@ several.
   usually the largest: give it.
 - **Ref.** Würth et al., *Nat. Protoc.* 8 (2013) 1535; Brouwer, *Pure Appl.
   Chem.* 83 (2011) 2213.
+
+## XPS
+
+Binding energy goes in `x_unit: eV` (any direction: most files run from
+high to low), with `axis: {x: {invert: true}}` to draw it as usual.
+
+### `correct.x_shift` — Charge correction (and any shift of x)
+
+- **What it is.** Moves the axis: `by` a given amount, or so that the
+  maximum inside `reference` lands on `to` (a parabola over the top of the
+  peak, finer than the grid). The shift applied is reported.
+- **Charge.** On insulators, open the C 1s region with
+  `{reference: [283, 288], to: 284.8}`, read the shift, and apply it
+  (`by`) to every other region of that sample. Adventitious carbon at
+  284.8 eV is a convention, not a law: say it in the paper, or use an
+  internal reference (Au 4f₇/₂ 84.0 eV).
+- **Also.** An XRD zero shift, or a Raman spectrum calibrated on a known
+  line.
+- **Check.** The example C 1s, charged by +0.60 eV, gives −0.598 eV.
+
+### `baseline.shirley` — Shirley background
+
+- **What it is.** The background of electrons that lost energy on the way
+  out: at each energy, proportional to the peak area at lower binding
+  energy, iterated until it no longer changes (Proctor–Sherwood). The ends
+  of the range are averaged over a few points (`average`).
+- **Use it when.** To see or export a region without its background, or
+  before measuring areas. For fitting, prefer the **active Shirley** below.
+- **Watch out.** The result depends on where the range ends: put both ends
+  on flat background. Lorentzian tails beyond the range are lost to any
+  Shirley.
+- **Ref.** Shirley, *Phys. Rev. B* 5 (1972) 4709; Proctor & Sherwood,
+  *Anal. Chem.* 54 (1982) 13.
+
+### Fitting a region: doublets and an active Shirley
+
+`fit.deconvolve` with:
+
+- `doublet_split` and `doublet_ratio`: each band brings its spin–orbit
+  partner, at a fixed distance, with the same width and shape and a fixed
+  area ratio (2p: 0.5; 3d: 0.667; 4f: 0.75). Ti 2p 5.7 eV, Fe 2p 13.6,
+  Au 4f 3.67, Ce 3d 18.6, Cu 2p 19.8.
+- `baseline: shirley`: the background b₀ + k·(area of the fitted bands at
+  lower energy), fitted together with the bands. More stable than
+  subtracting a Shirley first: on the example Ti 2p the Ti³⁺ share stays
+  at 14–15 % whatever the window, where subtracting first gave 13.6–17.7 %
+  depending on how the ends were averaged.
+- `center_tolerance`: each centre within ± that of where it starts.
+- `domain: native`: fit on the binding-energy axis as it is.
+
+On [`xps_TiO2_Ti2p.csv`](../../examples/xps/synthetic/xps_TiO2_Ti2p.csv)
+(made with Ti³⁺ = 15 % of Ti), the recipe
+[`xps_ti2p.yaml`](../../examples/recipes/xps_ti2p.yaml) gives 15.0 %.
+
+### `xps.atomic_percent` — Composition
+
+- **What it is.** From a survey: for each core level (`peaks`, in eV), its
+  area above its own Shirley background, divided by its relative
+  sensitivity factor (`rsf`, same order), as atomic %, with its error.
+  Each peak is named from a table of common lines (C 1s, O 1s, Ti 2p…).
+- **RSFs.** They depend on the analyser, its transmission and the source:
+  use your instrument's library (Thermo Avantage, Kratos, CasaXPS for your
+  instrument). The ones in the example recipe are illustrative.
+- **Watch out.** XPS sees the first few nanometres; atomic % is of the
+  surface, with an uncertainty of about 10 % relative from the RSFs alone,
+  more than the error from the counts reported here.
+- **Check.** [`xps_TiO2_survey.csv`](../../examples/xps/synthetic/xps_TiO2_survey.csv)
+  (made with C 20, O 54, Ti 26 %) gives 20.0, 54.0 and 26.1 %
+  ([`xps_survey.yaml`](../../examples/recipes/xps_survey.yaml)).
+
+Not yet: Tougaard background, reading VAMAS (`.vms`) files (export the
+regions as text), bounds on widths.
 
 ---
 
@@ -3870,6 +3980,97 @@ axis:
 
 focus:
   x: [470, 700]
+```
+
+## xps_ti2p.yaml
+
+```yaml
+# XPS de Ti 2p: corrección de carga y dobletes Ti⁴⁺ / Ti³⁺ con separación y cociente fijos, sobre un Shirley activo.
+# En ese archivo da Ti³⁺ = 15.0 % del Ti (el valor con que se hizo: 15 %).
+# Ejemplo: examples/xps/synthetic/xps_TiO2_Ti2p.csv (sintético: Ti⁴⁺ 458.8 eV, Ti³⁺ 457.3 eV y 15 % del Ti, carga +0.6 eV).
+# La carga sale de C 1s: abre xps_TiO2_C1s.csv con xps_c1s_carga.yaml; dice cuánto correr (aquí −0.6 eV).
+recipe:
+  name: XPS — Ti 2p, Ti⁴⁺ y Ti³⁺
+  description: Corre la energía por la carga y ajusta dos dobletes 2p (5.7 eV, áreas 1:2) junto con su fondo Shirley.
+
+expect:
+  x_range: [445, 480]       # eV (energía de enlace)
+
+data:
+  x_unit: eV
+  y_quantity: intensity
+
+pipeline:
+  - {type: correct.x_shift, by: -0.6}             # de C 1s: 285.4 → 284.8 eV
+  # El fondo Shirley se ajusta con las bandas (baseline: shirley): más estable que restarlo antes.
+  # La ventana debe incluir fondo plano a los dos lados.
+  - type: fit.deconvolve
+    profile: pseudo_voigt
+    centers: [458.8, 457.3]                       # 2p3/2 de Ti⁴⁺ y Ti³⁺
+    doublet_split: 5.7
+    doublet_ratio: 0.5
+    center_tolerance: 0.5
+    baseline: shirley
+    domain: native
+    range: [450, 475]
+
+axis:
+  x: {label: 'Energía de enlace (eV)', invert: true}
+  y: {label: 'Cuentas'}
+
+focus:
+  x: [452, 470]
+```
+
+## xps_c1s_carga.yaml
+
+```yaml
+# XPS de C 1s: cuánto correr la energía por la carga (C adventicio a 284.8 eV).
+# Ejemplo: examples/xps/synthetic/xps_TiO2_C1s.csv (sintético, cargado +0.6 eV). El corrimiento queda en «Lo que Vispectra notó».
+recipe:
+  name: XPS — C 1s, corrección de carga
+  description: Mueve el máximo de C 1s a 284.8 eV y dice cuánto se movió; usa ese número en las demás regiones.
+
+expect:
+  x_range: [278, 296]
+
+data:
+  x_unit: eV
+  y_quantity: intensity
+
+pipeline:
+  - {type: correct.x_shift, reference: [283, 288], to: 284.8}
+  - {type: baseline.shirley}
+
+axis:
+  x: {label: 'Energía de enlace (eV)', invert: true}
+  y: {label: 'Cuentas'}
+```
+
+## xps_survey.yaml
+
+```yaml
+# XPS general (survey): composición en % atómico.
+# Ejemplo: examples/xps/synthetic/xps_TiO2_survey.csv (sintético, cargado +0.6 eV; hecho con C 20 %, O 54 %, Ti 26 %).
+# Los factores de sensibilidad (rsf) de aquí son ilustrativos: usa los de la biblioteca de tu equipo.
+recipe:
+  name: XPS — composición (% atómico)
+  description: Corrige la carga y da el % atómico de C 1s, O 1s y Ti 2p, cada área sobre su propio fondo Shirley.
+
+expect:
+  x_range: [0, 1400]        # eV (energía de enlace)
+
+data:
+  x_unit: eV
+  y_quantity: intensity
+
+pipeline:
+  - {type: correct.x_shift, by: -0.6}
+  - {type: xps.atomic_percent, peaks: [284.8, 530, 458.8], rsf: [1, 2.93, 7.81], window: 10}
+
+axis:
+  x: {label: 'Energía de enlace (eV)', invert: true}
+  y: {label: 'Cuentas'}
 ```
 
 ## raman_carbon.yaml

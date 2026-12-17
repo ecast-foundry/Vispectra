@@ -1,4 +1,4 @@
-# Por técnica: DRX, Raman, fluorescência
+# Por técnica: DRX, Raman, fluorescência, XPS
 
 > [English](techniques.md) · [Español](techniques.es.md) · Português
 
@@ -174,3 +174,77 @@ ou em vários.
   vezes 3–5 %) costuma ser a maior: informe-a.
 - **Ref.** Würth et al., *Nat. Protoc.* 8 (2013) 1535; Brouwer, *Pure Appl.
   Chem.* 83 (2011) 2213.
+
+## XPS
+
+A energia de ligação vai em `x_unit: eV` (em qualquer sentido: a maioria
+dos arquivos vai de maior para menor), com `axis: {x: {invert: true}}` para
+desenhá-la como de costume.
+
+### `correct.x_shift` — Correção de carga (e qualquer deslocamento de x)
+
+- **O que é.** Move o eixo: `by` uma quantidade, ou para que o máximo dentro
+  de `reference` fique em `to` (uma parábola sobre o topo do pico, mais fina
+  que a malha). O deslocamento aplicado é relatado.
+- **Carga.** Em isolantes, abra a região de C 1s com
+  `{reference: [283, 288], to: 284.8}`, leia o deslocamento e aplique-o
+  (`by`) às demais regiões dessa amostra. O carbono adventício em 284,8 eV
+  é uma convenção, não uma lei: diga isso no artigo, ou use uma referência
+  interna (Au 4f₇/₂ 84,0 eV).
+- **Também.** Um deslocamento do zero em DRX, ou um espectro Raman calibrado
+  com uma linha conhecida.
+- **Verificação.** O C 1s de exemplo, carregado +0,60 eV, dá −0,598 eV.
+
+### `baseline.shirley` — Fundo Shirley
+
+- **O que é.** O fundo dos elétrons que perderam energia ao sair: em cada
+  energia, proporcional à área do pico em menor energia de ligação, iterado
+  até não mudar mais (Proctor–Sherwood). As extremidades da faixa são
+  promediadas em alguns pontos (`average`).
+- **Use quando.** Para ver ou exportar uma região sem seu fundo, ou antes de
+  medir áreas. Para ajustar, prefira o **Shirley ativo** abaixo.
+- **Cuidado.** O resultado depende de onde a faixa termina: ponha as duas
+  extremidades em fundo plano. As caudas lorentzianas além da faixa se
+  perdem com qualquer Shirley.
+- **Ref.** Shirley, *Phys. Rev. B* 5 (1972) 4709; Proctor e Sherwood,
+  *Anal. Chem.* 54 (1982) 13.
+
+### Ajustar uma região: dubletos e um Shirley ativo
+
+`fit.deconvolve` com:
+
+- `doublet_split` e `doublet_ratio`: cada banda traz seu par spin–órbita, a
+  distância fixa, com a mesma largura e forma e uma razão de áreas fixa
+  (2p: 0,5; 3d: 0,667; 4f: 0,75). Ti 2p 5,7 eV, Fe 2p 13,6, Au 4f 3,67,
+  Ce 3d 18,6, Cu 2p 19,8.
+- `baseline: shirley`: o fundo b₀ + k·(área das bandas ajustadas em menor
+  energia), ajustado junto com as bandas. Mais estável que subtrair antes um
+  Shirley: no Ti 2p de exemplo a fração de Ti³⁺ fica em 14–15 % qualquer que
+  seja a janela, enquanto subtraindo antes dava 13,6–17,7 % conforme a média
+  das extremidades.
+- `center_tolerance`: cada centro dentro de ± isso de onde começa.
+- `domain: native`: ajusta no eixo de energia de ligação como está.
+
+Em [`xps_TiO2_Ti2p.csv`](../../examples/xps/synthetic/xps_TiO2_Ti2p.csv)
+(feito com Ti³⁺ = 15 % do Ti), a receita
+[`xps_ti2p.yaml`](../../examples/recipes/xps_ti2p.yaml) dá 15,0 %.
+
+### `xps.atomic_percent` — Composição
+
+- **O que é.** De um espectro geral: para cada nível de caroço (`peaks`, em
+  eV), sua área acima de seu próprio fundo Shirley, dividida por seu fator de
+  sensibilidade relativo (`rsf`, na mesma ordem), como % atômico, com seu
+  erro. Cada pico é nomeado por uma tabela de linhas comuns (C 1s, O 1s,
+  Ti 2p…).
+- **RSF.** Dependem do analisador, de sua transmissão e da fonte: use a
+  biblioteca do seu equipamento (Thermo Avantage, Kratos, CasaXPS para o seu
+  equipamento). Os da receita de exemplo são ilustrativos.
+- **Cuidado.** O XPS vê os primeiros nanômetros; o % atômico é da
+  superfície, com uma incerteza de ~10 % relativo só pelos RSF, mais que o
+  erro por contagens relatado aqui.
+- **Verificação.** [`xps_TiO2_survey.csv`](../../examples/xps/synthetic/xps_TiO2_survey.csv)
+  (feito com C 20, O 54, Ti 26 %) dá 20,0, 54,0 e 26,1 %
+  ([`xps_survey.yaml`](../../examples/recipes/xps_survey.yaml)).
+
+Ainda não: fundo Tougaard, ler arquivos VAMAS (`.vms`; exporte as regiões
+como texto), limites para larguras.

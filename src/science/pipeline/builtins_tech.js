@@ -9,6 +9,7 @@ import { register } from './registry.js';
 import { ANODES, dSpacing, scherrer, williamsonHall, anataseRutile, kalpha2Strip } from '../xrd/xrd.js';
 import { bandRatio } from '../features/ratio.js';
 import { sternVolmer, relativeQuantumYield } from '../series/photophysics.js';
+import { shirley, xShift, atomicPercent } from '../xps/xps.js';
 
 const A = 'analyze';
 const TWO_THETA = { xUnit: ['deg2theta'] };
@@ -95,4 +96,33 @@ register({
     range: { type: 'range' },
   },
   run: relativeQuantumYield,
+});
+
+// ── XPS (xps/xps.js) ──
+register({
+  id: 'baseline.shirley', kind: 'transform', version: 1, missing: 'require-complete', overlays: ['baseline'],
+  params: {
+    range: { type: 'range' },
+    average: { type: 'integer', default: 3, min: 1, max: 50 },
+    max_iter: { type: 'integer', default: 50, min: 1 },
+  },
+  run: shirley,
+});
+register({
+  id: 'correct.x_shift', kind: 'transform', version: 1, missing: 'propagate', changesX: 'map',
+  params: {
+    by: { type: 'number' },
+    reference: { type: 'range' },
+    to: { type: 'number' },
+  },
+  run: xShift,
+});
+register({
+  id: 'xps.atomic_percent', kind: A, version: 1, missing: 'require-complete', overlays: ['baseline', 'peak'],
+  params: {
+    peaks: { type: 'numbers', required: true },
+    rsf: { type: 'numbers', required: true },
+    window: { type: 'number', default: 6, exclusiveMin: 0 },
+  },
+  run: atomicPercent,
 });

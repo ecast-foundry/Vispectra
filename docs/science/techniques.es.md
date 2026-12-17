@@ -1,4 +1,4 @@
-# Por técnica: XRD, Raman, fluorescencia
+# Por técnica: XRD, Raman, fluorescencia, XPS
 
 > [English](techniques.md) · Español · [Português](techniques.pt.md)
 
@@ -176,3 +176,77 @@ en varios.
   referencia (a menudo 3–5 %) suele ser la mayor: dala.
 - **Ref.** Würth et al., *Nat. Protoc.* 8 (2013) 1535; Brouwer, *Pure Appl.
   Chem.* 83 (2011) 2213.
+
+## XPS
+
+La energía de enlace va en `x_unit: eV` (en cualquier dirección: la mayoría
+de los archivos van de mayor a menor), con `axis: {x: {invert: true}}` para
+dibujarla como se acostumbra.
+
+### `correct.x_shift` — Corrección de carga (y cualquier corrimiento de x)
+
+- **Qué es.** Mueve el eje: `by` una cantidad, o para que el máximo dentro
+  de `reference` quede en `to` (una parábola sobre la cima del pico, más
+  fina que la malla). Se reporta el corrimiento aplicado.
+- **Carga.** En aislantes, abre la región de C 1s con
+  `{reference: [283, 288], to: 284.8}`, lee el corrimiento y aplícalo
+  (`by`) a las demás regiones de esa muestra. El carbono adventicio en
+  284.8 eV es una convención, no una ley: dilo en el artículo, o usa una
+  referencia interna (Au 4f₇/₂ 84.0 eV).
+- **También.** Un corrimiento del cero en DRX, o un espectro Raman calibrado
+  con una línea conocida.
+- **Comprobación.** El C 1s de ejemplo, cargado +0.60 eV, da −0.598 eV.
+
+### `baseline.shirley` — Fondo Shirley
+
+- **Qué es.** El fondo de los electrones que perdieron energía al salir: en
+  cada energía, proporcional al área del pico a menor energía de enlace,
+  iterado hasta que ya no cambia (Proctor–Sherwood). Los extremos del rango
+  se promedian en unos puntos (`average`).
+- **Úsalo cuando.** Quieres ver o exportar una región sin su fondo, o antes
+  de medir áreas. Para ajustar, mejor el **Shirley activo** de abajo.
+- **Cuidado.** El resultado depende de dónde acaba el rango: pon los dos
+  extremos en fondo plano. Las colas lorentzianas más allá del rango se
+  pierden con cualquier Shirley.
+- **Ref.** Shirley, *Phys. Rev. B* 5 (1972) 4709; Proctor y Sherwood,
+  *Anal. Chem.* 54 (1982) 13.
+
+### Ajustar una región: dobletes y un Shirley activo
+
+`fit.deconvolve` con:
+
+- `doublet_split` y `doublet_ratio`: cada banda trae su pareja espín–órbita,
+  a distancia fija, con el mismo ancho y forma y un cociente de áreas fijo
+  (2p: 0.5; 3d: 0.667; 4f: 0.75). Ti 2p 5.7 eV, Fe 2p 13.6, Au 4f 3.67,
+  Ce 3d 18.6, Cu 2p 19.8.
+- `baseline: shirley`: el fondo b₀ + k·(área de las bandas ajustadas a menor
+  energía), ajustado junto con las bandas. Más estable que restar antes un
+  Shirley: en el Ti 2p de ejemplo la fracción de Ti³⁺ se queda en 14–15 %
+  sea cual sea la ventana, mientras que restando antes daba 13.6–17.7 %
+  según cómo se promediaran los extremos.
+- `center_tolerance`: cada centro dentro de ± eso de donde empieza.
+- `domain: native`: ajusta sobre el eje de energía de enlace tal cual.
+
+En [`xps_TiO2_Ti2p.csv`](../../examples/xps/synthetic/xps_TiO2_Ti2p.csv)
+(hecho con Ti³⁺ = 15 % del Ti), la receta
+[`xps_ti2p.yaml`](../../examples/recipes/xps_ti2p.yaml) da 15.0 %.
+
+### `xps.atomic_percent` — Composición
+
+- **Qué es.** De un espectro general: para cada nivel interno (`peaks`, en
+  eV), su área sobre su propio fondo Shirley, dividida por su factor de
+  sensibilidad relativo (`rsf`, en el mismo orden), como % atómico, con su
+  error. Cada pico se nombra con una tabla de líneas comunes (C 1s, O 1s,
+  Ti 2p…).
+- **RSF.** Dependen del analizador, su transmisión y la fuente: usa la
+  biblioteca de tu equipo (Thermo Avantage, Kratos, CasaXPS para tu equipo).
+  Los de la receta de ejemplo son ilustrativos.
+- **Cuidado.** XPS ve los primeros nanómetros; el % atómico es de la
+  superficie, con una incertidumbre de ~10 % relativo solo por los RSF, más
+  que el error por cuentas que se reporta aquí.
+- **Comprobación.** [`xps_TiO2_survey.csv`](../../examples/xps/synthetic/xps_TiO2_survey.csv)
+  (hecho con C 20, O 54, Ti 26 %) da 20.0, 54.0 y 26.1 %
+  ([`xps_survey.yaml`](../../examples/recipes/xps_survey.yaml)).
+
+Todavía no: fondo Tougaard, leer archivos VAMAS (`.vms`; exporta las
+regiones como texto), límites a los anchos.

@@ -161,6 +161,9 @@ export const EXAMPLES = {
   'xrd_patron.yaml': 'XRD pattern: background (amorphous halo) removed with arPLS, peaks marked.',
   'xrd_tio2.yaml': 'XRD of TiO₂: anatase/rutile fractions (Zhang & Banfield), crystallite size (Scherrer) and d-spacings.',
   'fluorescence_quench.yaml': 'Fluorescence quenching on a real screen (Stern–Volmer on emission areas, concentrations in the step): here nothing quenches, and Vispectra says so.',
+  'xps_ti2p.yaml': 'XPS Ti 2p: charge correction, Ti⁴⁺/Ti³⁺ spin–orbit doublets with fixed split and area ratio, on an active Shirley background.',
+  'xps_c1s_carga.yaml': 'XPS C 1s: how much to shift for charge (adventitious carbon to 284.8 eV).',
+  'xps_survey.yaml': 'XPS survey: atomic % of C, O and Ti from areas over their own Shirley backgrounds and sensitivity factors.',
   'raman_carbon.yaml': 'Raman of a carbon: D and G fitted together, A_D/A_G and the crystallite size La (Cançado).',
 };
 
@@ -206,7 +209,7 @@ CSV, TSV, TXT, DAT, ASC, XY, PRN, Excel (.xlsx), JCAMP-DX, Galactic SPC, Thermo 
 
 - Treatments: smoothing, baselines (arPLS, AsLS, airPLS, polynomial, rubber band, scattering), normalisation, unit conversions (%T ↔ absorbance, Kubelka–Munk…).
 - Analyses with standard errors: peaks, areas, band gap (Tauc, Kubelka–Munk, absorption onset), Urbach energy, band deconvolution, kinetics (zero, pseudo-first and second order, Langmuir–Hinshelwood), calibration with LOD/LOQ, isosbestic points, SVD.
-- By technique: XRD d-spacings (Bragg), crystallite size (Scherrer, instrument width removed), size and strain (Williamson–Hall), anatase/rutile fractions of TiO₂, Kα₂ removal; ratio of two bands (Raman I_D/I_G with the crystallite size La, A260/A280); fluorescence quenching (Stern–Volmer, k_q, static or dynamic) and relative quantum yields.
+- By technique: XRD d-spacings (Bragg), crystallite size (Scherrer, instrument width removed), size and strain (Williamson–Hall), anatase/rutile fractions of TiO₂, Kα₂ removal; ratio of two bands (Raman I_D/I_G with the crystallite size La, A260/A280); fluorescence quenching (Stern–Volmer, k_q, static or dynamic) and relative quantum yields; XPS charge correction, Shirley background (also fitted with the bands), spin–orbit doublets and atomic %.
 - Figures: journal sizes, LaTeX-like text (\`E_{g}\`, \`cm^{-1}\`), annotations, chemical structures from SMILES or InChI, stacked panels over one X with a Y axis each, log axes; SVG and PDF in vector, PNG/JPEG at a chosen dpi.
 - Infographics and posters of up to 30 panels, and batches (one sheet per sample).
 - Sharing: **Configuration → Package for sharing** makes one .zip with the data, the full recipe (\`vispectra.yaml\`, each file's SHA-256) and the figure. Uploaded to Zenodo, the link \`${SITE}#doi=10.5281/zenodo.N\` (or its QR) opens the deposit, downloads the recipe and the data after asking, checks them and makes the same figure.
@@ -244,14 +247,14 @@ export: {format: pdf}
 - \`graph.template\`: ${enumOf(RECIPE_SPEC.graph.props.template)} (single column = 8.5 cm wide). \`export.format\`: ${enumOf(RECIPE_SPEC.export.props.format)}.
 - Text in titles uses TeX-like markup without dollars: \`E_{g}\`, \`cm^{-1}\`, \`(\\alpha h\\nu)^{2}\`.
 - \`optical.tauc_plot\` turns the figure into the Tauc plot: put the measurement (\`optical.tauc\`) before it.
-- XPS: \`x_unit: eV\` (binding energy), \`axis: {x: {invert: true}}\`, and \`fit.deconvolve\` with \`domain: native\`; its background is none, constant or linear.
+- XPS: \`x_unit: eV\` (binding energy), \`axis: {x: {invert: true}}\`; charge with \`correct.x_shift\` (C 1s to 284.8); regions with \`fit.deconvolve\`, \`domain: native\`, \`baseline: shirley\` (fitted with the bands) and \`doublet_split\`/\`doublet_ratio\` for spin–orbit pairs; composition with \`xps.atomic_percent\` and the instrument's RSFs.
 - The example recipes below are written in Spanish (names, comments, axis titles): write titles in the user's language.
 
 ### Not available (say so instead of inventing)
 
 - Recipe steps named in the science pages but not built yet: ${plannedOperations().map((i) => `\`${i}\``).join(', ')}.
 - \`batch.*\`, \`figure.*\` and \`suggest.*\` in those pages are app features (the Batch dialog, figure templates, "suggest" buttons), not recipe steps.
-- No Shirley or Tougaard background, no per-band bounds or linked parameters in deconvolution, no fixed Gaussian/Lorentzian mix.
+- No Tougaard background; in deconvolution no bounds on widths or heights and no fixed Gaussian/Lorentzian mix (centers can be held within a tolerance, and doublets are linked).
 - It does not read .xls (old Excel), .rar, .7z, or XPS VAMAS files: export to CSV first.
 
 ### Two worked recipes
@@ -318,7 +321,7 @@ axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
 ## Science: methods and when to use them
 
 - [Single spectrum](docs/science/single-spectrum.md): peaks, areas, band gap, Urbach, deconvolution.
-- [By technique](docs/science/techniques.md): XRD (d-spacing, crystallite size by Scherrer, size and strain by Williamson–Hall, anatase/rutile fractions, Kα₂ removal), Raman band ratios (I_D/I_G and La), fluorescence (Stern–Volmer quenching, relative quantum yield).
+- [By technique](docs/science/techniques.md): XRD (d-spacing, crystallite size by Scherrer, size and strain by Williamson–Hall, anatase/rutile fractions, Kα₂ removal), Raman band ratios (I_D/I_G and La), fluorescence (Stern–Volmer quenching, relative quantum yield), XPS (charge correction, Shirley, doublets, atomic %).
 - [Preprocessing](docs/science/preprocessing.md): smoothing, baselines, normalisation, conversions; what each can distort.
 - [Series and kinetics](docs/science/series-and-kinetics.md): kinetic models, isosbestic points, SVD.
 - [Calibration](docs/science/calibration.md): linear and weighted fits, LOD/LOQ, inverse prediction.
