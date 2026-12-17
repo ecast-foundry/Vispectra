@@ -99,7 +99,18 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   const fontStack = getFontStack(state.graphConfig.fontFamily);
   const tickDir = state.graphConfig.tickDirection || 'in';
   const mirror = state.graphConfig.mirrorTicks !== false;
-  const drawFrame = state.graphConfig.frame !== false;
+  // Which sides of the plot are drawn (graph.frameSides; without it, the
+  // box or the two axes, as graph.frame says), their colour, the colour
+  // behind the data and of the grid.
+  const HEX = /^#[0-9a-fA-F]{6}$/;
+  const SIDES = { box: ['left', 'bottom', 'top', 'right'], left_bottom: ['left', 'bottom'], left: ['left'], bottom: ['bottom'], none: [] };
+  const sides = new Set(SIDES[state.graphConfig.frameSides] || (state.graphConfig.frame !== false ? SIDES.box : SIDES.left_bottom));
+  const AXIS_C = HEX.test(state.graphConfig.axisColor || '') ? state.graphConfig.axisColor : '#000';
+  const NUM_C = AXIS_C === '#000' ? '#333' : AXIS_C;
+  const PLOT_BG = HEX.test(state.graphConfig.plotBackground || '') ? state.graphConfig.plotBackground : null;
+  const GRID_C = HEX.test(state.graphConfig.gridColor || '') ? state.graphConfig.gridColor : null;
+  // The minor grid: the same colour, halfway to white.
+  const lighter = (hex) => `#${[1, 3, 5].map((i) => Math.round((parseInt(hex.slice(i, i + 2), 16) + 255) / 2).toString(16).padStart(2, '0')).join('')}`;
   const gridMode = state.graphConfig.grid || 'none';
   const legendFrame = state.graphConfig.legendFrame || 'thin';
   const useSuper = state.graphConfig.useSuperExponent !== false;
@@ -128,6 +139,11 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     return markerFor(conf, k, graph);
   });
   const shapeR = (w) => (3.4 + 0.7 * (w || 1)) * kT;
+  // A curve's own marker size (px across at the usual text size; 0: none,
+  // the error bars alone), else one that follows its line width.
+  const shapeRadius = (conf) => (Number.isFinite(conf?.markerSize) && conf.markerSize >= 0 ? (conf.markerSize / 2) * kT : shapeR(conf?.width));
+  // Drawn without a line joining the samples.
+  const noLine = (conf) => conf?.style === 'points' || conf?.style === 'sticks';
   const shapeStroke = (w) => Math.max(0.8, Math.min(2, w || 1));
   const shapeFill = (shape, color) => (LINE_SHAPES.has(shape) ? 'none' : graph.markerFill === 'open' ? '#ffffff' : color);
 
@@ -421,6 +437,15 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   defs.innerHTML = `<clipPath id="${clipId}"><rect x="${margin.left}" y="${margin.top}" width="${plotWidth}" height="${plotHeight}" /></clipPath>`;
   svg.appendChild(defs);
 
+  if (PLOT_BG) {
+    const bg = document.createElementNS(SVG_NS, 'rect');
+    bg.setAttribute('x', margin.left); bg.setAttribute('y', margin.top);
+    bg.setAttribute('width', plotWidth); bg.setAttribute('height', plotHeight);
+    bg.setAttribute('fill', PLOT_BG);
+    bg.setAttribute('class', 'plot-background');
+    svg.appendChild(bg);
+  }
+
   const clippedGroup = document.createElementNS(SVG_NS, 'g');
   clippedGroup.setAttribute('clip-path', `url(#${clipId})`);
   svg.appendChild(clippedGroup);
@@ -441,7 +466,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     const text = document.createElementNS(SVG_NS, 'text');
     text.setAttribute('font-size', `${SZ.tick}px`);
     text.setAttribute('font-family', fontStack);
-    text.setAttribute('fill', '#333');
+    text.setAttribute('fill', NUM_C);
 
     if (isXAxis) {
       text.setAttribute('x', pos);
@@ -470,6 +495,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   };
 
   const drawTickAt = (isXAxis, pos, mirrorSide = false) => {
+    // Mirrored ticks only on a side that is drawn (graph.frameSides).
+    if (mirrorSide && !sides.has(isXAxis ? 'top' : (segment?.yRight ? 'left' : 'right'))) return;
     const segments = [];
     if (!mirrorSide) {
       if (tickDir === 'in' || tickDir === 'inout') segments.push('in');
@@ -500,7 +527,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
         // Mirrored ticks point inward either way.
         t.setAttribute('x2', s === 'in' || mirrorSide ? baseX + inward * TICK_LEN : baseX - inward * TICK_LEN);
       }
-      t.setAttribute('stroke', '#000');
+      t.setAttribute('stroke', AXIS_C);
       t.setAttribute('stroke-width', AXIS_W);
       svg.appendChild(t);
     }
@@ -516,7 +543,10 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
       line.setAttribute('x1', margin.left); line.setAttribute('x2', baseWidth - margin.right);
     }
     // Quiet, solid hairlines: the grid helps reading, never competes with the data.
-    line.setAttribute('stroke', isMinor ? '#EEEEEE' : '#DDDDDD');
+    const gd = state.graphConfig.gridDash;
+    if (gd === 'dashed') line.setAttribute('stroke-dasharray', '4 3');
+    else if (gd === 'dotted') { line.setAttribute('stroke-dasharray', '1 2.5'); line.setAttribute('stroke-linecap', 'round'); }
+    line.setAttribute('stroke', GRID_C ? (isMinor ? lighter(GRID_C) : GRID_C) : (isMinor ? '#EEEEEE' : '#DDDDDD'));
     line.setAttribute('stroke-width', String(Math.max(0.4, SZ.axis * (isMinor ? 0.5 : 0.75))));
     clippedGroup.appendChild(line);
   };
@@ -574,36 +604,19 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     if (yLabelled.has(val)) svg.appendChild(createLabel(actualVal, yTicksData, false, isLogY, p));
   });
 
-  // ── Frame (4 sides) ──
+  // ── Frame: the sides asked for (a segment's Y axis on the right always) ──
   const axisGroup = document.createElementNS(SVG_NS, 'g');
-  const bottomAxis = document.createElementNS(SVG_NS, 'line');
-  bottomAxis.setAttribute('x1', margin.left); bottomAxis.setAttribute('y1', baseHeight - margin.bottom);
-  bottomAxis.setAttribute('x2', baseWidth - margin.right); bottomAxis.setAttribute('y2', baseHeight - margin.bottom);
-  bottomAxis.setAttribute('stroke', '#000'); bottomAxis.setAttribute('stroke-width', AXIS_W);
-  axisGroup.appendChild(bottomAxis);
-
-  const leftAxis = document.createElementNS(SVG_NS, 'line');
-  leftAxis.setAttribute('x1', margin.left); leftAxis.setAttribute('y1', margin.top);
-  leftAxis.setAttribute('x2', margin.left); leftAxis.setAttribute('y2', baseHeight - margin.bottom);
-  leftAxis.setAttribute('stroke', '#000'); leftAxis.setAttribute('stroke-width', AXIS_W);
-  axisGroup.appendChild(leftAxis);
-
-  if (drawFrame) {
-    const topAxis = document.createElementNS(SVG_NS, 'line');
-    topAxis.setAttribute('x1', margin.left); topAxis.setAttribute('y1', margin.top);
-    topAxis.setAttribute('x2', baseWidth - margin.right); topAxis.setAttribute('y2', margin.top);
-    topAxis.setAttribute('stroke', '#000'); topAxis.setAttribute('stroke-width', AXIS_W);
-    axisGroup.appendChild(topAxis);
-  }
-  // The right side: the frame, or the Y axis of a segment drawn there.
-  if (drawFrame || segment?.yRight) {
-
-    const rightAxis = document.createElementNS(SVG_NS, 'line');
-    rightAxis.setAttribute('x1', baseWidth - margin.right); rightAxis.setAttribute('y1', margin.top);
-    rightAxis.setAttribute('x2', baseWidth - margin.right); rightAxis.setAttribute('y2', baseHeight - margin.bottom);
-    rightAxis.setAttribute('stroke', '#000'); rightAxis.setAttribute('stroke-width', AXIS_W);
-    axisGroup.appendChild(rightAxis);
-  }
+  const side = (x1, y1, x2, y2) => {
+    const l = document.createElementNS(SVG_NS, 'line');
+    l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2);
+    l.setAttribute('stroke', AXIS_C); l.setAttribute('stroke-width', AXIS_W);
+    axisGroup.appendChild(l);
+  };
+  const L = margin.left, R = baseWidth - margin.right, T = margin.top, B = baseHeight - margin.bottom;
+  if (sides.has('bottom')) side(L, B, R, B);
+  if (sides.has('left') || (segment && !segment.yRight)) side(L, T, L, B);
+  if (sides.has('top')) side(L, T, R, T);
+  if (sides.has('right') || segment?.yRight) side(R, T, R, B);
 
   svg.appendChild(axisGroup);
 
@@ -726,9 +739,11 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
 
   if (state.graphConfig.title) {
     const titleEl = document.createElementNS(SVG_NS, 'text');
-    titleEl.setAttribute('x', margin.left + plotWidth / 2);
+    // Over the plot: centred, or flush with its left or right side.
+    const tAlign = ['left', 'right'].includes(state.graphConfig.titleAlign) ? state.graphConfig.titleAlign : 'center';
+    titleEl.setAttribute('x', tAlign === 'left' ? margin.left : tAlign === 'right' ? margin.left + plotWidth : margin.left + plotWidth / 2);
     titleEl.setAttribute('y', 25 * kTitle);
-    titleEl.setAttribute('text-anchor', 'middle');
+    titleEl.setAttribute('text-anchor', tAlign === 'left' ? 'start' : tAlign === 'right' ? 'end' : 'middle');
     titleEl.setAttribute('font-size', `${SZ.title}px`);
     titleEl.setAttribute('font-family', fontStack);
     titleEl.setAttribute('font-weight', 'bold');
@@ -746,7 +761,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
       const v = p.ys[j];
       return v == null || (isLogY && v <= 0) || (isLogX && p.x <= 0) ? null : v;
     });
-    const r = shapeR(sConf.width);
+    const r = shapeRadius(sConf);
+    if (!(r > 0)) return '';
     const at = sConf.style === 'points'
       ? ys.flatMap((v, i) => (v === null ? [] : [i]))
       : markerIndices(ys, dataOrder.indexOf(j), dataOrder.length, graph.markerCount || 10);
@@ -771,6 +787,45 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     return d;
   }
   const errorStroke = (w) => Math.max(0.6, Math.min(1.2, w || 1));
+
+  /**
+   * The line of series j as SVG path data. Points: none. Sticks: a vertical
+   * line from zero (the bottom of a log axis, or the nearest edge when zero
+   * is outside) to each sample. join 'runs': the line breaks where X turns
+   * back, so repeated measurements (1…5, 1…5) are not joined end to start.
+   */
+  function linePath(points, j, conf) {
+    if (conf.style === 'points') return '';
+    let d = '';
+    if (conf.style === 'sticks') {
+      const y0 = isLogY ? margin.top + plotHeight : Math.min(margin.top + plotHeight, Math.max(margin.top, mapY(0)));
+      for (const p of points) {
+        const v = p.ys[j];
+        if (v == null || (isLogY && v <= 0) || (isLogX && p.x <= 0)) continue;
+        const px = mapX(p.x).toFixed(2);
+        d += `M${px} ${y0.toFixed(2)}V${mapY(v).toFixed(2)}`;
+      }
+      return d;
+    }
+    const runs = conf.join === 'runs';
+    let penDown = false, prevX = null, dir = 0;
+    for (const p of points) {
+      const xVal = p.x, yVal = p.ys[j];
+      if (yVal === undefined) continue;
+      if (yVal === null || (isLogY && yVal <= 0) || (isLogX && xVal <= 0)) { penDown = false; continue; }
+      if (runs && penDown && prevX !== null) {
+        const step = Math.sign(xVal - prevX);
+        if (dir === 0) dir = step;
+        else if (step !== 0 && step !== dir) { penDown = false; dir = 0; }
+      }
+      if (!penDown) dir = 0;
+      prevX = xVal;
+      const px = mapX(xVal).toFixed(2), py = mapY(yVal).toFixed(2);
+      d += `${penDown ? 'L' : 'M'}${px} ${py}`;
+      penDown = true;
+    }
+    return d;
+  }
 
   // ── Lines ──
   const MAX_POINTS_FOR_SVG_INTERACTIVE = 2000;
@@ -827,28 +882,16 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
         eb.setAttribute('class', 'series-errorbars');
         clippedGroup.appendChild(eb);
       }
-      let pathData = '';
-      let penDown = false;
-      // Points without a line: no path. A row this series has no sample
-      // in (undefined: the fine grid of a trendline) does not break it.
-      for (let i = 0; sConf.style !== 'points' && i < sourceData.length; i++) {
-        const xVal = sourceData[i].x;
-        const yVal = sourceData[i].ys[j];
-        if (yVal === undefined) continue;
-        if (yVal === null || (isLogY && yVal <= 0) || (isLogX && xVal <= 0)) { penDown = false; continue; }
-        const px = mapX(xVal);
-        const py = mapY(yVal);
-        if (!penDown) { pathData += ` M ${px.toFixed(2)} ${py.toFixed(2)}`; penDown = true; }
-        else { pathData += ` L ${px.toFixed(2)} ${py.toFixed(2)}`; }
-      }
+      const pathData = linePath(sourceData, j, sConf);
       if (pathData !== '') {
         const path = document.createElementNS(SVG_NS, 'path');
-        path.setAttribute('d', pathData.trim());
+        path.setAttribute('d', pathData);
         path.setAttribute('fill', 'none');
         path.setAttribute('stroke', sConf.color);
         path.setAttribute('stroke-width', sConf.width);
-        path.setAttribute('stroke-dasharray', dashArray);
+        path.setAttribute('stroke-dasharray', sConf.style === 'sticks' ? 'none' : dashArray);
         path.setAttribute('stroke-linejoin', 'round');
+        if (Number.isFinite(sConf.opacity) && sConf.opacity < 1) path.setAttribute('stroke-opacity', String(Math.max(0, sConf.opacity)));
         path.dataset.series = String(originalIndex);
         clippedGroup.appendChild(path);
       }
@@ -917,18 +960,11 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
           ctx.stroke(new Path2D(bars));
           ctx.restore();
         }
-        let penDown = false;
-        for (let i = 0; sConf.style !== 'points' && i < displayDataPoints.length; i++) {
-          const xVal = displayDataPoints[i].x;
-          const yVal = displayDataPoints[i].ys[j];
-          if (yVal === undefined) continue;
-          if (yVal === null || (isLogY && yVal <= 0) || (isLogX && xVal <= 0)) { penDown = false; continue; }
-          const px = mapX(xVal);
-          const py = mapY(yVal);
-          if (!penDown) { ctx.moveTo(px, py); penDown = true; }
-          else { ctx.lineTo(px, py); }
-        }
-        ctx.stroke();
+        const lp = linePath(displayDataPoints, j, sConf);
+        if (sConf.style === 'sticks') ctx.setLineDash([]);
+        if (Number.isFinite(sConf.opacity) && sConf.opacity < 1) ctx.globalAlpha = Math.max(0, sConf.opacity);
+        if (lp && typeof Path2D !== 'undefined') ctx.stroke(new Path2D(lp));
+        ctx.globalAlpha = 1;
         const d = shapesPath(j, sConf);
         if (d && typeof Path2D !== 'undefined') {
           const shape = new Path2D(d);
@@ -952,14 +988,16 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     for (let j = 0; j < ySeries.length; j++) {
       const conf = seriesConf(yIndices[j]) || {};
       let prev = null;
-      for (let i = 0; i < drawableDataPoints.length; i += conf.style === 'markers' || conf.style === 'points' ? 1 : stride) {
+      const stickBase = conf.style === 'sticks' ? (isLogY ? margin.top + plotHeight : Math.min(margin.top + plotHeight, Math.max(margin.top, mapY(0)))) : null;
+      for (let i = 0; i < drawableDataPoints.length; i += conf.style === 'markers' || noLine(conf) ? 1 : stride) {
         const p = drawableDataPoints[i];
         const yv = p.ys[j];
         if (yv === undefined) continue;
         if (yv === null || (isLogY && yv <= 0) || (isLogX && p.x <= 0)) { prev = null; continue; }
         const px = mapX(p.x), py = mapY(yv);
         if (conf.style === 'markers') grid.disc(px, py, markerR(conf.width));
-        else if (conf.style === 'points') grid.disc(px, py, shapeR(conf.width));
+        else if (conf.style === 'points') grid.disc(px, py, Math.max(1, shapeRadius(conf)));
+        else if (stickBase !== null) grid.segment(px, stickBase, px, py);
         else if (prev) grid.segment(prev[0], prev[1], px, py);
         else grid.mark(px, py);
         prev = [px, py];
@@ -1016,9 +1054,15 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
         c.setAttribute('r', markerR(conf.width));
         c.setAttribute('fill', 'none'); c.setAttribute('stroke', conf.color); c.setAttribute('stroke-width', MARKER_W);
         group.appendChild(c);
+      } else if (conf.style === 'sticks' && !shapeOf[index]) {
+        const line = document.createElementNS(SVG_NS, 'line');
+        line.setAttribute('x1', x + symMid); line.setAttribute('x2', x + symMid);
+        line.setAttribute('y1', y + 5 * kG); line.setAttribute('y2', y - 5 * kG);
+        line.setAttribute('stroke', conf.color); line.setAttribute('stroke-width', conf.width);
+        group.appendChild(line);
       } else if (conf.style === 'points' && shapeOf[index]) {
         const m = document.createElementNS(SVG_NS, 'path');
-        m.setAttribute('d', markerPath(shapeOf[index], x + symMid, y, shapeR(conf.width)));
+        m.setAttribute('d', markerPath(shapeOf[index], x + symMid, y, shapeRadius(conf) || 2 * kG));
         m.setAttribute('fill', shapeFill(shapeOf[index], conf.color));
         m.setAttribute('stroke', conf.color);
         m.setAttribute('stroke-width', shapeStroke(conf.width));
@@ -1033,7 +1077,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
         const shape = shapeOf[index];
         if (shape) {
           const m = document.createElementNS(SVG_NS, 'path');
-          m.setAttribute('d', markerPath(shape, x + symMid, y, shapeR(conf.width)));
+          m.setAttribute('d', markerPath(shape, x + symMid, y, shapeRadius(conf) || 2 * kG));
           m.setAttribute('fill', shapeFill(shape, conf.color));
           m.setAttribute('stroke', conf.color);
           m.setAttribute('stroke-width', shapeStroke(conf.width));

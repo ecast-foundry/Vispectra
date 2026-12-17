@@ -41,6 +41,7 @@ function guessX(rawColumns, numColumns, discardSet, names) {
 
 function dashArrayFor(style) {
   if (style === 'points') return '0 100';
+  if (style === 'sticks') return '1 3';
   if (style === 'dashed') return '6 4';
   if (style === 'dotted') return '2 4';
   if (style === 'dashdot') return '6 4 2 4';
@@ -90,7 +91,7 @@ export function recompactSeriesConfig(columns, activeYIndices) {
     }
     state.seriesConfig[colIdx].color = palette()[k % palette().length];
     // Points without a line are a kind of plot, not a dash pattern: kept.
-    if (state.seriesConfig[colIdx].style !== 'points') {
+    if (state.seriesConfig[colIdx].style !== 'points' && state.seriesConfig[colIdx].style !== 'sticks') {
       state.seriesConfig[colIdx].style = state.defaultStyles[Math.floor(k / state.defaultColors.length) % state.defaultStyles.length];
     }
     if (state.seriesWidthLocked) {
@@ -244,7 +245,13 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
   // nothing to plot: never offered as X, never selected as Y, and listed
   // only with "Show empty/constant". Row numbers are not selected as Y.
   const profiles = Array.from({ length: numColumnas }, (_, i) => (rawColumns ? columnProfile(rawColumns[i]) : { kind: 'data' }));
-  const useless = (i) => isUninformative(profiles[i]);
+  // A few values named as Y by index, or asked to be drawn as sticks or
+  // points (a reference pattern's lines, a handful of measurements), are
+  // data, not a stray flag.
+  const namedY = Array.isArray(state.columnConfig?.selectedY) ? new Set(state.columnConfig.selectedY) : new Set();
+  const asked = (i) => profiles[i].kind === 'sparse' && profiles[i].count >= 3
+    && (namedY.has(i) || ['sticks', 'points'].includes(state.seriesConfig?.[i]?.style));
+  const useless = (i) => isUninformative(profiles[i]) && !asked(i);
 
   const cfgX = parseInt(state.columnConfig?.x);
   let xIndex;
@@ -488,6 +495,7 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
             <option value="dotted">··</option>
             <option value="dashdot">-·</option>
             <option value="points">${t('style_points')}</option>
+            <option value="sticks">${t('style_sticks')}</option>
           </select>
         </label>
         <label style="display:flex; align-items:center; gap:6px;">
@@ -512,7 +520,49 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
           <input type="range" class="y-width-slider" data-col="${i}" min="${MIN_WIDTH}" max="5" step="${STEP_WIDTH}" value="${currentWidth}" style="flex:1;" ${state.seriesWidthLocked ? 'disabled' : ''}>
           <input type="number" class="y-width-value width-input" data-col="${i}" min="${MIN_WIDTH}" max="${MAX_WIDTH}" step="${STEP_WIDTH}" value="${currentWidth.toFixed(2)}" ${state.seriesWidthLocked ? 'disabled' : ''}>
         </label>
+        <details class="y-more"><summary>${t('series_more')}</summary>
+          <label style="display:flex; align-items:center; gap:6px;" title="${t('series_marker_size_help')}">
+            <span style="min-width:45px;">${t('series_marker_size')}</span>
+            <input type="number" class="y-marker-size width-input" data-col="${i}" min="0" max="40" step="0.5" placeholder="${t('legend_auto')}">
+          </label>
+          <label style="display:flex; align-items:center; gap:6px;" title="${t('series_join_help')}">
+            <span style="min-width:45px;">${t('series_join')}</span>
+            <select class="y-join-select" data-col="${i}" style="flex:1; min-width:0; padding:2px; font-size:0.8rem;">
+              <option value="all">${t('series_join_all')}</option>
+              <option value="runs">${t('series_join_runs')}</option>
+            </select>
+          </label>
+          <label style="display:flex; align-items:center; gap:6px;">
+            <span style="min-width:45px;">${t('series_opacity')}</span>
+            <input type="number" class="y-opacity width-input" data-col="${i}" min="0" max="100" step="5" placeholder="100">
+            <span>%</span>
+          </label>
+        </details>
       `;
+      const conf0 = state.seriesConfig[i];
+      const sizeIn = panel.querySelector('.y-marker-size');
+      sizeIn.value = Number.isFinite(conf0.markerSize) ? String(conf0.markerSize) : '';
+      sizeIn.addEventListener('change', (e) => {
+        const v = e.target.value.trim();
+        if (v === '' || !Number.isFinite(Number(v))) delete state.seriesConfig[i].markerSize;
+        else state.seriesConfig[i].markerSize = Math.max(0, Math.min(40, Number(v)));
+        onSelectionChange();
+      });
+      const joinSel = panel.querySelector('.y-join-select');
+      joinSel.value = conf0.join === 'runs' ? 'runs' : 'all';
+      joinSel.addEventListener('change', (e) => {
+        if (e.target.value === 'runs') state.seriesConfig[i].join = 'runs';
+        else delete state.seriesConfig[i].join;
+        onSelectionChange();
+      });
+      const opIn = panel.querySelector('.y-opacity');
+      opIn.value = Number.isFinite(conf0.opacity) ? String(Math.round(conf0.opacity * 100)) : '';
+      opIn.addEventListener('change', (e) => {
+        const v = e.target.value.trim();
+        if (v === '' || !Number.isFinite(Number(v)) || Number(v) >= 100) delete state.seriesConfig[i].opacity;
+        else state.seriesConfig[i].opacity = Math.max(0, Number(v)) / 100;
+        onSelectionChange();
+      });
 
       const styleSelect = panel.querySelector('.y-style-select');
       styleSelect.value = state.seriesConfig[i].style || 'solid';

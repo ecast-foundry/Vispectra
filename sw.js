@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = 'f399fdbe06e3';
+const VERSION = '3c619327a89c';
 const SHELL = [
   './',
   'index.html',
@@ -156,6 +156,7 @@ const SHELL = [
   'src/chem/catalog.js',
   'src/citation.js',
   'src/services/bugReport.js',
+  'src/docs/manifest.js',
   'src/chem/inchi.js',
   'src/services/configSpec.js',
   'src/plot/axes.js',
@@ -221,7 +222,6 @@ const SHELL = [
   'assets/brand/vispectra-mark-dark.svg',
   'css/docs.css',
   'src/docs/app.js',
-  'src/docs/manifest.js',
   'src/docs/markdown.js',
   'src/docs/search.js',
   'src/docs/operations.js',

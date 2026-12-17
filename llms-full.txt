@@ -294,6 +294,10 @@ Vispectra works the same on a tablet, in landscape too. Two fingers zoom
 back to the home view. A tap on the plot shows the X reading. The **phone**
 button next to the plot shows a QR code to open Vispectra on another device.
 
+Held upright, the plot stays at the top while the panels scroll under it,
+so a smoothing or a baseline shows as you choose it. The **pin** next to
+the plot lets it go (and shows the range panel again).
+
 ## Install it as an app
 
 Vispectra can be installed from the browser: it gets its own icon and
@@ -768,6 +772,12 @@ The look of the figure.
 
 - `fontFamily` (`cm` \| `serif` \| `sans`): Computer Modern (as LaTeX), a serif or a sans-serif font.
 - `frame` (boolean): A box around the plot.
+- `frameSides` (`box` \| `left_bottom` \| `left` \| `bottom` \| `none`): Which sides of the plot are drawn: box (four), left_bottom (the two axes), left, bottom or none (ticks only). Over frame when given.
+- `axisColor` (string): Colour of the axis lines, ticks and numbers (#rrggbb; empty: black).
+- `plotBackground` (string): Colour behind the data, inside the axes (#rrggbb; empty: none).
+- `gridDash` (`solid` \| `dashed` \| `dotted`): The grid lines: solid, dashed or dotted.
+- `titleAlign` (`center` \| `left` \| `right`): The title over the plot: centred, or flush with its left or right side.
+- `gridColor` (string): Colour of the grid lines (#rrggbb; the minor ones halfway to white; empty: light grey).
 - `tickDirection` (`in` \| `out` \| `inout`): Ticks inside, outside or across the axis.
 - `mirrorTicks` (boolean): Ticks on the top and right sides too.
 - `grid` (`none` \| `major` \| `both`): Grid lines: none, at major ticks, or at both.
@@ -1874,7 +1884,15 @@ Choose the axis with **X | Y** and set its title, scale (linear or log),
 major ticks (automatic, a fixed number, or every so often), minor ticks
 between them, number format and **Reverse** (handy for IR, high to low).
 Below, for both axes: a box around the plot, where ticks point, ticks on all
-four sides, grid, exponents as ×10ⁿ and line widths.
+four sides, grid, exponents as ×10ⁿ and line widths. Their **More
+options**: which sides are drawn (a box, the two axes, only the left or the
+bottom one, or none: ticks alone), the colour of the axes (lines, ticks and
+numbers), a colour behind the data, and the grid's colour. In a recipe:
+`graph: {frameSides: left_bottom, axisColor: '#1e5a9c', plotBackground:
+'#f4f1e8', gridColor: '#c8b88a'}`.
+
+The grid lines can be dashed or dotted (`gridDash`), and the title, in
+**Text**, flush left or right (`titleAlign`).
 
  with its title, scale and ticks; below, the frame, ticks and grid of both.")
 
@@ -1942,6 +1960,15 @@ in the emptiest corner. Its **More options**: columns, the last curve
 first, a title, alignment and a box when it is beside or below the plot,
 distance from it, background and its opacity, margins, row height, the
 line sample, the text colour and the column width.
+
+Each curve's style can also be **Points only** (measurements: every
+sample, no line) or **Sticks from zero** (a reference pattern of XRD, a
+mass spectrum: a vertical line to each value; a column with a few values
+among empty rows works). Its **More**: the markers' own size (0: none, the
+error bars alone), a line **by runs of X** (it breaks where X turns back,
+so repeated measurements 1…5, 1…5 are not joined end to start) and the
+line's opacity. In a recipe: `series: {2: {style: sticks}, 1: {join: runs,
+markerSize: 8, opacity: 0.6}}`.
 
 
 , entries in a column or a row, and the frame.")
@@ -2239,11 +2266,11 @@ part of the drawing: they are exported (SVG, PNG, PDF) and go into a
 
 | Tool | Placed with | Options |
 | --- | --- | --- |
-| Text | a click | several lines, LaTeX-style formatting, size, colour, bold, italic, alignment |
+| Text | a click | several lines, LaTeX-style formatting, size, colour, bold, italic, alignment, turned (any angle), a white outline so it reads over the curves, a box (colour, border) |
 | Arrow, Line | a drag | width, dash, heads (none, end, start, both), head size |
 | Curved arrow | a drag; the middle handle bends it | heads, full or half head (one electron), bend |
 | Brace, Bracket | a drag from one end to the other | depth, side, a label |
-| Rectangle, Ellipse | a drag | stroke, fill and its opacity, behind the data |
+| Rectangle, Ellipse | a drag | stroke, fill and its opacity, behind the data, a text inside, rounded corners (rectangle) |
 | Vertical line, Horizontal line | a click | a label (`λ = {x} nm`) that moves along, changes side, stands off and turns |
 | Image | choose the file and drag (one click: its own proportions) | opacity, behind the data |
 | Structures | the button makes the box at once | molecules from SMILES or InChI, in a grid; see below |

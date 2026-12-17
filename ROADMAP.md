@@ -152,7 +152,9 @@ There are no dates. Milestones are completed when they are ready.
       over a control, on keyboard focus, or a long press on touch, a card
       says what it does; Esc closes it. Texts in `locales/*.js`
       (`data-help`); the page's `title` help is taken over by the card.
-- [ ] A link from the card to the docs page of the control.
+- [x] A link from the card to the docs page of the control (`data-doc`
+      on each region; an operation: its card in the reference; the figure
+      tabs: their heading), and `F1` while the card shows.
 - [x] The guide (`docs.html`, `src/docs/`): every user doc of `docs/` in
       one page, English and Spanish, with a search (accents ignored), the
       pages on the left, "on this page" on the right; the operations
@@ -216,8 +218,10 @@ There are no dates. Milestones are completed when they are ready.
 - [x] Tablets lying down (900-1099 px, and touch screens up to 1400 px):
       the plot on the left held in view, every panel in one column on the
       right.
-- [ ] Phones and tablets: side panels as sheets, touch review on real
-      devices (iOS Safari, Android Chrome).
+- [x] Phones and tablets upright: the plot pinned at the top (under half
+      the screen) while the panels scroll under it, as a sheet; a pin in
+      the work bar lets it go and shows the range panel again.
+- [ ] Touch review on real devices (iOS Safari, Android Chrome).
 - [x] No third-party requests: jsPDF and svg2pdf (`assets/vendor/`) and
       the PDF fonts (`assets/fonts/pdf/`, SIL OFL) are in the repository;
       PDF export works offline.
@@ -581,11 +585,15 @@ defaults draw what was drawn before.
       separator and box outside, background colour and opacity, inner
       margin, row height, line sample, text colour, column width. Outside
       it takes the width of its names (it was a fixed 170 px column).
-- [ ] The axes frame: colour, which sides, the plot's background.
-- [ ] Shapes and notes: rounded corners, text inside a shape, a background
-      or halo behind a text, rotation of any text.
-- [ ] The rest, as they are found: grid colour and line, curve opacity,
-      marker size, title alignment…
+- [x] The axes frame: colour (lines, ticks, numbers), which sides
+      (box, two axes, left, bottom, none; mirrored ticks only where a side
+      is drawn), the plot's background, the grid's colour.
+- [x] Shapes and notes: rounded corners, text inside a shape, a box
+      (colour, border) or a white halo behind a text, a text turned at any
+      angle.
+- [x] The rest found so far: the grid's colour and line (solid, dashed,
+      dotted), a curve's opacity and marker size, the title's alignment.
+      More as they are found.
 - [x] **Axis numbers that never overlap (rigour, not taste)**
       (`src/plot/ticks.js`). Before, the step was a round number near
       range/6, chosen without measuring the labels or the axis length,
@@ -642,13 +650,15 @@ defaults draw what was drawn before.
       zoom on the segments (today zoom with the range panel), a Y range
       typed per segment, notes on any segment (today the first), a
       segment's own log/format, and a broken axis.
-- [ ] **Measured points, not a line:** today each curve can be **Only
-      points** (Series tab; every sample drawn, no line joining them, the
-      X axis widened so the end points are not cut). Room still needed: a
-      marker size of its own (today it follows the line width), stems from
-      zero (sticks: reference patterns of XRD, mass spectra), points with
-      their error bars only, a line joining only within a group (a series
-      of measurements per sample), and a recipe default per technique.
+- [x] **Measured points, not a line:** each curve can be **Only points**
+      (every sample, no line, X widened so the end points are not cut) or
+      **Sticks from zero** (reference patterns of XRD, mass spectra; a
+      column with a few values among empty rows is drawn when named or
+      styled so). Per curve: a marker size of its own (0: none, the error
+      bars alone), a line joined only within runs of X (repeated
+      measurements per sample), the line's opacity.
+      Not done: a default style per technique in recipes (a recipe already
+      sets each curve's style).
 - [ ] **A review of figure design practice** (Cleveland, Tufte, Wilke's
       *Fundamentals of Data Visualization*, journals' figure guides)
       turned into a checklist of what Vispectra must allow, and checked

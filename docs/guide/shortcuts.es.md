@@ -11,7 +11,7 @@
 | `Ctrl` + `K` | Buscar una operación por su número, símbolo o nombre (`16`, `Ar`, `línea base`) y aplicarla con `Enter`; también abre un archivo, los modos o esta guía |
 | `Alt` + `1` · `2` · `3` | Análisis · Gráfica · Infografía |
 | `?` | La lista de atajos |
-| `F1` | Esta guía |
+| `F1` | Esta guía (sobre un control con su tarjeta a la vista: su página) |
 | Doble clic en la gráfica | Volver a la vista de inicio |
 | Flechas en las pestañas | Pasar de una pestaña a otra |
 | `Esc` | Cerrar una ayuda, un diálogo o una edición |
@@ -45,6 +45,9 @@ deshace el texto, no la figura.
 
 Deja el puntero quieto sobre un control y aparece una tarjeta que explica qué
 hace. También aparece al llegar con el teclado (`Tab`). `Esc` la cierra.
+Su última línea lleva a la página de esta guía sobre ese control (una
+operación: su ficha en la referencia); `F1` mientras se ve la tarjeta hace
+lo mismo.
 
 ![Una tarjeta de ayuda](../img/es/help-card.webp "El puntero quieto sobre la ficha Savitzky–Golay: la tarjeta dice qué hace y cuándo conviene.")
 

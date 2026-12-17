@@ -129,7 +129,7 @@ export function applySamples(project, seriesConfig, indices, { nameOf = () => ''
       if (HEX.test(s.color || '')) conf.color = s.color;
       // Its shape, whenever the figure draws shapes (markers on, points only).
       if (s.marker) conf.sampleMarker = s.marker; else delete conf.sampleMarker;
-      if (conf.style !== 'points') {
+      if (conf.style !== 'points' && conf.style !== 'sticks') {
         const base = LINE_STYLES.indexOf(s.line);
         conf.style = LINE_STYLES[((base < 0 ? 0 : base) + k) % LINE_STYLES.length];
       }

@@ -70,7 +70,7 @@ import { onDesktopDrop, launchedFiles, launchedLink, isDesktop, fetchViaApp } fr
 import { initFigureTabs, renderFigureTabs, showFigureTab } from './ui/figureTabs.js';
 import { setDirectEditHooks } from './plot/directEdit.js';
 import { initPhonePanel } from './ui/phonePanel.js';
-import { initHelpCard } from './ui/helpCard.js';
+import { initHelpCard, helpDocShown } from './ui/helpCard.js';
 import { observeTexFields } from './ui/texToolbar.js';
 import { loadChem } from './chem/structures.js';
 import { createHistory, historySnapshot } from './ui/history.js';
@@ -464,9 +464,15 @@ export function initUI(procesarFn, graficarFn) {
   steadyProbe.setAttribute('aria-hidden', 'true');
   steadyProbe.style.cssText = 'position:fixed;left:-10px;top:0;width:1px;height:100vh;height:100svh;visibility:hidden;pointer-events:none';
   document.body.append(steadyProbe);
+  // Upright and pinned at the top (css): under half the screen, so the
+  // panels below have room.
+  const uprightQuery = window.matchMedia('(max-width: 1099px) and (orientation: portrait)');
   const screenCapH = () => {
     const bar = document.querySelector('.work-bar');
     const h = steadyProbe.offsetHeight || window.innerHeight;
+    if (uprightQuery.matches && document.body.classList.contains('has-data') && !document.body.classList.contains('plot-unpinned')) {
+      return Math.max(160, Math.round(h * 0.45) - (bar?.offsetHeight || 0));
+    }
     return Math.max(160, h - (bar?.offsetHeight || 0) - 28);
   };
   // Returns true when the plot must be redrawn (new size).
@@ -737,11 +743,27 @@ export function initUI(procesarFn, graficarFn) {
     docsFrame.focus();
   };
   document.getElementById('btnGuide')?.addEventListener('click', () => openGuide());
+  // ── Phone upright: the plot pinned at the top (css), or let go ──
+  const btnPin = document.getElementById('btnPinPlot');
+  const mainPlot = document.querySelector('.app-layout > .main-plot');
+  const pinnedHeight = () => {
+    const pinned = mainPlot && getComputedStyle(mainPlot).position === 'sticky';
+    document.documentElement.style.setProperty('--pinned-h', pinned ? `${mainPlot.offsetHeight + 8}px` : '0px');
+  };
+  btnPin?.addEventListener('click', () => {
+    const off = document.body.classList.toggle('plot-unpinned');
+    btnPin.setAttribute('aria-pressed', String(!off));
+    pinnedHeight();
+    actualizarGrafico();
+  });
+  if (mainPlot && typeof ResizeObserver !== 'undefined') new ResizeObserver(pinnedHeight).observe(mainPlot);
+  window.addEventListener('vispectra:guide', (e) => openGuide(e.detail || 'start'));
   window.addEventListener('message', (e) => {
     if (e.source === docsFrame?.contentWindow && e.data?.type === 'vispectra:close-docs') docsDialog.close();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'F1') { e.preventDefault(); openGuide(e.shiftKey ? 'shortcuts' : 'start'); }
+    // F1 over a control whose help card shows: its page of the guide.
+    if (e.key === 'F1') { e.preventDefault(); openGuide(e.shiftKey ? 'shortcuts' : (helpDocShown() || 'start')); }
   });
   initPhonePanel();
   document.getElementById('btnShortcuts')?.addEventListener('click', () => document.getElementById('shortcutsDialog')?.showModal());

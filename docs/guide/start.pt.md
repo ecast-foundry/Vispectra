@@ -124,6 +124,11 @@ direção); um toque duplo volta à vista inicial. Um toque no gráfico mostra a
 leitura de X. O botão do **celular**, ao lado do gráfico, mostra um código QR
 para abrir o Vispectra em outro dispositivo.
 
+Na vertical, o gráfico fica no alto enquanto os painéis rolam por baixo,
+assim uma suavização ou uma linha de base aparecem enquanto você as escolhe.
+O **alfinete** ao lado do gráfico o solta (e volta a mostrar o painel de
+faixa).
+
 ## Instale como app
 
 O Vispectra pode ser instalado pelo navegador: ganha seu próprio ícone e sua

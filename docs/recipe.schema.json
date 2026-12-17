@@ -378,6 +378,50 @@
           "description": "A box around the plot.",
           "type": "boolean"
         },
+        "frameSides": {
+          "description": "Which sides of the plot are drawn: box (four), left_bottom (the two axes), left, bottom or none (ticks only). Over frame when given.",
+          "type": "string",
+          "enum": [
+            "box",
+            "left_bottom",
+            "left",
+            "bottom",
+            "none"
+          ]
+        },
+        "axisColor": {
+          "description": "Colour of the axis lines, ticks and numbers (#rrggbb; empty: black).",
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "plotBackground": {
+          "description": "Colour behind the data, inside the axes (#rrggbb; empty: none).",
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "gridDash": {
+          "description": "The grid lines: solid, dashed or dotted.",
+          "type": "string",
+          "enum": [
+            "solid",
+            "dashed",
+            "dotted"
+          ]
+        },
+        "titleAlign": {
+          "description": "The title over the plot: centred, or flush with its left or right side.",
+          "type": "string",
+          "enum": [
+            "center",
+            "left",
+            "right"
+          ]
+        },
+        "gridColor": {
+          "description": "Colour of the grid lines (#rrggbb; the minor ones halfway to white; empty: light grey).",
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
         "tickDirection": {
           "description": "Ticks inside, outside or across the axis.",
           "type": "string",
@@ -877,18 +921,40 @@
             "exclusiveMinimum": 0
           },
           "style": {
-            "description": "Line style.",
+            "description": "Line style; points: the samples alone, no line (measurements); sticks: a vertical line from zero to each sample (reference patterns of XRD, mass spectra).",
             "type": "string",
             "enum": [
               "solid",
               "dashed",
               "dotted",
-              "dashdot"
+              "dashdot",
+              "points",
+              "sticks"
             ]
           },
           "marker": {
             "description": "Marker shape.",
             "type": "string"
+          },
+          "markerSize": {
+            "description": "Size of its markers (px across at the usual text size; 0: none, the error bars alone). Without it, the size follows the line width.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 40
+          },
+          "join": {
+            "description": "all: one line through every sample; runs: the line breaks where X turns back, so repeated measurements (1…5, 1…5) are not joined end to start.",
+            "type": "string",
+            "enum": [
+              "all",
+              "runs"
+            ]
+          },
+          "opacity": {
+            "description": "Opacity of its line, 0–1.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
           },
           "errorColumn": {
             "description": "The column with its error bars.",

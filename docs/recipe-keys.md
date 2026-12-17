@@ -69,6 +69,12 @@ The look of the figure.
 
 - `fontFamily` (`cm` \| `serif` \| `sans`): Computer Modern (as LaTeX), a serif or a sans-serif font.
 - `frame` (boolean): A box around the plot.
+- `frameSides` (`box` \| `left_bottom` \| `left` \| `bottom` \| `none`): Which sides of the plot are drawn: box (four), left_bottom (the two axes), left, bottom or none (ticks only). Over frame when given.
+- `axisColor` (string): Colour of the axis lines, ticks and numbers (#rrggbb; empty: black).
+- `plotBackground` (string): Colour behind the data, inside the axes (#rrggbb; empty: none).
+- `gridDash` (`solid` \| `dashed` \| `dotted`): The grid lines: solid, dashed or dotted.
+- `titleAlign` (`center` \| `left` \| `right`): The title over the plot: centred, or flush with its left or right side.
+- `gridColor` (string): Colour of the grid lines (#rrggbb; the minor ones halfway to white; empty: light grey).
 - `tickDirection` (`in` \| `out` \| `inout`): Ticks inside, outside or across the axis.
 - `mirrorTicks` (boolean): Ticks on the top and right sides too.
 - `grid` (`none` \| `major` \| `both`): Grid lines: none, at major ticks, or at both.

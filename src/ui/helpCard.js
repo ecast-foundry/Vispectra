@@ -9,14 +9,23 @@
 //                     (moved to data-help-text, so the browser's own
 //                     tooltip does not show it twice)
 // The text stays in the element as aria-description for screen readers.
+//
+// The guide: the region a control sits in names its page (data-doc =
+// "page", "page/heading-id", "page/@key": the heading id of the language,
+// t('docs_anchor_key')). The card ends with a link to it, and F1 while
+// the card shows opens that page (helpDocShown).
 // ============================================================
-import { t } from '../i18n.js';
+import { t, getLanguage } from '../i18n.js';
+import { DOC_PAGES } from '../docs/manifest.js';
 
 const DELAY = 600;
 const PRESS = 500;
 let card = null;
 let timer = null;
 let shownFor = null;
+// Leaving a control whose card has a link: a moment to reach the card.
+let leaving = null;
+const GRACE = 300;
 
 /** The help text of `el`, or ''. */
 export function helpTextOf(el, tr = t) {
@@ -26,6 +35,21 @@ export function helpTextOf(el, tr = t) {
     return s && s !== el.dataset.help ? s : '';
   }
   return el.dataset?.helpText || '';
+}
+
+/** The guide page of `el` ("figure/axes", "operations/smooth"…), or ''. */
+export function docOf(el, tr = t) {
+  const raw = el?.closest?.('[data-doc]')?.dataset.doc || '';
+  if (!raw) return '';
+  const [page, anchor = ''] = raw.split('/');
+  if (!DOC_PAGES[page]) return '';
+  const a = anchor.startsWith('@') ? tr(`docs_anchor_${anchor.slice(1)}`) : anchor;
+  return a && a !== `docs_anchor_${anchor.slice(1)}` ? `${page}/${a}` : page;
+}
+
+/** The guide page of the control whose card shows now, or ''. */
+export function helpDocShown() {
+  return shownFor && card && !card.hidden ? docOf(shownFor) : '';
 }
 
 const target = (node) => node?.closest?.('[data-help], [data-help-text], [title]:not(svg [title]):not(iframe)');
@@ -47,6 +71,8 @@ function adopt(el) {
 }
 
 function hide() {
+  clearTimeout(leaving);
+  leaving = null;
   clearTimeout(timer);
   timer = null;
   shownFor = null;
@@ -63,7 +89,19 @@ function show(el) {
     card.id = 'helpCard';
     document.body.append(card);
   }
-  card.textContent = text;
+  card.replaceChildren(document.createTextNode(text));
+  const doc = docOf(el);
+  if (doc) {
+    const page = DOC_PAGES[doc.split('/')[0]];
+    const go = document.createElement('button');
+    go.type = 'button';
+    go.className = 'help-card__doc';
+    go.textContent = t('help_card_guide', { page: page.title[getLanguage()] || page.title.en });
+    // Not taking the focus (that would close the card before the click).
+    go.addEventListener('pointerdown', (e) => e.preventDefault());
+    go.addEventListener('click', () => { hide(); window.dispatchEvent(new CustomEvent('vispectra:guide', { detail: doc })); });
+    card.append(go);
+  }
   card.hidden = false;
   shownFor = el;
   // Below the control, else above; inside the window.
@@ -85,16 +123,26 @@ function later(el, ms) {
 export function initHelpCard(root = document) {
   root.addEventListener('pointerover', (e) => {
     if (e.pointerType === 'touch') return;
+    // Over the card itself (to reach its link): it stays.
+    if (card && card.contains(e.target)) { clearTimeout(leaving); return; }
     const el = target(e.target);
     if (!el) { if (shownFor) hide(); return; }
     adopt(el);
-    if (el === shownFor) return;
+    if (el === shownFor) { clearTimeout(leaving); return; }
     hide();
     later(el, DELAY);
   });
   root.addEventListener('pointerout', (e) => {
     const el = target(e.target);
-    if (el && !el.contains(e.relatedTarget)) hide();
+    if (card && (card.contains(e.relatedTarget) || card.contains(e.target))) {
+      // Leaving the card for elsewhere than its control: it goes.
+      if (card.contains(e.target) && !card.contains(e.relatedTarget) && !shownFor?.contains(e.relatedTarget)) hide();
+      return;
+    }
+    if (el && !el.contains(e.relatedTarget)) {
+      if (el === shownFor && card?.querySelector('.help-card__doc')) { clearTimeout(leaving); leaving = setTimeout(hide, GRACE); }
+      else hide();
+    }
   });
   // Keyboard: on focus, shortly (not on clicks: :focus-visible).
   root.addEventListener('focusin', (e) => {
@@ -108,6 +156,7 @@ export function initHelpCard(root = document) {
   root.addEventListener('focusout', hide);
   root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && shownFor) hide(); }, true);
   root.addEventListener('pointerdown', (e) => {
+    if (card && card.contains(e.target)) return;
     hide();
     if (e.pointerType !== 'touch') return;
     const el = target(e.target);

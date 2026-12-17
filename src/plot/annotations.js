@@ -13,10 +13,13 @@
 // corner; for a logo or a note that stays put).
 //
 //   { id, type, space, p1, p2?, color, width, dash, ...per type }
-//   text     text (lines; ^sup _sub; {x} {y} = its position), size, bold, italic, align
+//   text     text (lines; ^sup _sub; {x} {y} = its position), size, bold, italic, align,
+//            rotate (degrees), halo (a white outline under the letters), boxed
+//            (a box of colour `background` behind it, `border` around it)
 //   arrow    head: none | end | start | both, headSize     (a line: head none)
 //   bracket  shape: brace | bracket, depth, flip, text, size
-//   rect, ellipse  fill, fillOpacity, behind (under the curves: a shaded band)
+//   rect, ellipse  fill, fillOpacity, behind (under the curves: a shaded band),
+//            text inside (centred, size), radius (rounded corners of a rect)
 //   vline, hline   text ({x} / {y}: the value), size        (x = …, y = …)
 //   image    href (data:image/…), opacity
 //   curve    a curved arrow (mechanisms): bend (−1…1 of its length, the
@@ -50,11 +53,11 @@ export function newAnnotation(type, p1, p2 = null, space = 'data', extra = {}) {
   const base = { id: newId(), type, space, p1: [...p1], color: '#222222', width: 1.2, dash: 'solid' };
   const two = TWO_POINT.has(type) ? { p2: [...(p2 || p1)] } : {};
   const byType = {
-    text: { text: 'Texto', size: 13, bold: false, italic: false, align: 'start' },
+    text: { text: 'Texto', size: 13, bold: false, italic: false, align: 'start', rotate: 0, halo: false, boxed: false, background: '#ffffff', border: false },
     arrow: { head: 'end', headSize: 8 },
     bracket: { shape: 'brace', depth: 10, flip: false, text: '', size: 12 },
-    rect: { fill: '#1f77b4', fillOpacity: 0, behind: true },
-    ellipse: { fill: '#1f77b4', fillOpacity: 0, behind: true },
+    rect: { fill: '#1f77b4', fillOpacity: 0, behind: true, radius: 0, text: '', size: 12 },
+    ellipse: { fill: '#1f77b4', fillOpacity: 0, behind: true, text: '', size: 12 },
     // The label: where along the line (0…1), on which side, how far, turned.
     vline: { text: '{x}', size: 11, dash: 'dashed', color: '#555555', labelAt: 0, labelSide: 'after', labelOffset: 3, labelRotate: 0 },
     hline: { text: '{y}', size: 11, dash: 'dashed', color: '#555555', labelAt: 1, labelSide: 'after', labelOffset: 3, labelRotate: 0 },
@@ -86,6 +89,9 @@ export function sanitizeAnnotations(list) {
     }
     if (!HEX.test(a.color)) a.color = '#222222';
     if (a.fill !== undefined && !HEX.test(a.fill)) a.fill = '#1f77b4';
+    if (a.background !== undefined && !HEX.test(a.background)) a.background = '#ffffff';
+    if (a.rotate !== undefined) a.rotate = Math.max(-180, Math.min(180, a.rotate));
+    if (a.radius !== undefined) a.radius = Math.max(0, Math.min(200, a.radius));
     if (!DASHES.includes(a.dash)) a.dash = 'solid';
     if (a.head !== undefined && !HEADS.includes(a.head)) a.head = 'end';
     if (a.shape !== undefined && !['brace', 'bracket'].includes(a.shape)) a.shape = 'brace';
@@ -443,10 +449,11 @@ function drawMolecules(g, a, box, { fontStack, editing }) {
 }
 
 /** The box of a label turned ±90° about (x, y). */
-function rotatedBox(b, deg, x, y) {
-  const s = deg === 90 ? 1 : -1;
+/** The box that holds box b turned `deg` degrees about (x, y). */
+export function rotatedBox(b, deg, x, y) {
+  const r = (deg * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
   const pts = [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]]
-    .map(([px, py]) => [x - s * (py - y), y + s * (px - x)]);
+    .map(([px, py]) => [x + c * (px - x) - s * (py - y), y + s * (px - x) + c * (py - y)]);
   const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
   return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
 }
@@ -484,9 +491,30 @@ export function drawAnnotations(svg, list, view, { fontStack = 'serif', selected
     const stroke = { stroke: a.color, 'stroke-width': a.width, 'stroke-dasharray': dashOf(a), fill: 'none' };
 
     if (a.type === 'text') {
-      const t = drawText(g, fillTemplate(a.text, a, view), x1, y1, { size: a.size, color: a.color, fontStack, anchor: a.align, bold: a.bold, italic: a.italic });
-      const b = bbox(t);
-      if (b) hit.boxes.push(b);
+      // Turned about its anchor; a box or a halo behind the letters.
+      const deg = Number.isFinite(a.rotate) ? a.rotate : 0;
+      const gt = deg ? el('g', { transform: `rotate(${f(deg)} ${f(x1)} ${f(y1)})` }) : g;
+      if (deg) g.appendChild(gt);
+      const opts = { size: a.size, color: a.color, fontStack, anchor: a.align, bold: a.bold, italic: a.italic };
+      const label = fillTemplate(a.text, a, view);
+      const t = drawText(gt, label, x1, y1, opts);
+      let b = bbox(t);
+      if (a.halo) {
+        const back = drawText(gt, label, x1, y1, { ...opts, color: '#ffffff' });
+        back.setAttribute('stroke', '#ffffff');
+        back.setAttribute('stroke-width', f(Math.max(2, a.size * 0.22)));
+        back.setAttribute('stroke-linejoin', 'round');
+        gt.insertBefore(back, t);
+      }
+      if (a.boxed && b) {
+        const pad = Math.max(2, a.size * 0.3);
+        b = { x: b.x - pad, y: b.y - pad * 0.6, w: b.w + 2 * pad, h: b.h + 1.2 * pad };
+        gt.insertBefore(el('rect', {
+          x: f(b.x), y: f(b.y), width: f(b.w), height: f(b.h), rx: f(pad * 0.6),
+          fill: a.background, stroke: a.border ? a.color : 'none', 'stroke-width': a.border ? 0.8 : null,
+        }), gt.firstChild);
+      }
+      if (b) hit.boxes.push(deg ? rotatedBox(b, deg, x1, y1) : b);
     } else if (a.type === 'arrow') {
       const s = a.headSize * Math.max(0.8, a.width / 1.2);
       const len = Math.hypot(x2 - x1, y2 - y1) || 1;
@@ -548,9 +576,17 @@ export function drawAnnotations(svg, list, view, { fontStack = 'serif', selected
     } else if (a.type === 'rect' || a.type === 'ellipse') {
       const x = Math.min(x1, x2), y = Math.min(y1, y2), w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);
       const fill = a.fillOpacity > 0 ? { fill: a.fill, 'fill-opacity': a.fillOpacity } : { fill: 'none' };
+      const rr = a.type === 'rect' && a.radius > 0 ? f(Math.min(a.radius, w / 2, h / 2)) : null;
       g.appendChild(a.type === 'rect'
-        ? el('rect', { x: f(x), y: f(y), width: f(w), height: f(h), ...stroke, ...fill })
+        ? el('rect', { x: f(x), y: f(y), width: f(w), height: f(h), rx: rr, ry: rr, ...stroke, ...fill })
         : el('ellipse', { cx: f(x + w / 2), cy: f(y + h / 2), rx: f(w / 2), ry: f(h / 2), ...stroke, ...fill }));
+      if (a.text) {
+        // Centred in the shape, the lines stacked about the middle.
+        const n = String(a.text).split('\n').length;
+        const t = drawText(g, fillTemplate(a.text, a, view), x + w / 2, y + h / 2 + a.size * 0.35 - ((n - 1) * 1.2 * a.size) / 2, { size: a.size, color: a.color, fontStack, anchor: 'middle' });
+        const bb = bbox(t);
+        if (bb) hit.boxes.push(bb);
+      }
       if (a.fillOpacity > 0) hit.boxes.push({ x, y, w, h });
       else if (a.type === 'rect') hit.segs.push([x, y, x + w, y], [x + w, y, x + w, y + h], [x, y + h, x + w, y + h], [x, y, x, y + h]);
       else {

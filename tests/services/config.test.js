@@ -136,3 +136,25 @@ test('the title and the legend travel in the config', () => {
   const bad = configToStatePatch({ graph: { legend: { show: 'yes', position: 'middle' } } });
   assert.deepEqual(bad.graphConfig.legend, { show: false, position: 'auto', layout: 'vertical' });
 });
+
+test('the axes frame: sides, colours and background go out and come back; bad ones are dropped', () => {
+  const p = configToStatePatch({ graph: { frameSides: 'left_bottom', axisColor: '#1e5a9c', plotBackground: '#f4f1e8', gridColor: '#c8b88a' } });
+  assert.deepEqual(
+    { frameSides: p.graphConfig.frameSides, axisColor: p.graphConfig.axisColor, plotBackground: p.graphConfig.plotBackground, gridColor: p.graphConfig.gridColor },
+    { frameSides: 'left_bottom', axisColor: '#1e5a9c', plotBackground: '#f4f1e8', gridColor: '#c8b88a' });
+  const bad = configToStatePatch({ graph: { frameSides: 'diagonal', axisColor: 'blue', plotBackground: 'url(x)' } });
+  assert.equal(bad.graphConfig.frameSides, undefined);
+  assert.equal(bad.graphConfig.axisColor, undefined);
+  assert.equal(bad.graphConfig.plotBackground, undefined);
+  // Written only when set: a config without them stays as it was.
+  const plain = stateToConfig(appState);
+  assert.equal('frameSides' in plain.graph, false);
+  const set = stateToConfig({ ...appState, graphConfig: { ...appState.graphConfig, frameSides: 'none', plotBackground: '#ffffff' } });
+  assert.equal(set.graph.frameSides, 'none');
+  assert.equal(set.graph.plotBackground, '#ffffff');
+  const more = configToStatePatch({ graph: { gridDash: 'dotted', titleAlign: 'left' } });
+  assert.equal(more.graphConfig.gridDash, 'dotted');
+  assert.equal(more.graphConfig.titleAlign, 'left');
+  assert.equal(configToStatePatch({ graph: { gridDash: 'wavy', titleAlign: 'up' } }).graphConfig.gridDash, undefined);
+  assert.equal('gridDash' in plain.graph, false, 'the defaults are not written');
+});

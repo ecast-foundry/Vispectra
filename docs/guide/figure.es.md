@@ -82,7 +82,16 @@ logarítmica), marcas principales (automáticas, un número fijo o cada cierto
 paso), marcas pequeñas entre ellas, formato de los números e **Invertir**
 (útil en IR, de mayor a menor). Abajo, para los dos ejes: caja alrededor,
 hacia dónde apuntan las marcas, marcas en los cuatro lados, cuadrícula,
-exponentes como ×10ⁿ y grosor de las líneas.
+exponentes como ×10ⁿ y grosor de las líneas. En sus **Más opciones**: qué
+lados se dibujan (caja, los dos ejes, solo el izquierdo o el inferior, o
+ninguno: solo las marcas), el color de los ejes (líneas, marcas y números),
+un color detrás de los datos y el de la cuadrícula. En una receta:
+`graph: {frameSides: left_bottom, axisColor: '#1e5a9c', plotBackground:
+'#f4f1e8', gridColor: '#c8b88a'}`.
+
+Las líneas de la cuadrícula pueden ser discontinuas o punteadas
+(`gridDash`), y el título, en **Texto**, alineado a la izquierda o a la
+derecha (`titleAlign`).
 
 ![La pestaña Ejes](../img/es/tab-axes.webp "Ejes: arriba, el eje que se edita (X o Y) con su título, escala y marcas; abajo, el marco, las marcas y la cuadrícula de los dos.")
 
@@ -147,6 +156,16 @@ que piden los segmentos. El zoom se hace con el rango bajo la figura.
 los **marcadores**. **Leyenda** la muestra u oculta; el dibujito de la figura
 te deja elegir dónde con un clic, o **Automática**, que la pone en la
 esquina más libre.
+
+El estilo de cada curva también puede ser **Solo puntos** (mediciones:
+cada muestra, sin línea) o **Varillas desde cero** (un patrón de
+referencia de DRX, un espectro de masas: una línea vertical hasta cada
+valor; sirve una columna con pocos valores entre filas vacías). Sus
+**Más**: el tamaño propio de los marcadores (0: ninguno, solo las barras de
+error), una línea **por tramos de X** (se corta donde X da la vuelta, así
+mediciones repetidas 1…5, 1…5 no se unen del final al inicio) y la
+opacidad de la línea. En una receta: `series: {2: {style: sticks}, 1:
+{join: runs, markerSize: 8, opacity: 0.6}}`.
 
 ![La pestaña Series](../img/es/tab-series.webp "Series: cada serie con su casilla, color y estilo; abajo, los marcadores.")
 

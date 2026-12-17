@@ -16,11 +16,11 @@ entram num [mosaico](mosaic.pt.md) ou num [infográfico](infographic.pt.md).
 
 | Ferramenta | Coloca-se com | Opções |
 | --- | --- | --- |
-| Texto | clique | várias linhas, formatação como no LaTeX, tamanho, cor, negrito, itálico, alinhamento |
+| Texto | clique | várias linhas, formatação como no LaTeX, tamanho, cor, negrito, itálico, alinhamento, giro (qualquer ângulo), um contorno branco para lê-lo sobre as curvas, um quadro (cor, borda) |
 | Seta, Linha | arrastar | espessura, traço, pontas (nenhuma, no fim, no início, ambas), tamanho da ponta |
 | Seta curva | arrastar; a alça do meio a curva | pontas, ponta completa ou meia (um elétron), curvatura |
 | Chave, Colchete | arrastar de uma ponta à outra | profundidade, lado, um rótulo |
-| Retângulo, Elipse | arrastar | traço, preenchimento e sua opacidade, atrás dos dados |
+| Retângulo, Elipse | arrastar | traço, preenchimento e sua opacidade, atrás dos dados, um texto dentro, cantos arredondados (retângulo) |
 | Linha vertical, Linha horizontal | clique | um rótulo (`λ = {x} nm`) que se move ao longo dela, de lado, se afasta e gira |
 | Imagem | você escolhe o arquivo e arrasta (um clique: sua própria proporção) | opacidade, atrás dos dados |
 | Estruturas | o botão cria a caixa na hora | moléculas a partir de SMILES ou InChI, em grade; ver abaixo |

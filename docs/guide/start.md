@@ -123,6 +123,10 @@ Vispectra works the same on a tablet, in landscape too. Two fingers zoom
 back to the home view. A tap on the plot shows the X reading. The **phone**
 button next to the plot shows a QR code to open Vispectra on another device.
 
+Held upright, the plot stays at the top while the panels scroll under it,
+so a smoothing or a baseline shows as you choose it. The **pin** next to
+the plot lets it go (and shows the range panel again).
+
 ## Install it as an app
 
 Vispectra can be installed from the browser: it gets its own icon and

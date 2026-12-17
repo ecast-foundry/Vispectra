@@ -11,7 +11,7 @@
 | `Ctrl` + `K` | Find an operation by its number, symbol or name (`16`, `Ar`, `baseline`) and apply it with `Enter`; also opens a file, the modes or this guide |
 | `Alt` + `1` · `2` · `3` | Analysis · Figure · Infographic |
 | `?` | The list of shortcuts |
-| `F1` | This guide |
+| `F1` | This guide (over a control whose help card shows: its page) |
 | Double click on the plot | Back to the home view |
 | Arrows on tabs | Move from tab to tab |
 | `Esc` | Close a help card, a dialog or an edit |
@@ -45,6 +45,9 @@ undoes the text, not the figure.
 
 Rest the pointer on a control and a card explains what it does. It also
 appears when you reach it with the keyboard (`Tab`). `Esc` closes it.
+Its last line leads to the page of this guide about that control (an
+operation: its card in the reference); `F1` while the card shows does the
+same.
 
 ![A help card](../img/en/help-card.webp "The pointer resting on the Savitzky–Golay tile: the card says what it does and when it helps.")
 

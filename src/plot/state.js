@@ -67,6 +67,12 @@ export const state = {
     // ── Style (Tier 1 + 2) ──
     fontFamily: 'cm',          // 'cm' | 'serif' | 'sans'
     frame: true,               // full box around plot
+    frameSides: '',            // '' (from frame) | 'box' | 'left_bottom' | 'left' | 'bottom' | 'none'
+    axisColor: '',             // '' = black; '#rrggbb' for lines, ticks and numbers
+    plotBackground: '',        // '' = none; '#rrggbb' behind the data
+    gridColor: '',             // '' = light grey
+    gridDash: 'solid',         // 'solid' | 'dashed' | 'dotted'
+    titleAlign: 'center',      // 'center' | 'left' | 'right'
     tickDirection: 'in',       // 'in' | 'out' | 'inout'
     mirrorTicks: true,         // ticks on top + right (no labels)
     grid: 'none',              // 'none' | 'major' | 'both'

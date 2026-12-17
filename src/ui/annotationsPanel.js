@@ -274,7 +274,13 @@ export function initAnnotationsPanel({ redraw, hasFigure = () => true } = {}) {
       sel('align', 'ann_align', ['start', 'middle', 'end']);
       check('bold', 'ann_bold');
       check('italic', 'ann_italic');
+      num('rotate', 'ann_rotate', { min: -180, max: 180, step: 5 });
+      check('halo', 'ann_halo');
+      check('boxed', 'ann_boxed');
+      color('background', 'ann_background');
+      check('border', 'ann_border');
     }
+    if (a.type === 'rect') num('radius', 'ann_radius', { min: 0, max: 200, step: 1 });
     if (a.type === 'molecules') wrap.append(moleculesEditor(a, changed));
     if (a.type !== 'image') color('color', a.type === 'molecules' ? 'mol_ink' : 'style_color');
     if (a.type === 'molecules') {

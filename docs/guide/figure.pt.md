@@ -82,7 +82,14 @@ logarítmica), marcas principais (automáticas, um número fixo ou a cada certo
 passo), marcas pequenas entre elas, formato dos números e **Inverter** (útil
 no IV, de maior a menor). Embaixo, para os dois eixos: caixa ao redor, para
 onde apontam as marcas, marcas nos quatro lados, grade, expoentes como ×10ⁿ
-e espessura das linhas.
+e espessura das linhas. Em **Mais opções**: quais lados são desenhados
+(caixa, os dois eixos, só o esquerdo ou o inferior, ou nenhum: só as
+marcas), a cor dos eixos (linhas, marcas e números), uma cor atrás dos
+dados e a da grade. Numa receita: `graph: {frameSides: left_bottom,
+axisColor: '#1e5a9c', plotBackground: '#f4f1e8', gridColor: '#c8b88a'}`.
+
+As linhas da grade podem ser tracejadas ou pontilhadas (`gridDash`), e o
+título, em **Texto**, alinhado à esquerda ou à direita (`titleAlign`).
 
 ![A aba Eixos](../img/pt/tab-axes.webp "Eixos: em cima, o eixo que está sendo editado (X ou Y) com seu título, escala e marcas; embaixo, a moldura, as marcas e a grade dos dois.")
 
@@ -147,6 +154,16 @@ pedem. O zoom se faz com o intervalo abaixo da figura.
 e os **marcadores**. **Legenda** a mostra ou oculta; o desenhinho da figura
 deixa você escolher onde com um clique, ou **Automática**, que a põe no
 canto mais livre.
+
+O estilo de cada curva também pode ser **Só pontos** (medições: cada
+amostra, sem linha) ou **Hastes desde zero** (um padrão de referência de
+DRX, um espectro de massas: uma linha vertical até cada valor; serve uma
+coluna com poucos valores entre linhas vazias). Seus **Mais**: o tamanho
+próprio dos marcadores (0: nenhum, só as barras de erro), uma linha **por
+trechos de X** (interrompe-se onde X volta, assim medições repetidas 1…5,
+1…5 não se unem do fim ao início) e a opacidade da linha. Numa receita:
+`series: {2: {style: sticks}, 1: {join: runs, markerSize: 8, opacity:
+0.6}}`.
 
 ![A aba Séries](../img/pt/tab-series.webp "Séries: cada série com sua caixinha, cor e estilo; embaixo, os marcadores.")
 

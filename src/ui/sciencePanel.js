@@ -454,6 +454,7 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
   function elementTile(id, onClick, label = t(`sci.op.${id}`)) {
     const b = button('', opTitle(id), onClick, 'sci-op sci-el');
     b.dataset.op = id;
+    b.dataset.doc = `operations/${id}`;
     b.dataset.stage = stageOf(id) || '';
     const n = document.createElement('span');
     n.className = 'sci-el__n';

@@ -19,6 +19,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is still found by its name, then by its SHA-256. Patterns and
   `per_file` with a folder (`drs/*.csv`) test the path, so one recipe per
   folder routes a mixed deposit.
+- **Phones and tablets upright:** the plot stays at the top while the
+  panels scroll under it, so a step shows as it is chosen; a pin lets it
+  go.
+- **Help that leads to the guide:** the help card ends with a link to the
+  page of the guide about that control (an operation: its card in the
+  reference); `F1` while the card shows opens it.
+- **Notes:** a text turned at any angle, with a white outline that keeps
+  it readable over the curves, or in a box (colour, border); rectangles
+  with rounded corners; a text inside a rectangle or an ellipse.
+- **Measured points and sticks:** a curve can be drawn as sticks from zero
+  (a reference XRD pattern, a mass spectrum; a column with a few values is
+  drawn when named or styled so). Per curve: a marker size of its own (0:
+  the error bars alone), a line that breaks where X turns back (repeated
+  measurements), and the line's opacity (`series: {N: {style: sticks,
+  markerSize, join: runs, opacity}}`).
+- **The axes frame:** which sides are drawn (a box, the two axes, one, or
+  none), the colour of the axes and their numbers, a colour behind the
+  data and the grid's colour (Figure → Axes → More options; `graph:
+  frameSides, axisColor, plotBackground, gridColor`); the grid dashed or
+  dotted (`gridDash`); the title flush left or right (`titleAlign`).
 - **The technique from the units:** UV-Vis, diffuse reflectance,
   fluorescence, IR, Raman, XRD, XPS or electrochemistry. Vispectra checks
   the values against it: X beyond what it covers (a unit read wrong),

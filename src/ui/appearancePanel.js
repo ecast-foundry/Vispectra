@@ -38,7 +38,8 @@ export function initAppearancePanel(onUpdate) {
         name: 'ap-font', label: t('text_font'), stack: true,
         options: [['cm', `<span class="font-cm">${t('style_font_cm')}</span>`], ['serif', `<span class="font-serif">${t('style_font_serif')}</span>`], ['sans', `<span class="font-sans">${t('style_font_sans')}</span>`]],
       })}
-      ${field({ label: t('appearance_title'), forId: 'ap-title', control: `<input type="text" data-tex id="ap-title" placeholder="${t('appearance_title_placeholder')}">` })}`)}
+      ${field({ label: t('appearance_title'), forId: 'ap-title', control: `<input type="text" data-tex id="ap-title" placeholder="${t('appearance_title_placeholder')}">` })}
+      ${segmented({ name: 'ap-title-align', label: t('title_align'), options: [['left', t('title_align_left')], ['center', t('title_align_center')], ['right', t('title_align_right')]] })}`)}
     ${group(t('text_size'), `
       ${field({ label: t('text_size_base'), forId: 'ap-size-base', control: '<div class="num-unit"><input type="number" id="ap-size-base" min="4" max="48" step="0.5" inputmode="decimal"><span>pt</span></div>', hintId: 'ap-size-hint' })}
       <details class="fig-more"><summary>${t('text_size_each')}</summary>
@@ -55,6 +56,18 @@ export function initAppearancePanel(onUpdate) {
     ${segmented({ name: 'ap-grid', label: t('style_grid'), options: [['none', t('style_grid_none')], ['major', t('style_grid_major')], ['both', t('style_grid_both')]] })}
     <div data-help="help_super_exp">${switchRow({ id: 'ap-super-exp', label: t('style_super_exponent') })}</div>
     <div class="field-pair">${LINE_SIZES.map(([k, key, step]) => field({ label: t(key), forId: `ap-size-${k}`, control: sizeInput(k, step) })).join('')}</div>
+    <details class="fig-more" id="ap-axes-more"><summary>${t('axes_more_options')}</summary>
+      <div class="fig-more__stack">
+        ${segmented({ name: 'ap-frame-sides', label: t('axes_sides'), options: [['box', t('axes_sides_box')], ['left_bottom', t('axes_sides_left_bottom')], ['left', t('axes_sides_left')], ['bottom', t('axes_sides_bottom')], ['none', t('axes_sides_none')]] })}
+        <div class="field-pair">
+          ${field({ label: t('axes_color'), forId: 'ap-axis-color', control: '<input type="color" id="ap-axis-color" class="ap-color">' })}
+          ${field({ label: t('axes_background'), forId: 'ap-plot-bg', control: '<input type="color" id="ap-plot-bg" class="ap-color">' })}
+          ${field({ label: t('axes_grid_color'), forId: 'ap-grid-color', control: '<input type="color" id="ap-grid-color" class="ap-color">' })}
+        </div>
+        ${segmented({ name: 'ap-grid-dash', label: t('axes_grid_dash'), options: [['solid', t('ann_dash_solid')], ['dashed', t('ann_dash_dashed')], ['dotted', t('ann_dash_dotted')]] })}
+        <button type="button" class="btn-secondary" id="ap-axes-reset">${t('axes_reset')}</button>
+      </div>
+    </details>
   `);
 
   // ── Series: markers, labels ──
@@ -130,6 +143,13 @@ export function initAppearancePanel(onUpdate) {
     $('ap-mirror-ticks').checked = c.mirrorTicks !== false;
     setSeg(boxAxes, 'ap-grid', c.grid || 'none');
     $('ap-super-exp').checked = c.useSuperExponent !== false;
+    setSeg(boxAxes, 'ap-frame-sides', c.frameSides || (c.frame !== false ? 'box' : 'left_bottom'));
+    const keepColor = (el, v, dflt) => { if (document.activeElement !== el) el.value = v || dflt; };
+    keepColor($('ap-axis-color'), c.axisColor, '#000000');
+    keepColor($('ap-plot-bg'), c.plotBackground, '#ffffff');
+    keepColor($('ap-grid-color'), c.gridColor, '#dddddd');
+    setSeg(boxAxes, 'ap-grid-dash', c.gridDash || 'solid');
+    setSeg(boxText, 'ap-title-align', c.titleAlign || 'center');
 
     setSeg(boxSeries, 'ap-markers', c.markers || 'none');
     setSeg(boxSeries, 'ap-marker-fill', c.markerFill || 'filled');
@@ -173,7 +193,16 @@ export function initAppearancePanel(onUpdate) {
 
   $('ap-title').addEventListener('input', (e) => { g().title = e.target.value; onUpdate(); });
   onSeg(boxText, 'ap-font', update((v) => { g().fontFamily = v; }));
-  $('ap-frame').addEventListener('change', update((e) => { g().frame = e.target.checked; }));
+  // The box switch and the sides: the switch is the quick form of the two
+  // usual choices (box or the two axes); the sides say any of them.
+  $('ap-frame').addEventListener('change', update((e) => { g().frame = e.target.checked; g().frameSides = ''; }));
+  onSeg(boxAxes, 'ap-frame-sides', update((v) => { g().frameSides = v; g().frame = v === 'box'; }));
+  $('ap-axis-color').addEventListener('input', (e) => { g().axisColor = e.target.value; onUpdate(); });
+  $('ap-plot-bg').addEventListener('input', (e) => { g().plotBackground = e.target.value; onUpdate(); });
+  $('ap-grid-color').addEventListener('input', (e) => { g().gridColor = e.target.value; onUpdate(); });
+  onSeg(boxAxes, 'ap-grid-dash', update((v) => { g().gridDash = v; }));
+  onSeg(boxText, 'ap-title-align', update((v) => { g().titleAlign = v; }));
+  $('ap-axes-reset').addEventListener('click', update(() => { Object.assign(g(), { frameSides: '', axisColor: '', plotBackground: '', gridColor: '', gridDash: 'solid' }); }));
   onSeg(boxAxes, 'ap-tick-dir', update((v) => { g().tickDirection = v; }));
   $('ap-mirror-ticks').addEventListener('change', update((e) => { g().mirrorTicks = e.target.checked; }));
   onSeg(boxAxes, 'ap-grid', update((v) => { g().grid = v; }));

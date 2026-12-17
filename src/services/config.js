@@ -3,7 +3,7 @@ import { resolveSizes } from '../plot/sizes.js';
 import { legendDiff } from '../plot/legendLayout.js';
 import { resolveStack } from '../plot/stack.js';
 import {
-  X_UNITS, Y_QUANTITIES, FRAME_MODES, AXIS_SCALES, AXIS_MODES, AXIS_FORMATS, AXIS_LIMITS, AXIS_FACTORS, AXIS_FACTOR_AT, AXIS_FACTOR_FORMS, FONT_FAMILIES, TICK_DIRECTIONS,
+  X_UNITS, Y_QUANTITIES, FRAME_SIDES, GRID_DASHES, TITLE_ALIGNS, FRAME_MODES, AXIS_SCALES, AXIS_MODES, AXIS_FORMATS, AXIS_LIMITS, AXIS_FACTORS, AXIS_FACTOR_AT, AXIS_FACTOR_FORMS, FONT_FAMILIES, TICK_DIRECTIONS,
   GRIDS, LEGEND_FRAMES, LEGEND_POSITIONS, LEGEND_LAYOUTS, TEMPLATES, MARKERS, MARKER_FILLS, MARKER_COUNT,
   TIME_UNITS, CONC_UNITS,
 } from './configSpec.js';
@@ -31,6 +31,12 @@ export function stateToConfig(state) {
     graph: {
       fontFamily:        state.graphConfig.fontFamily,
       frame:             state.graphConfig.frame,
+      ...(state.graphConfig.frameSides ? { frameSides: state.graphConfig.frameSides } : {}),
+      ...(state.graphConfig.axisColor ? { axisColor: state.graphConfig.axisColor } : {}),
+      ...(state.graphConfig.plotBackground ? { plotBackground: state.graphConfig.plotBackground } : {}),
+      ...(state.graphConfig.gridColor ? { gridColor: state.graphConfig.gridColor } : {}),
+      ...(state.graphConfig.gridDash && state.graphConfig.gridDash !== 'solid' ? { gridDash: state.graphConfig.gridDash } : {}),
+      ...(state.graphConfig.titleAlign && state.graphConfig.titleAlign !== 'center' ? { titleAlign: state.graphConfig.titleAlign } : {}),
       tickDirection:     state.graphConfig.tickDirection,
       mirrorTicks:       state.graphConfig.mirrorTicks,
       grid:              state.graphConfig.grid,
@@ -139,6 +145,12 @@ export function configToStatePatch(config) {
     const gc = patch.graphConfig;
     if (FONT_FAMILIES.includes(g.fontFamily))                    gc.fontFamily       = g.fontFamily;
     if (typeof g.frame === 'boolean')                            gc.frame            = g.frame;
+    if (FRAME_SIDES.includes(g.frameSides) || g.frameSides === '') gc.frameSides     = g.frameSides;
+    if (GRID_DASHES.includes(g.gridDash))                       gc.gridDash         = g.gridDash;
+    if (TITLE_ALIGNS.includes(g.titleAlign))                     gc.titleAlign       = g.titleAlign;
+    for (const k of ['axisColor', 'plotBackground', 'gridColor']) {
+      if (g[k] === '' || (typeof g[k] === 'string' && /^#[0-9a-fA-F]{6}$/.test(g[k]))) gc[k] = g[k];
+    }
     if (TICK_DIRECTIONS.includes(g.tickDirection))               gc.tickDirection    = g.tickDirection;
     if (typeof g.mirrorTicks === 'boolean')                      gc.mirrorTicks      = g.mirrorTicks;
     if (GRIDS.includes(g.grid))                                  gc.grid             = g.grid;

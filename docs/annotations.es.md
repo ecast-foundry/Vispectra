@@ -16,11 +16,11 @@ PDF) y entran en un [mosaico](mosaic.es.md) o una [infografía](infographic.es.m
 
 | Herramienta | Se coloca con | Opciones |
 | --- | --- | --- |
-| Texto | clic | varias líneas, formato como en LaTeX, tamaño, color, negrita, cursiva, alineación |
+| Texto | clic | varias líneas, formato como en LaTeX, tamaño, color, negrita, cursiva, alineación, giro (cualquier ángulo), un contorno blanco para leerlo sobre las curvas, un recuadro (color, borde) |
 | Flecha, Línea | arrastre | grosor, trazo, puntas (ninguna, al final, al inicio, ambas), tamaño de punta |
 | Flecha curva | arrastre; el asa del medio la curva | puntas, punta completa o media (un electrón), curvatura |
 | Llave, Corchete | arrastre de un extremo al otro | profundidad, lado, una etiqueta |
-| Rectángulo, Elipse | arrastre | trazo, relleno y su opacidad, detrás de los datos |
+| Rectángulo, Elipse | arrastre | trazo, relleno y su opacidad, detrás de los datos, un texto dentro, esquinas redondeadas (rectángulo) |
 | Línea vertical, Línea horizontal | clic | una etiqueta (`λ = {x} nm`) que se mueve a lo largo, de lado, se separa y se gira |
 | Imagen | eliges el archivo y arrastras (un clic: su propia proporción) | opacidad, detrás de los datos |
 | Estructuras | el botón crea la caja al momento | moléculas desde SMILES o InChI, en cuadrícula; ver abajo |

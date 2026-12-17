@@ -26,6 +26,10 @@ export const AXIS_FACTOR_FORMS = ['times', 'slash'];
 export const FONT_FAMILIES = ['cm', 'serif', 'sans'];
 export const TICK_DIRECTIONS = ['in', 'out', 'inout'];
 export const GRIDS = ['none', 'major', 'both'];
+export const FRAME_SIDES = ['box', 'left_bottom', 'left', 'bottom', 'none'];
+export const GRID_DASHES = ['solid', 'dashed', 'dotted'];
+export const TITLE_ALIGNS = ['center', 'left', 'right'];
+const HEX_COLOR = '^#[0-9a-fA-F]{6}$';
 export const LEGEND_FRAMES = ['none', 'thin', 'default'];
 export const LEGEND_POSITIONS = ['auto', 'top-right', 'top-left', 'bottom-right', 'bottom-left', 'right', 'bottom'];
 export const LEGEND_LAYOUTS = ['vertical', 'horizontal'];
@@ -34,6 +38,9 @@ export const MARKERS = ['none', 'auto'];
 export const MARKER_FILLS = ['filled', 'open'];
 export const MARKER_COUNT = { min: 1, max: 200 };
 export const LINE_STYLES = ['solid', 'dashed', 'dotted', 'dashdot'];
+// A curve's look: a line, its samples alone, or a stick from zero to each.
+export const SERIES_STYLES = [...LINE_STYLES, 'points', 'sticks'];
+export const SERIES_JOINS = ['all', 'runs'];
 export const TIME_UNITS = ['s', 'min', 'h'];
 export const CONC_UNITS = ['mol/L', 'mmol/L', 'µmol/L', 'mg/L'];
 export { X_UNITS, Y_QUANTITIES };
@@ -89,6 +96,12 @@ export const CONFIG_SECTIONS = {
     props: {
       fontFamily: oneOf(FONT_FAMILIES, 'Computer Modern (as LaTeX), a serif or a sans-serif font.'),
       frame: bool('A box around the plot.'),
+      frameSides: oneOf(FRAME_SIDES, 'Which sides of the plot are drawn: box (four), left_bottom (the two axes), left, bottom or none (ticks only). Over frame when given.'),
+      axisColor: str('Colour of the axis lines, ticks and numbers (#rrggbb; empty: black).', { pattern: HEX_COLOR }),
+      plotBackground: str('Colour behind the data, inside the axes (#rrggbb; empty: none).', { pattern: HEX_COLOR }),
+      gridDash: oneOf(GRID_DASHES, 'The grid lines: solid, dashed or dotted.'),
+      titleAlign: oneOf(TITLE_ALIGNS, 'The title over the plot: centred, or flush with its left or right side.'),
+      gridColor: str('Colour of the grid lines (#rrggbb; the minor ones halfway to white; empty: light grey).', { pattern: HEX_COLOR }),
       tickDirection: oneOf(TICK_DIRECTIONS, 'Ticks inside, outside or across the axis.'),
       mirrorTicks: bool('Ticks on the top and right sides too.'),
       grid: oneOf(GRIDS, 'Grid lines: none, at major ticks, or at both.'),
@@ -163,8 +176,11 @@ export const CONFIG_SECTIONS = {
         label: str('Its name in the legend.'),
         color: str('Its colour (#rrggbb or a CSS name).'),
         width: num('Line width (pt).', { exclusiveMin: 0 }),
-        style: oneOf(LINE_STYLES, 'Line style.'),
+        style: oneOf(SERIES_STYLES, 'Line style; points: the samples alone, no line (measurements); sticks: a vertical line from zero to each sample (reference patterns of XRD, mass spectra).'),
         marker: str('Marker shape.'),
+        markerSize: num('Size of its markers (px across at the usual text size; 0: none, the error bars alone). Without it, the size follows the line width.', { min: 0, max: 40 }),
+        join: oneOf(SERIES_JOINS, 'all: one line through every sample; runs: the line breaks where X turns back, so repeated measurements (1…5, 1…5) are not joined end to start.'),
+        opacity: num('Opacity of its line, 0–1.', { min: 0, max: 1 }),
         errorColumn: nullable(int('The column with its error bars.', { min: 0 })),
         time: num('Its time, for kinetics.'),
         conc: num('Its concentration, for calibrations.'),

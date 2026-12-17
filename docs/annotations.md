@@ -16,11 +16,11 @@ part of the drawing: they are exported (SVG, PNG, PDF) and go into a
 
 | Tool | Placed with | Options |
 | --- | --- | --- |
-| Text | a click | several lines, LaTeX-style formatting, size, colour, bold, italic, alignment |
+| Text | a click | several lines, LaTeX-style formatting, size, colour, bold, italic, alignment, turned (any angle), a white outline so it reads over the curves, a box (colour, border) |
 | Arrow, Line | a drag | width, dash, heads (none, end, start, both), head size |
 | Curved arrow | a drag; the middle handle bends it | heads, full or half head (one electron), bend |
 | Brace, Bracket | a drag from one end to the other | depth, side, a label |
-| Rectangle, Ellipse | a drag | stroke, fill and its opacity, behind the data |
+| Rectangle, Ellipse | a drag | stroke, fill and its opacity, behind the data, a text inside, rounded corners (rectangle) |
 | Vertical line, Horizontal line | a click | a label (`λ = {x} nm`) that moves along, changes side, stands off and turns |
 | Image | choose the file and drag (one click: its own proportions) | opacity, behind the data |
 | Structures | the button makes the box at once | molecules from SMILES or InChI, in a grid; see below |

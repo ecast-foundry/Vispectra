@@ -80,7 +80,15 @@ Choose the axis with **X | Y** and set its title, scale (linear or log),
 major ticks (automatic, a fixed number, or every so often), minor ticks
 between them, number format and **Reverse** (handy for IR, high to low).
 Below, for both axes: a box around the plot, where ticks point, ticks on all
-four sides, grid, exponents as ×10ⁿ and line widths.
+four sides, grid, exponents as ×10ⁿ and line widths. Their **More
+options**: which sides are drawn (a box, the two axes, only the left or the
+bottom one, or none: ticks alone), the colour of the axes (lines, ticks and
+numbers), a colour behind the data, and the grid's colour. In a recipe:
+`graph: {frameSides: left_bottom, axisColor: '#1e5a9c', plotBackground:
+'#f4f1e8', gridColor: '#c8b88a'}`.
+
+The grid lines can be dashed or dotted (`gridDash`), and the title, in
+**Text**, flush left or right (`titleAlign`).
 
 ![The Axes tab](../img/en/tab-axes.webp "Axes: on top, the axis being edited (X or Y) with its title, scale and ticks; below, the frame, ticks and grid of both.")
 
@@ -148,6 +156,15 @@ in the emptiest corner. Its **More options**: columns, the last curve
 first, a title, alignment and a box when it is beside or below the plot,
 distance from it, background and its opacity, margins, row height, the
 line sample, the text colour and the column width.
+
+Each curve's style can also be **Points only** (measurements: every
+sample, no line) or **Sticks from zero** (a reference pattern of XRD, a
+mass spectrum: a vertical line to each value; a column with a few values
+among empty rows works). Its **More**: the markers' own size (0: none, the
+error bars alone), a line **by runs of X** (it breaks where X turns back,
+so repeated measurements 1…5, 1…5 are not joined end to start) and the
+line's opacity. In a recipe: `series: {2: {style: sticks}, 1: {join: runs,
+markerSize: 8, opacity: 0.6}}`.
 
 ![The Series tab](../img/en/tab-series.webp "Series: each series with its box, colour and style; below, the markers.")
 

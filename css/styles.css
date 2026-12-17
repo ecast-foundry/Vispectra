@@ -2162,10 +2162,17 @@ button.direct-pop__more:hover:not(:disabled) { background: transparent; text-dec
 .help-card {
   position: absolute; z-index: 1000; max-width: 300px; padding: 10px 12px;
   background: var(--c-shell); color: var(--c-on-shell); border: 1px solid var(--c-shell);
-  font-size: 0.85rem; line-height: 1.45; pointer-events: none;
+  font-size: 0.85rem; line-height: 1.45;
   box-shadow: 0 8px 20px -10px rgb(7 12 17 / 0.6);
 }
 .help-card[hidden] { display: none; }
+/* The link to the guide: the card's last line. */
+.help-card__doc {
+  display: block; margin-top: 6px; padding: 0; border: 0; background: none;
+  color: inherit; font: inherit; font-size: 0.8rem; text-decoration: underline; text-underline-offset: 2px;
+  opacity: 0.85; cursor: pointer;
+}
+.help-card__doc:hover, .help-card__doc:focus-visible { opacity: 1; }
 [data-help] { cursor: help; }
 [data-help] input, [data-help] button, [data-help] select, [data-help] label, button[data-help] { cursor: pointer; }
 
@@ -2448,3 +2455,26 @@ body.is-picking #spectrumSvg { cursor: copy; }
 /* Copy or save the whole analysis as text (ui/summary.js) */
 .sci-results__summary { display: flex; gap: 6px; margin: 0 0 10px; }
 .sci-copy--summary { font-weight: 600; }
+
+/* A curve's finer settings: marker size, how the line joins, opacity. */
+.y-more > summary { cursor: pointer; color: var(--c-text-2); font-size: 0.78rem; padding: 2px 0; }
+.y-more[open] { display: flex; flex-direction: column; gap: 4px; }
+.y-more .width-input { width: 4.5em; }
+
+/* --- Phone or tablet upright: the plot stays at the top while the panels scroll
+   under it, as a sheet (the pin in the work bar lets it go; then the
+   range panel shows again). ui.js keeps --pinned-h so a panel scrolled
+   into view is not hidden under the plot. --- */
+#btnPinPlot { display: none; }
+@media (max-width: 1099px) and (orientation: portrait) {
+  #btnPinPlot { display: inline-flex; }
+  #btnPinPlot[aria-pressed="true"] { background: var(--c-shell); color: var(--c-on-shell); border-color: var(--c-shell); }
+  body.has-data:not(.plot-unpinned) .app-layout > .main-plot {
+    position: sticky; top: 0; z-index: 30;
+    background: var(--c-bg);
+    box-shadow: 0 10px 12px -12px rgb(7 12 17 / 0.55);
+    padding-bottom: var(--s-1);
+  }
+  body.has-data:not(.plot-unpinned) #rangePanel { display: none; }
+  html:has(body.has-data:not(.plot-unpinned)) { scroll-padding-top: var(--pinned-h, 0px); }
+}

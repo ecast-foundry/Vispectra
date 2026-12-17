@@ -320,3 +320,14 @@ test('recipe format: written as vispectra: 1, read by its number, a newer one ap
   assert.ok(newer.some((p) => p.code === 'RECIPE_UNKNOWN_KEY'));
   assert.equal(validateRecipe({ vispectra: 0 })[0].code, 'RECIPE_OUT_OF_RANGE');
 });
+
+test('a curve as sticks, points with a size of their own, a line by runs, a frame of two axes', async () => {
+  const { validateRecipe } = await import('../../src/services/recipeSchema.js');
+  assert.deepEqual(validateRecipe({
+    vispectra: 1,
+    series: { 1: { style: 'sticks' }, 2: { style: 'points', markerSize: 0, errorColumn: 3 }, 4: { join: 'runs', opacity: 0.5 } },
+    graph: { frameSides: 'left_bottom', axisColor: '#1e5a9c', plotBackground: '#f4f1e8', gridColor: '#c8b88a' },
+  }), []);
+  const bad = validateRecipe({ series: { 1: { style: 'zigzag', join: 'some', markerSize: 99 } }, graph: { frameSides: 'diagonal', axisColor: 'blue' } });
+  assert.deepEqual(bad.map((p) => p.path).sort(), ['graph.axisColor', 'graph.frameSides', 'series.1.join', 'series.1.markerSize', 'series.1.style']);
+});

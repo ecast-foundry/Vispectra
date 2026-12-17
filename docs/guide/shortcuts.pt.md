@@ -11,7 +11,7 @@
 | `Ctrl` + `K` | Buscar uma operação pelo número, símbolo ou nome (`16`, `Ar`, `linha de base`) e aplicá-la com `Enter`; também abre um arquivo, os modos ou este guia |
 | `Alt` + `1` · `2` · `3` | Análise · Gráfico · Infográfico |
 | `?` | A lista de atalhos |
-| `F1` | Este guia |
+| `F1` | Este guia (sobre um controle com seu cartão à vista: sua página) |
 | Clique duplo no gráfico | Voltar à vista inicial |
 | Setas nas abas | Passar de uma aba a outra |
 | `Esc` | Fechar uma ajuda, um diálogo ou uma edição |
@@ -45,6 +45,9 @@ No Mac, `Cmd` no lugar de `Ctrl`. Enquanto você escreve num campo, `Ctrl` +
 
 Deixe o ponteiro parado sobre um controle e aparece um cartão que explica o
 que ele faz. Também aparece ao chegar pelo teclado (`Tab`). `Esc` o fecha.
+Sua última linha leva à página deste guia sobre esse controle (uma
+operação: sua ficha na referência); `F1` enquanto o cartão aparece faz o
+mesmo.
 
 ![Um cartão de ajuda](../img/pt/help-card.webp "O ponteiro parado sobre a ficha Savitzky–Golay: o cartão diz o que ela faz e quando convém.")
 

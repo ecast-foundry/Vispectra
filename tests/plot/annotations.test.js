@@ -150,3 +150,26 @@ test('a box of molecules: items cleaned, places known', async () => {
   const best = placeBox('auto', { ...view, ink: () => ink, legend: { x: 290, y: 240, w: 110, h: 60 } }, 100, 50);
   assert.ok(best.y > 150 && best.x + 100 <= 290, `bottom, clear of the legend: ${JSON.stringify(best)}`);
 });
+
+test('a text turned, with a halo and a box; a rect with rounded corners and text inside', async () => {
+  const { sanitizeAnnotations, rotatedBox } = await import('../../src/plot/annotations.js');
+  const [t, r, e] = sanitizeAnnotations([
+    { type: 'text', p1: [1, 2], text: 'a', rotate: 400, halo: true, boxed: true, background: '#fff8dc', border: true },
+    { type: 'rect', p1: [0, 0], p2: [1, 1], radius: -5, text: 'TiO₂', size: 10 },
+    { type: 'ellipse', p1: [0, 0], p2: [1, 1], text: 'x', background: 'red' },
+  ]);
+  assert.equal(t.rotate, 180);
+  assert.equal(t.halo, true);
+  assert.equal(t.boxed, true);
+  assert.equal(t.background, '#fff8dc');
+  assert.equal(r.radius, 0);
+  assert.equal(r.text, 'TiO₂');
+  assert.equal(r.size, 10);
+  assert.equal(e.text, 'x');
+  assert.equal('background' in e, false);
+  // A box turned a right angle swaps its sides; 45° holds its corners.
+  const b = rotatedBox({ x: 0, y: 0, w: 20, h: 10 }, 90, 0, 0);
+  assert.deepEqual([b.w, b.h].map(Math.round), [10, 20]);
+  const d = rotatedBox({ x: 0, y: 0, w: 10, h: 10 }, 45, 0, 0);
+  assert.ok(Math.abs(d.w - 10 * Math.SQRT2) < 1e-9);
+});

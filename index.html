@@ -160,6 +160,7 @@
     <link rel="modulepreload" href="src/chem/catalog.js">
     <link rel="modulepreload" href="src/citation.js">
     <link rel="modulepreload" href="src/services/bugReport.js">
+    <link rel="modulepreload" href="src/docs/manifest.js">
     <link rel="modulepreload" href="src/chem/inchi.js">
     <link rel="modulepreload" href="src/services/configSpec.js">
     <link rel="modulepreload" href="src/plot/axes.js">
@@ -245,7 +246,7 @@
     <button id="btnBatch" type="button" class="btn-shell" title="Batch…" data-i18n-title="sci.batch.open"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-batch"/></svg><span data-i18n="sci.batch.open">Batch…</span></button>
     <button id="btnRecipe" type="button" class="btn-shell" data-i18n-title="btn_recipe_help" title="Open a recipe (YAML)"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-recipe"/></svg><span data-i18n="btn_recipe">Recipe…</span></button>
     <button id="btnGuide" type="button" class="btn-shell" data-i18n-title="btn_guide_help" title="Open the guide"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-book"/></svg><span data-i18n="btn_guide">Guide</span></button>
-    <span id="recipeChip" class="recipe-chip" hidden>
+    <span id="recipeChip" class="recipe-chip" data-doc="recipes" hidden>
       <button id="recipeChipName" type="button" class="recipe-chip__name" data-i18n-title="recipe.chip_help" title="Active recipe"></button>
       <button id="recipeChipShare" type="button" class="recipe-chip__off recipe-chip__share" data-i18n-title="share_help" data-i18n-aria-label="share_title" title="Link and QR" aria-label="Link and QR" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-link"/></svg></button>
       <button id="recipeChipOff" type="button" class="recipe-chip__off" data-i18n-title="recipe.chip_off" data-i18n-aria-label="recipe.chip_off" title="Deactivate" aria-label="Deactivate"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
@@ -329,7 +330,7 @@
         <button type="button" class="panel-toggle" id="toggleXYPanel" aria-expanded="true" aria-controls="xyPanel">
           <span class="panel-title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-data"/></svg><span data-i18n="panel_xy">X-Axis & Y-Series</span></span><svg class="icon panel-toggle__chev" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg>
         </button>
-        <div id="xyPanel" style="margin-top: 10px;">
+        <div id="xyPanel" style="margin-top: 10px;" data-doc="start">
           <div class="role-selector" style="margin-bottom: 8px;">
             <label for="selectX" data-i18n="select_x">X-Axis:</label>
             <select id="selectX"></select>
@@ -358,7 +359,7 @@
            (calibration) — built by src/ui/seriesTimesPanel.js
            (SERIES_TIMES_IDS). Shown when the pipeline needs them or the
            file header carries times. Texts: sci.times.* -->
-      <div class="role-selector series-times" id="seriesTimesPanel" data-mode="analysis" hidden>
+      <div class="role-selector series-times" id="seriesTimesPanel" data-mode="analysis" data-doc="series-and-kinetics" hidden>
         <label class="panel-title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg><span data-i18n="sci.times.title">Data of each spectrum</span></label>
         <label class="sci-units__row" id="seriesTimeUnitRow">
           <span data-i18n="sci.times.unit">Time unit</span>
@@ -388,39 +389,39 @@
       <div class="fig-tabs" id="figTabs" data-mode="figure" role="tablist" aria-label="Figure settings" data-i18n-aria-label="fig_tabs_label"></div>
 
       <!-- Size: what the figure is for, width × height (src/ui/framePanel.js) -->
-      <section class="role-selector fig-section" data-mode="figure" data-fig-tab="size">
+      <section class="role-selector fig-section" data-mode="figure" data-fig-tab="size" data-doc="figure/@size">
         <div id="framePanel"></div>
       </section>
 
       <!-- Text: font, title, sizes (src/ui/appearancePanel.js) -->
-      <section class="role-selector fig-section" data-mode="figure" data-fig-tab="text">
+      <section class="role-selector fig-section" data-mode="figure" data-fig-tab="text" data-doc="figure/@text">
         <div id="figText"></div>
       </section>
 
       <!-- Axes: each axis (src/ui/axesPanel.js), then frame, ticks and grid -->
-      <section class="role-selector fig-section" data-mode="figure" data-fig-tab="axes">
+      <section class="role-selector fig-section" data-mode="figure" data-fig-tab="axes" data-doc="figure/@axes">
         <div id="axesPanel"></div>
         <div id="figAxesStyle"></div>
       </section>
 
       <!-- Series: the curves' markers (the list of series is the X/Y panel above) -->
-      <section class="role-selector fig-section" data-mode="figure" data-fig-tab="series">
+      <section class="role-selector fig-section" data-mode="figure" data-fig-tab="series" data-doc="figure/@series">
         <div id="figSeriesStyle"></div>
       </section>
 
       <!-- Legend -->
-      <section class="role-selector fig-section" data-mode="figure" data-fig-tab="legend">
+      <section class="role-selector fig-section" data-mode="figure" data-fig-tab="legend" data-doc="figure/@legend">
         <div id="figLegend"></div>
       </section>
 
       <!-- Annotations: text, arrows, braces, shapes, x = / y = lines,
            pictures — src/ui/annotationsPanel.js -->
-      <section class="role-selector fig-section" data-mode="figure" data-fig-tab="notes">
+      <section class="role-selector fig-section" data-mode="figure" data-fig-tab="notes" data-doc="annotations">
         <div id="annotationsPanel"></div>
       </section>
 
       <!-- Export the figure (Figure) -->
-      <div class="role-selector export-section export-figure" data-mode="figure">
+      <div class="role-selector export-section export-figure" data-mode="figure" data-doc="figure/@export">
         <label class="panel-title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-i18n="export_figure_title">Export figure</span></label>
         <div id="exportGroup">
           <div class="export-row">
@@ -459,7 +460,7 @@
 
     <!-- Figure mode: add the figure on screen to the infographic, or
          update the panel being edited — src/ui/infographicPanel.js -->
-    <div class="role-selector panel-mosaic" id="mosaicSection" data-mode="figure" data-fig-tab="more">
+    <div class="role-selector panel-mosaic" id="mosaicSection" data-mode="figure" data-fig-tab="more" data-doc="mosaic">
       <button type="button" class="panel-toggle" id="toggleMosaicPanel" aria-expanded="true" aria-controls="mosaicPanel">
           <span class="panel-title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-infographic"/></svg><span data-i18n="panel_infographic">Infographic</span></span><svg class="icon panel-toggle__chev" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg>
         </button>
@@ -469,7 +470,7 @@
     <!-- Infographic mode: panels, layout, poster, export (left); the
          infographic itself in the centre (#infoStage) —
          src/ui/infographicPanel.js, services/mosaic.js, services/infographic.js -->
-    <div class="role-selector panel-infographic" id="infoSection" data-mode="infographic">
+    <div class="role-selector panel-infographic" id="infoSection" data-mode="infographic" data-doc="infographic">
       <div id="infoPanel"></div>
     </div>
 
@@ -497,6 +498,7 @@
       <button id="btnUndo" type="button" class="btn-tool" disabled title="Undo (Ctrl+Z)" aria-label="Undo" data-i18n-title="undo_help" data-i18n-aria-label="undo"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-undo"/></svg></button>
       <button id="btnRedo" type="button" class="btn-tool" disabled title="Redo (Ctrl+Shift+Z)" aria-label="Redo" data-i18n-title="redo_help" data-i18n-aria-label="redo"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-redo"/></svg></button>
       </span>
+      <button id="btnPinPlot" type="button" class="btn-tool" aria-pressed="true" title="Keep the plot in view while you edit" aria-label="Keep the plot in view" data-i18n-title="pin_plot_help" data-i18n-aria-label="pin_plot" data-needs-data><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pin"/></svg></button>
       <button id="btnPhone" type="button" class="btn-tool" title="Take it to your phone" aria-label="Take it to your phone" data-i18n-title="phone_help" data-i18n-aria-label="phone_title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg></button>
       <button id="btnCommand" type="button" class="btn-tool" title="Find an operation (Ctrl+K)" aria-label="Find an operation" data-i18n-title="command_help" data-i18n-aria-label="command_title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-search"/></svg></button>
       <button id="btnShortcuts" type="button" class="btn-tool" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" data-i18n-title="shortcuts_help" data-i18n-aria-label="shortcuts_title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-keyboard"/></svg></button>
@@ -536,7 +538,7 @@
   <!-- (SCIENCE_PANEL_IDS) and src/ui/resultsPanel.js. Texts:        -->
   <!-- locales/science.*.js                                          -->
   <!-- ============================================================ -->
-  <aside class="inspector" id="inspector" data-mode="analysis">
+  <aside class="inspector" id="inspector" data-mode="analysis" data-doc="operations">
     <div class="inspector__tabs" role="tablist">
       <button type="button" role="tab" class="inspector__tab" data-tab="step" data-i18n="sci.ui.tab_treatment">Treatment</button>
       <button type="button" role="tab" class="inspector__tab" data-tab="results"><span data-i18n="sci.ui.tab_results">Results</span> <span id="resultsCount" class="inspector__count"></span></button>
@@ -553,7 +555,7 @@
       <!-- Editor of the selected step (SCIENCE_PANEL_IDS.editor) -->
       <div id="sciStepEditor" class="sci-step-editor"></div>
     </div>
-    <section id="sciResults" class="inspector__pane sci-results" data-pane="results"></section>
+    <section id="sciResults" class="inspector__pane sci-results" data-pane="results" data-doc="single-spectrum"></section>
   </aside>
 
 </div>
