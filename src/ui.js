@@ -38,7 +38,7 @@ import { initConfigPanel } from './ui/configPanel.js';
 import { initRangePanel } from './ui/rangePanel.js';
 import { initAppearancePanel } from './ui/appearancePanel.js';
 import { initSamplesPanel } from './ui/samplesPanel.js';
-import { initInfographicPanel, logoFromFile } from './ui/infographicPanel.js';
+import { initInfographicPanel, logoFromFile, pictureFromFile } from './ui/infographicPanel.js';
 import { TEMPLATE_EXAMPLE, templateConfig } from './services/infographicTemplates.js';
 import { initTryCases } from './ui/tryCasesPanel.js';
 import { initAnnotationsPanel, isPictureFile } from './ui/annotationsPanel.js';
@@ -1327,7 +1327,17 @@ export function initUI(procesarFn, graficarFn) {
       }
       panels.push({ ...panel, span: info.panels[k].span });
     }
-    mosaicPanel.setMosaic({ ...info.mosaic, name: info.meta.name, panels, poster: info.poster ? { ...info.poster, logo } : null, posterOn: !!info.poster, deposit: info.source || openedFrom || null });
+    // A designed page: its pictures, from the folder, by name.
+    const pictures = {};
+    if (info.page) {
+      const names = [...new Set([...(info.page.blocks || []).filter((b) => b?.type === 'picture' && b.src).map((b) => String(b.src)),
+        ...(info.page.background?.picture ? [String(info.page.background.picture)] : [])])];
+      for (const n of names) {
+        const f = files.find((x) => x.name === n) || files.find((x) => x.name.toLowerCase() === n.toLowerCase());
+        if (f) pictures[n] = await pictureFromFile(f);
+      }
+    }
+    mosaicPanel.setMosaic({ ...info.mosaic, name: info.meta.name, panels, poster: info.poster ? { ...info.poster, logo } : null, page: info.page || null, pictures, posterOn: !!(info.poster || info.page), deposit: info.source || openedFrom || null });
     const outputs = info.outputs.length && (await mayExportAlone({ fromLink, ok: null }, name)) ? info.outputs : [];
     for (const o of outputs) {
       setStatus('export_exporting');

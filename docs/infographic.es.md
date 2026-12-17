@@ -89,6 +89,55 @@ se guardan en el navegador entre sesiones.
 
 En los textos vale el formato como en LaTeX: `E_{g}`, `cm^{-1}`, `\textbf{…}`, `\alpha` (ver [Hacer la figura](guide/figure.es.md)).
 
+## Una página de bloques: carteles, figuras de revista, resúmenes gráficos
+
+En **Cartel**, **Diseñarlo como bloques en una página** convierte el cartel
+en bloques sobre una página de tamaño real. El título, los paneles, las
+notas, el logo y el QR se conservan como estaban.
+
+- **Página:**
+  - el formato: A0–A5, ANSI y ARCH, tableros de congreso, diapositivas
+    16:9 y 4:3, columnas de revista (Elsevier, ACS, RSC, Nature),
+    resúmenes gráficos (Elsevier, TOC de ACS, RSC), una tarjeta para
+    redes, o un tamaño propio; vertical u horizontal;
+  - el margen, la zona segura, y el sangrado con marcas de corte para la
+    imprenta;
+  - la retícula (columnas, filas, separación);
+  - el fondo, el acento, el color del texto y la fuente.
+- **Bloques:**
+  - texto, con encabezados, párrafos y viñetas en nuestro marcado tipo
+    LaTeX, reducido para que quepa si lo pides;
+  - una imagen (completa o llenando su caja, con pie y texto
+    alternativo);
+  - un panel, o todos los paneles como el mosaico;
+  - un número clave;
+  - un QR;
+  - una forma (caja, línea, divisor).
+
+  Cada bloque va en la retícula o libre en mm, y puede tener caja, borde,
+  esquinas redondeadas y margen interior.
+- **En la página:**
+  - un clic elige un bloque;
+  - arrastrarlo lo mueve y arrastrar su esquina lo redimensiona; en la
+    retícula se ajusta a las celdas;
+  - las flechas lo empujan (Mayús: tamaño) y Supr lo quita.
+- **Revisión antes de imprimir:**
+  - texto demasiado chico para leerse a ese tamaño (también el de los
+    paneles, al tamaño en que se imprimen);
+  - texto que no cabe en su caja;
+  - imágenes de menos de 150 dpi a tamaño de impresión;
+  - bloques fuera de la página, pasando la zona segura, o encima de otro;
+  - poco contraste;
+  - una imagen sin texto alternativo;
+  - un QR demasiado chico para un teléfono.
+
+  Cada aviso tiene **Mostrar** y, donde se puede, **Arreglar**.
+
+El PDF sale a tamaño real: una página A0 es un PDF A0. En el YAML, la
+página es una sección `page:` con sus bloques. Las imágenes van por su
+nombre de archivo, y la carpeta (.zip) las lleva. El ejemplo está en la
+versión en inglés de esta página.
+
 ## Lotes: la misma infografía para cada muestra
 
 «Misma muestra, distintas técnicas», para muchas muestras. La infografía

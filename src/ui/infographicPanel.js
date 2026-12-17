@@ -39,6 +39,8 @@ import { sampleForText } from '../services/samples.js';
 import { h, downloadBlob, SVG_NS } from '../util/dom.js';
 import { loadQrLib, qrMatrix, qrPath, PUBLIC_URL } from '../services/qr.js';
 import { linkFor, cleanDoi } from '../services/link.js';
+import { renderPage } from '../services/page.js';
+import { initPageEditor } from './pageEditor.js';
 import { zenodoId } from '../services/remote.js';
 
 // ── Storage: one record in IndexedDB (the key of the former mosaic) ──
@@ -121,6 +123,21 @@ const svgToPng = (href, w, aspect) => new Promise((resolve, reject) => {
  * A logo for the poster from a picture file: { name, src (as read), href
  * (an SVG becomes a 2400 px PNG: the PDF takes no SVG pictures), aspect }.
  */
+/** A picture for a page block: { name, href, width, height } (pixels, for the dpi check). */
+export async function pictureFromFile(file) {
+  const src = await readDataURL(file);
+  const dims = await new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve([img.naturalWidth || 0, img.naturalHeight || 0]);
+    img.onerror = () => resolve([0, 0]);
+    img.src = src;
+  });
+  const svg = /^data:image\/svg/i.test(src);
+  // An SVG drawing has no pixels of its own: it prints sharp at any size.
+  const href = svg ? await svgToPng(src, 2400, dims[0] && dims[1] ? dims[0] / dims[1] : 1).catch(() => src) : src;
+  return { name: file.name, src, href, width: svg ? 0 : dims[0], height: svg ? 0 : dims[1] };
+}
+
 export async function logoFromFile(file) {
   const src = await readDataURL(file);
   const aspect = await imageAspect(src);
@@ -161,6 +178,16 @@ export function initInfographicPanel(hooks = {}) {
   let editing = null;   // index of the panel open in Figure mode
   let busy = false;
   let timer = null;
+  const pageEditor = initPageEditor({
+    get: () => mosaic,
+    changed: () => changed(),
+    typed: () => typed(),
+    redraw: () => renderStage(),
+    sizeNow: () => { const r = compose(true, { ...mosaic, page: null }); return { width: r.width, height: r.height }; },
+    pictureFromFile,
+    needQr: () => needQr(),
+    letter: (k) => letter(k),
+  });
   load().then((m) => { if (m?.panels) { mosaic = { ...mosaic, ...m, print: { ...mosaic.print, ...(m.print || {}) }, batch: { ...defaultBatch(), ...(m.batch || {}) } }; needQr(); render(); } });
 
   const letter = (k) => panelLetter(k, mosaic.letters === 'none' ? '(a)' : mosaic.letters);
@@ -187,11 +214,34 @@ export function initInfographicPanel(hooks = {}) {
     return { ...qrPath(qrMatrix(qrLib, url), 4), caption: dep.doi ? `doi:${dep.doi}` : t('info_qr_caption') };
   };
   const needQr = () => {
-    if (qrLib || !mosaic.deposit) return;
+    const pageQr = mosaic.page?.blocks?.some((b) => b.type === 'qr');
+    if (qrLib || (!mosaic.deposit && !pageQr)) return;
     loadQrLib().then((lib) => { qrLib = lib; render(); }).catch(() => {});
   };
 
-  function compose(withPoster = mosaic.posterOn, m = mosaic) {
+  // The page of blocks (services/page.js): drawn over the panels, the mosaic and the pictures.
+  let lastPage = null;
+  function composePage(m, { editing = false } = {}) {
+    const fontStack = getFontStack(state.graphConfig.fontFamily);
+    const measure = makeMeasure(fontStack);
+    try {
+      const plain = composeMosaic(m, { measure, fontStack, legendSize: sizesPx(state.graphConfig.sizes).legend });
+      const r = renderPage(m.page, {
+        panels: m.panels.map((p) => p.svg),
+        mosaic: plain.svg,
+        images: m.pictures || {},
+        qr: qrLib ? (url) => qrPath(qrMatrix(qrLib, url), 4) : null,
+        measure,
+        fontStack: (f) => getFontStack(f === 'sans' ? 'sans' : f === 'serif' ? 'serif' : 'cm'),
+        editing,
+      });
+      if (m === mosaic) lastPage = r;
+      return r;
+    } finally { measure.done(); }
+  }
+
+  function compose(withPoster = mosaic.posterOn, m = mosaic, opts = {}) {
+    if (withPoster && m.page) return composePage(m, opts);
     const fontStack = getFontStack(state.graphConfig.fontFamily);
     const measure = makeMeasure(fontStack);
     let poster = withPoster && m.poster ? m.poster : null;
@@ -499,6 +549,10 @@ export function initInfographicPanel(hooks = {}) {
     });
     const out = [heading('info_poster'), h('label', { class: 'samples-panel__row' }, h('span', {}, t('info_poster_on')), on)];
     if (!mosaic.posterOn) return out;
+    // Designed as blocks on a page: its own editor (ui/pageEditor.js).
+    if (mosaic.page) return [...out, ...pageEditor.side()];
+    out.push(h('div', { class: 'samples-panel__actions' },
+      h('button', { type: 'button', class: 'btn-secondary', title: t('page_convert_help'), onclick: () => pageEditor.convert() }, t('page_convert'))));
     const ps = mosaic.poster;
     const notes = h('textarea', { rows: '5', class: 'info-notes', placeholder: t('info_notes_placeholder') });
     notes.value = (ps.notes || []).join('\n');
@@ -707,17 +761,29 @@ export function initInfographicPanel(hooks = {}) {
         templateCards(true)));
       return;
     }
-    const { svg, width, height } = compose();
-    const sheet = h('div', { class: 'info-sheet' });
+    const paged = mosaic.posterOn && mosaic.page;
+    const { svg, width, height } = paged ? compose(true, mosaic, { editing: true }) : compose();
+    const sheet = h('div', { class: `info-sheet${paged ? ' info-sheet--page' : ''}` });
     sheet.innerHTML = svg;
     const el = sheet.firstElementChild;
     el.removeAttribute('width');
     el.removeAttribute('height');
     el.setAttribute('style', `max-width:${width}px; aspect-ratio:${width} / ${height}`);
+    if (paged) {
+      const pg = lastPage.page;
+      const hmm = pg.height ?? (lastPage.height / (96 / 25.4));
+      stage.append(h('div', { class: 'info-stage__bar' }, t('page_size', { w: Math.round(pg.width), h: Math.round(hmm), n: pg.blocks.length })), sheet);
+      pageEditor.attach(el, lastPage);
+      return;
+    }
     stage.append(h('div', { class: 'info-stage__bar' }, t('mosaic_size', { w: width, h: height, n: mosaic.panels.length })), sheet);
   }
 
-  function render() { renderSide(); renderBlock(); renderStage(); }
+  // A designed page: its drawing first, so the side shows its checks.
+  function render() {
+    if (mosaic.posterOn && mosaic.page) { renderStage(); renderSide(); renderBlock(); return; }
+    renderSide(); renderBlock(); renderStage();
+  }
 
   render();
   return {

@@ -781,13 +781,13 @@ from their data and recipes), everything is saved as YAML (so an
 assistant can write a poster too, Area 6), and it works offline.
 
 **1. The page:**
-- [ ] Real formats with their sizes: A0–A5 and ARCH/ANSI (portrait or
+- [x] Real formats with their sizes: A0–A5 and ARCH/ANSI (portrait or
       landscape), 36 × 48 in and the usual conference boards, 16:9 and
       4:3 slides, journal figures (single and double column, by
       publisher), graphical abstracts and TOC graphics (Elsevier, ACS,
       RSC, Wiley sizes), a social-media card, and any size. Units: cm, mm,
       in, pt, px.
-- [ ] Margins, a safe area, and bleed with crop marks for the print shop.
+- [x] Margins, a safe area, and bleed with crop marks for the print shop.
 - [ ] A layout grid (columns, rows, gutters) and guides; elements snap to
       them. A baseline grid for text, optional.
 - [ ] Background: a colour, a gradient, or a picture; bands and boxes
@@ -796,7 +796,8 @@ assistant can write a poster too, Area 6), and it works offline.
       smallest text, in pt at print size).
 
 **2. Blocks: everything on the page is one:**
-- [ ] **Figure panel** (today's panels): live, with its letter and recipe.
+- [x] **Figure panel** (today's panels): live, with its letter and recipe
+      (one panel, or all of them as the mosaic).
 - [ ] **Text**: headings and paragraphs with rich text (bold, italic,
       sub/superscripts, colour, links), bulleted and numbered lists,
       columns of text that flow, our TeX-like markup kept. Fit text to its
@@ -818,7 +819,7 @@ assistant can write a poster too, Area 6), and it works offline.
       a panel.
 
 **3. Placing and arranging:**
-- [ ] On the grid (row, column, span) by default; free position and size
+- [x] On the grid (row, column, span) by default; free position and size
       (in mm) when wanted. Both saved in the YAML.
 - [ ] On the canvas: select, drag, resize, nudge with the arrows, align
       and distribute, same width/height, lock, group, order (front/back),
@@ -860,8 +861,22 @@ assistant can write a poster too, Area 6), and it works offline.
 - [ ] Slides (16:9) and a one-page lab report or sample sheet.
 - [ ] Each template with the example's data, as today, and real text in
       it that says what goes there.
-- [ ] Today's posters open in the workbench unchanged (the old `poster:`
-      keys become blocks).
+- [x] Today's posters open in the workbench unchanged (the old `poster:`
+      keys become blocks, on request: **Design it as blocks on a page**).
+
+**Done so far (2026-12-16):** `services/page.js` (the page, its formats,
+grid, blocks, theme, checks and drawing; pure, tested) and
+`ui/pageEditor.js` (the side panel and the canvas: pick, drag, resize,
+nudge; checks with Show and Fix it). Blocks: text (paragraphs, bullets,
+shrink to fit), picture (contain/cover, caption, alt; dpi checked),
+panel, mosaic, key number (typed; bound to results next), QR, shape. The
+PDF at real size. Still to do from the lists above: a layout grid's
+guides and baseline grid, gradients and pictures in the editor (the YAML
+takes them), preview at viewing distance, tables, structures and
+equations, authors with affiliations, references, align/distribute,
+group, lock, undo, flowing sections, master parts, named styles edited
+in the panel, more fonts, palettes and colour-blind preview, tiles and
+per-panel export, the templates rebuilt on blocks.
 
 **Decided 2026-12-16:**
 - The grid first, free placement (in mm) allowed; both in the YAML.

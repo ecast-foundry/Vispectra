@@ -21,6 +21,8 @@
 //                                  key it overrules is said)
 //                override: { … }   last, over both (a recipe by file)
 //   mosaic:    columns, gap, letters, letter_position, legend
+//   page:      the poster designed as blocks on a page (services/page.js):
+//              format, grid, theme, blocks…; over `poster` when both are given
 //   poster:    title, subtitle, authors, notes: [ … ], footer, logo
 //              (a file of the folder), accent, background, padding;
 //              ^(…) raises and _(…) lowers, except in the footer
@@ -138,12 +140,13 @@ export function parseInfographic(config, { recipeFiles = {} } = {}) {
   const outputs = exportList.filter(isObj).map((e, k) => ({
     name: str(e.name) || `${str(meta.name) || 'infographic'}${k ? `_${k + 1}` : ''}`,
     format: ['svg', 'png', 'jpeg', 'pdf'].includes(e.format) ? e.format : 'pdf',
-    poster: e.poster === true && !!poster,
+    poster: e.poster === true && (!!poster || isObj(config.page)),
     transparent: e.transparent === true,
     dpi: Number.isFinite(e.dpi) && e.dpi >= 72 && e.dpi <= 2400 ? Math.round(e.dpi) : 300,
     widthCm: Number.isFinite(e.width_cm) && e.width_cm > 0 && e.width_cm <= 500 ? e.width_cm : null,
   }));
-  if (exportList.some((e) => isObj(e) && e.poster === true) && !poster) problems.push({ key: 'infographic.problem_no_poster', params: {} });
+  const page = isObj(config.page) ? config.page : null;
+  if (exportList.some((e) => isObj(e) && e.poster === true) && !poster && !page) problems.push({ key: 'infographic.problem_no_poster', params: {} });
   // batch: the infographic repeated for every sample of the folder
   // (services/sheets.js): files named {sample}_{technique}.
   const b = config.batch;
@@ -157,7 +160,7 @@ export function parseInfographic(config, { recipeFiles = {} } = {}) {
     batch,
     meta: { name: str(meta.name), description: str(meta.description), author: str(meta.author) },
     project: isObj(config.samples) || Array.isArray(config.samples) ? { project: config.project, legend: config.legend, samples: config.samples } : null,
-    panels, mosaic, poster, outputs, problems, notes, source,
+    panels, mosaic, poster, page, outputs, problems, notes, source,
   };
 }
 
@@ -296,6 +299,12 @@ export function infographicToConfig(mosaic, { project = null } = {}) {
       accent: ps.accent || '#1f4e79',
       ...(ps.qr ? { qr: true } : {}),
     };
+  }
+  if (mosaic.page) {
+    // The pictures go by their file name (the folder carries them), never inline.
+    const clean = (b) => { const { href, ...rest } = b; return rest; };
+    out.page = { ...mosaic.page, blocks: (mosaic.page.blocks || []).map(clean) };
+    if (!ps) out.export.push({ name: `${base}_cartel`, format: 'pdf', poster: true });
   }
   if (mosaic.deposit?.doi) out.source = { doi: mosaic.deposit.doi };
   else if (mosaic.deposit?.url) out.source = { url: mosaic.deposit.url };

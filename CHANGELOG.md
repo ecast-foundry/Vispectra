@@ -19,6 +19,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is still found by its name, then by its SHA-256. Patterns and
   `per_file` with a folder (`drs/*.csv`) test the path, so one recipe per
   folder routes a mixed deposit.
+- **Posters, journal figures and graphical abstracts as blocks on a page**
+  (the design workbench begins). The infographic's poster can be designed
+  on a page of real size: A0 and the other ISO sizes, ANSI/ARCH, boards,
+  slides, journal columns, graphical abstracts, or any size. Margins, a
+  safe area, bleed and crop marks, a grid. Blocks of text, pictures,
+  panels, the mosaic, a key number, a QR and shapes, placed on the grid
+  or free in mm, dragged and resized on the page. Checks before printing
+  (small text, panels' text at print size, overflow, low dpi, off the
+  safe area, overlaps, contrast, alt text) with Show and Fix it. The PDF
+  at real size; `page:` in the infographic's YAML.
 - **The record: what each function did.** A Record tab beside Treatment
   and Results shows, for every step as it runs, its parameters (written or
   by default), each curve in and out, how much it moved (with a small line

@@ -2092,6 +2092,65 @@ the browser between sessions.
 
 Texts take LaTeX-style formatting: `E_{g}`, `cm^{-1}`, `\textbf{…}`, `\alpha` (see [Making the figure](guide/figure.md)).
 
+## A page of blocks: posters, journal figures, graphical abstracts
+
+Under **Poster**, **Design it as blocks on a page** turns the poster into
+blocks on a page of real size. The title, the panels, the notes, the logo
+and the QR are kept as they were.
+
+- **Page:**
+  - the format: A0–A5, ANSI and ARCH, conference boards, 16:9 and 4:3
+    slides, journal columns (Elsevier, ACS, RSC, Nature), graphical
+    abstracts (Elsevier, ACS TOC, RSC), a social-media card, or a size of
+    your own; portrait or landscape;
+  - the margin, the safe area, and the bleed with crop marks for the
+    print shop;
+  - the grid (columns, rows, gutter);
+  - the background, accent, text colour and font.
+- **Blocks:**
+  - text, with headings, paragraphs and bullets in our LaTeX-style
+    markup, shrunk to fit if you ask;
+  - a picture (whole or filling its box, with a caption and alt text);
+  - one panel, or all panels as the mosaic;
+  - a key number;
+  - a QR;
+  - a shape (box, line, divider).
+
+  Each block sits on the grid or free in mm, and can have a box, a border,
+  rounded corners and an inner margin.
+- **On the page:**
+  - a click picks a block;
+  - dragging it moves it, dragging its corner resizes it; on the grid it
+    snaps to the cells;
+  - the arrows nudge it (Shift: resize), and Delete removes it.
+- **Checks before printing:**
+  - text too small to read at that size (also the panels' own text, at
+    the size they print);
+  - text that does not fit its box;
+  - pictures under 150 dpi at print size;
+  - blocks off the page, past the safe area, or over another;
+  - low contrast;
+  - a picture without alt text;
+  - a QR too small for a phone.
+
+  Each check has **Show** and, where it can, **Fix it**.
+
+The PDF comes out at real size: an A0 page is an A0 PDF. In the YAML, the
+page is a `page:` section with its blocks. Pictures go by their file name,
+and the folder (.zip) carries them:
+
+```yaml
+page:
+  format: a0
+  grid: {columns: 3, rows: 24, gutter: 10}
+  theme: {accent: "#1f4e79", font: sans}
+  blocks:
+    - {type: text, style: title, text: "Nitrogen-doped TiO_2", at: {col: 1, row: 1, cols: 3, rows: 2}}
+    - {type: mosaic, at: {col: 1, row: 3, cols: 3, rows: 14}}
+    - {type: key, label: "E_g (N-TiO_2)", value: "2.93 ± 0.02", unit: eV, at: {col: 1, row: 17, cols: 1, rows: 3}}
+    - {type: picture, src: logo.png, alt: "Lab logo", at: {col: 3, row: 22, cols: 1, rows: 3}}
+```
+
 ## Batches: the same infographic for every sample
 
 "Same sample, different techniques", for many samples. The infographic

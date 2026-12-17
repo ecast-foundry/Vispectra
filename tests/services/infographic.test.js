@@ -154,3 +154,19 @@ test('factorStyle: shared keys move to style, each panel keeps its own', async (
   assert.deepEqual(deepMerge(style, rest[1]), b);
   assert.deepEqual(factorStyle([a]).style, {}, 'one panel: nothing to share');
 });
+
+test('a page of blocks: read from the YAML, a poster export allowed by it, written back without inline pictures', () => {
+  const page = { format: 'a0', grid: { columns: 3, rows: 12 }, blocks: [{ type: 'text', style: 'title', text: 'T', at: { col: 1, row: 1, cols: 3, rows: 1 } }, { type: 'picture', src: 'logo.png', alt: 'logo', at: { col: 3, row: 2, cols: 1, rows: 1 } }] };
+  const info = parseInfographic({ vispectra: 'infographic', panels: [{ file: 'a' }], page, export: [{ name: 'p', format: 'pdf', poster: true }] });
+  assert.deepEqual(info.page, page);
+  assert.equal(info.outputs[0].poster, true);
+  assert.ok(!info.problems.some((p) => p.key === 'infographic.problem_no_poster'));
+  const { config } = infographicToConfig({
+    name: 'X', columns: 2, gap: 16, letters: '(a)', letterPosition: 'inside', letterSize: 16, legend: 'top',
+    panels: [{ fileName: 'a.csv', recipe: { columns: { x: 0 } } }],
+    page: { ...page, blocks: page.blocks.map((b) => (b.type === 'picture' ? { ...b, href: 'data:image/png;base64,AAAA' } : b)) },
+  });
+  assert.equal(config.page.blocks[1].src, 'logo.png');
+  assert.equal(config.page.blocks[1].href, undefined, 'the folder carries the picture');
+  assert.ok(config.export.some((e) => e.poster === true));
+});

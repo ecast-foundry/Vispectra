@@ -1,0 +1,428 @@
+// ============================================================
+// UI — PAGE EDITOR: the poster as blocks on a page (Area 7)
+// ============================================================
+// The side panel of a designed page (services/page.js), and the canvas:
+//   - the page: format and orientation (or a size of its own), margins,
+//     safe area, bleed and crop marks, the grid, background, accent, font;
+//   - the blocks: add one (text, picture, panel, mosaic, key number, QR,
+//     shape), pick it in the list or on the page, change it;
+//   - on the page: drag a block to move it, its corner to resize it; on
+//     the grid it snaps to cells, free it moves in mm; the arrow keys nudge
+//     it, Delete removes it;
+//   - the checks before printing, each with "show me" and, where it can,
+//     "fix it".
+// Everything lives in mosaic.page (saved in the infographic's YAML);
+// pictures in mosaic.pictures, by file name (the folder carries them).
+// ============================================================
+import { t, hasTranslation } from '../i18n.js';
+import { h } from '../util/dom.js';
+import {
+  PAGE_FORMATS, PAGE_FORMAT_IDS, TEXT_STYLES, MM_TO_PX, resolvePage, pageAreas, snapToGrid, posterToPage,
+} from '../services/page.js';
+import { linkFor } from '../services/link.js';
+import { PUBLIC_URL } from '../services/qr.js';
+
+const KINDS = ['poster', 'sheet', 'slide', 'journal', 'abstract'];
+const ADDABLE = ['text', 'picture', 'panel', 'mosaic', 'key', 'qr', 'shape'];
+
+export function initPageEditor({ get, changed, typed, redraw, sizeNow, pictureFromFile, needQr, letter }) {
+  let selected = null;     // id of the selected block
+  let problems = [];       // the checks of the last drawing
+  let lastResult = null;
+
+  const page = () => get().page;
+  const blocks = () => page()?.blocks || [];
+  const blockById = (id) => blocks().find((b, i) => (b.id || `b${i + 1}`) === id);
+  const idOf = (b, i) => b.id || `b${i + 1}`;
+  const ensureIds = () => blocks().forEach((b, i) => { if (!b.id) b.id = `b${i + 1}`; });
+  const newId = () => { let n = blocks().length + 1; while (blocks().some((b) => b.id === `b${n}`)) n++; return `b${n}`; };
+
+  // ── Small controls ──
+  const row = (label, control, title = null) => h('label', { class: 'samples-panel__row', ...(title ? { title } : {}) }, h('span', {}, label), control);
+  const heading = (key) => h('h3', { class: 'samples-panel__title' }, t(key));
+  const num = (value, set, { min = 0, max = 10000, step = 1, placeholder = '' } = {}) => {
+    const el = h('input', { type: 'number', class: 'info-num', min: String(min), max: String(max), step: String(step), value: value ?? '', placeholder });
+    el.addEventListener('change', () => { const v = el.value.trim() === '' ? null : Number(el.value); if (v === null || Number.isFinite(v)) { set(v === null ? null : Math.min(max, Math.max(min, v))); changed(); } });
+    return el;
+  };
+  const sel = (values, value, set, label = (v) => v) => {
+    const el = h('select', {}, ...values.map((v) => h('option', { value: String(v) }, label(v))));
+    el.value = String(value);
+    el.addEventListener('change', () => { set(el.value); changed(); });
+    return el;
+  };
+  const color = (value, set) => {
+    const el = h('input', { type: 'color', value: value || '#ffffff' });
+    el.addEventListener('input', () => { set(el.value); typed(); });
+    return el;
+  };
+  const check = (value, set) => {
+    const el = h('input', { type: 'checkbox' });
+    el.checked = !!value;
+    el.addEventListener('change', () => { set(el.checked); changed(); });
+    return el;
+  };
+  const textIn = (value, set, { area = false, rows = 4, placeholder = '' } = {}) => {
+    const el = area ? h('textarea', { rows: String(rows), class: 'info-notes', placeholder, 'data-tex': '' }) : h('input', { type: 'text', value: value ?? '', placeholder });
+    if (area) el.value = value ?? '';
+    el.addEventListener('input', () => { set(el.value); typed(); });
+    return el;
+  };
+  const fmtName = (id) => (hasTranslation(`page_format_${id}`) ? t(`page_format_${id}`) : id);
+
+  // ── Today's poster → a page ──
+  function convert() {
+    const m = get();
+    const { width, height } = sizeNow();
+    const ps = m.poster || {};
+    const qr = ps.qr && m.deposit ? { url: linkFor(PUBLIC_URL, m.deposit), caption: m.deposit.doi ? `doi:${m.deposit.doi}` : t('info_qr_caption') } : null;
+    m.page = posterToPage({ ...ps, logo: ps.logo ? { name: ps.logo.name } : null, qr }, { width, height });
+    if (ps.logo) m.pictures = { ...(m.pictures || {}), [ps.logo.name]: { href: ps.logo.href, width: 0, height: 0 } };
+    ensureIds();
+    selected = null;
+    needQr();
+    changed();
+  }
+  function backToPoster() {
+    if (!window.confirm(t('page_back_confirm'))) return;
+    get().page = null;
+    selected = null;
+    changed();
+  }
+
+  // ── Blocks ──
+  async function addBlock(type) {
+    const p = page();
+    const g = resolvePage(p).grid;
+    const b = { id: newId(), type, at: { col: 1, row: 1, cols: g.columns, rows: Math.max(1, Math.round(g.rows / 6)) } };
+    if (type === 'text') Object.assign(b, { style: 'body', text: t('page_new_text'), fit: 'shrink' });
+    if (type === 'key') Object.assign(b, { label: t('page_new_key_label'), value: '3.21 ± 0.02', unit: 'eV' });
+    if (type === 'panel') b.panel = 1;
+    if (type === 'qr') Object.assign(b, { url: get().deposit ? linkFor(PUBLIC_URL, get().deposit) : '', caption: '', at: { col: g.columns, row: 1, cols: 1, rows: 2 } });
+    if (type === 'shape') Object.assign(b, { shape: 'divider', width: 1 });
+    if (type === 'picture') {
+      const f = await pickFile();
+      if (!f) return;
+      const pic = await pictureFromFile(f);
+      get().pictures = { ...(get().pictures || {}), [pic.name]: { href: pic.href, width: pic.width, height: pic.height } };
+      Object.assign(b, { src: pic.name, alt: '', fit: 'contain' });
+    }
+    p.blocks = [...blocks(), b];
+    selected = b.id;
+    if (type === 'qr') needQr();
+    changed();
+  }
+  const pickFile = () => new Promise((resolve) => {
+    const input = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/svg+xml,image/webp' });
+    input.addEventListener('change', () => resolve(input.files?.[0] || null));
+    input.click();
+  });
+  function removeBlock(id) {
+    page().blocks = blocks().filter((b, i) => idOf(b, i) !== id);
+    if (selected === id) selected = null;
+    changed();
+  }
+  function moveInList(id, d) {
+    const list = blocks();
+    const i = list.findIndex((b, k) => idOf(b, k) === id);
+    const j = i + d;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    changed();
+  }
+  function select(id) {
+    selected = id;
+    changed();
+  }
+
+  /** "Fix it": what a check suggests, applied to its block. */
+  function fix(pr) {
+    const b = blocks()[pr.block];
+    if (!b || !pr.fix) return;
+    if (pr.fix.fit) b.fit = pr.fix.fit;
+    if (pr.fix.size) b.size = pr.fix.size;
+    if (pr.fix.inside) {
+      const P = resolvePage(page());
+      const c = pageAreas(P, lastResult ? lastResult.height / MM_TO_PX - 2 * lastResult.offset : null).content;
+      if (b.box) {
+        const [x, y, w, hh] = b.box;
+        const W = Math.min(w, c.w), H = Math.min(hh, c.h);
+        b.box = [Math.min(Math.max(x, c.x), c.x + c.w - W), Math.min(Math.max(y, c.y), c.y + c.h - H), W, H];
+      } else if (b.at) {
+        b.at.col = Math.min(b.at.col, P.grid.columns); b.at.row = Math.min(b.at.row, P.grid.rows);
+      }
+    }
+    changed();
+  }
+
+  // ── Side panel ──
+  function pageSection() {
+    const p = page();
+    const r = resolvePage(p);
+    const fmt = h('select', {}, ...KINDS.map((k) => h('optgroup', { label: t(`page_kind_${k}`) },
+      ...Object.entries(PAGE_FORMATS).filter(([, f]) => f.kind === k).map(([id]) => h('option', { value: id }, fmtName(id))))),
+    h('option', { value: 'custom' }, t('page_format_custom')));
+    fmt.value = PAGE_FORMAT_IDS.includes(p.format) ? p.format : 'custom';
+    fmt.addEventListener('change', () => {
+      if (fmt.value === 'custom') Object.assign(p, { format: 'custom', width: Math.round(r.width), height: Math.round(r.height ?? r.width), unit: 'mm' });
+      else { p.format = fmt.value; delete p.width; delete p.height; delete p.unit; delete p.orientation; }
+      changed();
+    });
+    const out = [heading('page_title'), row(t('page_format'), fmt)];
+    const f = PAGE_FORMATS[p.format];
+    if (f && f.size[1] !== null) {
+      out.push(row(t('page_orientation'), sel(['portrait', 'landscape'], r.width > (r.height ?? 0) ? 'landscape' : 'portrait', (v) => { p.orientation = v; }, (v) => t(`page_orientation_${v}`))));
+    }
+    if (p.format === 'custom' || (f && f.size[1] === null)) {
+      out.push(h('div', { class: 'field-pair' },
+        ...(p.format === 'custom' ? [row(t('page_width_mm'), num(Math.round(r.width), (v) => { p.width = v; p.unit = 'mm'; }, { min: 10, max: 5000 }))] : []),
+        row(t('page_height_mm'), num(r.height ? Math.round(r.height) : null, (v) => { p.height = v; p.unit = 'mm'; }, { min: 10, max: 5000, placeholder: t('page_height_free') }))));
+    }
+    out.push(h('div', { class: 'field-pair' },
+      row(t('page_margin_mm'), num(r.margin[0], (v) => { p.margin = v; }, { max: 300 })),
+      row(t('page_safe_mm'), num(r.safe, (v) => { p.safe = v; }, { max: 100 }), t('page_safe_help'))));
+    out.push(h('div', { class: 'field-pair' },
+      row(t('page_columns'), num(r.grid.columns, (v) => { p.grid = { ...(p.grid || {}), columns: v }; }, { min: 1, max: 24 })),
+      row(t('page_rows'), num(r.grid.rows, (v) => { p.grid = { ...(p.grid || {}), rows: v }; }, { min: 1, max: 48 })),
+      row(t('page_gutter_mm'), num(r.grid.gutter, (v) => { p.grid = { ...(p.grid || {}), gutter: v }; }, { max: 200, step: 0.5 }))));
+    out.push(h('div', { class: 'field-pair' },
+      row(t('page_background'), color(r.background.color || r.background.from, (v) => { p.background = v; })),
+      row(t('info_accent'), color(r.theme.accent, (v) => { p.theme = { ...(p.theme || {}), accent: v }; })),
+      row(t('page_text_color'), color(r.theme.text, (v) => { p.theme = { ...(p.theme || {}), text: v }; }))));
+    out.push(row(t('page_font'), sel(['sans', 'serif', 'cm'], r.theme.font, (v) => { p.theme = { ...(p.theme || {}), font: v }; }, (v) => t(`page_font_${v}`))));
+    out.push(h('div', { class: 'field-pair' },
+      row(t('page_bleed_mm'), num(r.bleed, (v) => { p.bleed = v; }, { max: 20, step: 0.5 }), t('page_bleed_help')),
+      row(t('page_crop_marks'), check(r.cropMarks, (v) => { p.crop_marks = v; }))));
+    out.push(h('div', { class: 'samples-panel__actions' }, h('button', { type: 'button', class: 'btn-secondary', onclick: backToPoster }, t('page_back'))));
+    return out;
+  }
+
+  function blockLabel(b, i) {
+    const what = b.type === 'text' ? String(b.text || '').split('\n')[0].slice(0, 24)
+      : b.type === 'picture' ? b.src || '' : b.type === 'panel' ? letter(Math.max(1, Number(b.panel) || 1) - 1)
+        : b.type === 'key' ? `${b.value ?? ''} ${b.unit ?? ''}` : b.type === 'qr' ? b.url || '' : '';
+    return `${i + 1}. ${t(`page_block_${b.type}`)}${what ? ` · ${what}` : ''}`;
+  }
+
+  function blocksSection() {
+    ensureIds();
+    const out = [heading('page_blocks'),
+      h('div', { class: 'page-add' }, ...ADDABLE.map((type) => h('button', { type: 'button', class: 'btn-secondary', onclick: () => addBlock(type) }, `+ ${t(`page_block_${type}`)}`)))];
+    const list = h('ol', { class: 'page-blocks' });
+    blocks().forEach((b, i) => {
+      const id = idOf(b, i);
+      const n = problems.filter((q) => q.block === i && q.severity !== 'info').length;
+      list.append(h('li', { class: `page-blocks__item${id === selected ? ' is-selected' : ''}` },
+        h('button', { type: 'button', class: 'page-blocks__name', onclick: () => select(id) }, blockLabel(b, i), n ? h('span', { class: 'page-blocks__warn', title: t('page_checks') }, ` ⚠${n}`) : null),
+        h('button', { type: 'button', class: 'sci-btn-icon', title: t('page_up'), 'aria-label': t('page_up'), onclick: () => moveInList(id, -1) }, '↑'),
+        h('button', { type: 'button', class: 'sci-btn-icon', title: t('page_down'), 'aria-label': t('page_down'), onclick: () => moveInList(id, 1) }, '↓'),
+        h('button', { type: 'button', class: 'sci-btn-icon', title: t('mosaic_remove'), 'aria-label': t('mosaic_remove'), onclick: () => removeBlock(id) }, '×')));
+    });
+    out.push(list, h('p', { class: 'sci-note' }, t('page_canvas_help')));
+    const b = selected ? blockById(selected) : null;
+    if (b) out.push(...blockForm(b));
+    return out;
+  }
+
+  function blockForm(b) {
+    const out = [h('h4', { class: 'page-form__title' }, t('page_block_props', { what: t(`page_block_${b.type}`) }))];
+    const P = resolvePage(page());
+    // Where: on the grid, or free in mm.
+    const free = !!b.box;
+    out.push(row(t('page_place'), sel(['grid', 'free'], free ? 'free' : 'grid', (v) => {
+      const box = lastResult?.boxes?.[blocks().indexOf(b)];
+      if (v === 'free' && box) { b.box = [box.x, box.y, box.w, box.h].map((q) => Math.round(q * 2) / 2); delete b.at; }
+      if (v === 'grid') { const c = box ? snapToGrid(box.x, box.y, P) : { col: 1, row: 1 }; b.at = { ...c, cols: 1, rows: 1 }; delete b.box; }
+    }, (v) => t(`page_place_${v}`))));
+    if (free) {
+      const [x, y, w, hh] = b.box;
+      const set = (k) => (v) => { b.box[k] = v ?? 0; };
+      out.push(h('div', { class: 'field-pair' },
+        row('x (mm)', num(x, set(0), { min: -50, max: 5000, step: 0.5 })), row('y (mm)', num(y, set(1), { min: -50, max: 5000, step: 0.5 })),
+        row(t('page_w_mm'), num(w, set(2), { min: 1, max: 5000, step: 0.5 })), row(t('page_h_mm'), num(hh, set(3), { min: 1, max: 5000, step: 0.5 }))));
+    } else {
+      const a = b.at || (b.at = { col: 1, row: 1, cols: 1, rows: 1 });
+      const set = (k) => (v) => { a[k] = Math.max(1, Math.round(v ?? 1)); };
+      out.push(h('div', { class: 'field-pair' },
+        row(t('page_col'), num(a.col, set('col'), { min: 1, max: P.grid.columns })), row(t('page_row'), num(a.row, set('row'), { min: 1, max: P.grid.rows })),
+        row(t('page_cols'), num(a.cols, set('cols'), { min: 1, max: P.grid.columns })), row(t('page_rows_span'), num(a.rows, set('rows'), { min: 1, max: P.grid.rows }))));
+    }
+
+    if (b.type === 'text') {
+      out.push(h('div', { class: 'info-field' }, h('span', {}, t('page_text')), textIn(b.text, (v) => { b.text = v; }, { area: true, rows: 5 })),
+        h('div', { class: 'sci-note' }, t('page_text_help')),
+        row(t('page_style'), sel(TEXT_STYLES, b.style || 'body', (v) => { b.style = v; }, (v) => t(`page_style_${v}`))),
+        h('div', { class: 'field-pair' },
+          row(t('page_size_pt'), num(b.size ?? null, (v) => { if (v === null) delete b.size; else b.size = v; }, { min: 3, max: 400, step: 0.5, placeholder: String(P.theme.styles[b.style || 'body'].size) })),
+          row(t('page_align'), sel(['left', 'center', 'right'], b.align || 'left', (v) => { b.align = v; }, (v) => t(`title_align_${v === 'center' ? 'center' : v}`)))),
+        row(t('page_valign'), sel(['top', 'middle', 'bottom'], b.valign || 'top', (v) => { b.valign = v; }, (v) => t(`page_valign_${v}`))),
+        row(t('page_fit'), check(b.fit === 'shrink', (v) => { b.fit = v ? 'shrink' : 'warn'; }), t('page_fit_help')),
+        row(t('style_color'), color(b.color || P.theme.text, (v) => { b.color = v; })));
+    }
+    if (b.type === 'picture') {
+      out.push(h('div', { class: 'samples-panel__actions' }, h('button', {
+        type: 'button', class: 'btn-secondary', onclick: async () => {
+          const f = await pickFile();
+          if (!f) return;
+          const pic = await pictureFromFile(f);
+          get().pictures = { ...(get().pictures || {}), [pic.name]: { href: pic.href, width: pic.width, height: pic.height } };
+          b.src = pic.name;
+          changed();
+        },
+      }, t('page_picture_change'))),
+      row(t('page_fit_picture'), sel(['contain', 'cover'], b.fit || 'contain', (v) => { b.fit = v; }, (v) => t(`page_fit_${v}`))),
+      row(t('page_caption'), textIn(b.caption, (v) => { b.caption = v; })),
+      row(t('page_alt'), textIn(b.alt, (v) => { b.alt = v; }, { placeholder: t('page_alt_placeholder') })));
+    }
+    if (b.type === 'panel') {
+      const n = Math.max(1, get().panels.length);
+      out.push(row(t('page_panel'), sel(Array.from({ length: n }, (_, k) => k + 1), b.panel || 1, (v) => { b.panel = Number(v); }, (v) => letter(v - 1))));
+    }
+    if (b.type === 'key') {
+      out.push(row(t('page_key_label'), textIn(b.label, (v) => { b.label = v; })),
+        h('div', { class: 'field-pair' }, row(t('page_key_value'), textIn(b.value, (v) => { b.value = v; })), row(t('page_key_unit'), textIn(b.unit, (v) => { b.unit = v; }))),
+        h('div', { class: 'sci-note' }, t('page_key_help')));
+    }
+    if (b.type === 'qr') {
+      out.push(row(t('page_qr_url'), textIn(b.url, (v) => { b.url = v; }, { placeholder: 'https://…' })), row(t('page_caption'), textIn(b.caption, (v) => { b.caption = v; })));
+    }
+    if (b.type === 'shape') {
+      out.push(row(t('page_shape'), sel(['box', 'line', 'divider'], b.shape || 'box', (v) => { b.shape = v; }, (v) => t(`page_shape_${v}`))),
+        row(t('style_color'), color(b.color || P.theme.accent, (v) => { b.color = v; })),
+        row(t('page_line_mm'), num(b.width ?? 1, (v) => { b.width = v; }, { min: 0.1, max: 50, step: 0.1 })));
+    }
+    // The box around any block.
+    out.push(h('details', { class: 'fig-more' }, h('summary', {}, t('page_box')),
+      h('div', { class: 'fig-more__stack' },
+        row(t('page_box_fill'), check(!!b.background, (v) => { if (v) b.background = '#f2f5f8'; else delete b.background; })),
+        b.background ? row(t('page_box_color'), color(b.background, (v) => { b.background = v; })) : null,
+        row(t('page_box_border'), check(!!b.border, (v) => { if (v) b.border = P.theme.accent; else delete b.border; })),
+        h('div', { class: 'field-pair' },
+          row(t('page_padding_mm'), num(b.padding ?? 0, (v) => { b.padding = v; }, { max: 200, step: 0.5 })),
+          row(t('page_radius_mm'), num(b.radius ?? 0, (v) => { b.radius = v; }, { max: 200, step: 0.5 }))),
+        row(t('page_behind'), check(!!b.behind, (v) => { b.behind = v; })))));
+    return out;
+  }
+
+  function checksSection() {
+    const shown = problems.filter((q) => q.severity !== 'info' || q.code === 'PAGE_NO_ALT');
+    const out = [heading('page_checks')];
+    if (!shown.length) { out.push(h('p', { class: 'sci-note page-checks__ok' }, t('page_checks_ok'))); return out; }
+    const ul = h('ul', { class: 'page-checks' });
+    for (const q of shown.slice(0, 30)) {
+      const b = blocks()[q.block];
+      const params = { ...q.params, ...(q.params.other ? { other: blockLabel(blockById(q.params.other) || {}, blocks().findIndex((x, i) => idOf(x, i) === q.params.other)) } : {}) };
+      ul.append(h('li', { class: `page-checks__${q.severity}` },
+        h('span', {}, `${b ? blockLabel(b, q.block) : ''}: ${t(`page.problem.${q.code}`, params)}`),
+        h('span', { class: 'page-checks__actions' },
+          h('button', { type: 'button', class: 'btn-link', onclick: () => select(q.id) }, t('page_show')),
+          q.fix ? h('button', { type: 'button', class: 'btn-link', onclick: () => fix(q) }, t('page_fix')) : null)));
+    }
+    out.push(ul);
+    return out;
+  }
+
+  // ── On the page: pick, drag, resize, nudge ──
+  function attach(svgEl, result) {
+    lastResult = result;
+    problems = result.problems || [];
+    const k = MM_TO_PX, off = result.offset;
+    const toMm = (evt) => {
+      const pt = svgEl.createSVGPoint();
+      pt.x = evt.clientX; pt.y = evt.clientY;
+      const q = pt.matrixTransform(svgEl.getScreenCTM().inverse());
+      return { x: q.x / k - off, y: q.y / k - off };
+    };
+    const P = result.page;
+    const areas = pageAreas(P, result.height / k - 2 * off);
+    const sheet = svgEl.parentElement;
+    sheet.tabIndex = 0;
+    sheet.setAttribute('aria-label', t('page_canvas_label'));
+    // The selected block: a solid outline and a corner to resize.
+    let handle = null;
+    const sel = selected ? svgEl.querySelector(`[data-block="${CSS.escape(selected)}"] .page-block__outline`) : null;
+    if (sel) {
+      sel.classList.add('is-selected');
+      const x = Number(sel.getAttribute('x')) + Number(sel.getAttribute('width'));
+      const y = Number(sel.getAttribute('y')) + Number(sel.getAttribute('height'));
+      const s = Math.max(10, result.width / 120);
+      handle = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      Object.entries({ x: x - s / 2, y: y - s / 2, width: s, height: s, class: 'page-handle' }).forEach(([a, v]) => handle.setAttribute(a, v));
+      svgEl.append(handle);
+    }
+    let drag = null;
+    svgEl.addEventListener('pointerdown', (e) => {
+      const g = e.target.closest?.('[data-block]');
+      const onHandle = e.target === handle;
+      if (!g && !onHandle) return;
+      const id = onHandle ? selected : g.dataset.block;
+      if (id !== selected) { select(id); return; }
+      const i = blocks().findIndex((b, j) => idOf(b, j) === id);
+      const box = result.boxes[i];
+      if (!box) return;
+      e.preventDefault();
+      svgEl.setPointerCapture(e.pointerId);
+      const ghost = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      ghost.setAttribute('class', 'page-ghost');
+      svgEl.append(ghost);
+      drag = { id, i, mode: onHandle ? 'resize' : 'move', start: toMm(e), box: { ...box }, ghost, now: { ...box } };
+      const paint = () => { const b = drag.now; Object.entries({ x: (b.x + off) * k, y: (b.y + off) * k, width: b.w * k, height: b.h * k }).forEach(([a, v]) => ghost.setAttribute(a, v)); };
+      drag.paint = paint;
+      paint();
+    });
+    svgEl.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const p = toMm(e);
+      const dx = p.x - drag.start.x, dy = p.y - drag.start.y;
+      drag.now = drag.mode === 'move' ? { ...drag.box, x: drag.box.x + dx, y: drag.box.y + dy } : { ...drag.box, w: Math.max(5, drag.box.w + dx), h: Math.max(5, drag.box.h + dy) };
+      drag.paint();
+    });
+    const finish = () => {
+      if (!drag) return;
+      const { i, mode, now } = drag;
+      const b = blocks()[i];
+      drag.ghost.remove();
+      drag = null;
+      if (!b) return;
+      if (b.box) {
+        b.box = [now.x, now.y, now.w, now.h].map((v) => Math.round(v * 2) / 2);
+      } else {
+        const { columns, rows, gutter } = P.grid;
+        const c = areas.content;
+        const cw = (c.w - (columns - 1) * gutter) / columns, rh = (c.h - (rows - 1) * gutter) / rows;
+        if (mode === 'move') {
+          const s = snapToGrid(now.x, now.y, P, areas);
+          b.at = { ...b.at, col: Math.min(s.col, columns - b.at.cols + 1), row: Math.min(s.row, rows - b.at.rows + 1) };
+        } else {
+          b.at = { ...b.at, cols: Math.max(1, Math.min(columns - b.at.col + 1, Math.round((now.w + gutter) / (cw + gutter)))), rows: Math.max(1, Math.min(rows - b.at.row + 1, Math.round((now.h + gutter) / (rh + gutter)))) };
+        }
+      }
+      changed();
+    };
+    svgEl.addEventListener('pointerup', finish);
+    svgEl.addEventListener('pointercancel', () => { if (drag) { drag.ghost.remove(); drag = null; } });
+    sheet.addEventListener('keydown', (e) => {
+      const b = selected ? blockById(selected) : null;
+      if (!b) return;
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeBlock(selected); return; }
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      if (b.box) { const step = e.shiftKey ? 5 : 1; b.box = [b.box[0] + d[0] * step, b.box[1] + d[1] * step, b.box[2], b.box[3]]; }
+      else {
+        const g = P.grid;
+        if (e.shiftKey) { b.at.cols = Math.max(1, Math.min(g.columns - b.at.col + 1, b.at.cols + d[0])); b.at.rows = Math.max(1, Math.min(g.rows - b.at.row + 1, b.at.rows + d[1])); }
+        else { b.at.col = Math.max(1, Math.min(g.columns - b.at.cols + 1, b.at.col + d[0])); b.at.row = Math.max(1, Math.min(g.rows - b.at.rows + 1, b.at.row + d[1])); }
+      }
+      changed();
+      requestAnimationFrame(() => document.querySelector('.info-sheet--page')?.focus());
+    });
+  }
+
+  return {
+    convert,
+    attach,
+    side: () => [...pageSection(), ...blocksSection(), ...checksSection()],
+    selected: () => selected,
+  };
+}

@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = '7301ad514a4d';
+const VERSION = 'e16930d23cbc';
 const SHELL = [
   './',
   'index.html',
@@ -153,6 +153,8 @@ const SHELL = [
   'src/services/safeRegex.js',
   'src/plot/legendLayout.js',
   'src/services/sheets.js',
+  'src/services/page.js',
+  'src/ui/pageEditor.js',
   'src/services/tryCases.js',
   'src/plot/annotations.js',
   'src/chem/catalog.js',

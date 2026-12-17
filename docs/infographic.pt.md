@@ -87,6 +87,54 @@ arquivos ficam guardados no navegador entre sessões.
 Nos textos vale a formatação como no LaTeX: `E_{g}`, `cm^{-1}`,
 `\textbf{…}`, `\alpha` (ver [Fazer a figura](guide/figure.pt.md)).
 
+## Uma página de blocos: pôsteres, figuras de revista, resumos gráficos
+
+Em **Pôster**, **Desenhá-lo como blocos numa página** transforma o pôster
+em blocos numa página de tamanho real. O título, os painéis, as notas, o
+logo e o QR ficam como estavam.
+
+- **Página:**
+  - o formato: A0–A5, ANSI e ARCH, painéis de congresso, slides 16:9 e
+    4:3, colunas de revista (Elsevier, ACS, RSC, Nature), resumos
+    gráficos (Elsevier, TOC da ACS, RSC), um cartão para redes, ou um
+    tamanho próprio; retrato ou paisagem;
+  - a margem, a área segura, e a sangria com marcas de corte para a
+    gráfica;
+  - a grade (colunas, linhas, espaçamento);
+  - o fundo, o destaque, a cor do texto e a fonte.
+- **Blocos:**
+  - texto, com títulos, parágrafos e marcadores na nossa marcação tipo
+    LaTeX, reduzido para caber se você pedir;
+  - uma imagem (inteira ou preenchendo sua caixa, com legenda e texto
+    alternativo);
+  - um painel, ou todos os painéis como o mosaico;
+  - um número-chave;
+  - um QR;
+  - uma forma (caixa, linha, divisor).
+
+  Cada bloco fica na grade ou livre em mm, e pode ter caixa, borda, cantos
+  arredondados e margem interna.
+- **Na página:**
+  - um clique escolhe um bloco;
+  - arrastá-lo o move e arrastar seu canto o redimensiona; na grade ele
+    se ajusta às células;
+  - as setas o empurram (Shift: tamanho) e Delete o remove.
+- **Revisão antes de imprimir:**
+  - texto pequeno demais para ler nesse tamanho (também o dos painéis, no
+    tamanho em que saem impressos);
+  - texto que não cabe na caixa;
+  - imagens abaixo de 150 dpi no tamanho de impressão;
+  - blocos fora da página, passando da área segura, ou por cima de outro;
+  - pouco contraste;
+  - uma imagem sem texto alternativo;
+  - um QR pequeno demais para um celular.
+
+  Cada aviso tem **Mostrar** e, quando dá, **Corrigir**.
+
+O PDF sai em tamanho real: uma página A0 é um PDF A0. No YAML, a página é
+uma seção `page:` com seus blocos. As imagens vão pelo nome do arquivo, e a
+pasta (.zip) as leva. O exemplo está na versão em inglês desta página.
+
 ## Lotes: o mesmo infográfico para cada amostra
 
 «Mesma amostra, técnicas diferentes», para muitas amostras. O infográfico
