@@ -58,7 +58,28 @@ un sincrotrón).
   para medirlo.
 - **Reporta.** Por reflexión: 2θ, d, FWHM, β, D ± SE; el tamaño medio con la
   dispersión entre reflexiones.
-- **Ref.** Scherrer (1918); Langford y Wilson, *J. Appl. Cryst.* 11 (1978) 102.
+- **Ancho integral y corrección de Voigt.** `breadth: integral` usa
+  área/altura en vez del FWHM; con `k: 1` da el tamaño ponderado por
+  volumen, sea cual sea la forma del pico. `correction: voigt` separa los
+  perfiles de la muestra y del estándar en partes lorentziana y gaussiana
+  (de Keijser et al. 1982), quita cada una a su modo y las vuelve a juntar:
+  da el `instrument_fwhm` y el `instrument_breadth` del estándar (Scherrer
+  sobre el estándar reporta los dos). Con formas mixtas (η entre 0.2 y 0.8)
+  las correcciones gaussiana y lorentziana son solo los dos extremos de la
+  respuesta.
+- **Comprobado contra el round robin de tamaño–deformación.** El round
+  robin de ceria de la IUCr (Balzar et al., *J. Appl. Cryst.* 37 (2004) 911)
+  da el CeO₂ ensanchado y un estándar de CeO₂ recocido, medidos en varios
+  equipos; su análisis de Warren–Averbach da la referencia. Con `breadth:
+  integral`, `k: 1` y `correction: voigt`: Le Mans (Cu Kα1+Kα2, Kα₂ quitada
+  con `correct.kalpha2`, cociente 0.48) 22.4 ± 0.3 nm frente a 22.6 nm;
+  Birmingham (Kα1) 22.5 ± 0.2 nm frente a 22.8 nm. Las correcciones
+  gaussiana y lorentziana dan 20.5 y 24.2 nm con los mismos datos; el FWHM
+  con K = 0.9, 25.5 nm. Los datos están en la [página del round robin](https://mysite.du.edu/~balzar/s-s_rr.htm),
+  que no indica licencia, así que no se copian a Vispectra.
+- **Ref.** Scherrer (1918); Langford y Wilson, *J. Appl. Cryst.* 11 (1978)
+  102; de Keijser, Langford, Mittemeijer y Vogels, *J. Appl. Cryst.* 15
+  (1982) 308.
 
 ### `xrd.williamson_hall` — Tamaño y deformación (Williamson–Hall)
 
@@ -143,14 +164,33 @@ en varios.
     y solo si se dobla más de 2 %) es apagamiento estático y dinámico juntos.
   - Con una concentración por apagador (un tamizaje), K_SV sale de cada
     espectro, y la linealidad no se puede comprobar.
+  - Una curva que se dobla hacia abajo: parte del fluoróforo queda fuera
+    del alcance del apagador (Lehrer), o las concentraciones altas se
+    saturan.
+  - Con réplicas, Vispectra también compara qué tan lejos queda cada
+    concentración de la recta con qué tan lejos quedan sus réplicas entre
+    sí, y nombra la concentración que más se aparta: casi siempre una
+    solución mal preparada.
   - Una emisión que crece con [Q] no es apagamiento, y se dice.
-- **Caso real.** En
-  [`cary_eclipse_stern_volmer_quench.csv`](../../examples/fluorescence/public/cary_eclipse_stern_volmer_quench.csv)
-  (un fotocatalizador de acridinio con cinco aditivos, por triplicado),
-  ninguno apaga: el ácido benzoico 0.1 M (concentraciones según nuestra
-  lectura de los nombres de las muestras) sube la emisión cerca de 5 %, y
-  Vispectra dice que no es apagamiento. Receta:
-  [`fluorescence_quench.yaml`](../../examples/recipes/fluorescence_quench.yaml).
+- **Casos reales.** Dos archivos del mismo estudio, un fotocatalizador de
+  acridinio (1.0×10⁻⁴ M) con los reactivos de su reacción (datos: Zhang,
+  Sahoo, Ren et al., Zenodo, CC BY 4.0; artículo: *Chem. Commun.* 58 (2022)
+  11454, que dice que solo el sustrato apaga). El artículo no da las
+  concentraciones; las leemos de los nombres de las muestras («10-4» =
+  1.0×10⁻⁴ M, como confirma la absorbancia del catalizador, 0.76 a 422 nm;
+  así que «50-3» = 5 mM).
+  - [`cary_eclipse_stern_volmer_series.csv`](../../examples/fluorescence/public/cary_eclipse_stern_volmer_series.csv),
+    el sustrato (4-etilanisol) de 1 a 100 mM por triplicado: apaga fuerte
+    (F₀/F = 11 a 100 mM), pero no en línea recta. Vispectra dice que la
+    serie se dobla hacia abajo y que las soluciones de 50 mM quedan 38 %
+    arriba de la recta, mucho más de lo que dispersan sus réplicas (las de
+    5 mM también); sin las dos soluciones «50», K_SV ≈ 100 M⁻¹, con una
+    curva hacia arriba. Receta:
+    [`fluorescence_sv_serie.yaml`](../../examples/recipes/fluorescence_sv_serie.yaml).
+  - [`cary_eclipse_stern_volmer_quench.csv`](../../examples/fluorescence/public/cary_eclipse_stern_volmer_quench.csv),
+    un tamizaje de otros reactivos: el ácido benzoico 0.1 M sube la emisión
+    5.5 %, y Vispectra dice que no es apagamiento. Receta:
+    [`fluorescence_quench.yaml`](../../examples/recipes/fluorescence_quench.yaml).
 - **Cuidado.** El apagador no debe absorber a la longitud de onda de
   excitación ni de emisión (el filtro interno parece apagamiento); revisa su
   espectro UV-Vis.
@@ -224,6 +264,10 @@ dibujarla como se acostumbra.
   Shirley: en el Ti 2p de ejemplo la fracción de Ti³⁺ se queda en 14–15 %
   sea cual sea la ventana, mientras que restando antes daba 13.6–17.7 %
   según cómo se promediaran los extremos.
+- `doublet_width: free`: la pareja tiene su propio ancho, de 0.5 a 3 veces
+  el de la principal, y el cociente de áreas se mantiene. Ti 2p1/2 es más
+  ancho que 2p3/2 (decaimiento Coster–Kronig); en un Ti 2p real, el mismo
+  ancho para los dos no ajusta.
 - `center_tolerance`: cada centro dentro de ± eso de donde empieza.
 - `domain: native`: ajusta sobre el eje de energía de enlace tal cual.
 
@@ -247,6 +291,18 @@ En [`xps_TiO2_Ti2p.csv`](../../examples/xps/synthetic/xps_TiO2_Ti2p.csv)
 - **Comprobación.** [`xps_TiO2_survey.csv`](../../examples/xps/synthetic/xps_TiO2_survey.csv)
   (hecho con C 20, O 54, Ti 26 %) da 20.0, 54.0 y 26.1 %
   ([`xps_survey.yaml`](../../examples/recipes/xps_survey.yaml)).
+
+**Caso real.** [`xps_TiO2_300C_Ti2p_O1s.xlsx`](../../examples/xps/public/xps_TiO2_300C_Ti2p_O1s.xlsx)
+(Belko et al., Zenodo, CC BY 4.0) trae el Ti 2p medido de TiO₂ recocido a
+300 °C y el ajuste de los propios autores. Vispectra abre el libro tal cual
+(la primera hoja; celdas vacías escritas `--`). Con
+[`xps_ti2p_real.yaml`](../../examples/recipes/xps_ti2p_real.yaml): 2p3/2 en
+458.80 eV, FWHM 1.04 y 1.98 eV, áreas 2:1, R² 0.993; los autores: 458.80 eV,
+1.0 y 1.8 eV. Con el mismo ancho para los dos, R² baja a 0.956. En el
+compuesto TiO₂/C₃N₄ del mismo conjunto, la segunda especie de Ti (460.8 eV)
+es 15 % del Ti con un Shirley activo, 28 % con un fondo lineal y 21 % en el
+ajuste de los autores: en un hombro menor, el fondo decide más que el
+ajuste, así que di cuál usaste.
 
 Todavía no: fondo Tougaard, leer archivos VAMAS (`.vms`; exporta las
 regiones como texto), límites a los anchos.

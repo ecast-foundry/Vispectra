@@ -58,3 +58,28 @@ test('Stern–Volmer with two concentrations (no curvature test) and no quenchin
   assert.ok(r.diagnostics.some((d) => d.code === 'SCI_SV_NO_QUENCHING'));
   assert.equal(r.values.mandel_p, undefined);
 });
+
+test('Stern–Volmer: a concentration made wrong is named; a series that bends down is said so', async () => {
+  const { sternVolmer } = await import('../../src/science/series/photophysics.js');
+  const x = Array.from({ length: 101 }, (_, i) => 500 + i);
+  const band = (h) => x.map((v) => h * Math.exp(-(((v - 550) / 20) ** 2)));
+  let seed = 7;
+  const noise = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 0.004;
+  const make = (concs, f0OverF) => {
+    const Y = [], rows = [];
+    concs.forEach((c) => { for (let k = 0; k < 3; k++) { Y.push(band(1000 / (f0OverF(c) * (1 + noise())))); rows.push({ label: `${c}-${k}`, conc: c }); } });
+    return { x, Y, rows, xUnit: 'nm', yQuantity: 'intensity', concUnit: 'mol/L' };
+  };
+  const concs = [0, 0.001, 0.005, 0.01, 0.025, 0.05, 0.1];
+  // Linear K = 100, but the 0.05 solution made 40 % too strong.
+  const wrong = sternVolmer(make(concs, (c) => 1 + 100 * (c === 0.05 ? 0.07 : c)), { signal: 'area' });
+  const lof = wrong.diagnostics.find((d) => d.code === 'SCI_SV_LACK_OF_FIT');
+  assert.ok(lof && lof.params.c === 0.05, JSON.stringify(wrong.diagnostics));
+  // Saturating: part of the fluorophore out of reach (Lehrer, fa = 0.6).
+  const fa = 0.6, Ka = 200;
+  const down = sternVolmer(make(concs, (c) => 1 / (1 - fa + fa / (1 + Ka * c))), { signal: 'area' });
+  assert.ok(down.diagnostics.some((d) => d.code === 'SCI_SV_CURVED_DOWN'), JSON.stringify(down.diagnostics));
+  // A clean line with replicates: no warning about the fit.
+  const clean = sternVolmer(make(concs, (c) => 1 + 100 * c), { signal: 'area' });
+  assert.ok(!clean.diagnostics.some((d) => /LACK_OF_FIT|CURVED/.test(d.code)), JSON.stringify(clean.diagnostics));
+});

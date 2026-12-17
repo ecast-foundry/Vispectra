@@ -22,6 +22,9 @@ downloads them into `examples/<technique>/public/_large/` (ignored by git).
 | `uv-vis/public/diesel_DE80_digits_in_header.csv` | `Diesel_DE_80_1.csv` | [3] | CC BY 4.0 |
 | `uv-vis/public/aunp_lipids_old_mac_line_endings.txt` | `UV-Visible spectra (Figure 2a).txt` | [4] | CC BY 4.0 |
 | `fluorescence/public/cary_eclipse_stern_volmer_quench.csv` | `220810 PKS SVQuench.csv` | [5] | CC BY 4.0 |
+| `fluorescence/public/cary_eclipse_stern_volmer_series.csv` | `220809 PKS SVQuench.csv` | [5] | CC BY 4.0 |
+| `xps/public/xps_TiO2_300C_Ti2p_O1s.xlsx` | `XPS_TiO2-300_figS3.xlsx` | [22] | CC BY 4.0 |
+| `xps/public/xps_TiO2_C3N4_300C_Ti2p_O1s_C1s_N1s.xlsx` | `XPS_TiO2-C3N4-300_figS3.xlsx` | [22] | CC BY 4.0 |
 | `uv-vis/public/quenchers_uv_xy_pairs.csv` | `PKS-SVQuench UV.csv` | [5] | CC BY 4.0 |
 | `fluorescence/public/pl_vs_temperature_Cs2NaCrF6/Cs2NaCrF6_VTPL_{4…300}K.csv` | same | [6] | CC BY 4.0 |
 | `reflectance/public/drs_TiO2_300C_no_header_eu.csv` | `DRS_TiO2_annealed_at_300_oC.csv` | [7] | CC BY 4.0 |
@@ -124,3 +127,4 @@ were changed.
 19. Schokker, D.; Vervoort, J.; Jansman, A.; te Pas, M. (2020). *Fecal and Blood Metabolites of Pigs*. Zenodo. [doi:10.5281/zenodo.4043154](https://doi.org/10.5281/zenodo.4043154)
 20. Castro, V.; Quintana, J. B.; López-Vázquez, J.; Carro, N.; Cobas, J.; Bilbao, D. et al. (2021). *EI-HRMS library of spectra aquired on a GC-QTOF. Available in Agilent PCDL and JCAMP formats*. Zenodo. [doi:10.5281/zenodo.5647960](https://doi.org/10.5281/zenodo.5647960)
 21. Toffolo, M. (2024). *FTIR spectral library of the major components of archaeological sediments*. Zenodo. [doi:10.5281/zenodo.14170891](https://doi.org/10.5281/zenodo.14170891) — each spectrum as OMNIC's `.SPA` and the `.CSV` OMNIC exports from it.
+22. Belko, N. (2025). *Data for "Eco-friendly preparation of titanium dioxide / carbon nitride nanocomposites for photoelectrocatalytic applications"*. Zenodo. [doi:10.5281/zenodo.15267936](https://doi.org/10.5281/zenodo.15267936) — each workbook holds the measured regions and the authors' fit (components, background, residuals).

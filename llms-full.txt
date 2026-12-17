@@ -147,8 +147,10 @@ axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
 - [uvvis_cinetica_fotodegradacion.yaml](examples/recipes/uvvis_cinetica_fotodegradacion.yaml): UV-Vis photodegradation kinetics: lamp step corrected, smoothing, baseline, pseudo-first-order fit of the main band.
 - [xrd_patron.yaml](examples/recipes/xrd_patron.yaml): XRD pattern: background (amorphous halo) removed with arPLS, peaks marked.
 - [xrd_tio2.yaml](examples/recipes/xrd_tio2.yaml): XRD of TiO₂: anatase/rutile fractions (Zhang & Banfield), crystallite size (Scherrer) and d-spacings.
+- [fluorescence_sv_serie.yaml](examples/recipes/fluorescence_sv_serie.yaml): Stern–Volmer on a real series of six concentrations in triplicate: strong quenching, a curve that bends, and the one concentration that does not fit, named.
 - [fluorescence_quench.yaml](examples/recipes/fluorescence_quench.yaml): Fluorescence quenching on a real screen (Stern–Volmer on emission areas, concentrations in the step): here nothing quenches, and Vispectra says so.
 - [xps_ti2p.yaml](examples/recipes/xps_ti2p.yaml): XPS Ti 2p: charge correction, Ti⁴⁺/Ti³⁺ spin–orbit doublets with fixed split and area ratio, on an active Shirley background.
+- [xps_ti2p_real.yaml](examples/recipes/xps_ti2p_real.yaml): Real XPS Ti 2p from a published workbook: a doublet with its own 2p1/2 width and a 2:1 area ratio on an active Shirley, compared with the authors’ fit.
 - [xps_c1s_carga.yaml](examples/recipes/xps_c1s_carga.yaml): XPS C 1s: how much to shift for charge (adventitious carbon to 284.8 eV).
 - [xps_survey.yaml](examples/recipes/xps_survey.yaml): XPS survey: atomic % of C, O and Ti from areas over their own Shirley backgrounds and sensitivity factors.
 - [raman_carbon.yaml](examples/recipes/raman_carbon.yaml): Raman of a carbon: D and G fitted together, A_D/A_G and the crystallite size La (Cançado).
@@ -1260,6 +1262,7 @@ Sum of bands + baseline by Levenberg–Marquardt, in eV. Each parameter ± error
 - `center_tolerance` (number): Each centre may move at most this far from its starting value (in the fit’s axis).
 - `doublet_split` (number): Spin–orbit splitting: each band gets a partner this far away (Ti 2p 5.7 eV, Fe 2p 13.6, Au 4f 3.67), same width and shape.
 - `doublet_ratio` (number, default `0.5`, ≤ 1): 2p: 0.5; 3d: 0.667; 4f: 0.75.
+- `doublet_width` (`same` \| `free`, default `"same"`): same: the partner has the main band's width. free: its own, 0.5–3 times it, keeping the area ratio (Ti 2p1/2 is broader than 2p3/2).
 - `baseline` (`none` \| `constant` \| `linear` \| `shirley`, default `"none"`): Baseline
 - `domain` (`energy` \| `native`, default `"energy"`): Energy is the physically correct axis for electronic bands (ADR-0109).
 - `range` (range): Range
@@ -1298,7 +1301,9 @@ D = Kλ / (β cos θ) for each reflection, fitted (pseudo-Voigt) for its width; 
 - `wavelength` (number): Only for a source not in the list (a synchrotron): λ in ångström.
 - `k` (number, default `0.9`, ≥ 0.5, ≤ 2): 0.9 is usual for FWHM; 0.94 for spherical cubic crystals; 1 for the integral breadth.
 - `instrument_fwhm` (number, ≥ 0): The width of a standard without size broadening (LaB₆, Si) at these angles. Without it the size comes out too small.
-- `correction` (`gaussian` \| `lorentzian` \| `none`, default `"gaussian"`): Gaussian: β² = βₒ² − βᵢ². Lorentzian: β = βₒ − βᵢ.
+- `instrument_breadth` (number): The standard's area/height at these angles; with its FWHM, the Voigt correction splits it into Gaussian and Lorentzian parts. Scherrer on the standard reports both.
+- `correction` (`gaussian` \| `lorentzian` \| `voigt` \| `none`, default `"gaussian"`): Gaussian: β² = βₒ² − βᵢ². Lorentzian: β = βₒ − βᵢ. Voigt: each profile split into both parts, each removed its way (needs the standard's integral breadth too); the one to use for mixed shapes.
+- `breadth` (`fwhm` \| `integral`, default `"fwhm"`): FWHM (K ≈ 0.9), or the integral breadth, area/height (K = 1: the volume-weighted size, whatever the peak shape).
 - `window` (number): How far each side of a reflection is fitted, in degrees 2θ.
 - `peaks` (numbers): The 2θ of the reflections to measure; empty: those found by prominence.
 - `range` (range): Range
@@ -1315,7 +1320,9 @@ Needs x in deg2theta (set under `data:`).
 - `wavelength` (number): Only for a source not in the list (a synchrotron): λ in ångström.
 - `k` (number, default `0.9`, ≥ 0.5, ≤ 2): 0.9 is usual for FWHM; 0.94 for spherical cubic crystals; 1 for the integral breadth.
 - `instrument_fwhm` (number, ≥ 0): The width of a standard without size broadening (LaB₆, Si) at these angles. Without it the size comes out too small.
-- `correction` (`gaussian` \| `lorentzian` \| `none`, default `"gaussian"`): Gaussian: β² = βₒ² − βᵢ². Lorentzian: β = βₒ − βᵢ.
+- `instrument_breadth` (number): The standard's area/height at these angles; with its FWHM, the Voigt correction splits it into Gaussian and Lorentzian parts. Scherrer on the standard reports both.
+- `correction` (`gaussian` \| `lorentzian` \| `voigt` \| `none`, default `"gaussian"`): Gaussian: β² = βₒ² − βᵢ². Lorentzian: β = βₒ − βᵢ. Voigt: each profile split into both parts, each removed its way (needs the standard's integral breadth too); the one to use for mixed shapes.
+- `breadth` (`fwhm` \| `integral`, default `"fwhm"`): FWHM (K ≈ 0.9), or the integral breadth, area/height (K = 1: the volume-weighted size, whatever the peak shape).
 - `window` (number): How far each side of a reflection is fitted, in degrees 2θ.
 - `peaks` (numbers): The 2θ of the reflections to measure; empty: those found by prominence.
 - `range` (range): Range
@@ -2565,7 +2572,27 @@ synchrotron).
   broadening is too small to measure.
 - **Reports.** Per reflection: 2θ, d, FWHM, β, D ± SE; the mean size with the
   spread between reflections.
-- **Ref.** Scherrer (1918); Langford & Wilson, *J. Appl. Cryst.* 11 (1978) 102.
+- **Integral breadth and the Voigt correction.** `breadth: integral` uses
+  area/height instead of the FWHM; with `k: 1` it gives the volume-weighted
+  size, whatever the peak shape. `correction: voigt` splits the sample's
+  and the standard's profiles into Lorentzian and Gaussian parts (de
+  Keijser et al. 1982), removes each its way, and puts them back: give the
+  standard's `instrument_fwhm` and `instrument_breadth` (Scherrer on the
+  standard reports both). For mixed shapes (η between 0.2 and 0.8) the
+  Gaussian and Lorentzian corrections are only the two ends of the answer.
+- **Checked against the size–strain round robin.** The IUCr ceria round
+  robin (Balzar et al., *J. Appl. Cryst.* 37 (2004) 911) gives the broadened
+  CeO₂ and an annealed CeO₂ standard, measured on several instruments;
+  their Warren–Averbach analysis gives the reference. With `breadth:
+  integral`, `k: 1` and `correction: voigt`: Le Mans (Cu Kα1+Kα2, Kα₂ removed
+  with `correct.kalpha2`, ratio 0.48) 22.4 ± 0.3 nm against 22.6 nm;
+  Birmingham (Kα1) 22.5 ± 0.2 nm against 22.8 nm. Gaussian and Lorentzian
+  corrections give 20.5 and 24.2 nm on the same data; the FWHM with K = 0.9,
+  25.5 nm. The data are on the [round robin's page](https://mysite.du.edu/~balzar/s-s_rr.htm),
+  which states no licence, so they are not copied into Vispectra.
+- **Ref.** Scherrer (1918); Langford & Wilson, *J. Appl. Cryst.* 11 (1978)
+  102; de Keijser, Langford, Mittemeijer & Vogels, *J. Appl. Cryst.* 15
+  (1982) 308.
 
 ### `xrd.williamson_hall` — Size and strain (Williamson–Hall)
 
@@ -2651,14 +2678,31 @@ several.
     together.
   - With one concentration per quencher (a screen), K_SV comes from each
     spectrum, and linearity cannot be checked.
+  - A curve that bends down: part of the fluorophore is out of the
+    quencher's reach (Lehrer), or the top concentrations saturate.
+  - With replicates, Vispectra also compares how far each concentration
+    sits from the line with how far its replicates sit from each other,
+    and names the concentration that strays most: usually a solution
+    made wrong.
   - Emission that grows with [Q] is not quenching, and is said so.
-- **Real case.** In
-  [`cary_eclipse_stern_volmer_quench.csv`](../../examples/fluorescence/public/cary_eclipse_stern_volmer_quench.csv)
-  (an acridinium photocatalyst with five additives, in triplicate), none
-  quenches: benzoic acid at 0.1 M (concentrations as we read them from the
-  sample names) raises the emission by about 5 %, and
-  Vispectra says it is not quenching. Recipe:
-  [`fluorescence_quench.yaml`](../../examples/recipes/fluorescence_quench.yaml).
+- **Real cases.** Two files from the same study, an acridinium
+  photocatalyst (1.0×10⁻⁴ M) with the reagents of its reaction (data:
+  Zhang, Sahoo, Ren et al., Zenodo, CC BY 4.0; paper: *Chem. Commun.* 58
+  (2022) 11454, which says only the substrate quenches). The paper does
+  not give the concentrations; we read them from the sample names
+  («10-4» = 1.0×10⁻⁴ M, which the catalyst's absorbance, 0.76 at 422 nm,
+  bears out; so «50-3» = 5 mM).
+  - [`cary_eclipse_stern_volmer_series.csv`](../../examples/fluorescence/public/cary_eclipse_stern_volmer_series.csv),
+    the substrate (4-ethylanisole) from 1 to 100 mM in triplicate: strong
+    quenching (F₀/F = 11 at 100 mM), but not on a line. Vispectra says the
+    series bends down and that the 50 mM solutions sit 38 % above the
+    line, far beyond their replicates' scatter (the 5 mM ones too); without
+    the two «50» solutions K_SV ≈ 100 M⁻¹, with an upward curve. Recipe:
+    [`fluorescence_sv_serie.yaml`](../../examples/recipes/fluorescence_sv_serie.yaml).
+  - [`cary_eclipse_stern_volmer_quench.csv`](../../examples/fluorescence/public/cary_eclipse_stern_volmer_quench.csv),
+    a screen of other reagents: benzoic acid at 0.1 M raises the emission
+    by 5.5 %, and Vispectra says it is not quenching. Recipe:
+    [`fluorescence_quench.yaml`](../../examples/recipes/fluorescence_quench.yaml).
 - **Watch out.** The quencher must not absorb at the excitation or emission
   wavelengths (inner filter looks like quenching); check its UV-Vis spectrum.
 - **Ref.** Lakowicz, *Principles of Fluorescence Spectroscopy*, 3rd ed.
@@ -2729,6 +2773,10 @@ high to low), with `axis: {x: {invert: true}}` to draw it as usual.
   subtracting a Shirley first: on the example Ti 2p the Ti³⁺ share stays
   at 14–15 % whatever the window, where subtracting first gave 13.6–17.7 %
   depending on how the ends were averaged.
+- `doublet_width: free`: the partner gets its own width, 0.5–3 times the
+  main one, and the area ratio stays fixed. Ti 2p1/2 is broader than
+  2p3/2 (Coster–Kronig decay); on real Ti 2p the same width for both does
+  not fit.
 - `center_tolerance`: each centre within ± that of where it starts.
 - `domain: native`: fit on the binding-energy axis as it is.
 
@@ -2751,6 +2799,18 @@ On [`xps_TiO2_Ti2p.csv`](../../examples/xps/synthetic/xps_TiO2_Ti2p.csv)
 - **Check.** [`xps_TiO2_survey.csv`](../../examples/xps/synthetic/xps_TiO2_survey.csv)
   (made with C 20, O 54, Ti 26 %) gives 20.0, 54.0 and 26.1 %
   ([`xps_survey.yaml`](../../examples/recipes/xps_survey.yaml)).
+
+**Real case.** [`xps_TiO2_300C_Ti2p_O1s.xlsx`](../../examples/xps/public/xps_TiO2_300C_Ti2p_O1s.xlsx)
+(Belko et al., Zenodo, CC BY 4.0) holds the measured Ti 2p of TiO₂ annealed
+at 300 °C and the authors' own fit. Vispectra opens the workbook as it is
+(the first sheet; empty cells written `--`). With
+[`xps_ti2p_real.yaml`](../../examples/recipes/xps_ti2p_real.yaml): 2p3/2 at
+458.80 eV, FWHM 1.04 and 1.98 eV, areas 2:1, R² 0.993; the authors: 458.80
+eV, 1.0 and 1.8 eV. With the same width for both, R² drops to 0.956. On the
+TiO₂/C₃N₄ composite in the same dataset, the second Ti species (460.8 eV)
+is 15 % of the Ti with an active Shirley, 28 % with a linear background,
+and 21 % in the authors' fit: for a minor shoulder, the background decides
+more than the fit, so say which one you used.
 
 Not yet: Tougaard background, reading VAMAS (`.vms`) files (export the
 regions as text), bounds on widths.
@@ -3946,15 +4006,57 @@ focus:
   y: {from: 0}
 ```
 
+## fluorescence_sv_serie.yaml
+
+```yaml
+# Stern–Volmer real con seis concentraciones: el fotocatalizador de acridinio (MesAcrMe⁺, 1.0×10⁻⁴ M) con su sustrato,
+# 4-etilanisol («EtAn»), de 1 a 100 mM, por triplicado; cuatro blancos (000, b, c, d).
+# Ejemplo: examples/fluorescence/public/cary_eclipse_stern_volmer_series.csv (Zhang, Sahoo, Ren et al., 2023; CC BY 4.0).
+# El artículo dice que el sustrato es lo único que apaga al catalizador; no da las concentraciones.
+# Las leemos de los nombres: «10-4» = 1.0×10⁻⁴ M (la absorbancia del catalizador, 0.76 a 422 nm, lo confirma),
+# así que «10-3» = 1 mM, «50-3» = 5 mM, «10-2» = 10 mM, «25-2» = 25 mM, «50-2» = 50 mM, «10-1» = 100 mM.
+# Resultado: apaga fuerte (F₀/F = 11 a 100 mM), pero no en línea recta. Vispectra avisa que la serie se dobla
+# y que las dos soluciones «50» quedan muy arriba de la recta (50 mM: +38 %), mucho más de lo que dispersan sus réplicas.
+# Sin ellas (quítalas de «columns»), la recta da K_SV ≈ 100 M⁻¹ con una curva hacia arriba.
+recipe:
+  name: Fluorescencia — Stern–Volmer con una serie real
+  description: F₀/F contra [4-etilanisol] de 1 a 100 mM; K_SV, curvatura y qué concentración no cuadra.
+
+data:
+  x_unit: nm
+  y_quantity: intensity
+  conc_unit: mol/L
+
+columns:
+  y: {match: '^MesAcrMe 10-4 (000|b|c|d)$|EtAn'}     # los blancos y el 4-etilanisol
+
+pipeline:
+  - {type: smooth.savgol, window: 11, order: 2}
+  - type: fluorescence.stern_volmer
+    signal: area
+    range: [480, 650]
+    # En el orden de las columnas del archivo: 3 blancos, EtAn 1, 5, 10, 100, 50 y 25 mM (×3), el blanco d.
+    concentrations: [0, 0, 0, 0.001, 0.001, 0.001, 0.005, 0.005, 0.005, 0.01, 0.01, 0.01, 0.1, 0.1, 0.1, 0.05, 0.05, 0.05, 0.025, 0.025, 0.025, 0]
+
+axis:
+  x: {label: 'Longitud de onda (nm)'}
+  y: {label: 'Intensidad (u. a.)'}
+
+focus:
+  x: [470, 700]
+```
+
 ## fluorescence_quench.yaml
 
 ```yaml
 # Apagamiento de fluorescencia (Stern–Volmer) en un tamizaje real: un fotocatalizador de acridinio (MesAcrMe⁺, 10⁻⁴ M)
 # sin aditivo (e, f, g) y con ácido benzoico a dos concentraciones, por triplicado.
 # Ejemplo: examples/fluorescence/public/cary_eclipse_stern_volmer_quench.csv (Zhang, Sahoo, Ren et al., 2023; CC BY 4.0).
-# Las concentraciones son nuestra lectura de los nombres: «10-4» = 10⁻⁴ M, «50-3» = 50×10⁻³ M = 0.05 M,
-# «10-1» = 10⁻¹ M = 0.1 M, y «BenzAc» = ácido benzoico. Para un resultado publicable, tómalas del artículo.
-# Resultado: ninguno apaga; la emisión sube ~5 % a 0.1 M y Vispectra dice que eso no es apagamiento.
+# Las concentraciones son nuestra lectura de los nombres: «10-4» = 1.0×10⁻⁴ M (la absorbancia del catalizador,
+# 0.76 a 422 nm, lo confirma), así que «50-3» = 5.0×10⁻³ M y «10-1» = 0.1 M; «BenzAc» = ácido benzoico.
+# El artículo (Chem. Commun. 2022, 58, 11454) dice que solo el sustrato apaga al catalizador: aquí, igual.
+# Resultado: el ácido benzoico no apaga; la emisión sube 5.5 % a 0.1 M y Vispectra dice que eso no es apagamiento.
+# La serie con el sustrato, que sí apaga: fluorescence_sv_serie.yaml.
 recipe:
   name: Fluorescencia — apagamiento (Stern–Volmer)
   description: Área de emisión de 480 a 650 nm de cada espectro; F₀ de los blancos; K_SV con su error y qué tipo de apagamiento es.
@@ -3972,7 +4074,7 @@ pipeline:
   - type: fluorescence.stern_volmer
     signal: area
     range: [480, 650]
-    concentrations: [0, 0, 0, 0.05, 0.05, 0.05, 0.1, 0.1, 0.1]   # en el orden de las series de arriba
+    concentrations: [0, 0, 0, 0.005, 0.005, 0.005, 0.1, 0.1, 0.1]   # en el orden de las series de arriba
 
 axis:
   x: {label: 'Longitud de onda (nm)'}
@@ -4020,6 +4122,46 @@ axis:
 
 focus:
   x: [452, 470]
+```
+
+## xps_ti2p_real.yaml
+
+```yaml
+# XPS real de Ti 2p: TiO₂ recocido a 300 °C, un doblete Ti⁴⁺ con su fondo Shirley activo.
+# Ejemplo: examples/xps/public/xps_TiO2_300C_Ti2p_O1s.xlsx (Belko et al., Zenodo 15267936; CC BY 4.0). Vispectra abre la
+# primera hoja (Ti2p); la columna 1 es lo medido (las demás son el ajuste de los autores, que sirve para comparar).
+# La energía ya viene corregida (Ti 2p3/2 en 458.8 eV): no hace falta correct.x_shift.
+# Ti 2p1/2 es más ancho que 2p3/2 (decaimiento Coster–Kronig): doublet_width: free le da su propio ancho y fija el área 1:2.
+# Resultado: 458.80 eV, FWHM 1.04 y 1.98 eV, áreas 2:1; los autores: 458.80 eV, 1.0 y 1.8 eV.
+# Con el mismo ancho para los dos (doublet_width: same), R² baja de 0.993 a 0.956: el 2p1/2 no cabe.
+recipe:
+  name: XPS — Ti 2p real (TiO₂, 300 °C)
+  description: Doblete Ti 2p con anchos propios y áreas 2:1, sobre un Shirley ajustado con las bandas.
+
+expect:
+  x_range: [445, 480]
+
+data:
+  x_unit: eV
+  y_quantity: intensity
+
+columns:
+  y: [1]                    # lo medido
+
+pipeline:
+  - type: fit.deconvolve
+    profile: pseudo_voigt
+    centers: [458.8]
+    doublet_split: 5.7
+    doublet_ratio: 0.5
+    doublet_width: free
+    baseline: shirley
+    domain: native
+    range: [450, 472]
+
+axis:
+  x: {label: 'Energía de enlace (eV)', invert: true}
+  y: {label: 'Cuentas/s'}
 ```
 
 ## xps_c1s_carga.yaml

@@ -24,7 +24,9 @@ const finding = {
 const widths = {
   k: { type: 'number', default: 0.9, min: 0.5, max: 2 },
   instrument_fwhm: { type: 'number', min: 0 },
-  correction: { type: 'enum', values: ['gaussian', 'lorentzian', 'none'], default: 'gaussian' },
+  instrument_breadth: { type: 'number', exclusiveMin: 0 },
+  correction: { type: 'enum', values: ['gaussian', 'lorentzian', 'voigt', 'none'], default: 'gaussian' },
+  breadth: { type: 'enum', values: ['fwhm', 'integral'], default: 'fwhm' },
   window: { type: 'number', exclusiveMin: 0 },
 };
 

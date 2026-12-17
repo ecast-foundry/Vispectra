@@ -62,6 +62,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   14–15 % whatever the window, where subtracting a Shirley first gave
   13.6–17.7 %. Synthetic XPS examples with their generator, and three
   recipes.
+- **Checked on real files.** A Stern–Volmer series with six
+  concentrations in triplicate (`fluorescence_sv_serie.yaml`) and a
+  published XPS Ti 2p with its authors' fit (`xps_ti2p_real.yaml`), both
+  open data. What they showed is below and in *Fixed*:
+  - `fluorescence.stern_volmer` says when the series bends down (part of
+    the fluorophore out of reach, or saturation), and, with replicates,
+    when the concentrations stray from the line far more than their
+    replicates do, naming the one that strays most (a solution made
+    wrong). On the real series: the 50 mM solutions, 38 % off.
+  - `fit.deconvolve`: `doublet_width: free` gives a doublet's partner its
+    own width (0.5–3 times the main one) and keeps the area ratio; Ti
+    2p1/2 is broader than 2p3/2. On the real Ti 2p: 458.80 eV, FWHM 1.04
+    and 1.98 eV; the authors, 1.0 and 1.8 eV.
+- **XRD: integral breadth and the Voigt correction.** `xrd.scherrer` and
+  `xrd.williamson_hall` take `breadth: integral` (area/height: with
+  `k: 1`, the volume-weighted size) and `correction: voigt` (de Keijser et
+  al. 1982: sample and standard split into Lorentzian and Gaussian parts,
+  each removed its way), with the standard's `instrument_breadth`. Each
+  reflection reports its integral breadth. Checked against the IUCr
+  size–strain round robin on ceria: 22.4 ± 0.3 and 22.5 ± 0.2 nm on two
+  instruments, against 22.6 and 22.8 nm from its Warren–Averbach analysis.
 - **Copy summary.** Results → **Copy summary** (or **.md** to save it)
   gives the whole analysis as Markdown: the file and its units, the steps
   in order with their parameters, every result with its standard error and
@@ -75,6 +96,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A text file whose footer is longer than its data (a Cary Eclipse export
+  of 32 spectra writes ~26 method lines for each) was read from the
+  footer: 10 columns of method settings instead of 33 of spectra. The
+  reader now centres on the longest run of number-only rows when the
+  middle of the file is not one.
+- Fits with large numbers (XRD and XPS counts, 10⁵) could stop too early
+  or too late. Too early: the step-size test used the norm of all the
+  parameters, so with heights of 10⁵ the first, heavily damped steps (a
+  hundred-millionth of a degree in a centre) passed for convergence; an
+  XRD reflection came back at its starting values. It now asks each
+  parameter to stop moving. Too late: at the minimum no step could lower
+  χ² beyond rounding, and the fit said it had not converged; that is now
+  recognised (MINPACK's test on the predicted reduction).
+- `fluorescence_quench.yaml` read «50-3» as 0.05 M; the authors' notation
+  is 5.0×10⁻³ M (as their «10-4» is 1.0×10⁻⁴ M, which the catalyst's
+  absorbance bears out). The conclusion stands: benzoic acid does not
+  quench.
 - The science catalogue no longer says its operations are not implemented;
   operations described there but not built yet are marked "planned".
 - `highlight: {others: keep}`, documented and applied, was refused by the

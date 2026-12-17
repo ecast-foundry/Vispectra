@@ -22,7 +22,7 @@ operation. `tests/examples/` runs most of them.
 | BOM, many series in triplicate | `ftir/public/plasticulture_film_aging_triplicates.csv` | reads |
 | `[Section]` files (INI-like), table at the end | `uv-vis/public/mb_kinetics_one_file_per_time/` | reads |
 | Measurement conditions, then `[Scan points]` | `xrd/public/panalytical_PtPd_scan_points.csv` | reads |
-| Three header rows and a 500-line method footer (Cary Eclipse) | `fluorescence/public/cary_eclipse_stern_volmer_quench.csv` | reads (footer becomes empty rows) |
+| Three header rows and a 500-line method footer (Cary Eclipse) | `fluorescence/public/cary_eclipse_stern_volmer_quench.csv` | reads; the footer is skipped, also when it is longer than the data (`cary_eclipse_stern_volmer_series.csv`) |
 | `e+002` notation, first point at 0, %T above 100 | `ftir/public/diesel_additive_transmittance_pct.csv` | reads |
 | Header typo (`Wavelengh`), trailing commas | `reflectance/public/soils_vswir_350-2500nm.csv` | reads |
 | Empty last row of commas | `raman/public/minerals_grain_size_60_spectra.csv` | reads |

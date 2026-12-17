@@ -1,0 +1,35 @@
+# XPS real de Ti 2p: TiO₂ recocido a 300 °C, un doblete Ti⁴⁺ con su fondo Shirley activo.
+# Ejemplo: examples/xps/public/xps_TiO2_300C_Ti2p_O1s.xlsx (Belko et al., Zenodo 15267936; CC BY 4.0). Vispectra abre la
+# primera hoja (Ti2p); la columna 1 es lo medido (las demás son el ajuste de los autores, que sirve para comparar).
+# La energía ya viene corregida (Ti 2p3/2 en 458.8 eV): no hace falta correct.x_shift.
+# Ti 2p1/2 es más ancho que 2p3/2 (decaimiento Coster–Kronig): doublet_width: free le da su propio ancho y fija el área 1:2.
+# Resultado: 458.80 eV, FWHM 1.04 y 1.98 eV, áreas 2:1; los autores: 458.80 eV, 1.0 y 1.8 eV.
+# Con el mismo ancho para los dos (doublet_width: same), R² baja de 0.993 a 0.956: el 2p1/2 no cabe.
+recipe:
+  name: XPS — Ti 2p real (TiO₂, 300 °C)
+  description: Doblete Ti 2p con anchos propios y áreas 2:1, sobre un Shirley ajustado con las bandas.
+
+expect:
+  x_range: [445, 480]
+
+data:
+  x_unit: eV
+  y_quantity: intensity
+
+columns:
+  y: [1]                    # lo medido
+
+pipeline:
+  - type: fit.deconvolve
+    profile: pseudo_voigt
+    centers: [458.8]
+    doublet_split: 5.7
+    doublet_ratio: 0.5
+    doublet_width: free
+    baseline: shirley
+    domain: native
+    range: [450, 472]
+
+axis:
+  x: {label: 'Energía de enlace (eV)', invert: true}
+  y: {label: 'Cuentas/s'}

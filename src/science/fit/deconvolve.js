@@ -15,6 +15,9 @@
 // doublet_split adds to each component a partner (spin–orbit: XPS 2p,
 // 3d, 4f) at + split on the fit axis, with the same width and shape and
 // doublet_ratio times its height (so its area: same shape and width).
+// doublet_width: free gives the partner its own width, a factor 0.5–3 of
+// the main one (Ti 2p1/2 is broader than 2p3/2: Coster–Kronig decay),
+// and keeps the AREA ratio.
 // Skewed profiles are started from skew 0, +2 and −2 (best χ² kept).
 // Seeds come from the caller: { center, fwhm? } in native x units
 // (the pipeline builds them from peaks.find/peaks.shoulders when the
@@ -118,7 +121,7 @@ export function deconvolve(s, p) {
     }
     const h = Math.max(linear(us, ys, c) - baseLevel, 1e-6 * (ymax - ymin || 1));
     const guess = { center: c, height: h, ...profile.guess(w, h) };
-    const slots = {};
+    const slots = { guess };
     for (const name of profile.params) {
       if (name === 'center' && p.fix_centers) { slots[name] = { fixed: c }; continue; }
       if (p.share_width && i > 0 && profile.widths.includes(name)) { slots[name] = { link: 0 }; continue; }
@@ -133,11 +136,15 @@ export function deconvolve(s, p) {
   const nMain = comps.length;
   if (split) {
     const ratio = p.doublet_ratio ?? 0.5;
+    const freeWidth = p.doublet_width === 'free';
     for (let i = 0; i < nMain; i++) {
       const slots = {};
       for (const name of profile.params) {
         if (name === 'center') slots[name] = { derive: { from: i, name, add: split } };
-        else if (name === 'height') slots[name] = { derive: { from: i, name, mul: ratio } };
+        else if (name === 'height') slots[name] = freeWidth ? { derive: { from: i, area: ratio } } : { derive: { from: i, name, mul: ratio } };
+        // Its own width, as a factor of the main one (0.5–3): broader is
+        // allowed, running off into the background is not.
+        else if (freeWidth && profile.widths.includes(name)) slots[name] = { derive: { from: i, name, scaleBy: addFree(`${nMain + i + 1}.${name}/${i + 1}`, 1.3, [0.5, 3]) } };
         else slots[name] = { link: i };
       }
       slots.partnerOf = i;
@@ -168,13 +175,23 @@ export function deconvolve(s, p) {
     if (slot.fixed !== undefined) return slot.fixed;
     if (slot.derive) {
       const v = valueOf(vec, comps[slot.derive.from][slot.derive.name]);
+      if (slot.derive.scaleBy !== undefined) return v * vec[slot.derive.scaleBy];
       return slot.derive.mul !== undefined ? v * slot.derive.mul : v + slot.derive.add;
     }
     return vec[slot.index];
   };
   const params = (vec, slots) => {
     const P = {};
-    for (const name of profile.params) P[name] = valueOf(vec, slots[name]);
+    let byArea = null;
+    for (const name of profile.params) {
+      if (slots[name].derive?.area !== undefined) { byArea = name; continue; }
+      P[name] = valueOf(vec, slots[name]);
+    }
+    // A partner held to an area ratio: its height from its own width and shape.
+    if (byArea) {
+      const d = slots[byArea].derive;
+      P[byArea] = (d.area * profile.area(params(vec, comps[d.from]))) / profile.area({ ...P, [byArea]: 1 });
+    }
     return P;
   };
   const component = (vec, i, uu) => {

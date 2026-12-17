@@ -32,6 +32,7 @@ import { ScienceError } from '../core/errors.js';
 import { estimate, makeResult } from '../model/result.js';
 import { findPeaks } from '../features/peaks.js';
 import { deconvolve } from '../fit/deconvolve.js';
+import { faddeeva } from '../core/special.js';
 
 /** Kα1 and Kα2 wavelengths (Å) of the usual anodes (Hölzer et al., Phys. Rev. A 56, 4554 (1997); International Tables C). */
 export const ANODES = {
@@ -166,6 +167,41 @@ export function physicalBreadth(fwhmDeg, seDeg, instDeg = 0, correction = 'gauss
   return { beta, se: (bo * so) / beta };
 }
 
+/**
+ * A Voigt's Lorentzian and Gaussian integral breadths from its FWHM and
+ * integral breadth, φ = FWHM/β, valid for 2/π ≤ φ ≤ 0.9394 (de Keijser,
+ * Langford, Mittemeijer & Vogels, J. Appl. Cryst. 15 (1982) 308).
+ */
+export function voigtParts(fwhm, beta) {
+  const phi = Math.min(Math.max(fwhm / beta, 2 / Math.PI), 0.9394);
+  const L = beta * (2.0207 - 0.4803 * phi - 1.7756 * phi * phi);
+  const G = beta * (0.6420 + 1.4187 * Math.sqrt(Math.max(phi - 2 / Math.PI, 0)) - 2.2043 * phi + 1.8706 * phi * phi);
+  return { L: Math.max(L, 0), G: Math.max(G, 0) };
+}
+
+/** Integral breadth of a Voigt from its parts: β = βG / erfcx(k), k = βL/(√π βG). */
+export function voigtBreadth(L, G) {
+  if (!(G > 0)) return L;
+  const k = L / (Math.sqrt(Math.PI) * G);
+  return G / faddeeva(0, k)[0];
+}
+
+/**
+ * The Voigt correction: the sample's and the instrument's profiles split
+ * into Lorentzian and Gaussian parts; Lorentzian breadths subtract, Gaussian
+ * ones in quadrature; the physical profile's integral breadth (deg) and
+ * FWHM (Olivero & Longbothum, 1977). Null if a part is left negative.
+ */
+export function voigtCorrection(obs, inst) {
+  const o = voigtParts(obs.fwhm, obs.beta), i = voigtParts(inst.fwhm, inst.beta);
+  const L = o.L - i.L, G2 = o.G * o.G - i.G * i.G;
+  if (L < 0 && G2 <= 0) return null;
+  const Lf = Math.max(L, 0), Gf = Math.sqrt(Math.max(G2, 0));
+  const beta = voigtBreadth(Lf, Gf);
+  const fL = (2 / Math.PI) * Lf, fG = 2 * Math.sqrt(Math.LN2 / Math.PI) * Gf;
+  return { beta, fwhm: 0.5346 * fL + Math.sqrt(0.2166 * fL * fL + fG * fG), L: Lf, G: Gf };
+}
+
 /** D (nm) = K λ / (β cos θ) with its SE (β and θ independent). */
 export function scherrerSize(twoTheta, beta, lambda, K = 0.9, { seBeta = 0, se2t = 0 } = {}) {
   const th = (twoTheta / 2) * RAD;
@@ -185,12 +221,28 @@ function measureReflections(s, p, op) {
   list.forEach((q, i) => {
     const f = fitReflection(s, q.x, { all: [...list, ...neighbours], fwhm: q.fwhm, half: p.window, op });
     if (f.overlay) overlays.push({ ...f.overlay, name: 'fit_total', index: i + 1 });
-    const b = physicalBreadth(f.fwhm.value, f.fwhm.stderr, p.instrument_fwhm, p.correction ?? 'gaussian');
+    // Integral breadth (area / height): the width that gives the
+    // volume-weighted size with K = 1, independent of the profile's shape
+    // (Stokes & Wilson; Langford). FWHM by default.
+    const ib = f.area.value / f.height.value;
+    const ibSe = ib * Math.hypot((f.area.stderr ?? 0) / f.area.value, (f.height.stderr ?? 0) / f.height.value);
+    const integral = p.breadth === 'integral';
+    let b;
+    if (p.correction === 'voigt') {
+      if (!(p.instrument_fwhm > 0 && p.instrument_breadth > 0)) throw new ScienceError('SCI_XRD_VOIGT_NEEDS', { op });
+      const v = voigtCorrection({ fwhm: f.fwhm.value, beta: ib }, { fwhm: p.instrument_fwhm, beta: p.instrument_breadth });
+      const w = v && (integral ? v.beta : v.fwhm);
+      const seObs = integral ? ibSe : f.fwhm.stderr ?? 0;
+      b = w > 0 ? { beta: w * RAD, se: (seObs * RAD * (integral ? ib : f.fwhm.value)) / w } : null;
+    } else {
+      b = physicalBreadth(integral ? ib : f.fwhm.value, integral ? ibSe : f.fwhm.stderr, p.instrument_fwhm, p.correction ?? 'gaussian');
+    }
     const row = {
       index: i + 1,
       two_theta: f.center.value, two_theta_se: f.center.stderr,
       d_spacing: bragg(f.center.value, lambda).d,
       fwhm: f.fwhm.value, fwhm_se: f.fwhm.stderr,
+      integral_breadth: ib, integral_breadth_se: ibSe,
       eta: f.eta?.value ?? null,
     };
     if (!b) {
@@ -216,7 +268,7 @@ export function scherrer(s, p = {}) {
   if (sizes.length) {
     const m = sizes.reduce((a, r) => a + r.size, 0) / sizes.length;
     const sd = sizes.length > 1 ? Math.sqrt(sizes.reduce((a, r) => a + (r.size - m) ** 2, 0) / (sizes.length - 1)) : null;
-    values.mean_size = estimate(m, { stderr: sd === null ? null : sd / Math.sqrt(sizes.length), unit: 'nm', method: `Scherrer, FWHM, K = ${K}; mean of ${sizes.length} reflection(s), SE from their spread` });
+    values.mean_size = estimate(m, { stderr: sd === null ? null : sd / Math.sqrt(sizes.length), unit: 'nm', method: `Scherrer, ${p.breadth === 'integral' ? 'integral breadth' : 'FWHM'}, K = ${K}; mean of ${sizes.length} reflection(s), SE from their spread` });
     if (sd !== null) values.size_sd = estimate(sd, { unit: 'nm', method: 'spread between reflections' });
   }
   values.wavelength = estimate(lambda, { unit: 'Å', method: p.wavelength > 0 ? 'given' : `${p.anode ?? 'Cu'} Kα1` });

@@ -94,6 +94,17 @@ test('public: Cary Eclipse export — three header rows, a long method footer', 
   assert.equal(x.at(-1), 850);
   assert.equal(x.length, 411);
   assert.equal(f.names[1], 'MesAcrMe 10-4 e');
+  assert.equal(f.columns[0].length, 411); // the footer is not read as rows
+});
+
+test('public: Cary Eclipse export whose method footer is longer than the data (32 spectra)', async () => {
+  const f = await open('fluorescence/public/cary_eclipse_stern_volmer_series.csv');
+  const x = finite(f.columns[0]);
+  assert.equal(f.columns.length, 33);
+  assert.equal(x[0], 440);
+  assert.equal(x.at(-1), 850);
+  assert.equal(x.length, 411);
+  assert.equal(f.names[1], 'MesAcrMe 10-4 000');
 });
 
 test('public: INI-like [Section] file finds its table and its names', async () => {

@@ -147,8 +147,10 @@ axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
 - [uvvis_cinetica_fotodegradacion.yaml](examples/recipes/uvvis_cinetica_fotodegradacion.yaml): UV-Vis photodegradation kinetics: lamp step corrected, smoothing, baseline, pseudo-first-order fit of the main band.
 - [xrd_patron.yaml](examples/recipes/xrd_patron.yaml): XRD pattern: background (amorphous halo) removed with arPLS, peaks marked.
 - [xrd_tio2.yaml](examples/recipes/xrd_tio2.yaml): XRD of TiO₂: anatase/rutile fractions (Zhang & Banfield), crystallite size (Scherrer) and d-spacings.
+- [fluorescence_sv_serie.yaml](examples/recipes/fluorescence_sv_serie.yaml): Stern–Volmer on a real series of six concentrations in triplicate: strong quenching, a curve that bends, and the one concentration that does not fit, named.
 - [fluorescence_quench.yaml](examples/recipes/fluorescence_quench.yaml): Fluorescence quenching on a real screen (Stern–Volmer on emission areas, concentrations in the step): here nothing quenches, and Vispectra says so.
 - [xps_ti2p.yaml](examples/recipes/xps_ti2p.yaml): XPS Ti 2p: charge correction, Ti⁴⁺/Ti³⁺ spin–orbit doublets with fixed split and area ratio, on an active Shirley background.
+- [xps_ti2p_real.yaml](examples/recipes/xps_ti2p_real.yaml): Real XPS Ti 2p from a published workbook: a doublet with its own 2p1/2 width and a 2:1 area ratio on an active Shirley, compared with the authors’ fit.
 - [xps_c1s_carga.yaml](examples/recipes/xps_c1s_carga.yaml): XPS C 1s: how much to shift for charge (adventitious carbon to 284.8 eV).
 - [xps_survey.yaml](examples/recipes/xps_survey.yaml): XPS survey: atomic % of C, O and Ti from areas over their own Shirley backgrounds and sensitivity factors.
 - [raman_carbon.yaml](examples/recipes/raman_carbon.yaml): Raman of a carbon: D and G fitted together, A_D/A_G and the crystallite size La (Cançado).

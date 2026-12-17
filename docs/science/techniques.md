@@ -56,7 +56,27 @@ synchrotron).
   broadening is too small to measure.
 - **Reports.** Per reflection: 2θ, d, FWHM, β, D ± SE; the mean size with the
   spread between reflections.
-- **Ref.** Scherrer (1918); Langford & Wilson, *J. Appl. Cryst.* 11 (1978) 102.
+- **Integral breadth and the Voigt correction.** `breadth: integral` uses
+  area/height instead of the FWHM; with `k: 1` it gives the volume-weighted
+  size, whatever the peak shape. `correction: voigt` splits the sample's
+  and the standard's profiles into Lorentzian and Gaussian parts (de
+  Keijser et al. 1982), removes each its way, and puts them back: give the
+  standard's `instrument_fwhm` and `instrument_breadth` (Scherrer on the
+  standard reports both). For mixed shapes (η between 0.2 and 0.8) the
+  Gaussian and Lorentzian corrections are only the two ends of the answer.
+- **Checked against the size–strain round robin.** The IUCr ceria round
+  robin (Balzar et al., *J. Appl. Cryst.* 37 (2004) 911) gives the broadened
+  CeO₂ and an annealed CeO₂ standard, measured on several instruments;
+  their Warren–Averbach analysis gives the reference. With `breadth:
+  integral`, `k: 1` and `correction: voigt`: Le Mans (Cu Kα1+Kα2, Kα₂ removed
+  with `correct.kalpha2`, ratio 0.48) 22.4 ± 0.3 nm against 22.6 nm;
+  Birmingham (Kα1) 22.5 ± 0.2 nm against 22.8 nm. Gaussian and Lorentzian
+  corrections give 20.5 and 24.2 nm on the same data; the FWHM with K = 0.9,
+  25.5 nm. The data are on the [round robin's page](https://mysite.du.edu/~balzar/s-s_rr.htm),
+  which states no licence, so they are not copied into Vispectra.
+- **Ref.** Scherrer (1918); Langford & Wilson, *J. Appl. Cryst.* 11 (1978)
+  102; de Keijser, Langford, Mittemeijer & Vogels, *J. Appl. Cryst.* 15
+  (1982) 308.
 
 ### `xrd.williamson_hall` — Size and strain (Williamson–Hall)
 
@@ -142,14 +162,31 @@ several.
     together.
   - With one concentration per quencher (a screen), K_SV comes from each
     spectrum, and linearity cannot be checked.
+  - A curve that bends down: part of the fluorophore is out of the
+    quencher's reach (Lehrer), or the top concentrations saturate.
+  - With replicates, Vispectra also compares how far each concentration
+    sits from the line with how far its replicates sit from each other,
+    and names the concentration that strays most: usually a solution
+    made wrong.
   - Emission that grows with [Q] is not quenching, and is said so.
-- **Real case.** In
-  [`cary_eclipse_stern_volmer_quench.csv`](../../examples/fluorescence/public/cary_eclipse_stern_volmer_quench.csv)
-  (an acridinium photocatalyst with five additives, in triplicate), none
-  quenches: benzoic acid at 0.1 M (concentrations as we read them from the
-  sample names) raises the emission by about 5 %, and
-  Vispectra says it is not quenching. Recipe:
-  [`fluorescence_quench.yaml`](../../examples/recipes/fluorescence_quench.yaml).
+- **Real cases.** Two files from the same study, an acridinium
+  photocatalyst (1.0×10⁻⁴ M) with the reagents of its reaction (data:
+  Zhang, Sahoo, Ren et al., Zenodo, CC BY 4.0; paper: *Chem. Commun.* 58
+  (2022) 11454, which says only the substrate quenches). The paper does
+  not give the concentrations; we read them from the sample names
+  («10-4» = 1.0×10⁻⁴ M, which the catalyst's absorbance, 0.76 at 422 nm,
+  bears out; so «50-3» = 5 mM).
+  - [`cary_eclipse_stern_volmer_series.csv`](../../examples/fluorescence/public/cary_eclipse_stern_volmer_series.csv),
+    the substrate (4-ethylanisole) from 1 to 100 mM in triplicate: strong
+    quenching (F₀/F = 11 at 100 mM), but not on a line. Vispectra says the
+    series bends down and that the 50 mM solutions sit 38 % above the
+    line, far beyond their replicates' scatter (the 5 mM ones too); without
+    the two «50» solutions K_SV ≈ 100 M⁻¹, with an upward curve. Recipe:
+    [`fluorescence_sv_serie.yaml`](../../examples/recipes/fluorescence_sv_serie.yaml).
+  - [`cary_eclipse_stern_volmer_quench.csv`](../../examples/fluorescence/public/cary_eclipse_stern_volmer_quench.csv),
+    a screen of other reagents: benzoic acid at 0.1 M raises the emission
+    by 5.5 %, and Vispectra says it is not quenching. Recipe:
+    [`fluorescence_quench.yaml`](../../examples/recipes/fluorescence_quench.yaml).
 - **Watch out.** The quencher must not absorb at the excitation or emission
   wavelengths (inner filter looks like quenching); check its UV-Vis spectrum.
 - **Ref.** Lakowicz, *Principles of Fluorescence Spectroscopy*, 3rd ed.
@@ -220,6 +257,10 @@ high to low), with `axis: {x: {invert: true}}` to draw it as usual.
   subtracting a Shirley first: on the example Ti 2p the Ti³⁺ share stays
   at 14–15 % whatever the window, where subtracting first gave 13.6–17.7 %
   depending on how the ends were averaged.
+- `doublet_width: free`: the partner gets its own width, 0.5–3 times the
+  main one, and the area ratio stays fixed. Ti 2p1/2 is broader than
+  2p3/2 (Coster–Kronig decay); on real Ti 2p the same width for both does
+  not fit.
 - `center_tolerance`: each centre within ± that of where it starts.
 - `domain: native`: fit on the binding-energy axis as it is.
 
@@ -242,6 +283,18 @@ On [`xps_TiO2_Ti2p.csv`](../../examples/xps/synthetic/xps_TiO2_Ti2p.csv)
 - **Check.** [`xps_TiO2_survey.csv`](../../examples/xps/synthetic/xps_TiO2_survey.csv)
   (made with C 20, O 54, Ti 26 %) gives 20.0, 54.0 and 26.1 %
   ([`xps_survey.yaml`](../../examples/recipes/xps_survey.yaml)).
+
+**Real case.** [`xps_TiO2_300C_Ti2p_O1s.xlsx`](../../examples/xps/public/xps_TiO2_300C_Ti2p_O1s.xlsx)
+(Belko et al., Zenodo, CC BY 4.0) holds the measured Ti 2p of TiO₂ annealed
+at 300 °C and the authors' own fit. Vispectra opens the workbook as it is
+(the first sheet; empty cells written `--`). With
+[`xps_ti2p_real.yaml`](../../examples/recipes/xps_ti2p_real.yaml): 2p3/2 at
+458.80 eV, FWHM 1.04 and 1.98 eV, areas 2:1, R² 0.993; the authors: 458.80
+eV, 1.0 and 1.8 eV. With the same width for both, R² drops to 0.956. On the
+TiO₂/C₃N₄ composite in the same dataset, the second Ti species (460.8 eV)
+is 15 % of the Ti with an active Shirley, 28 % with a linear background,
+and 21 % in the authors' fit: for a minor shoulder, the background decides
+more than the fit, so say which one you used.
 
 Not yet: Tougaard background, reading VAMAS (`.vms`) files (export the
 regions as text), bounds on widths.

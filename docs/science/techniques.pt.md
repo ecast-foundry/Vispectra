@@ -56,7 +56,27 @@ um síncrotron).
   de ~ 100 nm o alargamento é pequeno demais para medir.
 - **Relata.** Por reflexão: 2θ, d, FWHM, β, D ± SE; o tamanho médio com a
   dispersão entre reflexões.
-- **Ref.** Scherrer (1918); Langford e Wilson, *J. Appl. Cryst.* 11 (1978) 102.
+- **Largura integral e correção de Voigt.** `breadth: integral` usa
+  área/altura em vez da FWHM; com `k: 1` dá o tamanho ponderado por volume,
+  qualquer que seja a forma do pico. `correction: voigt` separa os perfis da
+  amostra e do padrão em partes lorentziana e gaussiana (de Keijser et al.
+  1982), remove cada uma a seu modo e as junta de novo: dê a
+  `instrument_fwhm` e a `instrument_breadth` do padrão (Scherrer sobre o
+  padrão relata as duas). Com formas mistas (η entre 0,2 e 0,8) as
+  correções gaussiana e lorentziana são só os dois extremos da resposta.
+- **Verificado contra o round robin de tamanho–deformação.** O round robin
+  de céria da IUCr (Balzar et al., *J. Appl. Cryst.* 37 (2004) 911) dá o
+  CeO₂ alargado e um padrão de CeO₂ recozido, medidos em vários
+  equipamentos; sua análise de Warren–Averbach dá a referência. Com
+  `breadth: integral`, `k: 1` e `correction: voigt`: Le Mans (Cu Kα1+Kα2,
+  Kα₂ removida com `correct.kalpha2`, razão 0,48) 22,4 ± 0,3 nm frente a
+  22,6 nm; Birmingham (Kα1) 22,5 ± 0,2 nm frente a 22,8 nm. As correções
+  gaussiana e lorentziana dão 20,5 e 24,2 nm com os mesmos dados; a FWHM
+  com K = 0,9, 25,5 nm. Os dados estão na [página do round robin](https://mysite.du.edu/~balzar/s-s_rr.htm),
+  que não indica licença, então não são copiados para o Vispectra.
+- **Ref.** Scherrer (1918); Langford e Wilson, *J. Appl. Cryst.* 11 (1978)
+  102; de Keijser, Langford, Mittemeijer e Vogels, *J. Appl. Cryst.* 15
+  (1982) 308.
 
 ### `xrd.williamson_hall` — Tamanho e deformação (Williamson–Hall)
 
@@ -142,14 +162,32 @@ ou em vários.
     se curvar mais de 2 %) é supressão estática e dinâmica juntas.
   - Com uma concentração por supressor (uma triagem), K_SV vem de cada
     espectro, e a linearidade não pode ser verificada.
+  - Uma curva que se dobra para baixo: parte do fluoróforo fica fora do
+    alcance do supressor (Lehrer), ou as concentrações altas saturam.
+  - Com réplicas, o Vispectra também compara quão longe cada concentração
+    fica da reta com quão longe suas réplicas ficam entre si, e nomeia a
+    concentração que mais se afasta: quase sempre uma solução mal
+    preparada.
   - Uma emissão que cresce com [Q] não é supressão, e isso é dito.
-- **Caso real.** Em
-  [`cary_eclipse_stern_volmer_quench.csv`](../../examples/fluorescence/public/cary_eclipse_stern_volmer_quench.csv)
-  (um fotocatalisador de acridínio com cinco aditivos, em triplicata),
-  nenhum suprime: o ácido benzoico 0,1 M (concentrações segundo nossa
-  leitura dos nomes das amostras) aumenta a emissão em cerca de 5 %,
-  e o Vispectra diz que não é supressão. Receita:
-  [`fluorescence_quench.yaml`](../../examples/recipes/fluorescence_quench.yaml).
+- **Casos reais.** Dois arquivos do mesmo estudo, um fotocatalisador de
+  acridínio (1,0×10⁻⁴ M) com os reagentes de sua reação (dados: Zhang,
+  Sahoo, Ren et al., Zenodo, CC BY 4.0; artigo: *Chem. Commun.* 58 (2022)
+  11454, que diz que só o substrato suprime). O artigo não dá as
+  concentrações; nós as lemos dos nomes das amostras («10-4» =
+  1,0×10⁻⁴ M, como confirma a absorbância do catalisador, 0,76 a 422 nm;
+  então «50-3» = 5 mM).
+  - [`cary_eclipse_stern_volmer_series.csv`](../../examples/fluorescence/public/cary_eclipse_stern_volmer_series.csv),
+    o substrato (4-etilanisol) de 1 a 100 mM em triplicata: suprime forte
+    (F₀/F = 11 a 100 mM), mas não em linha reta. O Vispectra diz que a
+    série se dobra para baixo e que as soluções de 50 mM ficam 38 % acima
+    da reta, muito além da dispersão de suas réplicas (as de 5 mM também);
+    sem as duas soluções «50», K_SV ≈ 100 M⁻¹, com uma curva para cima.
+    Receita:
+    [`fluorescence_sv_serie.yaml`](../../examples/recipes/fluorescence_sv_serie.yaml).
+  - [`cary_eclipse_stern_volmer_quench.csv`](../../examples/fluorescence/public/cary_eclipse_stern_volmer_quench.csv),
+    uma triagem de outros reagentes: o ácido benzoico 0,1 M aumenta a
+    emissão em 5,5 %, e o Vispectra diz que não é supressão. Receita:
+    [`fluorescence_quench.yaml`](../../examples/recipes/fluorescence_quench.yaml).
 - **Cuidado.** O supressor não deve absorver no comprimento de onda de
   excitação nem de emissão (o filtro interno parece supressão); veja seu
   espectro UV-Vis.
@@ -222,6 +260,10 @@ desenhá-la como de costume.
   Shirley: no Ti 2p de exemplo a fração de Ti³⁺ fica em 14–15 % qualquer que
   seja a janela, enquanto subtraindo antes dava 13,6–17,7 % conforme a média
   das extremidades.
+- `doublet_width: free`: o par ganha sua própria largura, de 0,5 a 3 vezes
+  a da principal, e a razão de áreas se mantém. Ti 2p1/2 é mais largo que
+  2p3/2 (decaimento Coster–Kronig); num Ti 2p real, a mesma largura para os
+  dois não ajusta.
 - `center_tolerance`: cada centro dentro de ± isso de onde começa.
 - `domain: native`: ajusta no eixo de energia de ligação como está.
 
@@ -245,6 +287,18 @@ Em [`xps_TiO2_Ti2p.csv`](../../examples/xps/synthetic/xps_TiO2_Ti2p.csv)
 - **Verificação.** [`xps_TiO2_survey.csv`](../../examples/xps/synthetic/xps_TiO2_survey.csv)
   (feito com C 20, O 54, Ti 26 %) dá 20,0, 54,0 e 26,1 %
   ([`xps_survey.yaml`](../../examples/recipes/xps_survey.yaml)).
+
+**Caso real.** [`xps_TiO2_300C_Ti2p_O1s.xlsx`](../../examples/xps/public/xps_TiO2_300C_Ti2p_O1s.xlsx)
+(Belko et al., Zenodo, CC BY 4.0) traz o Ti 2p medido de TiO₂ recozido a
+300 °C e o ajuste dos próprios autores. O Vispectra abre a pasta de trabalho
+como está (a primeira planilha; células vazias escritas `--`). Com
+[`xps_ti2p_real.yaml`](../../examples/recipes/xps_ti2p_real.yaml): 2p3/2 em
+458,80 eV, FWHM 1,04 e 1,98 eV, áreas 2:1, R² 0,993; os autores: 458,80 eV,
+1,0 e 1,8 eV. Com a mesma largura para os dois, o R² cai para 0,956. No
+compósito TiO₂/C₃N₄ do mesmo conjunto, a segunda espécie de Ti (460,8 eV) é
+15 % do Ti com um Shirley ativo, 28 % com um fundo linear e 21 % no ajuste
+dos autores: num ombro menor, o fundo decide mais que o ajuste, então diga
+qual você usou.
 
 Ainda não: fundo Tougaard, ler arquivos VAMAS (`.vms`; exporte as regiões
 como texto), limites para larguras.

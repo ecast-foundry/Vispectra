@@ -2746,6 +2746,13 @@
               "exclusiveMinimum": 0,
               "default": 0.5
             },
+            "doublet_width": {
+              "enum": [
+                "same",
+                "free"
+              ],
+              "default": "same"
+            },
             "baseline": {
               "enum": [
                 "none",
@@ -3675,13 +3682,25 @@
               "type": "number",
               "minimum": 0
             },
+            "instrument_breadth": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
             "correction": {
               "enum": [
                 "gaussian",
                 "lorentzian",
+                "voigt",
                 "none"
               ],
               "default": "gaussian"
+            },
+            "breadth": {
+              "enum": [
+                "fwhm",
+                "integral"
+              ],
+              "default": "fwhm"
             },
             "window": {
               "type": "number",
@@ -3754,13 +3773,25 @@
               "type": "number",
               "minimum": 0
             },
+            "instrument_breadth": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
             "correction": {
               "enum": [
                 "gaussian",
                 "lorentzian",
+                "voigt",
                 "none"
               ],
               "default": "gaussian"
+            },
+            "breadth": {
+              "enum": [
+                "fwhm",
+                "integral"
+              ],
+              "default": "fwhm"
             },
             "window": {
               "type": "number",

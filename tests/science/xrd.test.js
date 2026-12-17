@@ -120,3 +120,18 @@ test('band ratio by fitted bands: the D/G areas of the example carbon give La = 
   assert.ok(Math.abs(r.values.la.value - 20) < 0.5, String(r.values.la.value));
   assert.ok(Math.abs(r.values.ratio.value - 0.9612) < 0.02);
 });
+
+test('Voigt correction: parts recovered from FWHM and integral breadth; a Voigt sample on a Voigt instrument gives its own breadth back', async () => {
+  const { voigtParts, voigtBreadth, voigtCorrection } = await import('../../src/science/xrd/xrd.js');
+  const fwhmOf = (L, G) => { const fL = (2 / Math.PI) * L, fG = 2 * Math.sqrt(Math.LN2 / Math.PI) * G; return 0.5346 * fL + Math.sqrt(0.2166 * fL * fL + fG * fG); };
+  const L = 0.05, G = 0.08, b = voigtBreadth(L, G);
+  const parts = voigtParts(fwhmOf(L, G), b);
+  assert.ok(Math.abs(parts.L - L) < 0.002 && Math.abs(parts.G - G) < 0.002, JSON.stringify(parts));
+  assert.ok(Math.abs(voigtBreadth(0.1, 0) - 0.1) < 1e-12 && Math.abs(voigtBreadth(0, 0.1) - 0.1) < 1e-12);
+  // Convolution: Lorentzian breadths add, Gaussian ones in quadrature.
+  const sample = { L: 0.30, G: 0.20 }, inst = { L: 0.03, G: 0.06 };
+  const obsL = sample.L + inst.L, obsG = Math.hypot(sample.G, inst.G);
+  const v = voigtCorrection({ fwhm: fwhmOf(obsL, obsG), beta: voigtBreadth(obsL, obsG) }, { fwhm: fwhmOf(inst.L, inst.G), beta: voigtBreadth(inst.L, inst.G) });
+  const truth = voigtBreadth(sample.L, sample.G);
+  assert.ok(Math.abs(v.beta - truth) / truth < 0.01, `${v.beta} vs ${truth}`);
+});

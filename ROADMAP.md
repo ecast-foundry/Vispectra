@@ -296,21 +296,28 @@ the guide, on a real file from `examples/`, with the recipe that does it.
       fitted; `xrd_tio2.yaml`; guide page *XRD and Raman*)
 - [x] Raman of carbons: I_D/I_G and La (Cançado 2006, the current form of
       Tuinstra–Koenig) by fitted bands (`peaks.ratio`; `raman_carbon.yaml`)
-- [ ] XRD on a real file with an instrument standard (LaB₆ or Si), and a
-      tutorial video for both
+- [x] XRD against the IUCr size–strain round robin (CeO₂ with its own
+      standard, two instruments): 22.4 and 22.5 nm against 22.6 and 22.8 nm;
+      integral breadth and the Voigt correction added from it
+- [ ] XRD: an instrument width that changes with angle (Caglioti, from a
+      standard's reflections); a tutorial video for XRD and Raman
 - [x] Fluorescence: Stern–Volmer (`fluorescence.stern_volmer`, k_q,
       static/dynamic/none) and relative quantum yield
       (`fluorescence.quantum_yield`); `fluorescence_quench.yaml` on a real
       screen
-- [ ] Fluorescence: integrated intensity against temperature (Arrhenius),
-      a Stern–Volmer on a real series with several concentrations
+- [x] Fluorescence: a Stern–Volmer on a real series with several
+      concentrations (`fluorescence_sv_serie.yaml`); lack of fit against
+      replicates and downward curvature added from it
+- [ ] Fluorescence: integrated intensity against temperature (Arrhenius)
 - [ ] Electrochemistry: CV peaks, ΔEp, Randles–Sevcik over scan rates; EIS
       as a Nyquist plot
 - [x] XPS: Shirley background (also active, fitted with the bands),
       spin–orbit doublets with constraints, C 1s calibration
       (`correct.x_shift`), atomic % (`xps.atomic_percent`); three recipes
+- [x] XPS on a real file with the authors' fit (`xps_ti2p_real.yaml`);
+      doublet partners with their own width added from it
 - [ ] XPS: Tougaard background, VAMAS (.vms) files, bounds on widths and
-      heights in the deconvolution, a real XPS file
+      heights in the deconvolution
 - [ ] UV-Vis titrations: Job plot, Benesi–Hildebrand
 - [ ] Photocatalysis: k compared between catalysts (bars with errors),
       apparent quantum yield

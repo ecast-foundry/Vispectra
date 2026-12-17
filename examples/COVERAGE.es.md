@@ -22,7 +22,7 @@ Cuando se cita un resultado, se obtuvo con ese archivo y esa operación.
 | BOM, muchas series por triplicado | `ftir/public/plasticulture_film_aging_triplicates.csv` | se lee |
 | Archivos con `[Secciones]` (tipo INI), la tabla al final | `uv-vis/public/mb_kinetics_one_file_per_time/` | se lee |
 | Condiciones de medición y luego `[Scan points]` | `xrd/public/panalytical_PtPd_scan_points.csv` | se lee |
-| Tres renglones de encabezado y 500 líneas de método al pie (Cary Eclipse) | `fluorescence/public/cary_eclipse_stern_volmer_quench.csv` | se lee (el pie queda como renglones vacíos) |
+| Tres renglones de encabezado y 500 líneas de método al pie (Cary Eclipse) | `fluorescence/public/cary_eclipse_stern_volmer_quench.csv` | se lee; el pie se salta, también cuando es más largo que los datos (`cary_eclipse_stern_volmer_series.csv`) |
 | Notación `e+002`, primer punto en 0, %T arriba de 100 | `ftir/public/diesel_additive_transmittance_pct.csv` | se lee |
 | Errata en el encabezado (`Wavelengh`), comas al final | `reflectance/public/soils_vswir_350-2500nm.csv` | se lee |
 | Último renglón vacío, solo comas | `raman/public/minerals_grain_size_60_spectra.csv` | se lee |

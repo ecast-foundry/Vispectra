@@ -1,0 +1,35 @@
+# Stern–Volmer real con seis concentraciones: el fotocatalizador de acridinio (MesAcrMe⁺, 1.0×10⁻⁴ M) con su sustrato,
+# 4-etilanisol («EtAn»), de 1 a 100 mM, por triplicado; cuatro blancos (000, b, c, d).
+# Ejemplo: examples/fluorescence/public/cary_eclipse_stern_volmer_series.csv (Zhang, Sahoo, Ren et al., 2023; CC BY 4.0).
+# El artículo dice que el sustrato es lo único que apaga al catalizador; no da las concentraciones.
+# Las leemos de los nombres: «10-4» = 1.0×10⁻⁴ M (la absorbancia del catalizador, 0.76 a 422 nm, lo confirma),
+# así que «10-3» = 1 mM, «50-3» = 5 mM, «10-2» = 10 mM, «25-2» = 25 mM, «50-2» = 50 mM, «10-1» = 100 mM.
+# Resultado: apaga fuerte (F₀/F = 11 a 100 mM), pero no en línea recta. Vispectra avisa que la serie se dobla
+# y que las dos soluciones «50» quedan muy arriba de la recta (50 mM: +38 %), mucho más de lo que dispersan sus réplicas.
+# Sin ellas (quítalas de «columns»), la recta da K_SV ≈ 100 M⁻¹ con una curva hacia arriba.
+recipe:
+  name: Fluorescencia — Stern–Volmer con una serie real
+  description: F₀/F contra [4-etilanisol] de 1 a 100 mM; K_SV, curvatura y qué concentración no cuadra.
+
+data:
+  x_unit: nm
+  y_quantity: intensity
+  conc_unit: mol/L
+
+columns:
+  y: {match: '^MesAcrMe 10-4 (000|b|c|d)$|EtAn'}     # los blancos y el 4-etilanisol
+
+pipeline:
+  - {type: smooth.savgol, window: 11, order: 2}
+  - type: fluorescence.stern_volmer
+    signal: area
+    range: [480, 650]
+    # En el orden de las columnas del archivo: 3 blancos, EtAn 1, 5, 10, 100, 50 y 25 mM (×3), el blanco d.
+    concentrations: [0, 0, 0, 0.001, 0.001, 0.001, 0.005, 0.005, 0.005, 0.01, 0.01, 0.01, 0.1, 0.1, 0.1, 0.05, 0.05, 0.05, 0.025, 0.025, 0.025, 0]
+
+axis:
+  x: {label: 'Longitud de onda (nm)'}
+  y: {label: 'Intensidad (u. a.)'}
+
+focus:
+  x: [470, 700]

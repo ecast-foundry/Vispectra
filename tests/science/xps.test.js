@@ -77,3 +77,20 @@ test('the example Ti 2p, fitted with an active Shirley: Ti³⁺ is 15 % of Ti, a
   assert.ok(Math.abs((a[1] + a[3]) / (a[0] + a[1] + a[2] + a[3]) - 0.15) < 0.005);
   assert.ok(r.values.baseline.shirley_k.value > 0);
 });
+
+test('doublets with their own width: a broader 2p1/2 at 10⁵ counts, the area ratio kept, and the fit converges', () => {
+  const x = grid(450, 472, 0.1);
+  const truth = (v) => pv(v, 458.8, 1.0, 120000, 0.35) + pv(v, 464.5, 1.9, 120000 * 0.5 * (1.0 / 1.9), 0.35);
+  const s = createSpectrum({ x, y: withShirley(x, truth, { floor: 3000, k: 0.06 }), xUnit: 'eV', yQuantity: 'intensity' });
+  const p = { profile: 'pseudo_voigt', seeds: [{ center: 458.8 }], doublet_split: 5.7, doublet_ratio: 0.5, baseline: 'shirley', domain: 'native' };
+  const free = deconvolve(s, { ...p, doublet_width: 'free' });
+  const [main, partner] = free.values.components;
+  assert.equal(free.values.converged, true);
+  assert.ok(Math.abs(main.fwhm.value - 1.0) < 0.02 && Math.abs(partner.fwhm.value - 1.9) < 0.04, `${main.fwhm.value} ${partner.fwhm.value}`);
+  assert.ok(Math.abs(partner.area.value / main.area.value - 0.5) < 1e-9);
+  assert.ok(partner.fwhm.stderr > 0);
+  // The same width for both fits worse, and still converges (no endless rejected steps).
+  const same = deconvolve(s, p);
+  assert.equal(same.values.converged, true);
+  assert.ok(same.values.metrics.r2 < free.values.metrics.r2);
+});

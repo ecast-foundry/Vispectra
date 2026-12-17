@@ -24,9 +24,10 @@
 
 import { ScienceError } from '../core/errors.js';
 import { mean, std } from '../core/stats.js';
+import { fSurvival } from '../core/distributions.js';
 import { estimate, makeResult } from '../model/result.js';
 import { signalReader, shortList } from './signal.js';
-import { weightedLine, mandelTest } from './calibration.js';
+import { weightedLine, mandelTest, quadraticFit } from './calibration.js';
 
 const MOLAR = { 'mol/L': 1, 'mmol/L': 1e-3, 'µmol/L': 1e-6 };
 const DIFFUSION_LIMIT = 2e10; // M⁻¹ s⁻¹, water at 25 °C (≈ 7×10⁹; up to 2×10¹⁰ with charges)
@@ -41,6 +42,30 @@ function quadraticTerm(c, y) {
   const D = det(M);
   if (!D) return 0;
   return det(M.map((row, i) => [row[0], row[1], T[i]])) / D;
+}
+
+/**
+ * Lack of fit against replicates: do the concentration means stray from
+ * the line more than the replicates stray from their means? F test of
+ * lack-of-fit over pure error; the concentration that strays most, as a
+ * fraction of the line. Null without replicates or spare concentrations.
+ */
+function lackOfFit(c, y, lineAt, nParams) {
+  const groups = new Map();
+  c.forEach((v, i) => { if (!groups.has(v)) groups.set(v, []); groups.get(v).push(y[i]); });
+  const m = groups.size, n = c.length;
+  const dfPe = n - m, dfLof = m - nParams;
+  if (dfPe < 1 || dfLof < 1) return null;
+  let ssPe = 0, ssLof = 0, worst = null;
+  for (const [cv, ys] of groups) {
+    const mu = mean(ys), fit = lineAt(cv);
+    for (const v of ys) ssPe += (v - mu) ** 2;
+    ssLof += ys.length * (mu - fit) ** 2;
+    const dev = (mu - fit) / fit;
+    if (!worst || Math.abs(dev) > Math.abs(worst.dev)) worst = { c: cv, dev };
+  }
+  const F = ssPe > 0 ? (ssLof / dfLof) / (ssPe / dfPe) : Infinity;
+  return { F, p: Number.isFinite(F) ? fSurvival(F, dfLof, dfPe) : 0, worst };
 }
 
 /** Concentration of row i: its meta, or the i-th of `concentrations`. */
@@ -104,12 +129,32 @@ export function sternVolmer(series, p = {}) {
     // Curved: significant (Mandel) and upward by more than 2 % at the top
     // concentration — noise alone passes the test one time in twenty.
     // A curve needs three concentrations; with two, a quadratic is not defined.
+    // Bending down: part of the fluorophore out of the quencher's reach
+    // (Lehrer), or the top concentrations saturating.
     const mt = concs.length >= 3 ? mandelTest(c, y, w) : null;
     const cmax = Math.max(...c);
     if (mt) {
       values.mandel_p = mt.p;
       const bend = (quadraticTerm(c, y) * cmax * cmax) / (1 + K * cmax);
       if (mt.p < 0.05 && bend > 0.02) diagnostics.push({ severity: 'warn', code: 'SCI_SV_CURVED', params: { p: round3(mt.p) } });
+      if (mt.p < 0.05 && bend < -0.02) diagnostics.push({ severity: 'warn', code: 'SCI_SV_CURVED_DOWN', params: { p: round3(mt.p) } });
+    }
+    // With replicates: the means stray from the line far beyond the
+    // replicates' own scatter (a concentration made wrong, or no line at all).
+    // When the curve is already reported, measure against the curve, so the
+    // warning only says what the curve does not explain.
+    const curved = diagnostics.some((d) => d.code === 'SCI_SV_CURVED' || d.code === 'SCI_SV_CURVED_DOWN');
+    // The concentration named is the one farthest from the line, which is
+    // what the eye checks on the plot.
+    const lineAt = useOne ? (cv) => 1 + K * cv : (cv) => free.b + free.m * cv;
+    const quad = curved ? quadraticFit(c, y, w) : null;
+    const lof = concs.length >= 3 ? lackOfFit(c, y, quad ? quad.f : lineAt, quad ? 3 : useOne ? 1 : 2) : null;
+    if (lof) {
+      values.lack_of_fit_p = lof.p;
+      const worst = quad ? lackOfFit(c, y, lineAt, useOne ? 1 : 2)?.worst ?? lof.worst : lof.worst;
+      if (lof.p < 0.01 && Math.abs(worst.dev) > 0.05) {
+        diagnostics.push({ severity: 'warn', code: 'SCI_SV_LACK_OF_FIT', params: { p: round3(lof.p), c: worst.c, pct: Math.round(100 * worst.dev) } });
+      }
     }
     plotLine = { name: 'fit', x: [0, cmax], y: useOne ? [1, 1 + K * cmax] : [free.b, free.b + free.m * cmax] };
   } else {

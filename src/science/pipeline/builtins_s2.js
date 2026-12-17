@@ -134,6 +134,7 @@ register({
     center_tolerance: { type: 'number', exclusiveMin: 0 },
     doublet_split: { type: 'number' },
     doublet_ratio: { type: 'number', default: 0.5, exclusiveMin: 0, max: 1 },
+    doublet_width: { type: 'enum', values: ['same', 'free'], default: 'same' },
     baseline: { type: 'enum', values: ['none', 'constant', 'linear', 'shirley'], default: 'none' },
     domain: { type: 'enum', values: ['energy', 'native'], default: 'energy' },
     range: { type: 'range' },

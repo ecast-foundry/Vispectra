@@ -355,6 +355,7 @@ Sum of bands + baseline by Levenberg–Marquardt, in eV. Each parameter ± error
 - `center_tolerance` (number): Each centre may move at most this far from its starting value (in the fit’s axis).
 - `doublet_split` (number): Spin–orbit splitting: each band gets a partner this far away (Ti 2p 5.7 eV, Fe 2p 13.6, Au 4f 3.67), same width and shape.
 - `doublet_ratio` (number, default `0.5`, ≤ 1): 2p: 0.5; 3d: 0.667; 4f: 0.75.
+- `doublet_width` (`same` \| `free`, default `"same"`): same: the partner has the main band's width. free: its own, 0.5–3 times it, keeping the area ratio (Ti 2p1/2 is broader than 2p3/2).
 - `baseline` (`none` \| `constant` \| `linear` \| `shirley`, default `"none"`): Baseline
 - `domain` (`energy` \| `native`, default `"energy"`): Energy is the physically correct axis for electronic bands (ADR-0109).
 - `range` (range): Range
@@ -393,7 +394,9 @@ D = Kλ / (β cos θ) for each reflection, fitted (pseudo-Voigt) for its width; 
 - `wavelength` (number): Only for a source not in the list (a synchrotron): λ in ångström.
 - `k` (number, default `0.9`, ≥ 0.5, ≤ 2): 0.9 is usual for FWHM; 0.94 for spherical cubic crystals; 1 for the integral breadth.
 - `instrument_fwhm` (number, ≥ 0): The width of a standard without size broadening (LaB₆, Si) at these angles. Without it the size comes out too small.
-- `correction` (`gaussian` \| `lorentzian` \| `none`, default `"gaussian"`): Gaussian: β² = βₒ² − βᵢ². Lorentzian: β = βₒ − βᵢ.
+- `instrument_breadth` (number): The standard's area/height at these angles; with its FWHM, the Voigt correction splits it into Gaussian and Lorentzian parts. Scherrer on the standard reports both.
+- `correction` (`gaussian` \| `lorentzian` \| `voigt` \| `none`, default `"gaussian"`): Gaussian: β² = βₒ² − βᵢ². Lorentzian: β = βₒ − βᵢ. Voigt: each profile split into both parts, each removed its way (needs the standard's integral breadth too); the one to use for mixed shapes.
+- `breadth` (`fwhm` \| `integral`, default `"fwhm"`): FWHM (K ≈ 0.9), or the integral breadth, area/height (K = 1: the volume-weighted size, whatever the peak shape).
 - `window` (number): How far each side of a reflection is fitted, in degrees 2θ.
 - `peaks` (numbers): The 2θ of the reflections to measure; empty: those found by prominence.
 - `range` (range): Range
@@ -410,7 +413,9 @@ Needs x in deg2theta (set under `data:`).
 - `wavelength` (number): Only for a source not in the list (a synchrotron): λ in ångström.
 - `k` (number, default `0.9`, ≥ 0.5, ≤ 2): 0.9 is usual for FWHM; 0.94 for spherical cubic crystals; 1 for the integral breadth.
 - `instrument_fwhm` (number, ≥ 0): The width of a standard without size broadening (LaB₆, Si) at these angles. Without it the size comes out too small.
-- `correction` (`gaussian` \| `lorentzian` \| `none`, default `"gaussian"`): Gaussian: β² = βₒ² − βᵢ². Lorentzian: β = βₒ − βᵢ.
+- `instrument_breadth` (number): The standard's area/height at these angles; with its FWHM, the Voigt correction splits it into Gaussian and Lorentzian parts. Scherrer on the standard reports both.
+- `correction` (`gaussian` \| `lorentzian` \| `voigt` \| `none`, default `"gaussian"`): Gaussian: β² = βₒ² − βᵢ². Lorentzian: β = βₒ − βᵢ. Voigt: each profile split into both parts, each removed its way (needs the standard's integral breadth too); the one to use for mixed shapes.
+- `breadth` (`fwhm` \| `integral`, default `"fwhm"`): FWHM (K ≈ 0.9), or the integral breadth, area/height (K = 1: the volume-weighted size, whatever the peak shape).
 - `window` (number): How far each side of a reflection is fitted, in degrees 2θ.
 - `peaks` (numbers): The 2θ of the reflections to measure; empty: those found by prominence.
 - `range` (range): Range

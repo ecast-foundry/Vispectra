@@ -80,6 +80,16 @@ const sumSq = (r) => { let s = 0; for (let i = 0; i < r.length; i++) s += r[i] *
  * @param {object} [o] { lower, upper, maxIter = 200, ftol = 1e-12, xtol = 1e-12, gtol = 1e-12, jacobian }
  * @returns {{ p, cov, residuals, chi2, iterations, converged, jacobian }}
  */
+/**
+ * Every parameter moved by less than tol of its own size. Per parameter,
+ * not on the norm of all of them: with heights of 10⁵ counts, a norm test
+ * took a first, heavily damped step of 10⁻⁸° in a centre for convergence.
+ */
+function smallStep(step, p, tol) {
+  for (let a = 0; a < p.length; a++) if (Math.abs(step[a]) > tol * (Math.abs(p[a]) + tol)) return false;
+  return true;
+}
+
 export function levenbergMarquardt(fn, p0, o = {}) {
   const k = p0.length;
   const lower = o.lower || new Array(k).fill(-Infinity);
@@ -145,15 +155,18 @@ export function levenbergMarquardt(fn, p0, o = {}) {
 
     if (rho > 0 && Number.isFinite(FNew)) {
       const dF = F - FNew;
-      let sn = 0, pn = 0;
-      for (let a = 0; a < k; a++) { sn += step[a] * step[a]; pn += pNew[a] * pNew[a]; }
       p = pNew; r = rNew; F = FNew;
       J = jac(p, r);
       ({ A, g } = normal());
       mu *= Math.max(1 / 3, 1 - (2 * rho - 1) ** 3);
       nu = 2;
-      if (dF <= ftol * F || Math.sqrt(sn) <= xtol * (Math.sqrt(pn) + xtol)) { converged = true; break; }
+      if (dF <= ftol * F || smallStep(step, p, xtol)) { converged = true; break; }
     } else {
+      // No step lowers χ², and the best one predicts a gain below rounding
+      // (MINPACK's ftol test on the predicted reduction): this is the
+      // minimum, to the precision of the numbers. Large counts (XPS, 10⁵)
+      // hit this before any tolerance on the gradient.
+      if (pred <= 1e-10 * F && smallStep(step, p, 1e-8)) { converged = true; break; }
       mu *= nu; nu *= 2;
       if (!Number.isFinite(mu) || mu > 1e300) break;
     }
