@@ -1045,6 +1045,7 @@
             "eV",
             "cm-1",
             "deg2theta",
+            "V",
             "unknown"
           ]
         },
@@ -1063,6 +1064,7 @@
             "intensity",
             "derivative",
             "tauc",
+            "current",
             "unknown"
           ]
         },
@@ -4156,6 +4158,220 @@
             "type",
             "peaks",
             "rsf"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Ec — CV peaks",
+          "description": "A cyclic voltammogram as recorded (the potential goes and comes back): its sweeps and cycles, the anodic and cathodic peaks above their baselines, E½, ΔEp against the reversible value, and the reverse/forward ratio.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "echem.cv_peaks"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "cycle": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "baseline_anodic": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "baseline_cathodic": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "n_electrons": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6,
+              "default": 1
+            },
+            "temperature_c": {
+              "type": "number",
+              "default": 25
+            },
+            "current_unit": {
+              "enum": [
+                "A",
+                "mA",
+                "µA",
+                "nA"
+              ],
+              "default": "A"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Vr — Scan rate (Randles–Ševčík, b)",
+          "description": "Several CVs at known scan rates: log|ip| against log v (b = 0.5 diffusion, 1 adsorbed or capacitive), ip against v^½, Ep against log v; the diffusion coefficient with the area and the concentration.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "echem.scan_rate"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "scan_rates": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "peak": {
+              "enum": [
+                "anodic",
+                "cathodic"
+              ],
+              "default": "anodic"
+            },
+            "signal": {
+              "enum": [
+                "peak",
+                "at"
+              ],
+              "default": "peak"
+            },
+            "at": {
+              "type": "number"
+            },
+            "current_unit": {
+              "enum": [
+                "A",
+                "mA",
+                "µA",
+                "nA"
+              ],
+              "default": "A"
+            },
+            "area_cm2": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "conc_mm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "cycle": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "baseline_anodic": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "baseline_cathodic": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "n_electrons": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6,
+              "default": 1
+            },
+            "temperature_c": {
+              "type": "number",
+              "default": 25
+            }
+          },
+          "required": [
+            "type",
+            "scan_rates"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Tf — Tafel slope",
+          "description": "log|i| against E over a range of a polarization curve: the Tafel slope (mV/decade), α, the exchange current with the equilibrium potential; iR-corrected with the resistance.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "echem.tafel"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "e_eq": {
+              "type": "number"
+            },
+            "resistance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "current_unit": {
+              "enum": [
+                "A",
+                "mA",
+                "µA",
+                "nA"
+              ],
+              "default": "A"
+            },
+            "area_cm2": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "temperature_c": {
+              "type": "number",
+              "default": 25
+            }
+          },
+          "required": [
+            "type",
+            "range"
           ],
           "additionalProperties": false
         }

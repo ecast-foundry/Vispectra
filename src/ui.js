@@ -1876,7 +1876,14 @@ export function initUI(procesarFn, graficarFn) {
         let finalColumns = unique;
         let finalIndices = originalIndices;
 
-        if (!layout && unique.length < result.columns.length) {
+        // A recipe that names its columns has answered already: its
+        // indices count the file's columns as they are, duplicates
+        // included (collapsing them would move the recipe's columns).
+        const recipeNamesColumns = Boolean(activeRecipe?.config?.columns);
+        if (!layout && unique.length < result.columns.length && recipeNamesColumns) {
+          finalColumns = result.columns;
+          finalIndices = result.columns.map((_, i) => i);
+        } else if (!layout && unique.length < result.columns.length) {
           const shouldCollapse = await openColumnsModal(
             result.columns.length - unique.length,
             unique.length,

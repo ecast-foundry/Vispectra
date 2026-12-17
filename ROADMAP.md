@@ -309,8 +309,12 @@ the guide, on a real file from `examples/`, with the recipe that does it.
       concentrations (`fluorescence_sv_serie.yaml`); lack of fit against
       replicates and downward curvature added from it
 - [ ] Fluorescence: integrated intensity against temperature (Arrhenius)
-- [ ] Electrochemistry: CV peaks, ΔEp, Randles–Sevcik over scan rates; EIS
-      as a Nyquist plot
+- [x] Electrochemistry: CV peaks, E½, ΔEp and the current ratio
+      (`echem.cv_peaks`), b and Randles–Ševčík over scan rates
+      (`echem.scan_rate`), Tafel slope with iR correction (`echem.tafel`);
+      checked on real CVs (TEMPO, 100 cycles) and OER curves
+- [ ] Electrochemistry: EIS fitting (equivalent circuits; Nyquist and Bode
+      are drawn already), chronoamperometry (Cottrell), Koutecký–Levich
 - [x] XPS: Shirley background (also active, fitted with the bands),
       spin–orbit doublets with constraints, C 1s calibration
       (`correct.x_shift`), atomic % (`xps.atomic_percent`); three recipes

@@ -1,0 +1,27 @@
+# Varias voltametrías a distintas velocidades de barrido: ¿difusión o especie adsorbida?, y el coeficiente de difusión.
+# Ejemplo: examples/electrochemistry/synthetic/cv_velocidades_reversible.csv (sintético, hecho con
+# examples/tools/generate_cv.mjs: par reversible, D = 1.0×10⁻⁵ cm²/s, disco de 3 mm, 1.0 mM, con capacitancia y ruido).
+# Resultado: b = 0.50 (pendiente de log ip contra log v: difusión), ip contra v^½ recta, D = 1.0×10⁻⁵ cm²/s.
+# Con un material de batería o supercapacitor sin picos, usa signal: at y at: <potencial> (b de la corriente a ese E).
+recipe:
+  name: CV — velocidad de barrido (Randles–Ševčík)
+  description: ip contra v^½ y log ip contra log v; D con el área y la concentración.
+
+data:
+  x_unit: V
+  y_quantity: current
+
+columns:
+  x: 0
+  y: [1, 2, 3, 4, 5]
+
+pipeline:
+  - type: echem.scan_rate
+    scan_rates: [0.02, 0.05, 0.1, 0.2, 0.5]     # V/s, en el orden de las columnas
+    peak: anodic
+    area_cm2: 0.0707
+    conc_mm: 1.0
+
+axis:
+  x: {label: 'E (V)'}
+  y: {label: 'i (A)'}

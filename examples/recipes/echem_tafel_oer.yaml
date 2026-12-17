@@ -1,0 +1,31 @@
+# Pendiente de Tafel real de la evolución de oxígeno (OER) en un catalizador CoS–NiFe-LDH, 10 mV/s (CHI760E).
+# Ejemplo: examples/electrochemistry/public/chi760e_oer_lsv_1.csv (Qian, Zenodo 18616779; CC BY 4.0; cuatro muestras de
+# cuatro síntesis repetidas, _1 a _4). Potencial contra el electrodo de referencia; los autores dan además
+# E contra RHE = E + 0.9268 V en otra columna.
+# Cuidado: arriba de ~0.45 V la corriente crece en línea recta con E (≈ 1.9 Ω): es caída óhmica, no cinética.
+# La región de Tafel es corta (0.30–0.40 V, menos de una década) y la pendiente depende de la resistancia:
+# 118 mV/dec sin corregir, 88 con resistance: 1.0 y 63 con 1.5 (Ω). Mide la resistancia (impedancia) y dala aquí.
+# Vispectra avisa que la recta se curva y que cubre menos de una década; las cuatro muestras dan 116–135 sin corregir.
+recipe:
+  name: Tafel — OER (CHI760E)
+  description: log|i| contra E en la región de Tafel; pendiente, α, y por qué hay que corregir la caída óhmica.
+
+data:
+  x_unit: V
+  y_quantity: current
+
+columns:
+  x: 0
+  y: [1]
+
+series:
+  1: {label: 'muestra 1'}
+
+pipeline:
+  - type: echem.tafel
+    range: [0.30, 0.40]
+    # resistance: 1.5          # Ω, de la impedancia (corrección iR)
+
+axis:
+  x: {label: 'E contra referencia (V)'}
+  y: {label: 'i (A)'}

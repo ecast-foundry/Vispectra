@@ -1,11 +1,12 @@
-# By technique: XRD, Raman, fluorescence, XPS
+# By technique: XRD, Raman, fluorescence, XPS, electrochemistry
 
 > English · [Español](techniques.es.md) · [Português](techniques.pt.md)
 
 The general analyses (peaks, areas, fits) work on any spectrum. This page is
-for the numbers a diffractogram, a Raman spectrum or an emission series is
-read for: d-spacings, crystallite sizes, strain, phase fractions, band
-ratios, quenching constants, quantum yields. Each one comes with
+for the numbers a diffractogram, a Raman spectrum, an emission series or a
+voltammogram is read for: d-spacings, crystallite sizes, strain, phase
+fractions, band ratios, quenching constants, quantum yields, peak
+potentials, diffusion coefficients, Tafel slopes. Each one comes with
 its standard error and the method that gave it, and goes into **Copy
 summary**.
 
@@ -298,3 +299,95 @@ more than the fit, so say which one you used.
 
 Not yet: Tougaard background, reading VAMAS (`.vms`) files (export the
 regions as text), bounds on widths.
+
+## Electrochemistry
+
+A voltammogram goes in as it was recorded: potential in `x_unit: V` (it
+goes and comes back; Vispectra recognises that and proposes V), current in
+`y_quantity: current`, in the order of the file. Each column is one curve;
+a file with every cycle in one column is cut into sweeps and cycles by the
+turns of the potential. Peak currents keep the sign of the file (anodic
+positive, the IUPAC convention); `current_unit` says what unit it is.
+
+### `echem.cv_peaks` — CV peaks
+
+- **What it is.** In one cycle (`cycle`; by default the last one), the
+  anodic and cathodic peaks: Ep from a parabola over the top 2 % of each
+  peak, ip above the tangent at the foot of the wave (the flattest stretch
+  before the wave starts, extrapolated to Ep), E½ = (Epa + Epc)/2, ΔEp,
+  and the reverse/forward current ratio, two ways: each peak above its own
+  baseline, and Nicholson's rule, which needs no baseline under the
+  reverse peak but assumes the sweep started at zero current.
+- **What it says.** ΔEp against 2.218·RT/nF (57 mV for n = 1 at 25 °C):
+  close, reversible; larger, slow transfer or uncompensated resistance;
+  smaller, an adsorbed species. A ratio below 0.85: the product is lost
+  between the sweeps. A peak that is only the end of the sweep (the
+  current still growing at the switching potential) is not taken as a
+  peak, and it says so; a baseline that would pass above the peak is
+  dropped, the current measured from zero, and it says so.
+- **Watch out.** The foot of the reverse peak is the forward current still
+  decaying: if the sweep turns too close to the peak, the reverse current
+  and the ratio are less reliable (it warns). Give the baseline ranges
+  (`baseline_anodic`, `baseline_cathodic`) when the automatic foot does
+  not look right on the plot.
+- **Check.** On a simulated reversible couple (semi-integral of a Nernstian
+  wave, exact): E½ = E⁰ to 0.5 mV, ΔEp 59 mV (57.8 for that switching
+  potential), ipa within 0.2 % of Randles–Ševčík.
+- **Real case.** 100 cycles of a TEMPO derivative in water at 50 mV/s
+  (Willimetz et al., Zenodo 22938928, CC BY 4.0; 5.5 MB, fetched with
+  `node examples/tools/fetch_large.mjs tempo`), recipe
+  [`echem_cv_tempo.yaml`](../../examples/recipes/echem_cv_tempo.yaml):
+  E½ = 0.586 V and ΔEp 69–70 mV on cycles 1, 2, 51 and 100; ipa 51–54 µA,
+  ratio 0.93–0.99. The couple survives 100 cycles. A dye in THF
+  ([`echem_cv_colorante.yaml`](../../examples/recipes/echem_cv_colorante.yaml))
+  has no anodic peak before 0.85 V: it says so, and gives the cathodic one.
+
+### `echem.scan_rate` — Scan rate (Randles–Ševčík, b)
+
+- **What it is.** Several CVs, one per column, with their scan rates
+  (`scan_rates`, V/s, in the order of the columns): b, the slope of
+  log|ip| against log v (0.5 diffusion, 1 an adsorbed species or
+  capacitance); ip against v^½, with a test for curvature; Ep against
+  log v (mV per decade; it should not move if the couple is reversible).
+  With the area (`area_cm2`) and the concentration (`conc_mm`), the
+  diffusion coefficient: D = (slope / (0.4463·nFAC))²·RT/(nF).
+- **Without peaks.** Battery and supercapacitor materials often have none:
+  `signal: at` with `at: <potential>` takes the current at that
+  potential on the chosen sweep (`peak: anodic` or `cathodic`). b is
+  classified only when its error is within ±0.1; otherwise it says how
+  uncertain it is.
+- **Watch out.** D from Randles–Ševčík needs a reversible, diffusion-
+  controlled couple (b ≈ 0.5, Ep not moving): it warns when b says
+  otherwise. Use the geometric area, and say so.
+- **Check.** [`cv_velocidades_reversible.csv`](../../examples/electrochemistry/synthetic/cv_velocidades_reversible.csv)
+  (five rates, with capacitance and noise; made with D = 1.0×10⁻⁵ cm²/s)
+  gives b = 0.4996 and D = 0.999×10⁻⁵ cm²/s
+  ([`echem_velocidad_barrido.yaml`](../../examples/recipes/echem_velocidad_barrido.yaml)).
+  On real Ni(OH)₂ CVs at 20–100 mV/s, which have no clear peaks, b at
+  0.3 V is 1.26 ± 0.09 (surface); at 0.4–0.5 V the rates scatter too much
+  to say, and it says so.
+
+### `echem.tafel` — Tafel slope
+
+- **What it is.** On a polarization curve, log|i| against E over `range`:
+  the Tafel slope (mV/decade), α·n = 2.303·RT/(F·b), the decades it
+  covers, and a test for curvature. With the equilibrium potential
+  (`e_eq`), the overpotential and the exchange current i₀ (j₀ with the
+  area). With the uncompensated resistance (`resistance`, Ω), E − i·R
+  first.
+- **Watch out.** Two things make a Tafel slope too large: a range with
+  less than a decade of current (it warns), and the ohmic drop (it warns
+  when no resistance is given). Measure the resistance (impedance, or
+  current interrupt) and give it.
+- **Real case.** OER on CoS–NiFe-LDH, four samples from repeated syntheses (Qian,
+  Zenodo 18616779, CC BY 4.0;
+  [`echem_tafel_oer.yaml`](../../examples/recipes/echem_tafel_oer.yaml)).
+  Above ~0.45 V the current grows in a straight line with E (about
+  1.9 Ω): ohmic drop, not kinetics. Over 0.30–0.40 V: 118 mV/dec
+  uncorrected, 88 with 1.0 Ω and 63 with 1.5 Ω. The four samples give
+  116–135 uncorrected. The slope you report depends on the resistance more
+  than on the fit: give both.
+
+Not yet: EIS fitting (Nyquist and Bode plots are already drawn; see the
+impedance recipes), chronoamperometry (Cottrell), Koutecký–Levich, and
+reading BioLogic `.mpr` binaries (export as text: `.mpt` opens).

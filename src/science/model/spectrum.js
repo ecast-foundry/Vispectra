@@ -16,11 +16,11 @@
 
 import { ScienceError } from '../core/errors.js';
 
-export const X_UNITS = ['nm', 'eV', 'cm-1', 'deg2theta', 'unknown'];
+export const X_UNITS = ['nm', 'eV', 'cm-1', 'deg2theta', 'V', 'unknown'];
 export const Y_QUANTITIES = [
   'absorbance', 'transmittance_pct', 'transmittance', 'reflectance_pct',
   'reflectance', 'kubelka_munk', 'alpha', 'epsilon', 'intensity',
-  'derivative', 'tauc', 'unknown',
+  'derivative', 'tauc', 'current', 'unknown',
 ];
 
 const toNum = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));

@@ -5,7 +5,9 @@
 //
 //   {
 //     id:       'smooth.savgol'          // YAML `type`, never changes
-//     kind:     'transform' | 'analyze' | 'series'
+//     kind:     'transform' | 'analyze' | 'series' | 'trace' | 'traces'
+//               (trace: one curve in file order, x may go and come back,
+//               as in a voltammogram; traces: several such curves)
 //     version:  1                        // bump when numbers change (ADR-0110)
 //     params:   { name: ParamSpec }      // YAML names (snake_case)
 //     requires: { xUnit?: [...], yQuantity?: [...] }

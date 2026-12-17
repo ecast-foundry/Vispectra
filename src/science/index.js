@@ -10,7 +10,7 @@ import './pipeline/builtins_s3.js';
 import './pipeline/builtins_tech.js';
 
 export { createSpectrum, withY, withXY, toSourceColumn, toSourceXColumn, X_UNITS, Y_QUANTITIES } from './model/spectrum.js';
-export { runPipeline, runSeriesPipeline, validatePipeline } from './pipeline/runner.js';
+export { runPipeline, runSeriesPipeline, validatePipeline, runTraceStep } from './pipeline/runner.js';
 export { createSeries, seriesFromSpectra, rowSpectrum } from './model/series.js';
 export { getOperation, listOperations } from './pipeline/registry.js';
 export { ScienceError } from './core/errors.js';

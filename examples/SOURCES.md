@@ -47,6 +47,7 @@ downloads them into `examples/<technique>/public/_large/` (ignored by git).
 | `xrd/public/panalytical_PtPd_scan_points.csv` | `JZJ170303-1.csv` | [15] | CC0 |
 | `electrochemistry/public/chi660e_eis_NiOH2.txt` | `EIS/Ni(OH)2 EIS.txt` | [10] | CC BY 4.0 |
 | `electrochemistry/public/cv_PCD2_THF.txt` | `CV PCD2_THF_no std.txt` | [2] | CC BY 4.0 |
+| `electrochemistry/public/chi760e_oer_lsv_{1,2,3,4}.csv` | `sample-{1,2,3,4}.csv` | [24] | CC BY 4.0 |
 | `edge-cases/public/biochar_raman_band_fits_text_columns.csv` | `2 band deconvolution.csv` | [16] | CC BY 4.0 |
 | `edge-cases/public/nanoruler_calibration_points.txt` | `calibration curve (Figure 3b).txt` | [4] | CC BY 4.0 |
 | `nmr/public/bruker_1h_pig_blood_ntuples_dif.dx` | `Sample-blood-160.dx` | [19] | CC BY 4.0 |
@@ -58,6 +59,7 @@ downloads them into `examples/<technique>/public/_large/` (ignored by git).
 |---|---|---|
 | `reflectance/public/_large/oldhamite_enstatite_mixtures/` (13 files, ~1.2 MB each; `#` removed from the names) | [17] | CC BY 4.0 |
 | `uv-vis/public/_large/cspbbr3/` (zip, 3 MB; two CSV files of 5.4 and 4.1 MB inside) | [18] | CC0 |
+| `electrochemistry/public/_large/tempo/MC-TEMPO_CV.csv` (5.5 MB; no header, three columns per cycle: set E, current, measured E) | [23] | CC BY 4.0 |
 
 ## Instrument binary files (`spc/`, `opus/`, `shimadzu/`)
 
@@ -128,3 +130,5 @@ were changed.
 20. Castro, V.; Quintana, J. B.; López-Vázquez, J.; Carro, N.; Cobas, J.; Bilbao, D. et al. (2021). *EI-HRMS library of spectra aquired on a GC-QTOF. Available in Agilent PCDL and JCAMP formats*. Zenodo. [doi:10.5281/zenodo.5647960](https://doi.org/10.5281/zenodo.5647960)
 21. Toffolo, M. (2024). *FTIR spectral library of the major components of archaeological sediments*. Zenodo. [doi:10.5281/zenodo.14170891](https://doi.org/10.5281/zenodo.14170891) — each spectrum as OMNIC's `.SPA` and the `.CSV` OMNIC exports from it.
 22. Belko, N. (2025). *Data for "Eco-friendly preparation of titanium dioxide / carbon nitride nanocomposites for photoelectrocatalytic applications"*. Zenodo. [doi:10.5281/zenodo.15267936](https://doi.org/10.5281/zenodo.15267936) — each workbook holds the measured regions and the authors' fit (components, background, residuals).
+23. Willimetz, D.; Šinkovec, Ž. R.; Hamaekers, J.; Lapkin, A.; Khetan, A. (2026). *Supplementary files to "Finding the Right TEMPO: Multi-Objective Virtual Screening and Experimental Validation of TEMPO Derivatives for Aqueous Redox Flow Battery Catholytes"*. Zenodo. [doi:10.5281/zenodo.22938928](https://doi.org/10.5281/zenodo.22938928)
+24. Qian, J. (2026). *Linear sweep voltammetry curves for the OER of samples synthesized via four repeated experiments*. Zenodo. [doi:10.5281/zenodo.18616779](https://doi.org/10.5281/zenodo.18616779) — CHI760E exports; the authors' E vs RHE, j and log j in the columns on the right.

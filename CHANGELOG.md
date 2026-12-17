@@ -75,6 +75,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     own width (0.5–3 times the main one) and keeps the area ratio; Ti
     2p1/2 is broader than 2p3/2. On the real Ti 2p: 458.80 eV, FWHM 1.04
     and 1.98 eV; the authors, 1.0 and 1.8 eV.
+- **Electrochemistry** (on the *By technique* page). A voltammogram goes
+  in as recorded: potential in V (Vispectra recognises a potential that
+  goes and comes back and proposes V), current as a new quantity, each
+  column a curve, cut into sweeps and cycles by the turns of the
+  potential. `echem.cv_peaks`: the anodic and cathodic peaks of a cycle,
+  each above the tangent at the foot of its wave, E½, ΔEp against the
+  reversible 2.218·RT/nF, and the reverse/forward ratio (both peaks above
+  their baselines, and Nicholson's rule); it says when a peak is only the
+  end of the sweep and when the foot gives no usable baseline.
+  `echem.scan_rate`: several CVs and their scan rates give b (log ip
+  against log v: diffusion or surface, classified only when b is known to
+  ±0.1), ip against v^½ with a test for curvature, Ep against log v, and
+  the diffusion coefficient (Randles–Ševčík) with the area and the
+  concentration; `signal: at` takes the current at one potential, for
+  materials without peaks. `echem.tafel`: the Tafel slope, α·n, the
+  decades covered, a test for curvature, i₀ with the equilibrium
+  potential, and the iR correction with the resistance. Checked on
+  simulated CVs (exact semi-integral of a Nernstian wave: E½ to 0.5 mV, ip
+  within 0.2 % of Randles–Ševčík, D within 0.1 %) and on open data: 100
+  cycles of a TEMPO derivative (E½ 0.586 V, ΔEp 69–70 mV, stable), a dye
+  with no anodic peak, Ni(OH)₂ CVs at nine scan rates, and four OER
+  polarization curves (Tafel 118 mV/dec uncorrected, 63 with 1.5 Ω: the
+  slope depends on the resistance more than on the fit). Four recipes:
+  `echem_cv_tempo.yaml`, `echem_cv_colorante.yaml`,
+  `echem_velocidad_barrido.yaml`, `echem_tafel_oer.yaml`.
+- **A recipe that names its columns keeps them all.** A file with a
+  repeated column (the potential in every cycle, an axis written twice) no
+  longer asks to collapse duplicates when the recipe already says which
+  columns to use: its indices count the file's columns as they are.
 - **XRD: integral breadth and the Voigt correction.** `xrd.scherrer` and
   `xrd.williamson_hall` take `breadth: integral` (area/height: with
   `k: 1`, the volume-weighted size) and `correction: voigt` (de Keijser et

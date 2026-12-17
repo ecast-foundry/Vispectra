@@ -34,6 +34,9 @@ const SETS = {
   // High-throughput CsPbBr3 nanocrystals: 1351 absorbance + emission
   // spectra in rows (transposed), absorbance clipped at 4.0. CC0.
   cspbbr: [{ url: zenodo('3962404', 'CsPbBr3_synthesis_dataset.zip'), dir: large('uv-vis'), file: 'cspbbr3/CsPbBr3_synthesis_dataset.zip', unzip: true }],
+  // MC-TEMPO in water: 100 consecutive CVs at 50 mV/s, no header; columns
+  // in threes per cycle (set E, current, measured E). 5.5 MB. CC BY 4.0.
+  tempo: [{ url: zenodo('22938928', 'MC-TEMPO_CV.csv'), dir: large('electrochemistry'), file: 'tempo/MC-TEMPO_CV.csv' }],
 };
 
 async function exists(p) {

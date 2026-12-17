@@ -10,6 +10,7 @@ import { ANODES, dSpacing, scherrer, williamsonHall, anataseRutile, kalpha2Strip
 import { bandRatio } from '../features/ratio.js';
 import { sternVolmer, relativeQuantumYield } from '../series/photophysics.js';
 import { shirley, xShift, atomicPercent } from '../xps/xps.js';
+import { cvPeaks, scanRate, tafel } from '../electrochem/cv.js';
 
 const A = 'analyze';
 const TWO_THETA = { xUnit: ['deg2theta'] };
@@ -127,4 +128,47 @@ register({
     window: { type: 'number', default: 6, exclusiveMin: 0 },
   },
   run: atomicPercent,
+});
+
+// ── Electrochemistry (electrochem/cv.js): curves in file order ──
+const POTENTIAL = { xUnit: ['V'] };
+const cvCommon = {
+  cycle: { type: 'integer', min: 1 },
+  range: { type: 'range' },
+  baseline_anodic: { type: 'range' },
+  baseline_cathodic: { type: 'range' },
+  n_electrons: { type: 'integer', default: 1, min: 1, max: 6 },
+  temperature_c: { type: 'number', default: 25 },
+};
+const currentUnit = { type: 'enum', values: ['A', 'mA', 'µA', 'nA'], default: 'A' };
+register({
+  id: 'echem.cv_peaks', kind: 'trace', version: 1, missing: 'propagate', requires: POTENTIAL, overlays: ['baseline', 'peak'],
+  params: { ...cvCommon, current_unit: currentUnit },
+  run: cvPeaks,
+});
+register({
+  id: 'echem.scan_rate', kind: 'traces', version: 1, missing: 'propagate', requires: POTENTIAL,
+  params: {
+    scan_rates: { type: 'numbers', required: true },
+    peak: { type: 'enum', values: ['anodic', 'cathodic'], default: 'anodic' },
+    signal: { type: 'enum', values: ['peak', 'at'], default: 'peak' },
+    at: { type: 'number', when: { signal: ['at'] } },
+    current_unit: currentUnit,
+    area_cm2: { type: 'number', exclusiveMin: 0 },
+    conc_mm: { type: 'number', exclusiveMin: 0 },
+    ...cvCommon,
+  },
+  run: scanRate,
+});
+register({
+  id: 'echem.tafel', kind: 'trace', version: 1, missing: 'propagate', requires: POTENTIAL, overlays: ['fit_range'],
+  params: {
+    range: { type: 'range', required: true },
+    e_eq: { type: 'number' },
+    resistance: { type: 'number', min: 0 },
+    current_unit: currentUnit,
+    area_cm2: { type: 'number', exclusiveMin: 0 },
+    temperature_c: { type: 'number', default: 25 },
+  },
+  run: tafel,
 });

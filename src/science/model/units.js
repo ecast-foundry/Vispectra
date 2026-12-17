@@ -24,11 +24,27 @@ export function suggestXUnit(x) {
   const vals = Array.from(x, (v) => (v === null || v === undefined ? NaN : Number(v)));
   const [min, max] = minMax(vals);
   if (!Number.isFinite(min) || !(max > min)) return null;
+  // A potential swept and swept back (a voltammogram), before the energy
+  // rule would call 0.2–0.9 "eV".
+  if (min >= -5 && max <= 5 && sweepsBack(vals, max - min)) return { xUnit: 'V', min, max, rule: 'voltammogram' };
   if (min >= 190 && max <= 1100) return { xUnit: 'nm', min, max, rule: 'uv-vis' };
   if (min >= 190 && min < 400 && max <= 3300) return { xUnit: 'nm', min, max, rule: 'uv-vis-nir' };
   if (min >= 0.3 && max <= 7) return { xUnit: 'eV', min, max, rule: 'energy' };
   if (min >= 200 && max > 3300 && max <= 50000) return { xUnit: 'cm-1', min, max, rule: 'wavenumber' };
   return null;
+}
+
+/** x runs one way over at least half its range, then back over half of it. */
+function sweepsBack(vals, span) {
+  const v = vals.filter(Number.isFinite);
+  let lo = v[0], hi = v[0], dir = 0, runs = 0;
+  for (const x of v) {
+    if (dir >= 0 && x < hi - 0.5 * span) { runs++; dir = -1; lo = x; }
+    else if (dir <= 0 && x > lo + 0.5 * span) { runs++; dir = 1; hi = x; }
+    hi = Math.max(hi, x); lo = Math.min(lo, x);
+    if (runs >= 2) return true;
+  }
+  return false;
 }
 
 // ── Y quantity (same rule: a suggestion, shown, never applied) ──
@@ -60,5 +76,5 @@ export function suggestYQuantity(ys, xUnit) {
 /** True when a column name reads as a quantity ("Absorbance", "%T", "Intensity (a.u.)"), not a sample. */
 export function looksLikeQuantityName(name) {
   return typeof name === 'string'
-    && /absorb|transmit|reflect|intens|counts?\b|signal|emiss|fluor|kubelka|\babs\b|%\s*[TR]\b|a\.\s*u\./i.test(name);
+    && /absorb|transmit|reflect|intens|counts?\b|signal|emiss|fluor|kubelka|current|\babs\b|%\s*[TR]\b|a\.\s*u\./i.test(name);
 }

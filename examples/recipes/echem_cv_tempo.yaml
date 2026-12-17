@@ -1,0 +1,32 @@
+# Voltametría cíclica real: un derivado de TEMPO (MC-TEMPO) en agua, 100 ciclos seguidos a 50 mV/s.
+# Ejemplo: examples/electrochemistry/public/_large/tempo/MC-TEMPO_CV.csv (Willimetz et al., Zenodo 22938928; CC BY 4.0;
+# 5.5 MB, no está en git: node examples/tools/fetch_large.mjs tempo). Sin encabezado: la columna 0 es el potencial
+# programado (igual en todos los ciclos); cada ciclo trae tres columnas (E programado, corriente, E medido).
+# Aquí los ciclos 1, 2, 51 y 100 (columnas de corriente 1, 4, 151 y 298): si el par se degrada, ip baja con los ciclos.
+# Resultado: E½ = 0.586 V, ΔEp = 69–70 mV (57 mV sería reversible ideal; la resistancia sin compensar suma),
+# ipa ≈ 51–54 µA, cociente regreso/ida 0.93–0.99: estable en 100 ciclos. (El cociente de Nicholson,
+# 1.05–1.12, supone que el barrido empezó en corriente cero; aquí no, por eso se dan los dos.)
+recipe:
+  name: CV — TEMPO, 100 ciclos
+  description: Picos anódico y catódico de cuatro ciclos; E½, ΔEp y el cociente de corrientes, para ver si el par aguanta.
+
+data:
+  x_unit: V
+  y_quantity: current
+
+columns:
+  x: 0
+  y: [1, 4, 151, 298]
+
+series:
+  1: {label: 'ciclo 1'}
+  4: {label: 'ciclo 2'}
+  151: {label: 'ciclo 51'}
+  298: {label: 'ciclo 100'}
+
+pipeline:
+  - {type: echem.cv_peaks}
+
+axis:
+  x: {label: 'E (V)'}
+  y: {label: 'i (A)'}

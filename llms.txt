@@ -46,7 +46,7 @@ export: {format: pdf}
 
 ### Facts that are easy to get wrong
 
-- `data.x_unit`: `nm`, `eV`, `cm-1`, `deg2theta`, `unknown`. `data.y_quantity`: `absorbance`, `transmittance_pct`, `transmittance`, `reflectance_pct`, `reflectance`, `kubelka_munk`, `alpha`, `epsilon`, `intensity`, `derivative`, `tauc`, `unknown`. An operation refuses data in the wrong quantity (Tauc needs absorbance, α or Kubelka–Munk), so convert first (`convert.*`, `optical.kubelka_munk`).
+- `data.x_unit`: `nm`, `eV`, `cm-1`, `deg2theta`, `V`, `unknown`. `data.y_quantity`: `absorbance`, `transmittance_pct`, `transmittance`, `reflectance_pct`, `reflectance`, `kubelka_munk`, `alpha`, `epsilon`, `intensity`, `derivative`, `tauc`, `current`, `unknown`. An operation refuses data in the wrong quantity (Tauc needs absorbance, α or Kubelka–Munk), so convert first (`convert.*`, `optical.kubelka_munk`).
 - Column indices start at 0. Prefer a name pattern (`x: 'wavelength|nm'`): it survives a different column order.
 - `times: header` reads each series' time from its column name (`t_30s`, `15 min`); rate constants come out in the inverse of that unit (s⁻¹ here). Without it, set `data.time_unit` (`s`, `min`, `h`).
 - `graph.template`: `screen`, `single_column`, `double_column`, `presentation`, `custom` (single column = 8.5 cm wide). `export.format`: `svg`, `png`, `jpeg`, `pdf`.
@@ -151,6 +151,10 @@ axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
 - [fluorescence_quench.yaml](examples/recipes/fluorescence_quench.yaml): Fluorescence quenching on a real screen (Stern–Volmer on emission areas, concentrations in the step): here nothing quenches, and Vispectra says so.
 - [xps_ti2p.yaml](examples/recipes/xps_ti2p.yaml): XPS Ti 2p: charge correction, Ti⁴⁺/Ti³⁺ spin–orbit doublets with fixed split and area ratio, on an active Shirley background.
 - [xps_ti2p_real.yaml](examples/recipes/xps_ti2p_real.yaml): Real XPS Ti 2p from a published workbook: a doublet with its own 2p1/2 width and a 2:1 area ratio on an active Shirley, compared with the authors’ fit.
+- [echem_cv_tempo.yaml](examples/recipes/echem_cv_tempo.yaml): Real cyclic voltammetry, 100 cycles of a TEMPO derivative: E½, ΔEp and the reverse/forward ratio of cycles 1, 2, 51 and 100 (data fetched with fetch_large.mjs).
+- [echem_cv_colorante.yaml](examples/recipes/echem_cv_colorante.yaml): Real CV of a dye with no anodic peak before the switching potential: it says which peak is missing instead of taking the end of the sweep.
+- [echem_velocidad_barrido.yaml](examples/recipes/echem_velocidad_barrido.yaml): CVs at five scan rates: b (diffusion or surface), ip against v^½ and the diffusion coefficient (Randles–Ševčík).
+- [echem_tafel_oer.yaml](examples/recipes/echem_tafel_oer.yaml): Real OER polarization curve: Tafel slope, and how much it depends on the iR correction.
 - [xps_c1s_carga.yaml](examples/recipes/xps_c1s_carga.yaml): XPS C 1s: how much to shift for charge (adventitious carbon to 284.8 eV).
 - [xps_survey.yaml](examples/recipes/xps_survey.yaml): XPS survey: atomic % of C, O and Ti from areas over their own Shirley backgrounds and sensitivity factors.
 - [raman_carbon.yaml](examples/recipes/raman_carbon.yaml): Raman of a carbon: D and G fitted together, A_D/A_G and the crystallite size La (Cançado).

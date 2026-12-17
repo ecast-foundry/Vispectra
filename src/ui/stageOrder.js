@@ -15,7 +15,7 @@ export const STAGES = [
   { key: 'prepare', families: ['convert', 'interpolate', 'correct'] },
   { key: 'clean', families: ['smooth', 'baseline'] },
   { key: 'scale', families: ['normalize', 'derivative'] },
-  { key: 'measure', families: ['peaks', 'integrate', 'optical', 'xrd', 'xps', 'fit', 'noise'] },
+  { key: 'measure', families: ['peaks', 'integrate', 'optical', 'xrd', 'xps', 'echem', 'fit', 'noise'] },
   { key: 'series', families: ['series', 'kinetics', 'fluorescence', 'calibration'] },
 ];
 export const DEFAULT_STAGE = 'clean';

@@ -61,7 +61,7 @@ import {
 } from '../processor.js';
 import {
   createSpectrum, runPipeline, getOperation, toSourceColumn, toSourceXColumn,
-  createSeries, runSeriesPipeline,
+  createSeries, runSeriesPipeline, runTraceStep,
 } from '../science/index.js';
 import { toNumber as num } from '../util/text.js';
 
@@ -121,6 +121,10 @@ export function applyPipelineDetailed(columns, xIndex, yIndices, pipeline, optio
     }
 
     const def = getOperation(op.type);
+    if (def && (def.kind === 'trace' || def.kind === 'traces')) {
+      traceStep(table, xIndex, yIndices, op, stepIndex, units, options.series || {}, { results, overlays, tag });
+      return;
+    }
     if (def && def.kind === 'series') {
       const before = table.map((c) => c);
       runSeriesStep(table, xIndex, yIndices, op, stepIndex, units, options.series || {}, { results, overlays, tag });
@@ -216,6 +220,52 @@ export function applyPipelineDetailed(columns, xIndex, yIndices, pipeline, optio
   // column no longer apply to them).
   const changed = Object.keys(changedAt).map(Number);
   return { columns: table, overlays, diagnostics, units, results, figureOverlays, changed };
+}
+
+/**
+ * A 'trace' or 'traces' step: each selected column as a curve in file
+ * order (rows with x and y), so a voltammogram keeps its sweeps. Curves
+ * and marks come back by row: { rows, y } and { row, y }.
+ */
+function traceStep(table, xIndex, yIndices, op, stepIndex, units, opts, { results, overlays, tag }) {
+  const labels = opts.labels || {};
+  const cols = yIndices.filter((i) => i !== xIndex && i >= 0 && i < table.length && hasData(table[i]));
+  const traces = cols.map((c) => {
+    const rows = [], x = [], y = [];
+    table[xIndex].forEach((raw, r) => {
+      const xv = num(raw), yv = num(table[c][r]);
+      if (Number.isFinite(xv) && Number.isFinite(yv)) { rows.push(r); x.push(xv); y.push(yv); }
+    });
+    return { column: c, label: labels[c] ?? `Col ${c}`, rows, x: Float64Array.from(x), y: Float64Array.from(y) };
+  });
+  if (!traces.length) return;
+  const r = runTraceStep(traces, op, { xUnit: units.xUnit, yQuantity: units.yQuantity });
+  r.diagnostics.forEach((d) => {
+    const { column, ...rest } = d.params || {};
+    tag({ ...d, params: rest }, column);
+  });
+  const nRows = table[xIndex].length;
+  for (const { column, result } of r.results) {
+    results.push({ step: stepIndex, op: op.type, column: column ?? null, result });
+    // Overlays of one curve with the same name (the anodic and the cathodic
+    // baseline) share a column: one legend entry, the line broken between.
+    const byName = new Map();
+    for (const o of result.overlays || []) {
+      let entry = byName.get(o.name);
+      if (!entry) {
+        entry = { step: stepIndex, op: op.type, name: o.name, column: o.column ?? column ?? cols[0], index: o.index, values: new Array(nRows).fill(null) };
+        byName.set(o.name, entry);
+        overlays.push(entry);
+      }
+      (o.rows || []).forEach((row, k) => { if (Number.isFinite(o.y[k])) entry.values[row] = o.y[k]; });
+    }
+    const marks = result.markers || [];
+    for (const kind of new Set(marks.map((m) => m.kind))) {
+      const values = new Array(nRows).fill(null);
+      marks.filter((m) => m.kind === kind && Number.isInteger(m.row)).forEach((m) => { values[m.row] = m.y; });
+      overlays.push({ step: stepIndex, op: op.type, name: kind, column: column ?? cols[0], marker: true, values });
+    }
+  }
 }
 
 /**

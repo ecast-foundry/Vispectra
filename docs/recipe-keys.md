@@ -163,8 +163,8 @@ Text, arrows and shapes over the figure. (list of mapping)
 
 What the data are: units of X and the quantity in Y.
 
-- `x_unit` (`nm` \| `eV` \| `cm-1` \| `deg2theta` \| `unknown`): Unit of X.
-- `y_quantity` (`absorbance` \| `transmittance_pct` \| `transmittance` \| `reflectance_pct` \| `reflectance` \| `kubelka_munk` \| `alpha` \| `epsilon` \| `intensity` \| `derivative` \| `tauc` \| `unknown`): What Y is.
+- `x_unit` (`nm` \| `eV` \| `cm-1` \| `deg2theta` \| `V` \| `unknown`): Unit of X.
+- `y_quantity` (`absorbance` \| `transmittance_pct` \| `transmittance` \| `reflectance_pct` \| `reflectance` \| `kubelka_munk` \| `alpha` \| `epsilon` \| `intensity` \| `derivative` \| `tauc` \| `current` \| `unknown`): What Y is.
 - `time_unit` (`s` \| `min` \| `h`): Unit of the series' times.
 - `conc_unit` (`mol/L` \| `mmol/L` \| `µmol/L` \| `mg/L`): Unit of the series' concentrations.
 

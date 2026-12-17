@@ -8,6 +8,29 @@ import { attachInteraction } from './interaction.js';
 import { attachAnnotationEditor } from './annotationEditor.js';
 import { updateRangePanel } from '../ui/rangePanel.js';
 
+/**
+ * Whether X, in the order of the rows, turns back by more than a tenth of
+ * its range at least once (a voltammogram, a hysteresis loop): drawn
+ * sorted, its branches would interleave. Noise and small steps back (an
+ * uneven grid, a Nyquist arc) keep the sorted drawing.
+ */
+export function turnsBack(points) {
+  let lo = Infinity, hi = -Infinity;
+  for (const p of points) { if (p.x < lo) lo = p.x; if (p.x > hi) hi = p.x; }
+  const tol = 0.1 * (hi - lo);
+  if (!(tol > 0)) return false;
+  const start = points[0].x;
+  let dir = 0, ext = start;
+  for (const { x } of points) {
+    if (dir === 0) {
+      if (x - start > tol) { dir = 1; ext = x; } else if (start - x > tol) { dir = -1; ext = x; }
+    } else if (dir > 0) {
+      if (x > ext) ext = x; else if (ext - x > tol) return true;
+    } else if (x < ext) ext = x; else if (x - ext > tol) return true;
+  }
+  return false;
+}
+
 export function drawPlot(columns, xIndex = 0, yIndices = [1]) {
   const svg = document.getElementById('spectrumSvg');
   if (!svg) return;
@@ -72,6 +95,8 @@ export function drawPlot(columns, xIndex = 0, yIndices = [1]) {
   }
 
   if (dataPoints.length === 0) return;
+  // X that goes and comes back: the lines are drawn in the order of the rows.
+  const pathPoints = turnsBack(dataPoints) ? Object.assign([...dataPoints], { inRowOrder: true }) : null;
   dataPoints.sort((a, b) => a.x - b.x);
   dataPoints.forEach((p, k) => { p.k = k; });
 
@@ -89,7 +114,7 @@ export function drawPlot(columns, xIndex = 0, yIndices = [1]) {
     return;
   }
 
-  const renderCtx = render(svg, dataPoints, ySeries, state.viewLimits, defaultMargin, baseWidth, baseHeight, yIndices);
+  const renderCtx = render(svg, dataPoints, ySeries, state.viewLimits, defaultMargin, baseWidth, baseHeight, yIndices, { pathPoints });
 
   // Update range panel
   updateRangePanel(renderCtx);

@@ -1,12 +1,14 @@
-# Por técnica: XRD, Raman, fluorescencia, XPS
+# Por técnica: XRD, Raman, fluorescencia, XPS, electroquímica
 
 > [English](techniques.md) · Español · [Português](techniques.pt.md)
 
 Los análisis generales (picos, áreas, ajustes) sirven para cualquier
 espectro. Esta página es para los números por los que se lee un
-difractograma, un espectro Raman o una serie de emisión: distancias d,
-tamaños de cristalito, deformación, fracciones de fase, cocientes de
-bandas, constantes de apagamiento, rendimientos cuánticos. Cada uno sale con su
+difractograma, un espectro Raman, una serie de emisión o una voltametría:
+distancias d, tamaños de cristalito, deformación, fracciones de fase,
+cocientes de bandas, constantes de apagamiento, rendimientos cuánticos,
+potenciales de pico, coeficientes de difusión, pendientes de Tafel. Cada
+uno sale con su
 error estándar y el método que lo dio, y entra en **Copiar resumen**.
 
 Recetas listas: [`xrd_tio2.yaml`](../../examples/recipes/xrd_tio2.yaml)
@@ -306,3 +308,98 @@ ajuste, así que di cuál usaste.
 
 Todavía no: fondo Tougaard, leer archivos VAMAS (`.vms`; exporta las
 regiones como texto), límites a los anchos.
+
+## Electroquímica
+
+Una voltametría entra como se registró: el potencial en `x_unit: V` (va y
+regresa; Vispectra lo reconoce y propone V), la corriente en
+`y_quantity: current`, en el orden del archivo. Cada columna es una curva;
+un archivo con todos los ciclos en una columna se corta en barridos y
+ciclos por las vueltas del potencial. Las corrientes de pico conservan el
+signo del archivo (anódica positiva, la convención IUPAC); `current_unit`
+dice en qué unidad viene.
+
+### `echem.cv_peaks` — Picos de voltametría cíclica
+
+- **Qué es.** En un ciclo (`cycle`; por omisión el último), los picos
+  anódico y catódico: Ep de una parábola sobre el 2 % superior de cada
+  pico, ip sobre la tangente al pie de la onda (el tramo más plano antes
+  de que empiece la onda, extrapolado a Ep), E½ = (Epa + Epc)/2, ΔEp, y el
+  cociente de corrientes regreso/ida de dos formas: cada pico sobre su
+  propia línea base, y la regla de Nicholson, que no necesita línea base
+  bajo el pico de regreso pero supone que el barrido empezó en corriente
+  cero.
+- **Qué dice.** ΔEp contra 2.218·RT/nF (57 mV para n = 1 a 25 °C): cerca,
+  reversible; mayor, transferencia lenta o resistencia sin compensar;
+  menor, una especie adsorbida. Un cociente menor que 0.85: el producto se
+  pierde entre los barridos. Un pico que es solo el final del barrido (la
+  corriente aún crece en el potencial de inversión) no se toma como pico,
+  y lo dice; una línea base que pasaría por encima del pico se descarta,
+  la corriente se mide desde cero, y lo dice.
+- **Cuidado.** El pie del pico de regreso es la corriente de ida que aún
+  decae: si el barrido regresa muy cerca del pico, la corriente de regreso
+  y el cociente son menos confiables (avisa). Da los rangos de línea base
+  (`baseline_anodic`, `baseline_cathodic`) cuando el pie automático no se
+  vea bien en la gráfica.
+- **Comprobación.** En un par reversible simulado (semi-integral de una
+  onda nernstiana, exacta): E½ = E⁰ a 0.5 mV, ΔEp 59 mV (57.8 para ese
+  potencial de inversión), ipa a 0.2 % de Randles–Ševčík.
+- **Caso real.** 100 ciclos de un derivado de TEMPO en agua a 50 mV/s
+  (Willimetz et al., Zenodo 22938928, CC BY 4.0; 5.5 MB, se descarga con
+  `node examples/tools/fetch_large.mjs tempo`), receta
+  [`echem_cv_tempo.yaml`](../../examples/recipes/echem_cv_tempo.yaml):
+  E½ = 0.586 V y ΔEp 69–70 mV en los ciclos 1, 2, 51 y 100; ipa 51–54 µA,
+  cociente 0.93–0.99. El par aguanta 100 ciclos. Un colorante en THF
+  ([`echem_cv_colorante.yaml`](../../examples/recipes/echem_cv_colorante.yaml))
+  no tiene pico anódico antes de 0.85 V: lo dice, y da el catódico.
+
+### `echem.scan_rate` — Velocidad de barrido (Randles–Ševčík, b)
+
+- **Qué es.** Varias voltametrías, una por columna, con sus velocidades
+  (`scan_rates`, V/s, en el orden de las columnas): b, la pendiente de
+  log|ip| contra log v (0.5 difusión, 1 especie adsorbida o capacitancia);
+  ip contra v^½, con una prueba de curvatura; Ep contra log v (mV por
+  década; no debería moverse si el par es reversible). Con el área
+  (`area_cm2`) y la concentración (`conc_mm`), el coeficiente de difusión:
+  D = (pendiente / (0.4463·nFAC))²·RT/(nF).
+- **Sin picos.** Los materiales de baterías y supercapacitores a menudo no
+  tienen: `signal: at` con `at: <potencial>` toma la corriente a ese
+  potencial en el barrido elegido (`peak: anodic` o `cathodic`). b se
+  clasifica solo si su error es de ±0.1 o menos; si no, dice qué tan
+  incierto es.
+- **Cuidado.** La D de Randles–Ševčík necesita un par reversible y
+  controlado por difusión (b ≈ 0.5, Ep quieto): avisa cuando b dice otra
+  cosa. Usa el área geométrica, y dilo.
+- **Comprobación.** [`cv_velocidades_reversible.csv`](../../examples/electrochemistry/synthetic/cv_velocidades_reversible.csv)
+  (cinco velocidades, con capacitancia y ruido; hecho con D = 1.0×10⁻⁵
+  cm²/s) da b = 0.4996 y D = 0.999×10⁻⁵ cm²/s
+  ([`echem_velocidad_barrido.yaml`](../../examples/recipes/echem_velocidad_barrido.yaml)).
+  En voltametrías reales de Ni(OH)₂ a 20–100 mV/s, sin picos claros, b a
+  0.3 V es 1.26 ± 0.09 (superficie); a 0.4–0.5 V las velocidades dispersan
+  demasiado para decir, y lo dice.
+
+### `echem.tafel` — Pendiente de Tafel
+
+- **Qué es.** En una curva de polarización, log|i| contra E en `range`: la
+  pendiente de Tafel (mV/década), α·n = 2.303·RT/(F·b), las décadas que
+  cubre, y una prueba de curvatura. Con el potencial de equilibrio
+  (`e_eq`), el sobrepotencial y la corriente de intercambio i₀ (j₀ con el
+  área). Con la resistencia sin compensar (`resistance`, Ω), primero
+  E − i·R.
+- **Cuidado.** Dos cosas inflan una pendiente de Tafel: un rango con menos
+  de una década de corriente (avisa) y la caída óhmica (avisa si no das la
+  resistencia). Mide la resistencia (impedancia, o interrupción de
+  corriente) y dala.
+- **Caso real.** OER en CoS–NiFe-LDH, cuatro muestras de síntesis repetidas (Qian,
+  Zenodo 18616779, CC BY 4.0;
+  [`echem_tafel_oer.yaml`](../../examples/recipes/echem_tafel_oer.yaml)).
+  Arriba de ~0.45 V la corriente crece en línea recta con E (unos 1.9 Ω):
+  caída óhmica, no cinética. En 0.30–0.40 V: 118 mV/dec sin corregir, 88
+  con 1.0 Ω y 63 con 1.5 Ω. Las cuatro muestras dan 116–135 sin
+  corregir. La pendiente que reportes depende más de la resistencia que
+  del ajuste: da las dos.
+
+Todavía no: ajuste de impedancia (los diagramas de Nyquist y Bode ya se
+dibujan; ve las recetas de impedancia), cronoamperometría (Cottrell),
+Koutecký–Levich, y leer binarios `.mpr` de BioLogic (exporta como texto:
+`.mpt` abre).

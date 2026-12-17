@@ -209,7 +209,11 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   const strictEnd = findLastIndexLessThan(dataPoints, maxX);
   const drawStart = Math.max(0, strictStart - 1);
   const drawEnd = Math.min(dataPoints.length - 1, strictEnd + 1);
-  const drawableDataPoints = dataPoints.slice(drawStart, drawEnd + 1);
+  // An X that goes and comes back (a voltammogram, a hysteresis loop): the
+  // lines follow the rows as recorded (opts.pathPoints, all of them: the
+  // plot clips); limits and the pointer keep the sorted points.
+  const pathPoints = opts.pathPoints || null;
+  const drawableDataPoints = pathPoints || dataPoints.slice(drawStart, drawEnd + 1);
   const pointsForLimits = dataPoints.slice(strictStart, strictEnd + 1);
   const limitsForY = pointsForLimits.length > 0 ? pointsForLimits : drawableDataPoints;
 
@@ -1253,6 +1257,14 @@ function findLastIndexLessThan(arr, val) {
 
 function downsampleForCanvas(dataPoints, ySeries, targetPoints) {
   if (dataPoints.length <= targetPoints) return dataPoints;
+  // In row order (X turning back), every k-th row: the min-max thinning
+  // below needs X sorted and unique.
+  if (dataPoints.inRowOrder) {
+    const k = Math.ceil(dataPoints.length / targetPoints);
+    const out = dataPoints.filter((_, i) => i % k === 0);
+    if (out[out.length - 1] !== dataPoints[dataPoints.length - 1]) out.push(dataPoints[dataPoints.length - 1]);
+    return out;
+  }
   const selectedIndices = new Set();
   const xToIndex = new Map();
   dataPoints.forEach((p, idx) => xToIndex.set(p.x, idx));

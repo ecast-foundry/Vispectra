@@ -79,6 +79,43 @@ export function runPipeline(spectrum, steps) {
 }
 
 /**
+ * runTraceStep(traces, step): one step of kind 'trace' or 'traces' on
+ * curves kept in file order ({ x, y, rows, label, column }, x may go and
+ * come back, as in a voltammogram; no sorting, no grid).
+ *   trace  → one result per curve ({ column });
+ *   traces → one result for all of them.
+ * Returns { ok, results[], diagnostics[] } (diagnostics carry column).
+ */
+export function runTraceStep(traces, step, units) {
+  const v = validatePipeline([step]);
+  const out = { ok: v.ok, results: [], diagnostics: [...v.diagnostics] };
+  if (!v.ok) return out;
+  const [{ op, params }] = v.resolved;
+  const tag = (d, column) => ({ ...d, params: { ...d.params, op: op.id, ...(column !== undefined ? { column } : {}) } });
+  const attempt = (fn, column) => {
+    try {
+      checkRequires(op, units);
+      const result = fn();
+      out.results.push({ op: op.id, column, result });
+      (result.diagnostics || []).forEach((d) => out.diagnostics.push(tag(d, column)));
+    } catch (e) {
+      if (!(e instanceof ScienceError)) throw e;
+      out.diagnostics.push(tag(e.toDiagnostic(), column));
+      out.ok = false;
+    }
+  };
+  if (op.kind === 'trace') {
+    for (const t of traces) attempt(() => op.run({ ...t, ...units }, params), t.column);
+  } else if (op.kind === 'traces') {
+    attempt(() => op.run({ traces, ...units }, params), undefined);
+  } else {
+    out.diagnostics.push({ severity: 'error', code: 'SCI_UNKNOWN_OPERATION', params: { type: step.type } });
+    out.ok = false;
+  }
+  return out;
+}
+
+/**
  * runSeriesPipeline(series, steps): the same steps over a whole series.
  *   transform → applied to every spectrum (rows stay aligned: a step
  *               that resamples must give every row the same grid);

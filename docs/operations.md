@@ -498,7 +498,7 @@ Singular values against the noise: 1 = disappearance only, 2 = A → B, 3+ = mor
 
 C₀ at light-on, adsorption % in the dark and whether it reached equilibrium.
 
-- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
 - `at` (number): At x
 - `range` (range): Range
 - `light_on` (number, default `0`): Spectra before this time are the dark (adsorption) phase.
@@ -509,7 +509,7 @@ C₀ at light-on, adsorption % in the dark and whether it reached equilibrium.
 
 ln(C₀/C) = k·t: k_app ± error, half-life, and comparison with orders 0 and 2 (AIC).
 
-- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
 - `at` (number): At x
 - `range` (range): Range
 - `light_on` (number, default `0`): Spectra before this time are the dark (adsorption) phase.
@@ -520,7 +520,7 @@ ln(C₀/C) = k·t: k_app ± error, half-life, and comparison with orders 0 and 2
 
 1/C − 1/C₀ = k·t, compared with orders 0 and 1 (AIC).
 
-- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
 - `at` (number): At x
 - `range` (range): Range
 - `light_on` (number, default `0`): Spectra before this time are the dark (adsorption) phase.
@@ -531,7 +531,7 @@ ln(C₀/C) = k·t: k_app ± error, half-life, and comparison with orders 0 and 2
 
 C₀ − C = k·t, compared with orders 1 and 2 (AIC).
 
-- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
 - `at` (number): At x
 - `range` (range): Range
 - `light_on` (number, default `0`): Spectra before this time are the dark (adsorption) phase.
@@ -549,7 +549,7 @@ r₀ = k_r·K·C₀/(1 + K·C₀) from initial rates at several initial concentr
 
 signal = m·C + b from the standards (spectra with a concentration): slope ± SE, intercept test, bands, ε.
 
-- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
 - `at` (number): At x
 - `range` (range): Range
 - `through_origin` (boolean, default `false`): Through the origin
@@ -560,7 +560,7 @@ signal = m·C + b from the standards (spectra with a concentration): slope ± SE
 
 Same line when the error grows with C: weights from replicates or 1/x, 1/x².
 
-- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
 - `at` (number): At x
 - `range` (range): Range
 - `through_origin` (boolean, default `false`): Through the origin
@@ -571,7 +571,7 @@ Same line when the error grows with C: weights from replicates or 1/x, 1/x².
 
 LOD = 3.3·σ/m, LOQ = 10·σ/m; Mandel test and the highest standard still on the line.
 
-- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
 - `at` (number): At x
 - `range` (range): Range
 - `through_origin` (boolean, default `false`): Through the origin
@@ -582,7 +582,7 @@ LOD = 3.3·σ/m, LOQ = 10·σ/m; Mandel test and the highest standard still on t
 
 signal = a + b·C + c·C², for a mild, explained curvature (e.g. above A ≈ 1). Check that it is needed (Mandel).
 
-- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
 - `at` (number): At x
 - `range` (range): Range
 - `weighting` (`none` \| `replicates` \| `1/x` \| `1/x2`, default `"none"`): Weights
@@ -591,7 +591,7 @@ signal = a + b·C + c·C², for a mild, explained curvature (e.g. above A ≈ 1)
 
 Spectra without a concentration are unknowns: C ± SE and 95 % interval from the line.
 
-- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
 - `at` (number): At x
 - `range` (range): Range
 - `through_origin` (boolean, default `false`): Through the origin
@@ -610,7 +610,7 @@ Each other spectrum as a sum of the pure spectra you choose; a structured residu
 
 F₀/F against the quencher concentration: K_SV with its error, k_q with the lifetime, and whether it is static, dynamic or none. F₀ from the spectra with [Q] = 0.
 
-- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
 - `at` (number): At x
 - `range` (range): Range
 - `concentrations` (numbers): The quencher concentration of each spectrum, in order; 0 for those without. Concentrations set per series win.

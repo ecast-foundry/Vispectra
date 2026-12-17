@@ -46,7 +46,7 @@ export: {format: pdf}
 
 ### Facts that are easy to get wrong
 
-- `data.x_unit`: `nm`, `eV`, `cm-1`, `deg2theta`, `unknown`. `data.y_quantity`: `absorbance`, `transmittance_pct`, `transmittance`, `reflectance_pct`, `reflectance`, `kubelka_munk`, `alpha`, `epsilon`, `intensity`, `derivative`, `tauc`, `unknown`. An operation refuses data in the wrong quantity (Tauc needs absorbance, α or Kubelka–Munk), so convert first (`convert.*`, `optical.kubelka_munk`).
+- `data.x_unit`: `nm`, `eV`, `cm-1`, `deg2theta`, `V`, `unknown`. `data.y_quantity`: `absorbance`, `transmittance_pct`, `transmittance`, `reflectance_pct`, `reflectance`, `kubelka_munk`, `alpha`, `epsilon`, `intensity`, `derivative`, `tauc`, `current`, `unknown`. An operation refuses data in the wrong quantity (Tauc needs absorbance, α or Kubelka–Munk), so convert first (`convert.*`, `optical.kubelka_munk`).
 - Column indices start at 0. Prefer a name pattern (`x: 'wavelength|nm'`): it survives a different column order.
 - `times: header` reads each series' time from its column name (`t_30s`, `15 min`); rate constants come out in the inverse of that unit (s⁻¹ here). Without it, set `data.time_unit` (`s`, `min`, `h`).
 - `graph.template`: `screen`, `single_column`, `double_column`, `presentation`, `custom` (single column = 8.5 cm wide). `export.format`: `svg`, `png`, `jpeg`, `pdf`.
@@ -151,6 +151,10 @@ axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
 - [fluorescence_quench.yaml](examples/recipes/fluorescence_quench.yaml): Fluorescence quenching on a real screen (Stern–Volmer on emission areas, concentrations in the step): here nothing quenches, and Vispectra says so.
 - [xps_ti2p.yaml](examples/recipes/xps_ti2p.yaml): XPS Ti 2p: charge correction, Ti⁴⁺/Ti³⁺ spin–orbit doublets with fixed split and area ratio, on an active Shirley background.
 - [xps_ti2p_real.yaml](examples/recipes/xps_ti2p_real.yaml): Real XPS Ti 2p from a published workbook: a doublet with its own 2p1/2 width and a 2:1 area ratio on an active Shirley, compared with the authors’ fit.
+- [echem_cv_tempo.yaml](examples/recipes/echem_cv_tempo.yaml): Real cyclic voltammetry, 100 cycles of a TEMPO derivative: E½, ΔEp and the reverse/forward ratio of cycles 1, 2, 51 and 100 (data fetched with fetch_large.mjs).
+- [echem_cv_colorante.yaml](examples/recipes/echem_cv_colorante.yaml): Real CV of a dye with no anodic peak before the switching potential: it says which peak is missing instead of taking the end of the sweep.
+- [echem_velocidad_barrido.yaml](examples/recipes/echem_velocidad_barrido.yaml): CVs at five scan rates: b (diffusion or surface), ip against v^½ and the diffusion coefficient (Randles–Ševčík).
+- [echem_tafel_oer.yaml](examples/recipes/echem_tafel_oer.yaml): Real OER polarization curve: Tafel slope, and how much it depends on the iR correction.
 - [xps_c1s_carga.yaml](examples/recipes/xps_c1s_carga.yaml): XPS C 1s: how much to shift for charge (adventitious carbon to 284.8 eV).
 - [xps_survey.yaml](examples/recipes/xps_survey.yaml): XPS survey: atomic % of C, O and Ti from areas over their own Shirley backgrounds and sensitivity factors.
 - [raman_carbon.yaml](examples/recipes/raman_carbon.yaml): Raman of a carbon: D and G fitted together, A_D/A_G and the crystallite size La (Cançado).
@@ -822,8 +826,8 @@ Text, arrows and shapes over the figure. (list of mapping)
 
 What the data are: units of X and the quantity in Y.
 
-- `x_unit` (`nm` \| `eV` \| `cm-1` \| `deg2theta` \| `unknown`): Unit of X.
-- `y_quantity` (`absorbance` \| `transmittance_pct` \| `transmittance` \| `reflectance_pct` \| `reflectance` \| `kubelka_munk` \| `alpha` \| `epsilon` \| `intensity` \| `derivative` \| `tauc` \| `unknown`): What Y is.
+- `x_unit` (`nm` \| `eV` \| `cm-1` \| `deg2theta` \| `V` \| `unknown`): Unit of X.
+- `y_quantity` (`absorbance` \| `transmittance_pct` \| `transmittance` \| `reflectance_pct` \| `reflectance` \| `kubelka_munk` \| `alpha` \| `epsilon` \| `intensity` \| `derivative` \| `tauc` \| `current` \| `unknown`): What Y is.
 - `time_unit` (`s` \| `min` \| `h`): Unit of the series' times.
 - `conc_unit` (`mol/L` \| `mmol/L` \| `µmol/L` \| `mg/L`): Unit of the series' concentrations.
 
@@ -1405,7 +1409,7 @@ Singular values against the noise: 1 = disappearance only, 2 = A → B, 3+ = mor
 
 C₀ at light-on, adsorption % in the dark and whether it reached equilibrium.
 
-- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
 - `at` (number): At x
 - `range` (range): Range
 - `light_on` (number, default `0`): Spectra before this time are the dark (adsorption) phase.
@@ -1416,7 +1420,7 @@ C₀ at light-on, adsorption % in the dark and whether it reached equilibrium.
 
 ln(C₀/C) = k·t: k_app ± error, half-life, and comparison with orders 0 and 2 (AIC).
 
-- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
 - `at` (number): At x
 - `range` (range): Range
 - `light_on` (number, default `0`): Spectra before this time are the dark (adsorption) phase.
@@ -1427,7 +1431,7 @@ ln(C₀/C) = k·t: k_app ± error, half-life, and comparison with orders 0 and 2
 
 1/C − 1/C₀ = k·t, compared with orders 0 and 1 (AIC).
 
-- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
 - `at` (number): At x
 - `range` (range): Range
 - `light_on` (number, default `0`): Spectra before this time are the dark (adsorption) phase.
@@ -1438,7 +1442,7 @@ ln(C₀/C) = k·t: k_app ± error, half-life, and comparison with orders 0 and 2
 
 C₀ − C = k·t, compared with orders 1 and 2 (AIC).
 
-- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
 - `at` (number): At x
 - `range` (range): Range
 - `light_on` (number, default `0`): Spectra before this time are the dark (adsorption) phase.
@@ -1456,7 +1460,7 @@ r₀ = k_r·K·C₀/(1 + K·C₀) from initial rates at several initial concentr
 
 signal = m·C + b from the standards (spectra with a concentration): slope ± SE, intercept test, bands, ε.
 
-- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
 - `at` (number): At x
 - `range` (range): Range
 - `through_origin` (boolean, default `false`): Through the origin
@@ -1467,7 +1471,7 @@ signal = m·C + b from the standards (spectra with a concentration): slope ± SE
 
 Same line when the error grows with C: weights from replicates or 1/x, 1/x².
 
-- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
 - `at` (number): At x
 - `range` (range): Range
 - `through_origin` (boolean, default `false`): Through the origin
@@ -1478,7 +1482,7 @@ Same line when the error grows with C: weights from replicates or 1/x, 1/x².
 
 LOD = 3.3·σ/m, LOQ = 10·σ/m; Mandel test and the highest standard still on the line.
 
-- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
 - `at` (number): At x
 - `range` (range): Range
 - `through_origin` (boolean, default `false`): Through the origin
@@ -1489,7 +1493,7 @@ LOD = 3.3·σ/m, LOQ = 10·σ/m; Mandel test and the highest standard still on t
 
 signal = a + b·C + c·C², for a mild, explained curvature (e.g. above A ≈ 1). Check that it is needed (Mandel).
 
-- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
 - `at` (number): At x
 - `range` (range): Range
 - `weighting` (`none` \| `replicates` \| `1/x` \| `1/x2`, default `"none"`): Weights
@@ -1498,7 +1502,7 @@ signal = a + b·C + c·C², for a mild, explained curvature (e.g. above A ≈ 1)
 
 Spectra without a concentration are unknowns: C ± SE and 95 % interval from the line.
 
-- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
 - `at` (number): At x
 - `range` (range): Range
 - `through_origin` (boolean, default `false`): Through the origin
@@ -1517,7 +1521,7 @@ Each other spectrum as a sum of the pure spectra you choose; a structured residu
 
 F₀/F against the quencher concentration: K_SV with its error, k_q with the lifetime, and whether it is static, dynamic or none. F₀ from the spectra with [Q] = 0.
 
-- `signal` (`at_x` \| `max` \| `area`, default `"max"`): Signal
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
 - `at` (number): At x
 - `range` (range): Range
 - `concentrations` (numbers): The quencher concentration of each spectrum, in order; 0 for those without. Concentrations set per series win.
@@ -2514,14 +2518,15 @@ them in the step to fix them.
 
 <!-- https://ecast-foundry.github.io/Vispectra/docs/science/techniques.md -->
 
-# By technique: XRD, Raman, fluorescence, XPS
+# By technique: XRD, Raman, fluorescence, XPS, electrochemistry
 
 > English · [Español](techniques.es.md) · [Português](techniques.pt.md)
 
 The general analyses (peaks, areas, fits) work on any spectrum. This page is
-for the numbers a diffractogram, a Raman spectrum or an emission series is
-read for: d-spacings, crystallite sizes, strain, phase fractions, band
-ratios, quenching constants, quantum yields. Each one comes with
+for the numbers a diffractogram, a Raman spectrum, an emission series or a
+voltammogram is read for: d-spacings, crystallite sizes, strain, phase
+fractions, band ratios, quenching constants, quantum yields, peak
+potentials, diffusion coefficients, Tafel slopes. Each one comes with
 its standard error and the method that gave it, and goes into **Copy
 summary**.
 
@@ -2814,6 +2819,98 @@ more than the fit, so say which one you used.
 
 Not yet: Tougaard background, reading VAMAS (`.vms`) files (export the
 regions as text), bounds on widths.
+
+## Electrochemistry
+
+A voltammogram goes in as it was recorded: potential in `x_unit: V` (it
+goes and comes back; Vispectra recognises that and proposes V), current in
+`y_quantity: current`, in the order of the file. Each column is one curve;
+a file with every cycle in one column is cut into sweeps and cycles by the
+turns of the potential. Peak currents keep the sign of the file (anodic
+positive, the IUPAC convention); `current_unit` says what unit it is.
+
+### `echem.cv_peaks` — CV peaks
+
+- **What it is.** In one cycle (`cycle`; by default the last one), the
+  anodic and cathodic peaks: Ep from a parabola over the top 2 % of each
+  peak, ip above the tangent at the foot of the wave (the flattest stretch
+  before the wave starts, extrapolated to Ep), E½ = (Epa + Epc)/2, ΔEp,
+  and the reverse/forward current ratio, two ways: each peak above its own
+  baseline, and Nicholson's rule, which needs no baseline under the
+  reverse peak but assumes the sweep started at zero current.
+- **What it says.** ΔEp against 2.218·RT/nF (57 mV for n = 1 at 25 °C):
+  close, reversible; larger, slow transfer or uncompensated resistance;
+  smaller, an adsorbed species. A ratio below 0.85: the product is lost
+  between the sweeps. A peak that is only the end of the sweep (the
+  current still growing at the switching potential) is not taken as a
+  peak, and it says so; a baseline that would pass above the peak is
+  dropped, the current measured from zero, and it says so.
+- **Watch out.** The foot of the reverse peak is the forward current still
+  decaying: if the sweep turns too close to the peak, the reverse current
+  and the ratio are less reliable (it warns). Give the baseline ranges
+  (`baseline_anodic`, `baseline_cathodic`) when the automatic foot does
+  not look right on the plot.
+- **Check.** On a simulated reversible couple (semi-integral of a Nernstian
+  wave, exact): E½ = E⁰ to 0.5 mV, ΔEp 59 mV (57.8 for that switching
+  potential), ipa within 0.2 % of Randles–Ševčík.
+- **Real case.** 100 cycles of a TEMPO derivative in water at 50 mV/s
+  (Willimetz et al., Zenodo 22938928, CC BY 4.0; 5.5 MB, fetched with
+  `node examples/tools/fetch_large.mjs tempo`), recipe
+  [`echem_cv_tempo.yaml`](../../examples/recipes/echem_cv_tempo.yaml):
+  E½ = 0.586 V and ΔEp 69–70 mV on cycles 1, 2, 51 and 100; ipa 51–54 µA,
+  ratio 0.93–0.99. The couple survives 100 cycles. A dye in THF
+  ([`echem_cv_colorante.yaml`](../../examples/recipes/echem_cv_colorante.yaml))
+  has no anodic peak before 0.85 V: it says so, and gives the cathodic one.
+
+### `echem.scan_rate` — Scan rate (Randles–Ševčík, b)
+
+- **What it is.** Several CVs, one per column, with their scan rates
+  (`scan_rates`, V/s, in the order of the columns): b, the slope of
+  log|ip| against log v (0.5 diffusion, 1 an adsorbed species or
+  capacitance); ip against v^½, with a test for curvature; Ep against
+  log v (mV per decade; it should not move if the couple is reversible).
+  With the area (`area_cm2`) and the concentration (`conc_mm`), the
+  diffusion coefficient: D = (slope / (0.4463·nFAC))²·RT/(nF).
+- **Without peaks.** Battery and supercapacitor materials often have none:
+  `signal: at` with `at: <potential>` takes the current at that
+  potential on the chosen sweep (`peak: anodic` or `cathodic`). b is
+  classified only when its error is within ±0.1; otherwise it says how
+  uncertain it is.
+- **Watch out.** D from Randles–Ševčík needs a reversible, diffusion-
+  controlled couple (b ≈ 0.5, Ep not moving): it warns when b says
+  otherwise. Use the geometric area, and say so.
+- **Check.** [`cv_velocidades_reversible.csv`](../../examples/electrochemistry/synthetic/cv_velocidades_reversible.csv)
+  (five rates, with capacitance and noise; made with D = 1.0×10⁻⁵ cm²/s)
+  gives b = 0.4996 and D = 0.999×10⁻⁵ cm²/s
+  ([`echem_velocidad_barrido.yaml`](../../examples/recipes/echem_velocidad_barrido.yaml)).
+  On real Ni(OH)₂ CVs at 20–100 mV/s, which have no clear peaks, b at
+  0.3 V is 1.26 ± 0.09 (surface); at 0.4–0.5 V the rates scatter too much
+  to say, and it says so.
+
+### `echem.tafel` — Tafel slope
+
+- **What it is.** On a polarization curve, log|i| against E over `range`:
+  the Tafel slope (mV/decade), α·n = 2.303·RT/(F·b), the decades it
+  covers, and a test for curvature. With the equilibrium potential
+  (`e_eq`), the overpotential and the exchange current i₀ (j₀ with the
+  area). With the uncompensated resistance (`resistance`, Ω), E − i·R
+  first.
+- **Watch out.** Two things make a Tafel slope too large: a range with
+  less than a decade of current (it warns), and the ohmic drop (it warns
+  when no resistance is given). Measure the resistance (impedance, or
+  current interrupt) and give it.
+- **Real case.** OER on CoS–NiFe-LDH, four samples from repeated syntheses (Qian,
+  Zenodo 18616779, CC BY 4.0;
+  [`echem_tafel_oer.yaml`](../../examples/recipes/echem_tafel_oer.yaml)).
+  Above ~0.45 V the current grows in a straight line with E (about
+  1.9 Ω): ohmic drop, not kinetics. Over 0.30–0.40 V: 118 mV/dec
+  uncorrected, 88 with 1.0 Ω and 63 with 1.5 Ω. The four samples give
+  116–135 uncorrected. The slope you report depends on the resistance more
+  than on the fit: give both.
+
+Not yet: EIS fitting (Nyquist and Bode plots are already drawn; see the
+impedance recipes), chronoamperometry (Cottrell), Koutecký–Levich, and
+reading BioLogic `.mpr` binaries (export as text: `.mpt` opens).
 
 ---
 
@@ -4162,6 +4259,139 @@ pipeline:
 axis:
   x: {label: 'Energía de enlace (eV)', invert: true}
   y: {label: 'Cuentas/s'}
+```
+
+## echem_cv_tempo.yaml
+
+```yaml
+# Voltametría cíclica real: un derivado de TEMPO (MC-TEMPO) en agua, 100 ciclos seguidos a 50 mV/s.
+# Ejemplo: examples/electrochemistry/public/_large/tempo/MC-TEMPO_CV.csv (Willimetz et al., Zenodo 22938928; CC BY 4.0;
+# 5.5 MB, no está en git: node examples/tools/fetch_large.mjs tempo). Sin encabezado: la columna 0 es el potencial
+# programado (igual en todos los ciclos); cada ciclo trae tres columnas (E programado, corriente, E medido).
+# Aquí los ciclos 1, 2, 51 y 100 (columnas de corriente 1, 4, 151 y 298): si el par se degrada, ip baja con los ciclos.
+# Resultado: E½ = 0.586 V, ΔEp = 69–70 mV (57 mV sería reversible ideal; la resistancia sin compensar suma),
+# ipa ≈ 51–54 µA, cociente regreso/ida 0.93–0.99: estable en 100 ciclos. (El cociente de Nicholson,
+# 1.05–1.12, supone que el barrido empezó en corriente cero; aquí no, por eso se dan los dos.)
+recipe:
+  name: CV — TEMPO, 100 ciclos
+  description: Picos anódico y catódico de cuatro ciclos; E½, ΔEp y el cociente de corrientes, para ver si el par aguanta.
+
+data:
+  x_unit: V
+  y_quantity: current
+
+columns:
+  x: 0
+  y: [1, 4, 151, 298]
+
+series:
+  1: {label: 'ciclo 1'}
+  4: {label: 'ciclo 2'}
+  151: {label: 'ciclo 51'}
+  298: {label: 'ciclo 100'}
+
+pipeline:
+  - {type: echem.cv_peaks}
+
+axis:
+  x: {label: 'E (V)'}
+  y: {label: 'i (A)'}
+```
+
+## echem_cv_colorante.yaml
+
+```yaml
+# Voltametría cíclica real de un colorante (PCD2) en THF: un caso sin pico anódico.
+# Ejemplo: examples/electrochemistry/public/cv_PCD2_THF.txt (D'Amico et al., Zenodo 21393181; CC BY 4.0).
+# Resultado: de ida, la corriente sigue subiendo hasta el potencial de inversión (0.85 V): no hay pico anódico,
+# y Vispectra lo dice en vez de tomar el extremo como pico. De regreso hay un pico catódico cerca de 0.62 V.
+# Para ver el pico anódico habría que barrer más lejos.
+recipe:
+  name: CV — colorante en THF
+  description: Picos de una voltametría de un colorante; dice cuál falta y por qué.
+
+data:
+  x_unit: V
+  y_quantity: current
+
+columns:
+  x: {match: 'Voltage', monotonic: false}
+  y: {match: 'Current'}
+
+pipeline:
+  - {type: echem.cv_peaks}
+
+axis:
+  x: {label: 'E (V)'}
+  y: {label: 'i (A)'}
+```
+
+## echem_velocidad_barrido.yaml
+
+```yaml
+# Varias voltametrías a distintas velocidades de barrido: ¿difusión o especie adsorbida?, y el coeficiente de difusión.
+# Ejemplo: examples/electrochemistry/synthetic/cv_velocidades_reversible.csv (sintético, hecho con
+# examples/tools/generate_cv.mjs: par reversible, D = 1.0×10⁻⁵ cm²/s, disco de 3 mm, 1.0 mM, con capacitancia y ruido).
+# Resultado: b = 0.50 (pendiente de log ip contra log v: difusión), ip contra v^½ recta, D = 1.0×10⁻⁵ cm²/s.
+# Con un material de batería o supercapacitor sin picos, usa signal: at y at: <potencial> (b de la corriente a ese E).
+recipe:
+  name: CV — velocidad de barrido (Randles–Ševčík)
+  description: ip contra v^½ y log ip contra log v; D con el área y la concentración.
+
+data:
+  x_unit: V
+  y_quantity: current
+
+columns:
+  x: 0
+  y: [1, 2, 3, 4, 5]
+
+pipeline:
+  - type: echem.scan_rate
+    scan_rates: [0.02, 0.05, 0.1, 0.2, 0.5]     # V/s, en el orden de las columnas
+    peak: anodic
+    area_cm2: 0.0707
+    conc_mm: 1.0
+
+axis:
+  x: {label: 'E (V)'}
+  y: {label: 'i (A)'}
+```
+
+## echem_tafel_oer.yaml
+
+```yaml
+# Pendiente de Tafel real de la evolución de oxígeno (OER) en un catalizador CoS–NiFe-LDH, 10 mV/s (CHI760E).
+# Ejemplo: examples/electrochemistry/public/chi760e_oer_lsv_1.csv (Qian, Zenodo 18616779; CC BY 4.0; cuatro muestras de
+# cuatro síntesis repetidas, _1 a _4). Potencial contra el electrodo de referencia; los autores dan además
+# E contra RHE = E + 0.9268 V en otra columna.
+# Cuidado: arriba de ~0.45 V la corriente crece en línea recta con E (≈ 1.9 Ω): es caída óhmica, no cinética.
+# La región de Tafel es corta (0.30–0.40 V, menos de una década) y la pendiente depende de la resistancia:
+# 118 mV/dec sin corregir, 88 con resistance: 1.0 y 63 con 1.5 (Ω). Mide la resistancia (impedancia) y dala aquí.
+# Vispectra avisa que la recta se curva y que cubre menos de una década; las cuatro muestras dan 116–135 sin corregir.
+recipe:
+  name: Tafel — OER (CHI760E)
+  description: log|i| contra E en la región de Tafel; pendiente, α, y por qué hay que corregir la caída óhmica.
+
+data:
+  x_unit: V
+  y_quantity: current
+
+columns:
+  x: 0
+  y: [1]
+
+series:
+  1: {label: 'muestra 1'}
+
+pipeline:
+  - type: echem.tafel
+    range: [0.30, 0.40]
+    # resistance: 1.5          # Ω, de la impedancia (corrección iR)
+
+axis:
+  x: {label: 'E contra referencia (V)'}
+  y: {label: 'i (A)'}
 ```
 
 ## xps_c1s_carga.yaml
