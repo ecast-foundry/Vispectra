@@ -210,6 +210,10 @@ Legend names rewritten from the column names.
 
 header: take the times written in the column names (t_30s, 15 min…). (`header`)
 
+## `open_several`
+
+Several files at once (without export.auto): together, curves of one figure (one X, the others interpolated onto it); each, one figure per file, listed. Absent: asked once, with a proposal. (`together` \| `each`)
+
 ## `layout`
 
 For tables that need one more step (spectra in rows…): take the proposed reading, keep the table, or ask. (`apply` \| `keep` \| `ask`)

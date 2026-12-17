@@ -331,3 +331,13 @@ test('a curve as sticks, points with a size of their own, a line by runs, a fram
   const bad = validateRecipe({ series: { 1: { style: 'zigzag', join: 'some', markerSize: 99 } }, graph: { frameSides: 'diagonal', axisColor: 'blue' } });
   assert.deepEqual(bad.map((p) => p.path).sort(), ['graph.axisColor', 'graph.frameSides', 'series.1.join', 'series.1.markerSize', 'series.1.style']);
 });
+
+test('open_several is read, and written back when a recipe is saved', async () => {
+  const { recipeFromConfig, stateToRecipe, isRecipe } = await import('../../src/services/recipe.js');
+  assert.equal(recipeFromConfig({ open_several: 'together' }).openSeveral, 'together');
+  assert.equal(recipeFromConfig({ open_several: 'each' }).openSeveral, 'each');
+  assert.equal(recipeFromConfig({ open_several: 'maybe' }).openSeveral, null);
+  assert.ok(isRecipe({ open_several: 'each' }));
+  assert.equal(stateToRecipe({}, { name: 'x', openSeveral: 'together' }).open_several, 'together');
+  assert.equal('open_several' in stateToRecipe({}, { name: 'x' }), false);
+});

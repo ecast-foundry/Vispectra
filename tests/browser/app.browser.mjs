@@ -83,6 +83,33 @@ describe('the app in a browser', () => {
     assert.deepEqual(b.errors, []);
   });
 
+  it('several files at once: asked once (together proposed), curves of one figure; a recipe that says each lists them', async (t) => {
+    if (noBrowser) return t.skip(noBrowser);
+    await open('es');
+    const raman = ['N-TiO2', 'P25', 'TiO2-SG'].map((n) => ex(`examples/batch/${n}_raman.csv`));
+    await give(...raman);
+    await until("document.querySelector('dialog.ask-modal[open]')");
+    assert.match(await js("document.querySelector('dialog.ask-modal input[type=radio]:checked').parentElement.textContent"), /Juntos/);
+    await js("document.querySelector('dialog.ask-modal .ask-modal__actions button:last-child').click(); 1");
+    await until("/3 archivos como curvas de una figura/.test(document.getElementById('salida').innerText)");
+    await until("['N-TiO2_raman', 'P25_raman', 'TiO2-SG_raman'].every((n) => document.getElementById('spectrumSvg').textContent.includes(n))");
+    // Asked once: the same session does not ask again.
+    await give(...raman);
+    await until("/3 archivos como curvas/.test(document.getElementById('salida').innerText)");
+    assert.equal(await js("!!document.querySelector('dialog.ask-modal[open]')"), false);
+    // The recipe's word wins, and is not asked: each its own figure, listed.
+    const fs = await import('node:fs');
+    const os = await import('node:os');
+    const dir = fs.mkdtempSync(`${os.tmpdir()}/vispectra-several-`);
+    fs.writeFileSync(`${dir}/each.yaml`, 'vispectra: 1\nrecipe: {name: Each}\nopen_several: each\n');
+    await open('es');
+    await give(`${dir}/each.yaml`, ...raman);
+    await until("document.querySelectorAll('#recipeRoutes .routes__file').length === 3");
+    assert.equal(await js("!!document.querySelector('dialog.ask-modal[open]')"), false);
+    assert.equal(await js("document.querySelector('#recipeRoutes .routes__file.is-current').textContent"), 'N-TiO2_raman.csv');
+    assert.deepEqual(b.errors, []);
+  });
+
   it('a mixture under process conditions: crossed model, ternary at fixed conditions, the factors\' map', async (t) => {
     if (noBrowser) return t.skip(noBrowser);
     await open('es');

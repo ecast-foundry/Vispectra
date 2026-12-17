@@ -87,6 +87,7 @@ export const RECIPE_SECTIONS_SPEC = {
     props: { replace: str('A regular expression on the column name.'), with: str('What replaces it ($1, $2… for its groups).') },
   },
   times: oneOf(['header'], 'header: take the times written in the column names (t_30s, 15 min…).'),
+  open_several: oneOf(['together', 'each'], 'Several files at once (without export.auto): together, curves of one figure (one X, the others interpolated onto it); each, one figure per file, listed. Absent: asked once, with a proposal.'),
   layout: oneOf(['apply', 'keep', 'ask'], 'For tables that need one more step (spectra in rows…): take the proposed reading, keep the table, or ask.'),
   focus: {
     type: 'object', desc: 'The view window, found on the treated data.',

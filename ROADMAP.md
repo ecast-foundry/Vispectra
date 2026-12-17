@@ -488,9 +488,10 @@ Rules that do not bend:
       `ui/waitPanel.js`): the waiting panel lists each file (○ missing,
       ✓ here, ✓ renamed by SHA-256, ⚠ not the original), goes on by
       itself when all are there, or with those here; a pattern without
-      `count` takes every match. Still to do: a recipe with several files
-      and no `export.auto` opens the first (the others wait in the list):
-      open them as samples of one figure, or one figure each.
+      `count` takes every match. Several files without `export.auto`:
+      `open_several: together | each` (curves of one figure, or one
+      figure each, listed); absent, asked once with a proposal, and the
+      answer saved with the recipe (2026-12-17; the CLI too).
 - [x] Downloading what is missing (web), one click: the files' `url`, and
       a Zenodo deposit (`source: {doi}`) listed through its API, its
       archives opened for files still missing; checked by SHA-256

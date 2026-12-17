@@ -74,3 +74,22 @@ test('the command line: run writes its files; --json for a program; check and re
   assert.throws(() => execFileSync('node', [bin, 'check', path.join(ROOT, 'tests/fixtures/none.yaml')], { stdio: 'pipe' }));
   fs.rmSync(out, { recursive: true, force: true });
 });
+
+test('open_several: together runs several files as the curves of one figure; each (or absent) one by one', async () => {
+  const raman = ['N-TiO2', 'P25', 'TiO2-SG'].map((n) => fileOf(`examples/batch/${n}_raman.csv`));
+  const text = (how) => `vispectra: 1\nrecipe: {name: Raman}\n${how ? `open_several: ${how}\n` : ''}`;
+  const together = await runRecipes({ recipes: [{ id: 'r.yaml', text: text('together') }], files: raman, compile, figure: null });
+  assert.equal(together.files.length, 1);
+  const one = together.files[0];
+  assert.equal(one.status, 'ok');
+  assert.equal(one.name, 'N-TiO2_raman+2');
+  assert.deepEqual(one.together, ['N-TiO2_raman.csv', 'P25_raman.csv', 'TiO2-SG_raman.csv']);
+  assert.deepEqual(one.y.map((y) => y.name), ['N-TiO2_raman', 'P25_raman', 'TiO2-SG_raman']);
+  assert.equal(one.x.name, 'Raman shift (cm-1)');
+  assert.equal(one.routed.by, 'together');
+  for (const how of ['each', null]) {
+    const r = await runRecipes({ recipes: [{ id: 'r.yaml', text: text(how) }], files: raman, compile });
+    assert.equal(r.files.length, 3, String(how));
+  }
+  assert.deepEqual(loadRecipe(text('both')).problems.map((p) => p.path), ['open_several']);
+});

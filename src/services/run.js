@@ -28,7 +28,7 @@ import { detectLayouts, applyLayout, layoutNames } from './layout.js';
 import { deduplicateColumns, guessXColumn, columnProfile, isUninformative } from './columns.js';
 import { guessColumnNames, guessColumnTimes } from './seriesTimes.js';
 import { applyPipelineDetailed } from './pipeline.js';
-import { flattenValues } from './batch.js';
+import { flattenValues, runBatch } from './batch.js';
 import { readingOf, auditForAssistant } from './audit.js';
 import { measureSvg, figureChecks } from '../plot/checks.js';
 import { figureLimits } from '../plot/sizes.js';
@@ -61,7 +61,7 @@ const label = (names, i) => (names?.[i] ? String(names[i]) : `Col ${i}`);
  * @param {object|null} config  the recipe's YAML as an object (null: just read the file)
  * @param {object} o       { compile, force, recipeName, t }
  */
-export async function runOne(file, config, { compile, force = false, recipeName = '', t = null, compiled = null, figure = null, doeFigure = null, earlier = [] } = {}) {
+export async function runOne(file, config, { compile, force = false, recipeName = '', t = null, compiled = null, figure = null, doeFigure = null, earlier = [], givenNames = null } = {}) {
   const say = (key, params = {}) => (t ? t(key, params) : key);
   const out = { name: file.name, recipe: recipeName || null, status: 'ok', notes: [], by_default: [], diagnostics: [], results: [] };
   let result;
@@ -93,7 +93,7 @@ export async function runOne(file, config, { compile, force = false, recipeName 
     const merged = !keepAll && d.unique.length < result.columns.length;
     table = merged ? d.unique : result.columns;
     const idx = merged ? d.originalIndices : result.columns.map((_, i) => i);
-    names = guessColumnNames(result.preamble || [], idx, result.firstRow) || {};
+    names = givenNames || guessColumnNames(result.preamble || [], idx, result.firstRow) || {};
     if (merged) after.duplicate_columns_merged = result.columns.length - d.unique.length;
   }
   out.reading = readingOf(result, after);
@@ -251,7 +251,36 @@ export async function runRecipes({ recipes = [], files = [], compile, force = fa
   const isDesign = (k) => !!usable.find((r) => r.id === route[k]?.recipe)?.config?.design;
   const order = files.map((_, k) => k).sort((a, b) => Number(isDesign(a)) - Number(isDesign(b)));
   const done = [];
+  // A recipe that opens several files together (open_several: together):
+  // its files become the curves of one figure (batch.js series mode: one
+  // X, the others interpolated onto it), run once, as the app does.
+  const together = new Set();
+  for (const rec of usable) {
+    if (recipeFromConfig(rec.config).openSeveral !== 'together' || rec.config.design) continue;
+    const ks = order.filter((k) => route[k]?.recipe === rec.id);
+    if (ks.length < 2) continue;
+    const group = ks.map((k) => files[k]);
+    const b = await runBatch(group, { compile: (f) => read[files.indexOf(f)] || compile(f, {}), mode: 'series' });
+    if (!b.series) continue;
+    ks.forEach((k) => together.add(k));
+    const stem = (n) => String(n).replace(/\.[^.]+$/, '');
+    const name = `${stem(group[0].name)}+${group.length - 1}`;
+    const compiled = { status: 'ok', columns: b.series.rawColumns, diagnostics: b.series.diagnostics || [] };
+    // The curves by their files' names; X by the first file's own name for it.
+    const first = read[ks[0]] || await compile(group[0], {}).catch(() => null);
+    const xName = first?.columns ? (guessColumnNames(first.preamble || [], first.columns.map((_, i) => i), first.firstRow) || {})[guessXColumn(deduplicateColumns(first.columns).unique, {})] : '';
+    const curves = Object.fromEntries(Object.entries(b.series.labels).map(([i, v]) => [i, stem(v)]));
+    const one = await runOne({ name, path: name }, rec.config, { compile, force, recipeName: rec.name, t, compiled, figure, earlier: out.tidy, givenNames: { 0: xName || 'X', ...curves } });
+    one.together = group.map((f) => f.name);
+    const failed = b.files.filter((e) => e.status !== 'ok');
+    if (failed.length) one.notes.push({ key: 'several.left_out', params: { list: failed.map((e) => e.name).join(', ') }, severity: 'warn' });
+    one.routed = { recipe: rec.id, by: 'together' };
+    done.push([ks[0], one]);
+    out.tidy.push(...(one.tidy || []));
+    onFile(one, ks[0], files.length);
+  }
   for (const k of order) {
+    if (together.has(k)) continue;
     const f = files[k];
     const rt = route[k] || {};
     // Undecided between recipes: read only, and the candidates said (the app

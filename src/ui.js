@@ -17,6 +17,7 @@ import { initCommandPalette } from './ui/commandPalette.js';
 import { initResultsPanel, unitSymbol } from './ui/resultsPanel.js';
 import { initSeriesTimesPanel, seriesOptions } from './ui/seriesTimesPanel.js';
 import { initBatchPanel } from './ui/batchPanel.js';
+import { runBatch } from './services/batch.js';
 import { guessColumnTimes, guessColumnNames } from './services/seriesTimes.js';
 import { detectLayouts, applyLayout, layoutQuestion, layoutChoice, layoutNames } from './services/layout.js';
 import { initAxesPanel } from './ui/axesPanel.js';
@@ -423,20 +424,9 @@ export function initUI(procesarFn, graficarFn) {
   });
 
   // ── Batch: the current treatment on many files ──
-  const batch = initBatchPanel({
-    compile: (file, options) => onProcesar(file, options),
-    getContext: () => {
-      const sx = document.getElementById('selectX');
-      return {
-        pipeline: state.science.pipeline,
-        units: { xUnit: state.science.xUnit, yQuantity: state.science.yQuantity },
-        columns: columnasGlobales ? { x: sx ? parseInt(sx.value) : 0, y: getActiveYIndices() } : {},
-        concUnit: state.science.concUnit,
-      };
-    },
-    // A series built from many files opens in the workbench like a file:
-    // one column per file, named after it, with its time / C / T.
-    onOpenSeries: (series, { name }) => {
+  // A series built from many files opens in the workbench like a file:
+  // one column per file, named after it, with its time / C / T.
+  function openSeriesTable(series, { name }) {
       const cols = series.rawColumns;
       columnasGlobales = cols;
       currentOriginalIndices = cols.map((_, i) => i);
@@ -459,7 +449,20 @@ export function initUI(procesarFn, graficarFn) {
       annotationsPanel?.render();
       fitPlot();
       actualizarGrafico();
+  }
+
+  const batch = initBatchPanel({
+    compile: (file, options) => onProcesar(file, options),
+    getContext: () => {
+      const sx = document.getElementById('selectX');
+      return {
+        pipeline: state.science.pipeline,
+        units: { xUnit: state.science.xUnit, yQuantity: state.science.yQuantity },
+        columns: columnasGlobales ? { x: sx ? parseInt(sx.value) : 0, y: getActiveYIndices() } : {},
+        concUnit: state.science.concUnit,
+      };
     },
+    onOpenSeries: (series, info) => openSeriesTable(series, info),
   });
 
   // ── Inspector (right pane): tabs "Step" | "Results" | "Record" ──
@@ -1228,7 +1231,7 @@ export function initUI(procesarFn, graficarFn) {
     const name = activeRecipe ? recipeName(activeRecipe) : (base ? t('recipe.default_name', { file: base }) : t('recipe.unnamed'));
     return {
       name,
-      yaml: stringifyYAML(stateToRecipe(stateToConfig(state), { name, xName: Number.isInteger(xi) ? currentNames?.[xi] || '' : '' })),
+      yaml: stringifyYAML(stateToRecipe(stateToConfig(state), { name, xName: Number.isInteger(xi) ? currentNames?.[xi] || '' : '', openSeveral: activeRecipe?.recipe.openSeveral || state.openSeveral || null })),
     };
   };
 
@@ -1585,7 +1588,7 @@ export function initUI(procesarFn, graficarFn) {
     }
     if (unread.length) routes = routeFiles(r.recipes, r.files.map((f) => ({ name: f.name, path: pathOf(f), x: xOf.get(f.name) || null })));
     for (const x of routes) {
-      if (r.choices.has(x.name)) { x.recipe = r.choices.get(x.name); x.by = x.recipe ? 'choice' : null; }
+      if (r.choices.has(x.name)) { x.recipe = r.choices.get(x.name); x.by = x.recipe ? 'choice' : 'none'; }
     }
     r.routes = routes;
   }
@@ -1626,7 +1629,7 @@ export function initUI(procesarFn, graficarFn) {
   async function exportAllRouted() {
     const r = routing;
     if (!r) return;
-    const todo = r.routes.filter((x) => x.recipe);
+    const todo = r.routes.filter((x) => x.recipe || x.by === 'none');
     const out = [];
     const reports = [];
     const used = new Set();
@@ -1694,8 +1697,61 @@ export function initUI(procesarFn, graficarFn) {
       setStatus('recipe_batch_done', { n: all.length, name: recipeName(activeRecipe) }, { kind: 'ok' });
       return;
     }
+    // Several files and no export: together (one figure, each file a
+    // curve) or each (one figure per file, listed). The recipe says so
+    // (open_several), or the choice made once; else asked, the proposal chosen.
+    if (archivos.length > 1) {
+      const how = activeRecipe?.recipe.openSeveral || state.openSeveral || await askSeveral(archivos);
+      if (how) {
+        state.openSeveral = how;
+        if (activeRecipe) activeRecipe.recipe.openSeveral = how;
+        if (how === 'together') return openTogether(archivos);
+        return openEach(archivos);
+      }
+    }
     freshFile = true;
     return procesar();
+  }
+
+  /** The question for several files, with a proposal: together when they look alike (one kind of file, a dozen or fewer). */
+  async function askSeveral(files) {
+    const ext = new Set(files.map((f) => (f.name.match(/\.[^.]+$/)?.[0] || '').toLowerCase()));
+    const proposal = ext.size === 1 && files.length <= 12 && !activeRecipe?.recipe.design ? 'together' : 'each';
+    const answers = await askQuestions([{
+      id: 'several', key: 'several.ask', params: { n: files.length },
+      options: [{ value: 'together', key: 'several.together' }, { value: 'each', key: 'several.each' }],
+      default: proposal,
+    }], { title: t('several.title', { n: files.length }), intro: t('several.intro') });
+    return answers ? answers.several : null;
+  }
+
+  /** Every file as curves of one figure (services/batch.js series mode: one X, the others interpolated onto it). */
+  async function openTogether(files) {
+    setStatus('status_processing');
+    const res = await runBatch(files, {
+      compile: (file, options) => onProcesar(file, options),
+      pipeline: [], units: { xUnit: state.science.xUnit, yQuantity: state.science.yQuantity }, columns: {},
+      concUnit: state.science.concUnit, pattern: '', mode: 'series',
+    });
+    if (!res.series) { setStatus('several.failed', { n: files.length }, { kind: 'error' }); return; }
+    currentFileName = files[0].name;
+    // The curves by their files' names, without the extension.
+    res.series.labels = Object.fromEntries(Object.entries(res.series.labels).map(([i, v]) => [i, String(v).replace(/\.[^.]+$/, '')]));
+    openSeriesTable(res.series, { name: t('several.together_name', { n: files.length }) });
+    // The recipe's treatment, styles and view, on the curves together.
+    if (activeRecipe) await finishRecipe(activeRecipe, null);
+    const failed = res.files.filter((f) => f.status !== 'ok').map((f) => f.name);
+    setStatus('several.opened_together', { n: files.length - failed.length, key: 'open_several: together', more: failed.length ? ` ${t('several.left_out', { list: failed.join(', ') })}` : '' }, { kind: failed.length ? 'warn' : 'ok' });
+  }
+
+  /** Each file its own figure: listed (the panel of projects), the first opened. */
+  async function openEach(files) {
+    const rec = activeRecipe ? { id: activeRecipe.source || 'recipe', name: recipeName(activeRecipe), text: activeRecipe.text || stringifyYAML(activeRecipe.config || {}), config: activeRecipe.config || {}, files: activeRecipe.recipe.files || [], expect: activeRecipe.recipe.expect || null } : null;
+    routing = { recipes: rec ? [rec] : [], files, choices: new Map(files.map((f) => [f.name, rec ? rec.id : null])), current: '' };
+    await routeAll();
+    showRoutes();
+    await openRouted(files[0].name);
+    setStatus('several.opened_each', { n: files.length, key: 'open_several: each' }, { kind: 'ok' });
   }
 
   const takeFiles = async (files) => {

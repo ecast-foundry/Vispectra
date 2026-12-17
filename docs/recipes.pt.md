@@ -195,6 +195,30 @@ imprimir, PDF e SVG são vetoriais e não precisam disso.
 Com `auto: true`, soltar a receita junto com vários arquivos dá uma figura
 por arquivo: cada um é aberto, tratado, enquadrado e exportado na sua vez.
 
+### `open_several`: vários arquivos, uma figura ou uma cada
+
+Vários arquivos de uma vez, sem `export.auto`:
+
+```yaml
+open_several: together   # curvas de uma figura
+open_several: each       # uma figura por arquivo, numa lista
+```
+
+- **together**: as curvas de cada arquivo vão para uma figura. O X do
+  primeiro arquivo é mantido; os demais são interpolados sobre ele, e isso
+  é dito. O tratamento, a vista e os estilos da receita valem para todas
+  as curvas, e cada uma leva o nome do seu arquivo.
+- **each**: os arquivos são listados sobre o gráfico; o primeiro abre, e
+  um clique abre outro com a mesma receita. *Exportar tudo* dá uma figura
+  por arquivo.
+
+Sem a chave, o app pergunta uma vez, com uma proposta: *juntos* quando os
+arquivos são de um mesmo tipo (mesma extensão, uma dúzia ou menos), senão
+*cada um*. A resposta vale para a sessão, e *Salvar receita* a escreve na
+receita, então não se pergunta de novo. A linha de comando faz o mesmo:
+`together` dá uma só execução (com o nome do primeiro arquivo, `+N`), e
+sem a chave cada arquivo roda sozinho.
+
 ### `files` e `source`: os dados para os quais foi feita
 
 Uma receita pode dizer quais dados espera, e onde estão:

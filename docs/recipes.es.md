@@ -193,6 +193,30 @@ necesitan.
 Con `auto: true`, soltar la receta junto con varios archivos da una figura
 por archivo: cada uno se abre, se trata, se enfoca y se exporta en turno.
 
+### `open_several`: varios archivos, una figura o una cada uno
+
+Varios archivos a la vez, sin `export.auto`:
+
+```yaml
+open_several: together   # curvas de una figura
+open_several: each       # una figura por archivo, en una lista
+```
+
+- **together**: las curvas de cada archivo van a una figura. Se conserva
+  el X del primer archivo; los demás se interpolan sobre él, y se dice. El
+  tratamiento, la vista y los estilos de la receta valen para todas las
+  curvas, y cada una lleva el nombre de su archivo.
+- **each**: los archivos se listan sobre la gráfica; se abre el primero, y
+  un clic abre otro con la misma receta. *Exportar todo* da una figura por
+  archivo.
+
+Sin la clave, la app pregunta una vez, con una propuesta: *juntos* cuando
+los archivos son de un mismo tipo (misma extensión, una docena o menos),
+si no *cada uno*. La respuesta vale para la sesión, y *Guardar receta* la
+escribe en la receta, así que no se vuelve a preguntar. La línea de
+comandos hace lo mismo: `together` da una sola corrida (con el nombre del
+primer archivo, `+N`), y sin la clave cada archivo corre por su cuenta.
+
 ### `files` y `source`: los datos para los que se hizo
 
 Una receta puede decir qué datos espera, y dónde están:

@@ -187,6 +187,30 @@ With `auto: true`, dropping the recipe together with several files gives
 one figure per file. Each file is opened, treated, focused and exported in
 turn.
 
+### `open_several`: several files, one figure or one each
+
+Several files at once, without `export.auto`:
+
+```yaml
+open_several: together   # curves of one figure
+open_several: each       # one figure per file, listed
+```
+
+- **together**: each file's curves go into one figure. The first file's X
+  is kept; the others are interpolated onto it, and that is said. The
+  recipe's treatment, view and styles apply to all the curves, and each
+  is named after its file.
+- **each**: the files are listed over the plot; the first opens, and a
+  click opens another with the same recipe. *Export all* gives one
+  figure per file.
+
+Without the key, the app asks once, with a proposal: *together* when the
+files are of one kind (same extension, a dozen or fewer), otherwise
+*each*. The answer holds for the session, and *Save recipe* writes it in
+the recipe, so it is not asked again. The command line does the same:
+`together` gives one run (named after the first file, `+N`), and without
+the key every file runs on its own.
+
 ### `files` and `source`: the data it was made for
 
 A recipe can say which data it expects, and where they live:

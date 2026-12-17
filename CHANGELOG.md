@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Several files at once: one figure or one each** (`open_several:
+  together | each`). Together, the files' curves go into one figure (the
+  first file's X, the others interpolated onto it, each curve named after
+  its file, the recipe's treatment on all); each, the files are listed
+  and opened one by one with the recipe. Without the key the app asks
+  once, proposing together for files of one kind, and *Save recipe*
+  keeps the answer. The command line follows the key too. Files opened
+  without a recipe get their own group in the list.
+
 - **Mixtures under process conditions**: components and factors in one
   design, the Scheffé model crossed with a process model, Kowalski–
   Cornell–Vining (blending × factors, plus the factors' own terms) or

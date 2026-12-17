@@ -23,6 +23,9 @@
 //              step (spectra in rows, X declared in the header, x/y
 //              pairs on different grids; services/layout.js): take the
 //              proposed reading, keep the table as read, or ask (default)
+//   open_several: together | each — several files at once (no export.auto):
+//              curves of one figure, or one figure each (listed); absent,
+//              asked once with a proposal, and the answer saved with the recipe
 //   focus:     the view window, found on the *treated* data:
 //                x: [300, 600]
 //                x: {around: max|min|<x>, width: 80, in: [250, 700]}
@@ -61,7 +64,7 @@ import { configToStatePatch } from './config.js';
 import { columnProfile, isUninformative, isMonotonic, guessXColumn } from './columns.js';
 
 /** Sections that only a recipe has (a saved config never writes them). */
-const RECIPE_SECTIONS = ['vispectra', 'recipe', 'focus', 'highlight', 'expect', 'export', 'labels', 'times', 'layout', 'files', 'source', 'per_file', 'design'];
+const RECIPE_SECTIONS = ['vispectra', 'recipe', 'focus', 'highlight', 'expect', 'export', 'labels', 'times', 'layout', 'files', 'source', 'per_file', 'design', 'open_several'];
 export const METRICS = ['max', 'range', 'area', 'mean', 'last'];
 /**
  * The recipe format this Vispectra writes and reads (`vispectra: 1` at the
@@ -150,6 +153,7 @@ export function recipeFromConfig(config) {
     labels: config.labels && typeof config.labels === 'object' ? config.labels : null,
     times: config.times === 'header' ? 'header' : null,
     layout: ['apply', 'keep'].includes(config.layout) ? config.layout : null,
+    openSeveral: ['together', 'each'].includes(config.open_several) ? config.open_several : null,
     focus: config.focus && typeof config.focus === 'object' ? config.focus : null,
     highlight: config.highlight ?? null,
     expect: config.expect && typeof config.expect === 'object' ? config.expect : null,
@@ -712,9 +716,11 @@ export function exportPlan(spec, { file = '', recipe = '', date = new Date() } =
  * treatment, axes, style, frame; the X column by name when it has one.
  * Not the file's own columns by index or the zoom.
  */
-export function stateToRecipe(config, { name = '', xName = '' } = {}) {
+export function stateToRecipe(config, { name = '', xName = '', openSeveral = null } = {}) {
   const out = { vispectra: RECIPE_FORMAT, recipe: { name: name || 'Vispectra recipe' } };
   if (xName) out.columns = { x: { match: `^${xName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$` } };
+  // How several files were opened (asked once): kept, so it is not asked again.
+  if (openSeveral === 'together' || openSeveral === 'each') out.open_several = openSeveral;
   if (config.data) out.data = { ...config.data };
   if (Array.isArray(config.pipeline) && config.pipeline.length) out.pipeline = config.pipeline.map((s) => ({ ...s }));
   if (config.axis) out.axis = { x: { ...config.axis.x }, y: { ...config.axis.y } };

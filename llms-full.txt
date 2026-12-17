@@ -24,7 +24,7 @@ CSV, TSV, TXT, DAT, ASC, XY, PRN, Excel (.xlsx), JCAMP-DX, Galactic SPC, Thermo 
 There is no API and no server: the assistant writes YAML (a recipe), the user drops it on the app with the data, and Vispectra applies it. With Node.js the same recipe also runs without the app: `node bin/vispectra.mjs run recipe.yaml data/ --json` ([command line](docs/cli.md)). To write one:
 
 1. Ask what the data are (technique, x unit, what y is) and what the user wants (a figure, a number, a batch).
-2. Write only the sections needed (every key is optional). The sections: `frame`, `axis`, `graph`, `columns`, `series`, `view`, `annotations`, `data`, `vispectra`, `recipe`, `labels`, `times`, `layout`, `focus`, `highlight`, `expect`, `export`, `files`, `source`, `pipeline`, `design`, `per_file`. Each key with the values it takes: [recipe-keys.md](docs/recipe-keys.md).
+2. Write only the sections needed (every key is optional). The sections: `frame`, `axis`, `graph`, `columns`, `series`, `view`, `annotations`, `data`, `vispectra`, `recipe`, `labels`, `times`, `open_several`, `layout`, `focus`, `highlight`, `expect`, `export`, `files`, `source`, `pipeline`, `design`, `per_file`. Each key with the values it takes: [recipe-keys.md](docs/recipe-keys.md).
 3. Use only operation ids and parameters from [operations.md](docs/operations.md); check the whole recipe against [recipe.schema.json](docs/recipe.schema.json). Vispectra checks it again and lists what it could not follow, with a suggestion ("fontFamly → fontFamily").
 4. Give it as a `.yaml` file. The user drops it on the app with the data files (or a folder, or a .zip); it applies to every file opened after it.
 5. Read the results back: **Results → Copy summary** gives Markdown with the data (file, SHA-256, how it was read), the steps in order, every result with its standard error and method, what Vispectra warned about, the methods' references, and the recipe that redoes it (`.json` beside it: the same as JSON). When the user pastes one, explain what the numbers mean and whether the warnings matter, using the methods in [operations.md](docs/operations.md) and the science pages; to change something, return the recipe edited.
@@ -543,6 +543,30 @@ With `auto: true`, dropping the recipe together with several files gives
 one figure per file. Each file is opened, treated, focused and exported in
 turn.
 
+### `open_several`: several files, one figure or one each
+
+Several files at once, without `export.auto`:
+
+```yaml
+open_several: together   # curves of one figure
+open_several: each       # one figure per file, listed
+```
+
+- **together**: each file's curves go into one figure. The first file's X
+  is kept; the others are interpolated onto it, and that is said. The
+  recipe's treatment, view and styles apply to all the curves, and each
+  is named after its file.
+- **each**: the files are listed over the plot; the first opens, and a
+  click opens another with the same recipe. *Export all* gives one
+  figure per file.
+
+Without the key, the app asks once, with a proposal: *together* when the
+files are of one kind (same extension, a dozen or fewer), otherwise
+*each*. The answer holds for the session, and *Save recipe* writes it in
+the recipe, so it is not asked again. The command line does the same:
+`together` gives one run (named after the first file, `+N`), and without
+the key every file runs on its own.
+
 ### `files` and `source`: the data it was made for
 
 A recipe can say which data it expects, and where they live:
@@ -983,6 +1007,10 @@ Legend names rewritten from the column names.
 ## `times`
 
 header: take the times written in the column names (t_30s, 15 min…). (`header`)
+
+## `open_several`
+
+Several files at once (without export.auto): together, curves of one figure (one X, the others interpolated onto it); each, one figure per file, listed. Absent: asked once, with a proposal. (`together` \| `each`)
 
 ## `layout`
 
