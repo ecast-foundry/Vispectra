@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A file's recipe chosen by more of its content**: besides the X range,
+  the X unit and Y quantity its header's words say (2θ, cm⁻¹, nm, eV, V;
+  absorbance, %T, %R, counts, current) against what the recipe says or
+  implies, its X column name, `expect.columns` and `expect.header`, each
+  weighed; the best recipe wins only when clearly ahead. A DRS file and a
+  Raman one with the same X range now go to their own recipes. What
+  weighed is shown over the file in the list and written in `run.json`.
+
 - **Several files at once: one figure or one each** (`open_several:
   together | each`). Together, the files' curves go into one figure (the
   first file's X, the others interpolated onto it, each curve named after

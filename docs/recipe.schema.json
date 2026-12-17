@@ -1576,6 +1576,29 @@
           "description": "At least this many curves.",
           "type": "integer",
           "minimum": 1
+        },
+        "columns": {
+          "description": "How many columns its files have: n, or [min, max]. Used to choose the recipe of a file by its content.",
+          "anyOf": [
+            {
+              "description": "The number of columns (X included).",
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "description": "Between this many columns (X included). [from, to]",
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          ]
+        },
+        "header": {
+          "description": "A regular expression the file's header matches (column names and the lines above the data); any case. Used to choose the recipe of a file by its content.",
+          "type": "string"
         }
       },
       "additionalProperties": false

@@ -93,3 +93,45 @@ test('routing by folder: a recipe named per folder takes that folder\'s files', 
   const c = configForFile({ per_file: { 'xrd/*': { focus: { x: [10, 40] } } } }, 'a.csv', 'w/xrd/a.csv');
   assert.deepEqual(c.focus, { x: [10, 40] });
 });
+
+test('by more of the content: header words, X unit, Y quantity, columns, weighed', async () => {
+  const fs = await import('node:fs');
+  await import('../../src/science/index.js');
+  const { compile } = await import('../../src/main.js');
+  const { contentOf, contentScore, unitWords } = await import('../../src/services/route.js');
+  const read = async (rel) => {
+    const buf = fs.readFileSync(new URL(`../../${rel}`, import.meta.url));
+    return contentOf(await compile({ name: 'x.csv', size: buf.length, arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length), text: async () => buf.toString('utf8') }, {}));
+  };
+  assert.deepEqual(unitWords('2theta (deg)'), { x: 'deg2theta', y: null });
+  assert.deepEqual(unitWords('Raman shift (cm-1)'), { x: 'cm-1', y: null });
+  assert.equal(unitWords('Wavelength (nm)').x, 'nm');
+  assert.equal(unitWords('E vs. Ag/AgCl (V)').x, 'V');
+  assert.equal(unitWords('%T').y, 'transmittance');
+  assert.equal(unitWords('Intensity (counts)').y, 'intensity');
+  const drs = await read('examples/batch/P25_drs.csv');
+  const raman = await read('examples/batch/P25_raman.csv');
+  const xrd = await read('examples/batch/P25_xrd.csv');
+  const kin = await read('examples/batch/P25_cinetica.csv');
+  assert.equal(drs.xUnit, 'nm');
+  assert.equal(raman.xUnit, 'cm-1');
+  assert.equal(xrd.xUnit, 'deg2theta');
+  assert.equal(kin.columns, 3);
+  // DRS 250–800 nm and Raman 100–800 cm⁻¹ overlap: the range alone cannot tell them.
+  const byRange = [{ id: 'drs', expect: { x_range: [200, 900] } }, { id: 'raman', expect: { x_range: [100, 1000] } }];
+  assert.equal(routeFiles(byRange, [{ name: 'a.csv', ...drs }])[0].recipe, null);
+  const recipes = [
+    { id: 'drs', expect: { x_range: [200, 900] }, config: { data: { x_unit: 'nm', y_quantity: 'reflectance_pct' } } },
+    { id: 'raman', expect: { x_range: [100, 1000] }, config: { columns: { x: { match: 'raman|shift' } } } },
+    { id: 'xrd', config: { axis: { x: { label: '2θ (°)' } } } },
+    { id: 'kin', config: { expect: { header: '\\bt\\s*\\(min\\)', columns: [2, 4] } } },
+  ];
+  const r = routeFiles(recipes, [drs, raman, xrd, kin].map((c, k) => ({ name: `datos${k + 1}.csv`, ...c })));
+  assert.deepEqual(r.map((x) => [x.recipe, x.by]), [['drs', 'content'], ['raman', 'content'], ['xrd', 'content'], ['kin', 'content']]);
+  assert.deepEqual(r[0].evidence, ['x_range+', 'x_unit+']);
+  assert.ok(r[1].evidence.includes('x_column+'));
+  // Evidence against: a recipe for another unit loses even when the range fits.
+  assert.ok(contentScore(recipes[0], raman).score <= 0);
+  // Too few curves, or the wrong number of columns, rule a recipe out.
+  assert.ok(contentScore({ id: 's', expect: { x_range: [200, 900], min_series: 3 } }, drs).score < 0);
+});

@@ -288,8 +288,27 @@ arquivo vai para sua receita:
 1. a receita que o **nomeia**;
 2. a receita cujo **padrão** o pega (`*_drx.csv`); se forem duas, a mais
    específica (mais caracteres fixos);
-3. seu **conteúdo**, quando o nome não diz nada (arquivos sem cabeçalho,
-   `dados1.txt`): a receita cujo `expect: {x_range}` lhe serve;
+3. seu **conteúdo**, quando o nome não diz nada (`dados1.txt`): cada
+   indício pesa a favor ou contra cada receita, e vence a melhor quando
+   está claramente à frente (senão, pergunta-se):
+   - a faixa de X, contra `expect: {x_range}`;
+   - a unidade de X que as palavras do cabeçalho dizem (2θ, cm⁻¹, nm,
+     eV, V), ou a faixa de X quando não é ambígua, contra a da receita:
+     `data.x_unit`, ou as palavras de `columns.x.match` e do título do
+     eixo X;
+   - a grandeza de Y que o cabeçalho diz (absorbância, %T, %R, contagens,
+     corrente), contra `data.y_quantity`;
+   - um nome de coluna que `columns.x.match` pega;
+   - `expect: {columns: 3}` (ou `[2, 4]`), o número de colunas;
+   - `expect: {header: 't \(min\)'}`, uma expressão regular sobre o
+     cabeçalho;
+   - menos curvas que `expect: {min_series}` descartam uma receita.
+
+   Um arquivo UV-Vis/DRS de 250–800 nm e um Raman de 100–800 cm⁻¹
+   compartilham quase toda a faixa de X: seus cabeçalhos («Wavelength
+   (nm)», «Raman shift (cm-1)») os distinguem. Ao passar o ponteiro sobre
+   um arquivo da lista vê-se o que pesou; `run.json` também diz
+   (`routed.evidence`).
 4. a única receita que há.
 
 O que nada disso decide é perguntado, com a melhor opção já escolhida. Um

@@ -22,7 +22,7 @@ import { readDiagText } from './readDiag.js';
 import { parseYAML } from './yaml.js';
 import { recipeFromConfig, resolveColumns, checkExpect, relabel, exportPlan } from './recipe.js';
 import { validateRecipe } from './recipeSchema.js';
-import { routeFiles, configForFile } from './route.js';
+import { routeFiles, configForFile, contentOf } from './route.js';
 import { findWorkProject, projectRecipes } from './project.js';
 import { detectLayouts, applyLayout, layoutNames } from './layout.js';
 import { deduplicateColumns, guessXColumn, columnProfile, isUninformative } from './columns.js';
@@ -237,14 +237,8 @@ export async function runRecipes({ recipes = [], files = [], compile, force = fa
       read.push(r);
     }
   }
-  const xRange = (r) => {
-    if (!r?.columns) return undefined;
-    const cols = deduplicateColumns(r.columns).unique;
-    const xs = (cols[guessXColumn(cols, {})] || []).map(Number).filter(Number.isFinite);
-    return xs.length ? [Math.min(...xs), Math.max(...xs)] : undefined;
-  };
   const route = usable.length
-    ? routeFiles(usable.map((r) => ({ id: r.id, files: recipeFromConfig(r.config).files, expect: r.config.expect })), files.map((f, k) => ({ name: f.name, path: f.path || f.name, x: xRange(read[k]) })))
+    ? routeFiles(usable.map((r) => ({ id: r.id, files: recipeFromConfig(r.config).files, expect: r.config.expect, config: r.config })), files.map((f, k) => ({ name: f.name, path: f.path || f.name, ...(contentOf(read[k]) || {}) })))
     : files.map((f) => ({ name: f.name, recipe: null, by: null, candidates: [] }));
   const out = { format: RUN_FORMAT, ...(project ? { project } : {}), recipes: loaded.map(({ id, name, problems, text }) => ({ id, name, problems, text })), files: [], tidy: [] };
   // Tables of runs last: their responses may come from the spectra's results.
@@ -287,7 +281,7 @@ export async function runRecipes({ recipes = [], files = [], compile, force = fa
     // would ask; here the answer is to name the file in a recipe's files:).
     const rec = usable.find((r) => r.id === rt.recipe) || null;
     const one = await runOne(f, rec?.config || null, { compile, force, recipeName: rec?.name || '', t, compiled: read[k] || null, figure: rec ? figure : null, doeFigure: rec ? doeFigure : null, earlier: out.tidy });
-    one.routed = rec ? { recipe: rec.id, by: rt.by } : (rt.candidates?.length ? { recipe: null, by: 'undecided', candidates: rt.candidates } : null);
+    one.routed = rec ? { recipe: rec.id, by: rt.by, ...(rt.evidence ? { evidence: rt.evidence } : {}) } : (rt.candidates?.length ? { recipe: null, by: 'undecided', candidates: rt.candidates } : null);
     done.push([k, one]);
     out.tidy.push(...(one.tidy || []));
     onFile(one, k, files.length);

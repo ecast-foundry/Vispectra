@@ -277,8 +277,25 @@ its recipe:
 1. a recipe that **names** it;
 2. a recipe whose **pattern** takes it (`*_xrd.csv`); with two, the more
    specific one (more fixed characters);
-3. its **content**, when its name says nothing (headerless files,
-   `data1.txt`): the recipe whose `expect: {x_range}` it fits;
+3. its **content**, when its name says nothing (`data1.txt`): each
+   piece of evidence weighs for or against each recipe, and the best one
+   wins when it is clearly ahead (otherwise it is asked):
+   - the X range, against `expect: {x_range}`;
+   - the X unit the header's words say (2θ, cm⁻¹, nm, eV, V), or the X
+     range when it is unambiguous, against the recipe's: `data.x_unit`,
+     or the words of `columns.x.match` and of the X axis title;
+   - the Y quantity the header says (absorbance, %T, %R, counts,
+     current), against `data.y_quantity`;
+   - a column name that `columns.x.match` takes;
+   - `expect: {columns: 3}` (or `[2, 4]`), the number of columns;
+   - `expect: {header: 't \(min\)'}`, a regular expression on the
+     header;
+   - fewer curves than `expect: {min_series}` rule a recipe out.
+
+   A UV-Vis/DRS file at 250–800 nm and a Raman one at 100–800 cm⁻¹ share
+   almost all their X range: their headers ("Wavelength (nm)", "Raman
+   shift (cm-1)") tell them apart. Hovering over a file in the list says
+   what weighed; `run.json` says it too (`routed.evidence`).
 4. the only recipe there is.
 
 What none of these settles is asked, with the best guess chosen. A panel

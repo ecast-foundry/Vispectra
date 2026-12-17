@@ -24,7 +24,7 @@ import { initAxesPanel } from './ui/axesPanel.js';
 import { updateStackHint, updateLogHint } from './ui/stackPanel.js';
 import { renderWait, describeFiles, orderedFiles, matchExpected } from './ui/waitPanel.js';
 import { renderRoutes } from './ui/routePanel.js';
-import { routeFiles, configForFile } from './services/route.js';
+import { routeFiles, configForFile, contentOf } from './services/route.js';
 import { findWorkProject, projectRecipes } from './services/project.js';
 import { toCompact, fromCompact } from './services/compact.js';
 import { makeBundle } from './services/bundle.js';
@@ -1575,18 +1575,15 @@ export function initUI(procesarFn, graficarFn) {
   async function routeAll() {
     const r = routing;
     const xOf = r.x || (r.x = new Map());
-    let routes = routeFiles(r.recipes, r.files.map((f) => ({ name: f.name, path: pathOf(f), x: xOf.get(f.name) || null })));
+    // A file its name does not place is read: its content weighs (route.js contentOf).
+    const asked = () => r.files.map((f) => ({ name: f.name, path: pathOf(f), ...(xOf.get(f.name) || {}) }));
+    let routes = routeFiles(r.recipes, asked());
     const unread = routes.filter((x) => !x.recipe && !xOf.has(x.name));
     for (const u of unread) {
       const file = r.files.find((f) => f.name === u.name);
-      try {
-        const res = await onProcesar(file, {});
-        const col = (res?.columns || [])[0] || [];
-        const xs = col.map(Number).filter(Number.isFinite);
-        xOf.set(u.name, xs.length ? [Math.min(...xs), Math.max(...xs)] : null);
-      } catch { xOf.set(u.name, null); }
+      try { xOf.set(u.name, contentOf(await onProcesar(file, {}))); } catch { xOf.set(u.name, null); }
     }
-    if (unread.length) routes = routeFiles(r.recipes, r.files.map((f) => ({ name: f.name, path: pathOf(f), x: xOf.get(f.name) || null })));
+    if (unread.length) routes = routeFiles(r.recipes, asked());
     for (const x of routes) {
       if (r.choices.has(x.name)) { x.recipe = r.choices.get(x.name); x.by = x.recipe ? 'choice' : 'none'; }
     }

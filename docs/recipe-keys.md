@@ -241,6 +241,8 @@ What the recipe was written for: a file that does not look like it is asked abou
 
 - `x_range` (list of number): The X range it expects. [from, to]
 - `min_series` (integer (≥ 1)): At least this many curves.
+- `columns` (integer (≥ 1) · or list of number): How many columns its files have: n, or [min, max]. Used to choose the recipe of a file by its content.
+- `header` (string): A regular expression the file's header matches (column names and the lines above the data); any case. Used to choose the recipe of a file by its content.
 
 ## `export`
 

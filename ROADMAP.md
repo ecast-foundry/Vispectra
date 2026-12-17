@@ -510,8 +510,11 @@ Rules that do not bend:
 - [x] A poster that names its panels' recipes by file
       (`recipe: xrd.yaml`): the recipe owns the data, the poster the look
       (`style` wins, and the report says where), `override:` last.
-- [ ] Routing by more of the content: the number of columns, the header
-      words (2θ, cm⁻¹, nm), Y kind (counts, absorbance), as weights.
+- [x] Routing by more of the content (2026-12-17, `route.js`
+      `contentOf`/`contentScore`): X range, the X unit and Y quantity the
+      header's words say against the recipe's (data, columns.x.match, the
+      axis title), `expect.columns`, `expect.header`, `min_series`, as
+      weights; what weighed is said (panel, `routed.evidence`).
 
 **3. Packing a work for Zenodo (or any cloud):**
 - [x] "Package for sharing": one `.zip` with the data files as they were

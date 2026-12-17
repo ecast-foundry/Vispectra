@@ -127,7 +127,12 @@ export const RECIPE_SECTIONS_SPEC = {
   },
   expect: {
     type: 'object', desc: 'What the recipe was written for: a file that does not look like it is asked about first.',
-    props: { x_range: range('The X range it expects.'), min_series: int('At least this many curves.', { min: 1 }) },
+    props: {
+      x_range: range('The X range it expects.'),
+      min_series: int('At least this many curves.', { min: 1 }),
+      columns: { anyOf: [int('The number of columns (X included).', { min: 1 }), range('Between this many columns (X included).')], desc: 'How many columns its files have: n, or [min, max]. Used to choose the recipe of a file by its content.' },
+      header: str('A regular expression the file\'s header matches (column names and the lines above the data); any case. Used to choose the recipe of a file by its content.'),
+    },
   },
   export: {
     type: 'object', desc: 'How the figure is exported.',

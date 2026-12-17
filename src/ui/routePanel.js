@@ -26,7 +26,9 @@ export function renderRoutes(r) {
     const mine = routes.filter((x) => x.recipe === rec.id);
     if (!mine.length) return '';
     const by = [...new Set(mine.map((x) => x.by))].map((b) => t(`routes_by_${b}`)).join(', ');
-    const buttons = mine.map((x) => `<button type="button" class="routes__file${x.name === current ? ' is-current' : ''}" data-open="${escapeHtml(x.name)}"${x.name === current ? ' aria-current="true"' : ''}>${escapeHtml(x.name)}</button>`).join('');
+    // Chosen by its content: what weighed, on hover and for screen readers.
+    const why = (x) => (x.evidence?.length ? ` title="${escapeHtml(t('routes_evidence', { list: x.evidence.map((e) => `${t(`routes_ev_${e.slice(0, -1)}`)} ${e.endsWith('+') ? '✓' : '✗'}`).join(', ') }))}"` : '');
+    const buttons = mine.map((x) => `<button type="button" class="routes__file${x.name === current ? ' is-current' : ''}" data-open="${escapeHtml(x.name)}"${x.name === current ? ' aria-current="true"' : ''}${why(x)}>${escapeHtml(x.name)}</button>`).join('');
     return `<div class="routes__group"><p class="routes__recipe"><strong>${escapeHtml(rec.name)}</strong> <span class="routes__meta">${escapeHtml(t(mine.length === 1 ? 'routes_count_one' : 'routes_count', { n: mine.length, by }))}</span></p><div class="routes__files">${buttons}</div></div>`;
   }).join('');
   // Files opened without a recipe (chosen so, or none given): a group of their own.
