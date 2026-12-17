@@ -42,6 +42,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rounds. The shared legend follows the panels' own legend size.
 - **Block tools on the page:** duplicate (Ctrl+D), lock, and align to the
   edges or the centre of the content area.
+- **The design workbench, the rest of it.** On a page: text that flows on
+  into another block (sections in columns) and numbered lists; equation
+  and molecule (SMILES/InChI) blocks; arrows; call-outs pointing at a spot
+  of another block; pictures cropped, with a credit and a micrograph's
+  scale bar; background as colour, gradient or picture; colour sets (and
+  saved ones); the seven text styles edited once; a baseline grid; group
+  and copy style. Over the page: the smallest text at print size, the
+  page as seen from 1–3 m, and with protanopia, deuteranopia, tritanopia
+  or in grey. In a batch the page is every sheet's master ({sample}
+  filled in); new ready pages: a sample sheet (A4) and the ACS TOC
+  graphic. Panels can be drawn again in the page's font, and the checks
+  warn when a panel's data file is newer than its drawing.
 - **Fonts for pages.** Inter and Source Serif 4 (SIL OFL 1.1, vendored
   in assets/fonts/pdf with their SHA-256) join CMU, Tinos and Arimo. A
   page chooses among five; the PDF embeds the font and the screen loads

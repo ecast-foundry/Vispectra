@@ -2553,3 +2553,13 @@ body.is-picking #spectrumSvg { cursor: copy; }
 .page-logos__row input[type="text"] { min-width: 0; width: 100%; }
 .page-bib { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.78rem; }
 .page-refs-keys code { font-size: 0.78rem; }
+.page-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.page-bar__small { padding: 1px 6px; border-radius: 3px; background: var(--c-surface); }
+.page-bar__small.is-low { color: var(--c-danger, #b42318); font-weight: 600; }
+.page-bar__view { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; }
+.page-bar__view select { font-size: 0.8rem; padding: 1px 4px; }
+.info-sheet--far { overflow: auto; display: flex; justify-content: center; }
+.page-styles { display: flex; flex-direction: column; gap: 3px; }
+.page-styles__row { display: grid; grid-template-columns: minmax(0, 1.2fr) 4.2em auto auto 2.2em; gap: 6px; align-items: center; font-size: 0.82rem; }
+.page-styles__row label { display: inline-flex; align-items: center; gap: 1px; }
+.page-styles__head { color: var(--c-text-3); font-size: 0.75rem; }

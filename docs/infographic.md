@@ -172,6 +172,37 @@ and the QR are kept as they were.
 - **Undo and redo** every change of the page: the panel's buttons, or
   Ctrl+Z and Ctrl+Shift+Z in the Infographic mode.
 
+**More on the page:**
+
+- **Text** takes numbered lists ("1. ") besides bullets, and **flows on**:
+  a text block's *Continues in* sends what does not fit into another text
+  block, so a section can run down several columns.
+- **Equation:** one line of our TeX-like markup (`\alpha`, `^{…}`,
+  `_{…}`), centred in Computer Modern, as large as fits. **Structure:** a
+  molecule from its SMILES or InChI, drawn as in the notes. **Arrow:** a
+  shape pointing right, left, up or down.
+- **Pictures** take a **credit** (small, over their corner) and, for a
+  micrograph, a **scale bar**: its length and the size of one pixel.
+- **Background:** a colour, a gradient, or a picture (cover or contain,
+  faded). **Colours:** ready sets, and your own saved in this browser
+  (★). **Text styles:** title, subtitle, heading, body, caption, label and
+  key number, each with size, bold, italic and colour; change one and
+  every block in it follows. A **baseline grid** helps line text up.
+- Over the page: the **smallest text** at print size (red when it is too
+  small for the format), the page **as seen from 1, 2 or 3 m**, and **as
+  seen** with protanopia, deuteranopia or tritanopia, or printed in grey.
+- **Pictures** can be **cropped** (a percentage off each side; the file
+  stays whole). Any block can be a **call-out**: a line from it to a point
+  of another block (a peak in a panel), with a dot.
+- **Group** picked blocks (picking one then picks them all), and **copy a
+  block's look** (style, size, colours, box) onto others.
+- **Draw the panels in the page's font** draws each panel again from its
+  file in the page's family. The checks warn when a panel's data file is
+  newer than its drawing (when the file was opened anew).
+- In a **batch**, the page is every sheet's master: the same page for
+  each sample, `{sample}` filled in its texts. The **sample sheet** page
+  (A4) is made for it; there is also an **ACS TOC graphic**.
+
 The PDF comes out at real size: an A0 page is an A0 PDF. Without a large
 printer, **Print on sheets to tape together** makes one PDF of A4 or Letter
 sheets at real size (an A0 takes 25 A4 sheets): each leaves 8 mm unprinted

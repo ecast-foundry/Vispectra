@@ -32,7 +32,7 @@ import { stringifyYAML } from '../services/yaml.js';
 import { makeZip } from '../services/zip.js';
 import { DPI_CHOICES } from '../services/raster.js';
 import {
-  DEFAULT_PATTERN, groupFiles, panelTechniques, batchPlan, posterFor, joinCurves, columnsToCSV,
+  DEFAULT_PATTERN, groupFiles, panelTechniques, batchPlan, posterFor, pageFor, joinCurves, columnsToCSV,
   recipeForSample, recipeForComparison, batchToConfig,
 } from '../services/sheets.js';
 import { sampleForText } from '../services/samples.js';
@@ -41,6 +41,7 @@ import { loadQrLib, qrMatrix, qrPath, PUBLIC_URL } from '../services/qr.js';
 import { linkFor, cleanDoi } from '../services/link.js';
 import { renderPage, resolvePage, pagePictureNames, tilePlan, pageFontStack } from '../services/page.js';
 import { pageFontReady } from './pageFonts.js';
+import { structureOf, drawPrims, loadChem } from '../chem/structures.js';
 import { resultLabel } from './resultsPanel.js';
 import { initPageEditor } from './pageEditor.js';
 import { zenodoId } from '../services/remote.js';
@@ -75,6 +76,43 @@ async function save(mosaic) {
 }
 
 /** Text widths as the page draws them. */
+/**
+ * A molecule as SVG markup inside a w × h box (px), drawn by the notes' own
+ * code (chem/structures.js). While the drawing library loads: a mark, and
+ * the page is drawn again when it is ready; a SMILES it cannot read: null.
+ */
+function moleculeMarkup(smiles, w, hh, ink, fontStack) {
+  const shape = structureOf(smiles, { ink });
+  if (shape === null) {
+    loadChem().then(() => window.dispatchEvent(new CustomEvent('vispectra:page-redraw'))).catch(() => {});
+    return `<text x="${w / 2}" y="${hh / 2}" text-anchor="middle" font-size="12px" fill="#2f6fde">…</text>`;
+  }
+  if (shape.error) return null;
+  const s = Math.min(w / shape.box.w, hh / shape.box.h, 3);
+  const g = document.createElementNS(SVG_NS, 'g');
+  drawPrims(g, shape, { s, x: (w - shape.box.w * s) / 2, y: (hh - shape.box.h * s) / 2, width: 1.2 * Math.max(1, s / 1.5), fontStack });
+  return new XMLSerializer().serializeToString(g);
+}
+
+/**
+ * Colour-vision filters for the page preview (dichromacy, Viénot/Brettel
+ * matrices as commonly used): protanopia, deuteranopia, tritanopia.
+ */
+function ensureVisionFilters() {
+  if (document.getElementById('vx-vision-filters')) return;
+  const M = {
+    protan: '0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0',
+    deutan: '0.625 0.375 0 0 0  0.7 0.3 0 0 0  0 0.3 0.7 0 0  0 0 0 1 0',
+    tritan: '0.95 0.05 0 0 0  0 0.433 0.567 0 0  0 0.475 0.525 0 0  0 0 0 1 0',
+  };
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.id = 'vx-vision-filters';
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('style', 'position:absolute; width:0; height:0');
+  svg.innerHTML = Object.entries(M).map(([k, v]) => `<filter id="vx-${k}" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="${v}"/></filter>`).join('');
+  document.body.appendChild(svg);
+}
+
 function makeMeasure(fontStack) {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('style', 'position:absolute; left:-9999px; top:0; visibility:hidden');
@@ -180,8 +218,11 @@ export function initInfographicPanel(hooks = {}) {
   let editing = null;   // index of the panel open in Figure mode
   let busy = false;
   let timer = null;
+  // The molecule library came in: the page's structures can be drawn.
+  window.addEventListener('vispectra:page-redraw', () => { if (mosaic.posterOn && mosaic.page) render(); });
   const pageEditor = initPageEditor({
     scalePanelText: (which, factor) => scalePanelText(which, factor),
+    panelsFont: (font) => panelsInFont(font),
     get: () => mosaic,
     changed: () => changed(),
     typed: () => typed(),
@@ -232,20 +273,26 @@ export function initInfographicPanel(hooks = {}) {
     const pageMeasure = makeMeasure(pageFontStack(pageFont));
     try {
       const plain = composeMosaic(m, { measure, fontStack, legendSize: legendPx(m) });
+      // On screen, {sample} is the sample of these panels (as in the simple poster).
+      const own = m === mosaic ? ownSample() : null;
       // A page whose height is free (a journal figure): as tall as the mosaic needs.
-      const P = resolvePage(m.page);
+      const P = resolvePage(own ? pageFor(m.page, own) : m.page);
       const contentHeight = P.height ? null : P.margin[0] + P.margin[2] + (P.width - P.margin[1] - P.margin[3]) * (plain.height / Math.max(1, plain.width));
       const r = renderPage(P, {
         contentHeight,
         panels: m.panels.map((p) => p.svg),
         panelResults: m.panels.map((p) => p.results || []),
         panelTables: m.panels.map((p) => p.tables || []),
+        // Panels whose data file is newer than their drawing.
+        stalePanels: m.panels.map((p, k) => (p.capturedAt && p.file?.lastModified > p.capturedAt ? k : -1)).filter((k) => k >= 0),
         label: (key) => resultLabel(key),
         moreRows: (n) => t('page_table_more', { n }),
         mosaic: plain.svg,
         images: m.pictures || {},
         qr: qrLib ? (url) => qrPath(qrMatrix(qrLib, url), 4) : null,
         measure: pageMeasure,
+        structure: (smiles, w, hh, ink) => moleculeMarkup(smiles, w, hh, ink, pageFontStack(pageFont)),
+        baseline: editing && pageEditor.baseline(),
         editing,
       });
       if (m === mosaic) lastPage = r;
@@ -334,6 +381,27 @@ export function initInfographicPanel(hooks = {}) {
       setStatus(skipped ? 'info_text_scaled_some' : 'info_text_scaled', { n, skipped, factor: Math.round(total * 100) / 100 }, { kind: skipped ? 'warn' : 'ok' });
     } finally { busy = false; }
     return n;
+  }
+
+  /** The panels drawn again in the page's font family (Computer Modern, a serif or a sans-serif). */
+  async function panelsInFont(pageFont) {
+    if (busy) return;
+    const family = pageFont === 'cm' ? 'cm' : pageFont === 'serif' || pageFont === 'times' ? 'serif' : 'sans';
+    busy = true;
+    let n = 0;
+    try {
+      for (let k = 0; k < mosaic.panels.length; k++) {
+        const p = mosaic.panels[k];
+        if (!p.file || !p.recipe) continue;
+        setStatus('info_rebuilding', { n: k + 1, total: mosaic.panels.length });
+        const fresh = await rebuild({ ...p, recipe: { ...p.recipe, graph: { ...(p.recipe.graph || {}), fontFamily: family } } });
+        if (fresh) { mosaic.panels[k] = { ...fresh, span: p.span || 1 }; n++; }
+      }
+      editing = null;
+      changed();
+      goTo('infographic');
+      setStatus('info_panels_font_done', { n, font: t(`page_font_${pageFont}`) }, { kind: 'ok' });
+    } finally { busy = false; }
   }
 
   async function rebuildAll() {
@@ -501,7 +569,8 @@ export function initInfographicPanel(hooks = {}) {
     const entries = [];
     const sink = (bytes, fileName) => entries.push({ name: `${folder}/${fileName}`, bytes });
     const at = (k) => panelLetter(k, layout.letters === 'none' ? '(a)' : layout.letters);
-    const sheetOf = (panels, title) => ({ ...defaultMosaic(), ...layout, panels, poster: posterFor(poster, title) });
+    // A designed page is every sheet's master: the same page, {sample} filled in.
+    const sheetOf = (panels, title) => ({ ...defaultMosaic(), ...layout, panels, poster: posterFor(poster, title), page: pageFor(layout.page ?? mosaic.page ?? null, title), pictures: layout.pictures || mosaic.pictures || {} });
     const missing = [];
     let firstSheet = null;
     let made = 0;
@@ -898,12 +967,35 @@ export function initInfographicPanel(hooks = {}) {
     if (paged) {
       const pg = lastPage.page;
       const hmm = pg.height ?? (lastPage.height / (96 / 25.4));
-      stage.append(h('div', { class: 'info-stage__bar' }, t('page_size', { w: Math.round(pg.width), h: Math.round(hmm), n: pg.blocks.length })), sheet);
+      // Seen from afar: the page as large on screen as it looks at that
+      // distance to someone 60 cm from the screen; and as colour-blind eyes see it.
+      if (pageView.distance > 0) {
+        el.style.maxWidth = 'none';
+        el.style.width = `${(lastPage.width * 0.6) / pageView.distance}px`;
+        sheet.classList.add('info-sheet--far');
+      }
+      if (pageView.vision) { ensureVisionFilters(); el.style.filter = pageView.vision === 'grey' ? 'grayscale(1)' : `url(#vx-${pageView.vision})`; }
+      const small = lastPage.smallestPt;
+      const bar = h('div', { class: 'info-stage__bar page-bar' },
+        h('span', {}, t('page_size', { w: Math.round(pg.width), h: Math.round(hmm), n: pg.blocks.length })),
+        small ? h('span', { class: `page-bar__small${small < lastPage.minPt * 0.75 ? ' is-low' : ''}`, title: t('page_smallest_help', { min: lastPage.minPt }) }, t('page_smallest', { pt: small })) : null,
+        viewSelect('page_view', [0, 1, 2, 3], pageView.distance, (v) => { pageView.distance = Number(v); renderStage(); }, (v) => (Number(v) ? t('page_view_at', { m: v }) : t('page_view_fit')), t('page_view_help')),
+        viewSelect('page_vision', ['', 'protan', 'deutan', 'tritan', 'grey'], pageView.vision, (v) => { pageView.vision = v; renderStage(); }, (v) => t(`page_vision_${v || 'normal'}`), t('page_vision_help')));
+      stage.append(bar, sheet);
       pageEditor.attach(el, lastPage);
       return;
     }
     stage.append(h('div', { class: 'info-stage__bar' }, t('mosaic_size', { w: width, h: height, n: mosaic.panels.length })), sheet);
   }
+
+  // How the page is looked at (not saved): at a distance, with other colour vision.
+  const pageView = { distance: 0, vision: '' };
+  const viewSelect = (key, values, value, set, label, help) => {
+    const el = h('select', { 'aria-label': t(key), title: help }, ...values.map((v) => h('option', { value: String(v) }, label(v))));
+    el.value = String(value);
+    el.addEventListener('change', () => set(el.value));
+    return h('label', { class: 'page-bar__view' }, h('span', {}, t(key)), el);
+  };
 
   // A designed page: its drawing first, so the side shows its checks.
   function render() {

@@ -174,6 +174,43 @@ logo e o QR ficam como estavam.
 - **Desfazer e refazer** cada mudança da página: os botões do painel, ou
   Ctrl+Z e Ctrl+Shift+Z no modo Infográfico.
 
+**Mais na página:**
+
+- O **texto** aceita listas numeradas ("1. ") além de marcadores, e
+  **continua**: o *Continua em* de um bloco de texto manda o que não cabe
+  para outro, assim uma seção pode descer por várias colunas.
+- **Equação:** uma linha da nossa marcação tipo TeX (`\alpha`, `^{…}`,
+  `_{…}`), centralizada em Computer Modern, tão grande quanto caiba.
+  **Estrutura:** uma molécula a partir do seu SMILES ou InChI, desenhada
+  como nas notas. **Seta:** uma forma que aponta para a direita, a
+  esquerda, para cima ou para baixo.
+- As **imagens** aceitam um **crédito** (pequeno, sobre o canto) e, numa
+  micrografia, uma **barra de escala**: seu comprimento e o tamanho de um
+  pixel.
+- **Fundo:** uma cor, um degradê ou uma imagem (cobrindo ou inteira,
+  esmaecida). **Cores:** conjuntos prontos e os seus salvos neste
+  navegador (★). **Estilos de texto:** título, subtítulo, cabeçalho,
+  corpo, legenda, rótulo e número-chave, cada um com tamanho, negrito,
+  itálico e cor; mude um e todos os blocos com esse estilo o seguem. Uma
+  **grade de linhas de base** ajuda a alinhar o texto.
+- Sobre a página: o **menor texto** no tamanho de impressão (em vermelho
+  quando é pequeno demais para o formato), a página **vista a 1, 2 ou
+  3 m**, e **vista** com protanopia, deuteranopia ou tritanopia, ou
+  impressa em cinza.
+- As **imagens** podem ser **recortadas** (uma porcentagem de cada lado;
+  o arquivo fica inteiro). Qualquer bloco pode ser uma **chamada**: uma
+  linha dele até um ponto de outro bloco (um pico num painel), com um
+  ponto.
+- **Agrupe** os blocos escolhidos (escolher um escolhe todos) e **copie a
+  aparência** de um bloco (estilo, tamanho, cores, caixa) para outros.
+- **Desenhar os painéis com a fonte da página** redesenha cada painel de
+  seu arquivo com a família da página. A revisão avisa quando o arquivo de
+  dados de um painel é mais novo que seu desenho (se o arquivo foi aberto
+  de novo).
+- Num **lote**, a página é a mestra de cada folha: a mesma página para
+  cada amostra, com `{sample}` preenchido nos textos. A página **Folha de
+  amostra** (A4) foi feita para isso; há também um **gráfico TOC da ACS**.
+
 O PDF sai em tamanho real: uma página A0 é um PDF A0. Sem uma impressora
 grande, **Imprimir em folhas para colar** faz um PDF de folhas A4 ou Carta
 em tamanho real (um A0 leva 25 folhas A4): cada uma deixa 8 mm sem

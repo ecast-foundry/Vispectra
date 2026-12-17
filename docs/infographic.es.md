@@ -175,6 +175,43 @@ notas, el logo y el QR se conservan como estaban.
 - **Deshacer y rehacer** cada cambio de la página: los botones del panel,
   o Ctrl+Z y Ctrl+Mayús+Z en el modo Infografía.
 
+**Más en la página:**
+
+- El **texto** admite listas numeradas («1. ») además de viñetas, y
+  **continúa**: el *Continúa en* de un bloque de texto manda lo que no
+  cabe a otro, así una sección puede bajar por varias columnas.
+- **Ecuación:** una línea de nuestro marcado tipo TeX (`\alpha`, `^{…}`,
+  `_{…}`), centrada en Computer Modern, tan grande como quepa.
+  **Estructura:** una molécula a partir de su SMILES o InChI, dibujada
+  como en las notas. **Flecha:** una forma que apunta a la derecha, a la
+  izquierda, arriba o abajo.
+- Las **imágenes** admiten un **crédito** (pequeño, sobre su esquina) y,
+  en una micrografía, una **barra de escala**: su largo y el tamaño de un
+  píxel.
+- **Fondo:** un color, un degradado o una imagen (cubriendo o completa,
+  atenuada). **Colores:** juegos listos y los tuyos guardados en este
+  navegador (★). **Estilos de texto:** título, subtítulo, encabezado,
+  cuerpo, pie, etiqueta y número clave, cada uno con tamaño, negrita,
+  cursiva y color; cambias uno y todos los bloques con ese estilo lo
+  siguen. Una **retícula de líneas base** ayuda a alinear el texto.
+- Sobre la página: el **texto más chico** al tamaño de impresión (en rojo
+  si es demasiado chico para el formato), la página **vista a 1, 2 o 3 m**,
+  y **vista** con protanopía, deuteranopía o tritanopía, o impresa en gris.
+- Las **imágenes** se pueden **recortar** (un porcentaje de cada lado; el
+  archivo queda entero). Cualquier bloque puede ser una **llamada**: una
+  línea de él a un punto de otro bloque (un pico en un panel), con un
+  punto.
+- **Agrupa** los bloques elegidos (elegir uno elige todos) y **copia el
+  aspecto** de un bloque (estilo, tamaño, colores, caja) a otros.
+- **Dibujar los paneles con la fuente de la página** redibuja cada panel
+  desde su archivo con la familia de la página. La revisión avisa cuando
+  el archivo de datos de un panel es más nuevo que su dibujo (si el
+  archivo se volvió a abrir).
+- En un **lote**, la página es la maestra de cada hoja: la misma página
+  para cada muestra, con `{sample}` reemplazado en sus textos. La página
+  **Hoja de muestra** (A4) está hecha para eso; también hay un **gráfico
+  TOC de ACS**.
+
 El PDF sale a tamaño real: una página A0 es un PDF A0. Sin una impresora
 grande, **Imprimir en hojas para pegar** hace un PDF de hojas A4 o Carta a
 tamaño real (un A0 lleva 25 hojas A4): cada una deja 8 mm sin imprimir y

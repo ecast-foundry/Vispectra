@@ -100,6 +100,24 @@ export function posterFor(poster, name) {
   };
 }
 
+/**
+ * A designed page with {sample} filled in every text of its blocks: the
+ * same page (header, footer, logos…) for every sheet of a batch, each
+ * with its own sample's name where the page says {sample}.
+ */
+export function pageFor(page, name) {
+  if (!page || typeof page !== 'object') return page ?? null;
+  const FIELDS = ['text', 'caption', 'label', 'heading', 'tex', 'alt', 'contact', 'value', 'unit'];
+  return {
+    ...page,
+    blocks: (Array.isArray(page.blocks) ? page.blocks : []).map((b) => {
+      const out = { ...b };
+      for (const f of FIELDS) if (typeof b[f] === 'string') out[f] = fillSample(b[f], name);
+      return out;
+    }),
+  };
+}
+
 /** y at x by linear interpolation on (xs ascending, ys); NaN outside. */
 function interp(xs, ys, x) {
   if (!(x >= xs[0] && x <= xs[xs.length - 1])) return NaN;

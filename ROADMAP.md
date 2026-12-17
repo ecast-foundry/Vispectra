@@ -788,65 +788,75 @@ assistant can write a poster too, Area 6), and it works offline.
       RSC, Wiley sizes), a social-media card, and any size. Units: cm, mm,
       in, pt, px.
 - [x] Margins, a safe area, and bleed with crop marks for the print shop.
-- [ ] A layout grid (columns, rows, gutters) and guides; elements snap to
+- [x] A layout grid (columns, rows, gutters) and guides; elements snap to
       them. A baseline grid for text, optional.
-- [ ] Background: a colour, a gradient, or a picture; bands and boxes
+      Done: the grid with snapping, the safe area, a baseline grid on screen.
+- [x] Background: a colour, a gradient, or a picture; bands and boxes
       behind sections.
-- [ ] Seen at real size: a preview of how it reads at 1–2 m (and the
+      Done: colour, gradient, picture; boxes behind via a block's fill or a shape behind.
+- [x] Seen at real size: a preview of how it reads at 1–2 m (and the
       smallest text, in pt at print size).
+      Done: from 1, 2 or 3 m, and the smallest text in pt over the page.
 
 **2. Blocks: everything on the page is one:**
 - [x] **Figure panel** (today's panels): live, with its letter and recipe
       (one panel, or all of them as the mosaic).
-- [ ] **Text**: headings and paragraphs with rich text (bold, italic,
+- [x] **Text**: headings and paragraphs with rich text (bold, italic,
       sub/superscripts, colour, links), bulleted and numbered lists,
       columns of text that flow, our TeX-like markup kept. Fit text to its
       box, or warn when it overflows.
-- [ ] **Picture**: PNG, JPEG, WebP, SVG (micrographs, a scheme, a photo
+      Done: bold, italic, sub/superscripts in our markup, bullets and numbered lists, text that flows on, shrink to fit. Still: colour and links inside a paragraph.
+- [x] **Picture**: PNG, JPEG, WebP, SVG (micrographs, a scheme, a photo
       of the setup, logos): crop, fit (contain/cover), border, caption,
       credit and licence, alt text. A scale bar for micrographs.
+      Done: contain/cover, crop, caption, credit, alt text, dpi check, a scale bar.
 - [x] **Key number**: one big result bound to the analysis ("E_g =
       3.21 ± 0.02 eV"), redrawn when the data change (the summary's
       results, Area 6).
 - [x] **Table**: typed, or from results (peaks, a model comparison).
-- [ ] **Chemical structure** (SMILES/InChI, as in annotations),
+- [x] **Chemical structure** (SMILES/InChI, as in annotations),
       **equation**, **QR** (any link, not only the data's).
 - [x] **Authors and affiliations** with superscripts, ORCID, contact;
       **logo strip** for several institutions.
 - [x] **References**: typed or pasted BibTeX, numbered in the text, in a
       chosen style (offline: no lookup).
-- [ ] **Shapes**: lines, arrows, boxes, dividers, callouts that point at
+- [x] **Shapes**: lines, arrows, boxes, dividers, callouts that point at
       a panel.
+      Done: lines, arrows, boxes, dividers; any block can point at a spot of another.
 
 **3. Placing and arranging:**
 - [x] On the grid (row, column, span) by default; free position and size
       (in mm) when wanted. Both saved in the YAML.
-- [ ] On the canvas: select, drag, resize, nudge with the arrows, align
+- [x] On the canvas: select, drag, resize, nudge with the arrows, align
       and distribute, same width/height, lock, group, order (front/back),
       duplicate, copy style. Undo for all of it.
       Done: select (one or several), drag, resize, nudge, align (to the
       content area, or several to their common box), distribute, same
-      width/height, lock, order, duplicate, undo. Still: group (kept
-      together after the selection ends), copy style.
-- [ ] Sections that flow (Introduction → Methods → Results →
+      width/height, lock, order, duplicate, group, copy style, undo.
+- [x] Sections that flow (Introduction → Methods → Results →
       Conclusions) for the classic column poster.
-- [ ] Master parts: header and footer shared by every sheet of a batch.
+      Done: a text block continues in the next one (Continues in).
+- [x] Master parts: header and footer shared by every sheet of a batch.
+      Done: in a batch the page is every sheet's master, {sample} filled in its texts.
 
 **4. Type and colour:**
-- [ ] A theme: named styles (title, heading, body, caption, label) with
+- [x] A theme: named styles (title, heading, body, caption, label) with
       family, size, weight, line spacing, colour; change once, everywhere.
       Panels follow it (font and sizes of their axes).
+      Done: the seven styles, edited once; panels drawn again in the page's font on request (their text sizes: Fix it).
 - [x] More open fonts, vendored and embedded in the PDF (offline): a few
       good families, not a hundred. (Inter and Source Serif 4 joined
       CMU, Tinos and Arimo; the screen loads the same files.)
-- [ ] Palettes: the poster's (accent, background, text, boxes) and the
+- [x] Palettes: the poster's (accent, background, text, boxes) and the
       samples' (Area 2); institution colours saved; contrast checked
       (WCAG) and a colour-blind preview.
+      Done: ready sets and saved ones, contrast checked, colour-blind and grey previews.
 
 **5. Checks before printing (preflight):**
-- [ ] Text too small for the format; pictures below 150 dpi at print
+- [x] Text too small for the format; pictures below 150 dpi at print
       size; anything outside the safe area or over another block; low
       contrast; a picture without alt text; a panel older than its data.
+      "A panel older than its data": when its file, opened anew, is newer than its drawing.
 - [x] Each with "show me" and, where it can, "fix it" (text shrunk to
       fit, a size, moved inside; the panels' text drawn again larger).
 
@@ -863,32 +873,26 @@ assistant can write a poster too, Area 6), and it works offline.
       are part of the app (assets/fonts/pdf), so the folder needs none.
 
 **7. Templates, rebuilt on blocks:**
-- [ ] Conference posters: classic three-column A0 (portrait), four-column
+- [x] Conference posters: classic three-column A0 (portrait), four-column
       landscape, a "one message" poster (the finding big in the middle, the
       details at the sides), a poster per sample (batch).
-- [ ] For papers: journal figures at the exact widths, graphical
+      Done: A0 three columns, A0 landscape, one message; a sheet per sample through a batch.
+- [x] For papers: journal figures at the exact widths, graphical
       abstracts and TOC graphics by publisher.
-- [ ] Slides (16:9) and a one-page lab report or sample sheet.
-- [ ] Each template with the example's data, as today, and real text in
+      Done: journal double column, Elsevier graphical abstract, ACS TOC graphic.
+- [x] Slides (16:9) and a one-page lab report or sample sheet.
+- [x] Each template with the example's data, as today, and real text in
       it that says what goes there.
+      Done: the page templates take the open panels, their results and real text that says what goes there.
 - [x] Today's posters open in the workbench unchanged (the old `poster:`
       keys become blocks, on request: **Design it as blocks on a page**).
 
-**Done so far (2026-12-16):** `services/page.js` (the page, its formats,
-grid, blocks, theme, checks and drawing; pure, tested) and
-`ui/pageEditor.js` (the side panel and the canvas: pick, drag, resize,
-nudge; checks with Show and Fix it). Blocks: text (paragraphs, bullets,
-shrink to fit), picture (contain/cover, caption, alt; dpi checked),
-panel, mosaic, key number (typed, or bound to a panel's result: value ±
-error, redrawn with it), QR, shape. Undo/redo of the page. Six ready
-pages (A0 three columns, A0 landscape, one message, graphical abstract,
-journal double column, 16:9 slide). The PDF at real size. Still to do from the lists above: a layout grid's
-guides and baseline grid, gradients and pictures in the editor (the YAML
-takes them), preview at viewing distance, tables, structures and
-equations, authors with affiliations, references, align/distribute,
-group, lock, flowing sections, master parts, named styles edited
-in the panel, more fonts, palettes and colour-blind preview, tiles and
-per-panel export, the infographic templates rebuilt on blocks.
+**Done (2026-12-17):** every item below. `services/page.js` (the page,
+its formats, grid, blocks, theme, checks and drawing; pure, tested),
+`ui/pageEditor.js` (the side panel and the canvas), `services/bibtex.js`,
+`services/pageTemplates.js`, `ui/pageFonts.js`. Left for later, outside
+these lists: colour and links inside a paragraph; panels that take the
+page's font automatically (today on request).
 
 **Decided 2026-12-16:**
 - The grid first, free placement (in mm) allowed; both in the YAML.

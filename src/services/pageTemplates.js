@@ -16,7 +16,7 @@
 // Pure.
 // ============================================================
 
-export const PAGE_TEMPLATE_IDS = ['poster_a0_columns', 'poster_landscape', 'poster_one_message', 'graphical_abstract', 'journal_double', 'slide'];
+export const PAGE_TEMPLATE_IDS = ['poster_a0_columns', 'poster_landscape', 'poster_one_message', 'graphical_abstract', 'toc_acs', 'journal_double', 'slide', 'sample_sheet'];
 
 const at = (col, row, cols, rows) => ({ col, row, cols, rows });
 
@@ -106,6 +106,38 @@ export function pageTemplate(id, { say = (k) => k, panels = 1, firstResult = nul
         { type: 'text', style: 'heading', text: say('tplp_ga_step'), align: 'center', fit: 'shrink', at: at(3, 3, 1, 2) },
         key(at(6, 1, 1, 2)),
         { type: 'text', style: 'body', text: say('tplp_ga_message'), fit: 'shrink', at: at(6, 3, 1, 2) },
+      ],
+    };
+  }
+  if (id === 'toc_acs') {
+    // ACS table-of-contents graphic: 3.25 × 1.75 in, a picture more than words.
+    return {
+      format: 'toc_acs', margin: 2, safe: 0,
+      grid: { columns: 5, rows: 3, gutter: 1.5 },
+      theme: { font: 'sans', styles: { body: { size: 7 }, key: { size: 12 }, label: { size: 6 }, heading: { size: 8 } } },
+      blocks: [
+        ...panelBlocks([at(1, 1, 2, 3)]),
+        { type: 'shape', shape: 'arrow', width: 0.8, at: at(3, 2, 1, 1) },
+        key(at(4, 1, 2, 2)),
+        { type: 'text', style: 'body', text: say('tplp_ga_message'), fit: 'shrink', at: at(4, 3, 2, 1) },
+      ],
+    };
+  }
+  if (id === 'sample_sheet') {
+    // One page per sample (with a batch, every sample its own): {sample} is its name.
+    return {
+      format: 'a4', orientation: 'portrait', margin: 15,
+      grid: { columns: 2, rows: 16, gutter: 5 },
+      theme: { font: 'sans' },
+      blocks: [
+        { type: 'text', style: 'title', text: say('tplp_sheet_title'), fit: 'shrink', at: at(1, 1, logo.length ? 1 : 2, 1) },
+        ...logo.map((b) => ({ ...b, at: at(2, 1, 1, 1) })),
+        { type: 'text', style: 'caption', text: authors, fit: 'shrink', at: at(1, 2, 2, 1) },
+        { type: 'shape', shape: 'divider', width: 0.6, at: at(1, 3, 2, 1) },
+        { type: 'mosaic', at: at(1, 4, 2, 8) },
+        key(at(1, 12, 1, 2), { background: '#f2f5f8', padding: 3 }),
+        { type: 'text', style: 'body', text: say('tplp_sheet_notes'), fit: 'shrink', at: at(2, 12, 1, 4) },
+        { type: 'text', style: 'caption', text: say('tplp_sheet_footer'), fit: 'shrink', at: at(1, 16, 2, 1) },
       ],
     };
   }

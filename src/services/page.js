@@ -33,7 +33,15 @@
 //                   key, series }: taken from that panel's results, redrawn
 //                   with them (value ± its standard error, rounded to it)
 //         qr        url, caption
-//         shape     shape: box | line | divider, color, width
+//         shape     shape: box | line | divider | arrow (dir: right|left|up|down), color, width
+//         equation  tex (our TeX-like markup), size: drawn centred, in Computer Modern
+//         structure smiles (a molecule, drawn as in notes), caption
+//         text      next: id   what does not fit flows on into that text block
+//         picture   credit (small, over its corner); scale_bar: { length, unit, pixel }
+//                   (a bar of `length` for a micrograph of `pixel` units per pixel);
+//                   crop: [left, top, right, bottom] (fractions cut off each side)
+//         any block pointer: { block: id, x, y }  a call-out: a line from this block to
+//                   that point (fractions of the other block's box), with a dot
 //
 // Lengths in mm; drawn in px at 96 per inch, so the PDF export (px with
 // jsPDF's px scaling) comes out at real size.
@@ -98,7 +106,7 @@ export const PAGE_FORMATS = {
 export const PAGE_FORMAT_IDS = [...Object.keys(PAGE_FORMATS), 'custom'];
 
 export const TEXT_STYLES = ['title', 'subtitle', 'heading', 'body', 'caption', 'label', 'key'];
-export const BLOCK_TYPES = ['text', 'authors', 'picture', 'logos', 'panel', 'mosaic', 'key', 'table', 'references', 'qr', 'shape'];
+export const BLOCK_TYPES = ['text', 'authors', 'picture', 'logos', 'panel', 'mosaic', 'key', 'table', 'equation', 'structure', 'references', 'qr', 'shape'];
 
 /** The picture files a page names (pictures, logos, its background), for the folder. */
 export function pagePictureNames(raw) {
@@ -232,7 +240,7 @@ function resolveBlock(b, i) {
     out.fit = b.fit === 'shrink' ? 'shrink' : 'warn';
   }
   if (b.type === 'picture') out.fit = b.fit === 'cover' ? 'cover' : 'contain';
-  if (b.type === 'shape') out.shape = ['box', 'line', 'divider'].includes(b.shape) ? b.shape : 'box';
+  if (b.type === 'shape') out.shape = ['box', 'line', 'divider', 'arrow'].includes(b.shape) ? b.shape : 'box';
   return out;
 }
 
@@ -384,12 +392,17 @@ export function layoutText(text, widthPx, sizePx, leading, measure = defaultMeas
   const lines = [];
   const indent = sizePx * 1.1;
   const paras = String(text).replace(/\r/g, '').split(/\n\s*\n/);
+  let rawIndex = 0;
   paras.forEach((para, pi) => {
     for (const raw of para.split('\n')) {
-      const bullet = /^\s*[-•]\s+/.test(raw);
-      const body = bullet ? raw.replace(/^\s*[-•]\s+/, '') : raw;
-      const wrapped = wrapText(body, Math.max(10, widthPx - (bullet ? indent : 0)), sizePx, m);
-      wrapped.forEach((l, i) => lines.push({ text: l, bullet: bullet && i === 0, indent: bullet ? indent : 0 }));
+      // "- " a bullet; "1. " or "1) " a numbered item (its number kept).
+      const numbered = /^\s*(\d+)[.)]\s+/.exec(raw);
+      const bullet = !numbered && /^\s*[-•]\s+/.test(raw);
+      const body = bullet ? raw.replace(/^\s*[-•]\s+/, '') : numbered ? raw.slice(numbered[0].length) : raw;
+      const ind = bullet || numbered ? indent * (numbered ? 1.3 : 1) : 0;
+      const wrapped = wrapText(body, Math.max(10, widthPx - ind), sizePx, m);
+      wrapped.forEach((l, i) => lines.push({ text: l, bullet: bullet && i === 0, number: numbered && i === 0 ? numbered[1] : null, indent: ind, para: pi, raw: rawIndex, first: i === 0, item: bullet ? '- ' : numbered ? `${numbered[1]}. ` : '' }));
+      rawIndex++;
     }
     if (pi < paras.length - 1) lines.push({ text: '', gap: true });
   });
@@ -433,6 +446,26 @@ export function authorsText(b) {
   const orcids = list.filter((a) => a.orcid && b.show_orcid !== false).map((a) => `${String(a.name).trim()}: ${String(a.orcid).trim().replace(/^https?:\/\/orcid\.org\//, '')}`);
   if (orcids.length) lines.push(`ORCID · ${orcids.join(' · ')}`);
   return { names, affiliations: lines.join('\n'), bad: list.filter((a) => a.orcid && !orcidValid(a.orcid)).map((a) => String(a.name).trim()) };
+}
+
+/**
+ * What is left of a text after its first `n` lines (for text that flows
+ * on into the next block): the rest of the cut line, then the following
+ * lines and paragraphs, in the same markup.
+ */
+export function textAfterLines(lay, n) {
+  const rest = lay.lines.slice(n).filter((l) => !l.gap);
+  if (!rest.length) return '';
+  const out = [];
+  let cur = null;
+  for (const l of rest) {
+    if (!cur || l.para !== cur.para || l.raw !== cur.raw) {
+      if (cur) out.push(cur);
+      cur = { para: l.para, raw: l.raw, text: (l.first ? l.item : '') + l.text };
+    } else cur.text += ` ${l.text}`;
+  }
+  out.push(cur);
+  return out.map((q, k) => (k && q.para !== out[k - 1].para ? `\n${q.text}` : q.text)).join('\n');
 }
 
 /** Relative luminance (WCAG) of #rrggbb. */
@@ -566,6 +599,9 @@ export function renderPage(rawPage, ctx = {}) {
   const minPt = minReadablePt(short);
   // A figure's labels are read up close, after the title and the text: three quarters of it.
   const minPanelPt = Math.max(6, Math.round(minPt * 0.75));
+  // The smallest text on the page (pt at print size), for the stage's bar.
+  let smallestPt = Infinity;
+  const seen = (v) => { if (Number.isFinite(v) && v > 0) smallestPt = Math.min(smallestPt, v); };
 
   // Background, out to the bleed.
   const bg = page.background;
@@ -593,7 +629,39 @@ export function renderPage(rawPage, ctx = {}) {
       g.push(`<rect x="${num(X(c.x + i * (cw + gutter)))}" y="${num(Y(c.y + j * (rh + gutter)))}" width="${num(L(cw))}" height="${num(L(rh))}"/>`);
     }
     out.push(`<g class="page-grid" fill="#2f6fde" fill-opacity="0.05" stroke="#2f6fde" stroke-opacity="0.25" stroke-width="1">${g.join('')}</g>`);
+    // The baseline grid: the body text's line spacing, to line text up across columns.
+    if (ctx.baseline) {
+      const step = (page.theme.styles.body.size * page.theme.styles.body.leading * 25.4) / 72;
+      const c = areas.content, ls = [];
+      for (let y = c.y + step; y < c.y + c.h; y += step) ls.push(`<line x1="${num(X(c.x))}" y1="${num(Y(y))}" x2="${num(X(c.x + c.w))}" y2="${num(Y(y))}"/>`);
+      out.push(`<g class="page-baseline" stroke="#e8590c" stroke-opacity="0.25" stroke-width="0.6">${ls.join('')}</g>`);
+    }
     out.push(`<rect class="page-safe" x="${num(X(areas.safe.x))}" y="${num(Y(areas.safe.y))}" width="${num(L(areas.safe.w))}" height="${num(L(areas.safe.h))}" fill="none" stroke="#d9480f" stroke-width="1" stroke-dasharray="6 4"/>`);
+  }
+
+  // Text that flows on (next: id): each block of a chain keeps the lines
+  // that fit at its size, the rest goes to the next one; the last warns.
+  const flowed = new Map();
+  const targets = new Set(page.blocks.filter((b) => b.type === 'text' && b.next).map((b) => b.next));
+  for (const start of page.blocks.filter((b) => b.type === 'text' && b.next && !targets.has(b.id))) {
+    let b = start, text = b.text;
+    const seen = new Set();
+    while (b && b.type === 'text' && !seen.has(b.id)) {
+      seen.add(b.id);
+      const st = page.theme.styles[b.style];
+      const box = blockBox(b, page, areas);
+      const w = Math.max(0, box.w - 2 * b.padding) * k, hh = Math.max(0, box.h - 2 * b.padding) * k;
+      const pt = clamp(finite(b.size, st.size), 3, 400);
+      const nxt = b.next ? page.blocks.find((q) => q.id === b.next && q.type === 'text') : null;
+      if (!nxt) { flowed.set(b.id, { text, last: true }); break; }
+      const lay = layoutText(text, w, pt * 96 / 72, st.leading, measure, (b.weight || st.weight) === 'bold');
+      let n = 0, used = 0;
+      for (const ln of lay.lines) { const dh = ln.gap ? lay.lineH * 0.5 : lay.lineH; if (used + dh > hh + 0.5) break; used += dh; n++; }
+      const kept = lay.lines.slice(0, n);
+      flowed.set(b.id, { text: kept.length ? textAfterLines({ lines: kept }, 0) : '', last: false });
+      text = textAfterLines(lay, n);
+      b = nxt;
+    }
   }
 
   const boxes = [];
@@ -611,6 +679,12 @@ export function renderPage(rawPage, ctx = {}) {
     }
     const under = fill || pageColor;
 
+    if (b.type === 'text' && flowed.has(b.id)) {
+      // Part of a chain: its share of the text; only the last one shrinks or warns.
+      const f = flowed.get(b.id);
+      b.text = f.text;
+      if (!f.last) b.fit = 'flow';
+    }
     if (b.type === 'text') {
       const st = page.theme.styles[b.style];
       const color = HEX.test(b.color || '') ? b.color : st.color || (b.style === 'title' || b.style === 'heading' ? page.theme.accent : page.theme.text);
@@ -627,8 +701,8 @@ export function renderPage(rawPage, ctx = {}) {
         pt = Math.floor(lo * 2) / 2;
         lay = layoutText(b.text, L(inner.w), ptPx(pt), st.leading, measure, bold);
       }
-      if (lay.height > L(inner.h) + 0.5) say('PAGE_TEXT_OVERFLOW', { needed: Math.round((lay.height / k) + 2 * b.padding), height: Math.round(box.h) }, 'warn', { fit: 'shrink' });
-      if (b.text.trim() && pt < minPt) say('PAGE_TEXT_SMALL', { size: pt, min: minPt }, 'warn', { size: minPt });
+      if (lay.height > L(inner.h) + 0.5 && b.fit !== 'flow') say('PAGE_TEXT_OVERFLOW', { needed: Math.round((lay.height / k) + 2 * b.padding), height: Math.round(box.h) }, 'warn', { fit: 'shrink' });
+      seen(b.text.trim() ? pt : null); if (b.text.trim() && pt < minPt) say('PAGE_TEXT_SMALL', { size: pt, min: minPt }, 'warn', { size: minPt });
       if (b.text.trim() && contrast(color, under) < (pt >= 18 || (bold && pt >= 14) ? 3 : 4.5)) say('PAGE_LOW_CONTRAST', { ratio: Math.round(contrast(color, under) * 10) / 10 });
       const sizePx = ptPx(pt);
       const anchor = b.align === 'center' ? 'middle' : b.align === 'right' ? 'end' : 'start';
@@ -640,11 +714,33 @@ export function renderPage(rawPage, ctx = {}) {
         if (ln.gap) { yy += lay.lineH * 0.5; continue; }
         const base = yy + sizePx * 0.92;
         if (ln.bullet) t.push(`<circle cx="${num(X(inner.x) + sizePx * 0.35)}" cy="${num(base - sizePx * 0.33)}" r="${num(sizePx * 0.16)}" fill="${page.theme.accent}"/>`);
+        if (ln.number) t.push(`<text x="${num(X(inner.x))}" y="${num(base)}" font-size="${num(sizePx)}px" font-family="${esc(font)}" font-weight="bold" fill="${page.theme.accent}">${esc(ln.number)}.</text>`);
         const x = anchor === 'start' ? X(tx) + ln.indent : X(tx);
         if (ln.text) t.push(`<text x="${num(x)}" y="${num(base)}" text-anchor="${anchor}" font-size="${num(sizePx)}px" font-family="${esc(font)}" fill="${color}"${bold ? ' font-weight="bold"' : ''}${st.italic ? ' font-style="italic"' : ''}>${richTextMarkup(ln.text, { subscripts: true })}</text>`);
         yy += lay.lineH;
       }
       g.push(t.join(''));
+    } else if (b.type === 'equation') {
+      // One line of mathematics, centred, in Computer Modern; as large as fits.
+      const tex = String(b.tex || '').trim();
+      if (tex) {
+        let pt = clamp(finite(b.size, page.theme.styles.body.size * 1.3), 3, 400);
+        const w = measure(plainText(tex), ptPx(pt)) * 1.08;
+        if (w > L(inner.w)) pt *= L(inner.w) / w;
+        if (ptPx(pt) * 1.3 > L(inner.h)) pt = L(inner.h) / 1.3 / (96 / 72);
+        seen(pt); if (pt < minPt) say('PAGE_TEXT_SMALL', { size: Math.round(pt * 10) / 10, min: minPt });
+        const color = HEX.test(b.color || '') ? b.color : page.theme.text;
+        g.push(`<text x="${num(X(inner.x + inner.w / 2))}" y="${num(Y(inner.y + inner.h / 2) + ptPx(pt) * 0.33)}" text-anchor="middle" font-size="${num(ptPx(pt))}px" font-family="${esc(FONTS.cm)}" fill="${color}">${richTextMarkup(tex, { subscripts: true })}</text>`);
+      } else say('PAGE_EQUATION_EMPTY', {}, 'info');
+    } else if (b.type === 'structure') {
+      // A molecule from its SMILES, drawn by the same code as the notes (ctx.structure).
+      const cap = b.caption ? String(b.caption) : '';
+      const capPx = ptPx(page.theme.styles.caption.size);
+      const ph = Math.max(0, L(inner.h) - (cap ? capPx * 1.6 : 0));
+      const mol = b.smiles && ctx.structure ? ctx.structure(String(b.smiles), L(inner.w), ph, HEX.test(b.color || '') ? b.color : page.theme.text) : null;
+      if (mol) g.push(`<g transform="translate(${num(X(inner.x))} ${num(Y(inner.y))})">${mol}</g>`);
+      else say(b.smiles ? 'PAGE_STRUCTURE_BAD' : 'PAGE_STRUCTURE_EMPTY', { smiles: b.smiles || '' }, b.smiles ? 'error' : 'info');
+      if (cap) g.push(`<text x="${num(X(inner.x + inner.w / 2))}" y="${num(Y(inner.y) + ph + capPx * 1.2)}" text-anchor="middle" font-size="${num(capPx)}px" font-family="${esc(font)}" fill="${page.theme.text}">${richTextMarkup(cap, { subscripts: true })}</text>`);
     } else if (b.type === 'authors') {
       // The names over their affiliations; both shrink together to fit.
       const at = authorsText(b);
@@ -668,7 +764,7 @@ export function renderPage(rawPage, ctx = {}) {
         lay = lays(pt);
       }
       if (lay.height > L(inner.h) + 0.5) say('PAGE_TEXT_OVERFLOW', { needed: Math.round(lay.height / k + 2 * b.padding), height: Math.round(box.h) });
-      if (at.affiliations && pt * ratio < minPt * 0.75) say('PAGE_TEXT_SMALL', { size: Math.round(pt * ratio * 10) / 10, min: Math.round(minPt * 0.75) });
+      seen(at.affiliations ? pt * ratio : at.names ? pt : null); if (at.affiliations && pt * ratio < minPt * 0.75) say('PAGE_TEXT_SMALL', { size: Math.round(pt * ratio * 10) / 10, min: Math.round(minPt * 0.75) });
       else if (at.names && pt < minPt) say('PAGE_TEXT_SMALL', { size: pt, min: minPt });
       if (!at.names) say('PAGE_AUTHORS_EMPTY', {}, 'info');
       let yy = Y(inner.y);
@@ -689,10 +785,40 @@ export function renderPage(rawPage, ctx = {}) {
       const capH = cap ? (ptPx(capPt) * 1.4 * Math.max(1, layoutText(cap, L(inner.w), ptPx(capPt), 1.3, measure).lines.length)) / k : 0;
       const ph = Math.max(0, inner.h - capH);
       if (im) {
-        g.push(`<image x="${num(X(inner.x))}" y="${num(Y(inner.y))}" width="${num(L(inner.w))}" height="${num(L(ph))}" href="${esc(im.href)}" preserveAspectRatio="${b.fit === 'cover' ? 'xMidYMid slice' : 'xMidYMid meet'}"/>`);
+        const asp0 = im.width > 0 && im.height > 0 ? im.width / im.height : im.aspect > 0 ? im.aspect : null;
+        // Cropped: a window on the picture (fractions cut off left, top, right, bottom).
+        const cr = Array.isArray(b.crop) && b.crop.length === 4 && asp0 ? b.crop.map((v) => clamp(finite(v, 0), 0, 0.95)) : null;
+        const keepW = cr ? Math.max(0.05, 1 - cr[0] - cr[2]) : 1, keepH = cr ? Math.max(0.05, 1 - cr[1] - cr[3]) : 1;
+        const asp = asp0 ? (asp0 * keepW) / keepH : null;
+        if (cr) {
+          const iw = 1000 * asp0, ih = 1000;
+          g.push(`<svg x="${num(X(inner.x))}" y="${num(Y(inner.y))}" width="${num(L(inner.w))}" height="${num(L(ph))}" viewBox="${num(cr[0] * iw)} ${num(cr[1] * ih)} ${num(keepW * iw)} ${num(keepH * ih)}" preserveAspectRatio="${b.fit === 'cover' ? 'xMidYMid slice' : 'xMidYMid meet'}" overflow="hidden"><image width="${num(iw)}" height="${num(ih)}" href="${esc(im.href)}" preserveAspectRatio="none"/></svg>`);
+        } else {
+          g.push(`<image x="${num(X(inner.x))}" y="${num(Y(inner.y))}" width="${num(L(inner.w))}" height="${num(L(ph))}" href="${esc(im.href)}" preserveAspectRatio="${b.fit === 'cover' ? 'xMidYMid slice' : 'xMidYMid meet'}"/>`);
+        }
+        // Where the picture really is in its box (contain: centred, letterboxed).
+        let shown = { x: inner.x, y: inner.y, w: inner.w, h: ph };
+        if (asp && b.fit !== 'cover') { const w = Math.min(inner.w, ph * asp), h2 = w / asp; shown = { x: inner.x + (inner.w - w) / 2, y: inner.y + (ph - h2) / 2, w, h: h2 }; }
+        // A scale bar for a micrograph: `length` units, the picture having `pixel` units per pixel.
+        const sb = isObj(b.scale_bar) ? b.scale_bar : null;
+        if (sb && finite(sb.length, 0) > 0 && finite(sb.pixel, 0) > 0 && im.width > 0) {
+          const barMm = (sb.length / sb.pixel) * (shown.w / (im.width * keepW));
+          const lPx = ptPx(page.theme.styles.label.size);
+          const thick = Math.max(0.6, shown.h * 0.012);
+          const bx0 = shown.x + shown.w - barMm - shown.w * 0.04, by0 = shown.y + shown.h - shown.h * 0.06;
+          const ink = sb.color === 'black' ? '#000000' : '#ffffff', halo = ink === '#ffffff' ? '#000000' : '#ffffff';
+          g.push(`<rect x="${num(X(bx0))}" y="${num(Y(by0 - thick))}" width="${num(L(barMm))}" height="${num(L(thick))}" fill="${ink}" stroke="${halo}" stroke-width="0.6"/>`);
+          g.push(`<text x="${num(X(bx0 + barMm / 2))}" y="${num(Y(by0 - thick) - lPx * 0.35)}" text-anchor="middle" font-size="${num(lPx)}px" font-family="${esc(font)}" font-weight="bold" fill="${ink}" stroke="${halo}" stroke-width="${num(lPx * 0.12)}" paint-order="stroke">${esc(`${sb.length} ${sb.unit || 'µm'}`)}</text>`);
+        }
+        if (b.credit) {
+          const cPx = ptPx(page.theme.styles.caption.size) * 0.8;
+          g.push(`<text x="${num(X(shown.x + shown.w) - cPx * 0.4)}" y="${num(Y(shown.y + shown.h) - cPx * 0.5)}" text-anchor="end" font-size="${num(cPx)}px" font-family="${esc(font)}" fill="#ffffff" stroke="#000000" stroke-width="${num(cPx * 0.12)}" paint-order="stroke">${richTextMarkup(String(b.credit))}</text>`);
+        }
         if (im.width > 0 && im.height > 0) {
           // The resolution it prints at: its pixels over the inches it takes.
-          const shown = b.fit === 'cover' ? Math.max(inner.w / im.width, ph / im.height) : Math.min(inner.w / im.width, ph / im.height);
+          const pw = im.width * (Array.isArray(b.crop) ? Math.max(0.05, 1 - finite(b.crop[0], 0) - finite(b.crop[2], 0)) : 1);
+          const phx = im.height * (Array.isArray(b.crop) ? Math.max(0.05, 1 - finite(b.crop[1], 0) - finite(b.crop[3], 0)) : 1);
+          const shown = b.fit === 'cover' ? Math.max(inner.w / pw, ph / phx) : Math.min(inner.w / pw, ph / phx);
           const dpi = Math.round(25.4 / shown);
           if (dpi < 150) say('PAGE_PICTURE_DPI', { dpi, name: b.src || '' });
         }
@@ -708,7 +834,7 @@ export function renderPage(rawPage, ctx = {}) {
           if (ln.text) g.push(`<text x="${num(X(inner.x))}" y="${num(yy)}" font-size="${num(ptPx(capPt))}px" font-family="${esc(font)}" fill="${page.theme.text}">${richTextMarkup(ln.text, { subscripts: true })}</text>`);
           yy += lay.lineH;
         }
-        if (capPt < minPt) say('PAGE_TEXT_SMALL', { size: capPt, min: minPt });
+        seen(capPt); if (capPt < minPt) say('PAGE_TEXT_SMALL', { size: capPt, min: minPt });
       }
     } else if (b.type === 'logos') {
       // A row of logos at one height, the space between them even; each
@@ -749,12 +875,15 @@ export function renderPage(rawPage, ctx = {}) {
         const s = Math.min(L(inner.w) / parts.width, L(inner.h) / parts.height);
         const dx = X(inner.x) + (L(inner.w) - parts.width * s) / 2, dy = Y(inner.y) + (L(inner.h) - parts.height * s) / 2;
         g.push(`<g transform="translate(${num(dx - parts.x0 * s)} ${num(dy - parts.y0 * s)}) scale(${num(s)})">${scopeIds(parts.inner, `p${i}-`)}</g>`);
+        // Drawn before its data last changed: draw it again.
+        const stale = (ctx.stalePanels || []).filter((k) => (b.type === 'mosaic' ? true : k === Math.max(1, Math.round(finite(b.panel, 1))) - 1));
+        if (stale.length) say('PAGE_PANEL_STALE', { panels: stale.map((k) => k + 1).join(', ') });
         // Its smallest text, at the size it prints.
         const sizes = [...src.matchAll(/font-size="([\d.]+)px"/g)].map((m) => Number(m[1])).filter((v) => v > 0);
         if (sizes.length) {
           const pt = Math.round((Math.min(...sizes) * s * 72) / 96 * 10) / 10;
           // Fix: the panel drawn again with its text this much larger.
-          if (pt < minPanelPt) say('PAGE_PANEL_TEXT_SMALL', { size: pt, min: minPanelPt }, 'warn', { panelText: Math.ceil((minPanelPt / pt) * 1.05 * 100) / 100, panels: b.type === 'mosaic' ? 'all' : [Math.max(1, Math.round(finite(b.panel, 1))) - 1] });
+          seen(pt); if (pt < minPanelPt) say('PAGE_PANEL_TEXT_SMALL', { size: pt, min: minPanelPt }, 'warn', { panelText: Math.ceil((minPanelPt / pt) * 1.05 * 100) / 100, panels: b.type === 'mosaic' ? 'all' : [Math.max(1, Math.round(finite(b.panel, 1))) - 1] });
         }
       }
     } else if (b.type === 'key') {
@@ -794,7 +923,7 @@ export function renderPage(rawPage, ctx = {}) {
         const shrink = Math.min(1, L(inner.w) / W0, L(inner.h) / H0);
         fPx *= shrink;
         const pt = Math.round((fPx * 72) / 96 * 10) / 10;
-        if (pt < minPt) say('PAGE_TEXT_SMALL', { size: pt, min: minPt });
+        seen(pt); if (pt < minPt) say('PAGE_TEXT_SMALL', { size: pt, min: minPt });
         const widths = widthAt(fPx);
         const total = widths.reduce((a, v) => a + v, 0);
         let x0 = X(inner.x) + (L(inner.w) - total) / 2;
@@ -833,7 +962,20 @@ export function renderPage(rawPage, ctx = {}) {
     } else if (b.type === 'shape') {
       const color = HEX.test(b.color || '') ? b.color : page.theme.accent;
       const sw = L(finite(b.width, 1));
-      if (b.shape === 'line') g.push(`<line x1="${num(X(box.x))}" y1="${num(Y(box.y))}" x2="${num(X(box.x + box.w))}" y2="${num(Y(box.y + box.h))}" stroke="${color}" stroke-width="${num(sw)}"/>`);
+      if (b.shape === 'arrow') {
+        // Across the middle of its box (or down it), the head at the end.
+        const dir = ['right', 'left', 'up', 'down'].includes(b.dir) ? b.dir : 'right';
+        const hz = dir === 'right' || dir === 'left';
+        const [x1, y1, x2, y2] = hz ? [box.x, box.y + box.h / 2, box.x + box.w, box.y + box.h / 2] : [box.x + box.w / 2, box.y, box.x + box.w / 2, box.y + box.h];
+        const [ax, ay, bx, by] = dir === 'left' || dir === 'up' ? [x2, y2, x1, y1] : [x1, y1, x2, y2];
+        // The head follows the line (five widths, at least 6 px), not the box.
+        const head = Math.min(Math.max(sw * 5, 6), L(hz ? box.h : box.w), L(hz ? box.w : box.h) * 0.3);
+        const ux = Math.sign(bx - ax), uy = Math.sign(by - ay);
+        const ex = X(bx) - ux * head, ey = Y(by) - uy * head;
+        g.push(`<line x1="${num(X(ax))}" y1="${num(Y(ay))}" x2="${num(ex)}" y2="${num(ey)}" stroke="${color}" stroke-width="${num(sw)}"/>`);
+        const px = -uy * head * 0.55, py = ux * head * 0.55;
+        g.push(`<path d="M${num(X(bx))} ${num(Y(by))} L${num(ex + px)} ${num(ey + py)} L${num(ex - px)} ${num(ey - py)} Z" fill="${color}"/>`);
+      } else if (b.shape === 'line') g.push(`<line x1="${num(X(box.x))}" y1="${num(Y(box.y))}" x2="${num(X(box.x + box.w))}" y2="${num(Y(box.y + box.h))}" stroke="${color}" stroke-width="${num(sw)}"/>`);
       else if (b.shape === 'divider') g.push(`<rect x="${num(X(box.x))}" y="${num(Y(box.y + box.h / 2) - sw / 2)}" width="${num(L(box.w))}" height="${num(sw)}" fill="${color}"/>`);
       else if (!fill && !b.border) g.push(`<rect x="${num(X(box.x))}" y="${num(Y(box.y))}" width="${num(L(box.w))}" height="${num(L(box.h))}"${b.radius ? ` rx="${num(L(b.radius))}"` : ''} fill="${color}" fill-opacity="${num(clamp(finite(b.opacity, 0.12), 0, 1))}"/>`);
     }
@@ -844,6 +986,18 @@ export function renderPage(rawPage, ctx = {}) {
     else if (!b.behind && b.type !== 'shape' && (box.x < s.x - 0.01 || box.y < s.y - 0.01 || box.x + box.w > s.x + s.w + 0.01 || box.y + box.h > s.y + s.h + 0.01)) say('PAGE_OUTSIDE_SAFE', {}, 'warn', { inside: true });
 
     const cls = `page-block page-block--${b.type}`;
+    // A call-out: a line from this block's nearest edge to a point of another block, with a dot.
+    if (isObj(b.pointer) && b.pointer.block) {
+      const target = page.blocks.find((q) => q.id === b.pointer.block);
+      if (target && target !== b) {
+        const tb = blockBox(target, page, areas);
+        const tx = tb.x + tb.w * clamp(finite(b.pointer.x, 0.5), 0, 1), ty = tb.y + tb.h * clamp(finite(b.pointer.y, 0.5), 0, 1);
+        const sx = clamp(tx, box.x, box.x + box.w), sy = clamp(ty, box.y, box.y + box.h);
+        const ink = HEX.test(b.pointer.color || '') ? b.pointer.color : page.theme.accent;
+        const lw = L(clamp(finite(b.pointer.width, 0.5), 0.1, 10));
+        g.push(`<line x1="${num(X(sx))}" y1="${num(Y(sy))}" x2="${num(X(tx))}" y2="${num(Y(ty))}" stroke="${ink}" stroke-width="${num(lw)}"/><circle cx="${num(X(tx))}" cy="${num(Y(ty))}" r="${num(Math.max(lw * 2.2, 3))}" fill="${ink}"/>`);
+      } else say('PAGE_POINTER_MISSING', { block: b.pointer.block });
+    }
     out.push(`<g class="${cls}" data-block="${esc(b.id)}">${g.join('')}${ctx.editing ? `<rect class="page-block__outline" x="${num(X(box.x))}" y="${num(Y(box.y))}" width="${num(L(box.w))}" height="${num(L(box.h))}" fill="transparent" stroke="#2f6fde" stroke-opacity="0.5" stroke-dasharray="4 3"/>` : ''}</g>`);
   }
 
@@ -868,7 +1022,7 @@ export function renderPage(rawPage, ctx = {}) {
   }
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${num(W)} ${num(H)}" width="${num(W)}" height="${num(H)}">${defs.length ? `<defs>${defs.join('')}</defs>` : ''}${out.join('')}</svg>`;
-  return { svg, width: W, height: H, problems, page, boxes, offset: off };
+  return { svg, width: W, height: H, problems, page, boxes, offset: off, smallestPt: Number.isFinite(smallestPt) ? Math.round(smallestPt * 10) / 10 : null, minPt };
 }
 
 /**

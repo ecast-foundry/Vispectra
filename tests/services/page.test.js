@@ -208,3 +208,46 @@ test('tiles: an A0 on A4 sheets, the fewer sheets orientation, overlap to glue, 
   const one = tilePlan(150, 100, { sheet: 'letter' });
   assert.equal(one.tiles.length, 1);
 });
+
+test('flowing text, numbered lists, arrows, equations, structures, credit and scale bar', () => {
+  const words = Array.from({ length: 120 }, (_, i) => `palabra${i}`).join(' ');
+  const flow = renderPage({ format: 'a4', blocks: [
+    { id: 'c1', type: 'text', text: words, next: 'c2', at: { col: 1, row: 1, cols: 1, rows: 1 } },
+    { id: 'c2', type: 'text', text: '', at: { col: 2, row: 1, cols: 1, rows: 12 } },
+  ] });
+  assert.match(flow.svg, /palabra0\b/);
+  assert.match(flow.svg, /palabra119/, 'the rest went on to the second column');
+  assert.ok(!flow.problems.some((q) => q.code === 'PAGE_TEXT_OVERFLOW'), 'nothing left over');
+  const g1 = flow.svg.split('data-block="c2"')[0];
+  assert.doesNotMatch(g1, /palabra119/, 'the first column keeps only what fits');
+
+  const list = renderPage({ format: 'a4', blocks: [{ type: 'text', text: '1. uno\n2. dos', at: { col: 1, row: 1, cols: 3, rows: 2 } }] });
+  assert.match(list.svg, />1\.<\/text>/);
+
+  const arrow = renderPage({ format: 'a4', blocks: [{ type: 'shape', shape: 'arrow', dir: 'down', at: { col: 1, row: 1, cols: 1, rows: 2 } }] });
+  assert.match(arrow.svg, /<path d="M[\d.]+ [\d.]+ L/);
+
+  const eq = renderPage({ format: 'a4', blocks: [{ type: 'equation', tex: '(\\alpha h\\nu)^{1/n} = A(h\\nu - E_{g})', at: { col: 1, row: 1, cols: 3, rows: 1 } }] });
+  assert.match(eq.svg, /CMU Serif/);
+
+  const mol = renderPage({ format: 'a4', blocks: [{ type: 'structure', smiles: 'c1ccccc1', caption: 'benzene', at: { col: 1, row: 1, cols: 1, rows: 2 } }] }, { structure: () => '<path d="M0 0L1 1"/>' });
+  assert.match(mol.svg, /M0 0L1 1/);
+  assert.ok(renderPage({ format: 'a4', blocks: [{ type: 'structure', smiles: 'x', at: { col: 1, row: 1, cols: 1, rows: 1 } }] }).problems.some((q) => q.code === 'PAGE_STRUCTURE_BAD'));
+
+  const pic = renderPage({ format: 'a4', blocks: [{ type: 'picture', src: 'sem.png', alt: 'SEM', credit: 'Photo: Lab B', scale_bar: { length: 1, unit: 'µm', pixel: 0.01 }, at: { col: 1, row: 1, cols: 3, rows: 6 } }] },
+    { images: { 'sem.png': { href: 'data:image/png;base64,AA', width: 1000, height: 800 } } });
+  assert.match(pic.svg, /Photo: Lab B/);
+  assert.match(pic.svg, />1 µm<\/text>/);
+});
+
+test('a cropped picture, a call-out pointing at a panel, a panel older than its data', () => {
+  const images = { 'sem.png': { href: 'data:image/png;base64,AA', width: 1000, height: 1000 } };
+  const r = renderPage({ format: 'a4', blocks: [{ type: 'picture', src: 'sem.png', alt: 'SEM', crop: [0.25, 0, 0.25, 0.5], at: { col: 1, row: 1, cols: 1, rows: 2 } }] }, { images });
+  assert.match(r.svg, /viewBox="250 0 500 500"/, 'the window on the picture');
+  const c = renderPage({ format: 'a4', blocks: [
+    { id: 'p', type: 'panel', panel: 1, at: { col: 1, row: 1, cols: 2, rows: 4 } },
+    { id: 't', type: 'text', text: 'Look here', pointer: { block: 'p', x: 0.5, y: 0.5 }, at: { col: 3, row: 6, cols: 1, rows: 1 } },
+  ] }, { panels: ['<svg viewBox="0 0 100 50" width="100" height="50"><text font-size="12px">1</text></svg>'], stalePanels: [0] });
+  assert.match(c.svg, /<circle cx="[\d.]+" cy="[\d.]+" r="[\d.]+" fill="#[0-9a-f]{6}"\/>/);
+  assert.ok(c.problems.some((q) => q.code === 'PAGE_PANEL_STALE' && q.params.panels === '1'));
+});

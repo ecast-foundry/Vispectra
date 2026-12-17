@@ -28,10 +28,20 @@ import { pageTemplate, PAGE_TEMPLATE_IDS, firstResultOf } from '../services/page
 import { parseBibtex, REFERENCE_STYLES } from '../services/bibtex.js';
 
 const KINDS = ['poster', 'sheet', 'slide', 'journal', 'abstract'];
-const ADDABLE = ['text', 'authors', 'picture', 'logos', 'panel', 'mosaic', 'key', 'table', 'references', 'qr', 'shape'];
+const ADDABLE = ['text', 'authors', 'picture', 'logos', 'panel', 'mosaic', 'key', 'table', 'equation', 'structure', 'references', 'qr', 'shape'];
 
-export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, redraw, sizeNow, pictureFromFile, needQr, letter, scalePanelText = async () => 0 }) {
+// Colour sets for a page: accent, text, background (WCAG contrast checked per block).
+const PALETTES = {
+  navy: ['#1f4e79', '#1a1a1a', '#ffffff'], teal: ['#0f766e', '#1a1a1a', '#ffffff'], forest: ['#2f6b3a', '#1c1c1c', '#fbfaf5'],
+  crimson: ['#a4262c', '#1a1a1a', '#ffffff'], violet: ['#5b3f99', '#1c1c1c', '#ffffff'], amber: ['#b45309', '#1c1917', '#fffbf2'],
+  charcoal: ['#c2410c', '#e8e8e8', '#1f2328'], night: ['#7cc4ff', '#f0f3f6', '#14202b'],
+};
+const SAVED_PALETTES = 'vispectra.pagePalettes';
+
+export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, redraw, sizeNow, pictureFromFile, needQr, letter, scalePanelText = async () => 0, panelsFont = async () => 0 }) {
+  let styleClip = null;    // a block's look, copied to paste on others
   let selected = null;     // id of the selected block (the first picked)
+  let baseline = false;    // the baseline grid shown on the canvas
   const others = new Set(); // more blocks picked with Shift (several at once)
   // ── History: the page as JSON after every change ──
   const hist = createHistory({ limit: 200 });
@@ -161,6 +171,8 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
     if (type === 'panel') b.panel = 1;
     if (type === 'qr') Object.assign(b, { url: get().deposit ? linkFor(PUBLIC_URL, get().deposit) : '', caption: '', at: { ...b.at, col: g.columns, cols: 1, rows: Math.min(2, b.at.rows) } });
     if (type === 'shape') Object.assign(b, { shape: 'divider', width: 1 });
+    if (type === 'equation') Object.assign(b, { tex: '(\\alpha h\\nu)^{1/n} = A(h\\nu - E_{g})' });
+    if (type === 'structure') Object.assign(b, { smiles: 'c1ccccc1', caption: '' });
     if (type === 'references') Object.assign(b, { bibtex: '', style: 'acs', heading: t('page_refs_heading') });
     if (type === 'authors') Object.assign(b, { authors: [{ name: t('page_new_author'), affiliations: [1], corresponding: true }], affiliations: [t('page_new_affiliation')], contact: '' });
     if (type === 'table') {
@@ -258,8 +270,34 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
   function select(id, add = false) {
     if (add && selected && id !== selected) { if (others.has(id)) others.delete(id); else others.add(id); }
     else if (add && id === selected && others.size) { selected = [...others][0]; others.delete(selected); }
-    else { selected = id; others.clear(); }
+    else {
+      selected = id;
+      others.clear();
+      // A grouped block brings its group along.
+      const grp = blockById(id)?.group;
+      if (grp) for (const q of blocks()) if (q.group === grp && q.id !== id) others.add(q.id);
+    }
     redrawAll();
+  }
+
+  // The look of a block (not its content or place), to copy onto others.
+  const STYLE_KEYS = ['style', 'size', 'color', 'align', 'valign', 'background', 'border', 'border_width', 'radius', 'padding', 'fit', 'weight'];
+  function copyStyle(b) { styleClip = Object.fromEntries(STYLE_KEYS.filter((k) => b[k] !== undefined).map((k) => [k, b[k]])); styleClip.__type = b.type; redrawAll(); }
+  function pasteStyle() {
+    if (!styleClip) return;
+    for (const id of picked()) {
+      const q = blockById(id);
+      if (!q || q.locked) continue;
+      for (const k of STYLE_KEYS) { if (k === 'style' && q.type !== styleClip.__type) continue; if (styleClip[k] === undefined) delete q[k]; else q[k] = styleClip[k]; }
+    }
+    changed();
+  }
+  function groupPicked(on) {
+    const ids = picked();
+    const grp = on ? `g${Date.now().toString(36)}` : null;
+    const members = on ? ids : blocks().filter((q) => q.group && q.group === blockById(selected)?.group).map((q) => q.id);
+    for (const id of members) { const q = blockById(id); if (!q) continue; if (grp) q.group = grp; else delete q.group; }
+    changed();
   }
   /** The picked blocks: the first, then the others (ids that still exist). */
   const picked = () => [selected, ...others].filter((id) => id && blockById(id));
@@ -380,10 +418,13 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
       row(t('page_rows'), num(r.grid.rows, (v) => { p.grid = { ...(p.grid || {}), rows: v }; }, { min: 1, max: 48 })),
       row(t('page_gutter_mm'), num(r.grid.gutter, (v) => { p.grid = { ...(p.grid || {}), gutter: v }; }, { max: 200, step: 0.5 }))));
     out.push(h('div', { class: 'field-pair' },
-      row(t('page_background'), color(r.background.color || r.background.from, (v) => { p.background = v; })),
+      row(t('page_background'), color(r.background.color || r.background.from, (v) => { if (isObjLike(p.background) && p.background.picture) p.background = { ...p.background, color: v }; else if (isObjLike(p.background) && p.background.from) p.background = { ...p.background, from: v }; else p.background = v; })),
       row(t('info_accent'), color(r.theme.accent, (v) => { p.theme = { ...(p.theme || {}), accent: v }; })),
       row(t('page_text_color'), color(r.theme.text, (v) => { p.theme = { ...(p.theme || {}), text: v }; }))));
     out.push(row(t('page_font'), sel(PAGE_FONTS, r.theme.font, (v) => { p.theme = { ...(p.theme || {}), font: v }; }, (v) => t(`page_font_${v}`))));
+    out.push(h('div', { class: 'samples-panel__actions' }, h('button', { type: 'button', class: 'btn-link', title: t('page_panels_font_help'), onclick: () => panelsFont(r.theme.font) }, t('page_panels_font'))));
+    out.push(...backgroundRows(p, r), ...paletteRows(p, r), stylesDetails(p, r),
+      row(t('page_baseline'), (() => { const c = h('input', { type: 'checkbox' }); c.checked = baseline; c.addEventListener('change', () => { baseline = c.checked; redrawAll(); }); return c; })(), t('page_baseline_help')));
     out.push(h('div', { class: 'field-pair' },
       row(t('page_bleed_mm'), num(r.bleed, (v) => { p.bleed = v; }, { max: 20, step: 0.5 }), t('page_bleed_help')),
       row(t('page_crop_marks'), check(r.cropMarks, (v) => { p.crop_marks = v; }))));
@@ -391,10 +432,92 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
     return out;
   }
 
+  /** `a` mixed into `b`: share 0 is b, 1 is a (#rrggbb). */
+  const tint = (a, b, share) => {
+    const c = (hex, i) => parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16);
+    return `#${[0, 1, 2].map((i) => Math.round(c(a, i) * share + c(b, i) * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
+  };
+  const isObjLike = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+
+  /** The background: a colour, a gradient (from → to, at an angle) or a picture. */
+  function backgroundRows(p, r) {
+    const kind = r.background.picture ? 'picture' : r.background.from ? 'gradient' : 'color';
+    const out = [row(t('page_bg_kind'), sel(['color', 'gradient', 'picture'], kind, async (v) => {
+      if (v === 'color') p.background = r.background.color || r.background.from || '#ffffff';
+      // To a light tint of the accent: text stays readable over it.
+      if (v === 'gradient') p.background = { from: r.background.color || r.background.from || '#ffffff', to: tint(r.theme.accent, r.background.color || '#ffffff', 0.18), angle: 90 };
+      if (v === 'picture') {
+        const f = await pickFile();
+        if (!f) { changed(); return; }
+        const pic = await pictureFromFile(f);
+        keepPicture(pic);
+        p.background = { picture: pic.name, fit: 'cover', opacity: 0.25, color: r.background.color || '#ffffff' };
+      }
+    }, (v) => t(`page_bg_${v}`)))];
+    if (kind === 'gradient') {
+      out.push(h('div', { class: 'field-pair' },
+        row(t('page_bg_to'), color(r.background.to, (v) => { p.background = { ...p.background, to: v }; })),
+        row(t('page_bg_angle'), num(r.background.angle, (v) => { p.background = { ...p.background, angle: v ?? 90 }; }, { min: 0, max: 360, step: 15 }))));
+    }
+    if (kind === 'picture') {
+      out.push(h('div', { class: 'field-pair' },
+        row(t('page_fit_picture'), sel(['cover', 'contain'], r.background.fit, (v) => { p.background = { ...p.background, fit: v }; }, (v) => t(`page_fit_${v}`))),
+        row(t('page_bg_opacity'), num(Math.round(r.background.opacity * 100), (v) => { p.background = { ...p.background, opacity: (v ?? 100) / 100 }; }, { min: 0, max: 100, step: 5 }))));
+    }
+    return out;
+  }
+
+  /** Colour sets: the built-in ones, and the ones saved here (an institution's). */
+  function paletteRows(p, r) {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(SAVED_PALETTES) || '{}') || {}; } catch { saved = {}; }
+    const all = { ...PALETTES, ...saved };
+    const pick = h('select', { 'aria-label': t('page_palette') }, h('option', { value: '' }, t('page_palette_pick')),
+      ...Object.keys(all).map((k) => h('option', { value: k }, PALETTES[k] ? t(`page_palette_${k}`) : `★ ${k}`)));
+    pick.addEventListener('change', () => {
+      const c = all[pick.value];
+      if (!c) return;
+      p.theme = { ...(p.theme || {}), accent: c[0], text: c[1] };
+      p.background = c[2];
+      changed();
+    });
+    const save = h('button', { type: 'button', class: 'btn-link', onclick: () => {
+      const name = (window.prompt(t('page_palette_name')) || '').trim();
+      if (!name) return;
+      try { localStorage.setItem(SAVED_PALETTES, JSON.stringify({ ...saved, [name]: [r.theme.accent, r.theme.text, r.background.color || r.background.from || '#ffffff'] })); } catch { /* full or blocked */ }
+      changed();
+    } }, t('page_palette_save'));
+    return [row(t('page_palette'), pick), h('div', { class: 'samples-panel__actions' }, save)];
+  }
+
+  /** The named text styles: change one, and every block in that style follows. */
+  function stylesDetails(p, r) {
+    const rows = TEXT_STYLES.map((name) => {
+      const st = r.theme.styles[name];
+      const set = (k, v) => { const own = { ...(p.theme?.styles?.[name] || {}) }; if (v === null || v === undefined) delete own[k]; else own[k] = v; p.theme = { ...(p.theme || {}), styles: { ...(p.theme?.styles || {}), [name]: own } }; };
+      const bold = h('input', { type: 'checkbox', title: t('page_style_bold'), 'aria-label': `${t(`page_style_${name}`)} · ${t('page_style_bold')}` });
+      bold.checked = st.weight === 'bold';
+      bold.addEventListener('change', () => { set('weight', bold.checked ? 'bold' : 'normal'); changed(); });
+      const it = h('input', { type: 'checkbox', title: t('page_style_italic'), 'aria-label': `${t(`page_style_${name}`)} · ${t('page_style_italic')}` });
+      it.checked = !!st.italic;
+      it.addEventListener('change', () => { set('italic', it.checked); changed(); });
+      const size = num(st.size, (v) => set('size', v), { min: 3, max: 400, step: 0.5 });
+      size.setAttribute('aria-label', `${t(`page_style_${name}`)} · pt`);
+      const col = color(st.color || (['title', 'heading', 'key'].includes(name) ? r.theme.accent : r.theme.text), (v) => set('color', v));
+      col.setAttribute('aria-label', `${t(`page_style_${name}`)} · ${t('style_color')}`);
+      return h('div', { class: 'page-styles__row' }, h('span', {}, t(`page_style_${name}`)), size, h('label', { title: t('page_style_bold') }, bold, 'B'), h('label', { title: t('page_style_italic') }, it, h('i', {}, 'I')), col);
+    });
+    return h('details', { class: 'fig-more' }, h('summary', {}, t('page_styles')),
+      h('div', { class: 'page-styles' }, h('div', { class: 'page-styles__row page-styles__head' }, h('span', {}, ''), h('span', {}, 'pt'), h('span', {}, ''), h('span', {}, ''), h('span', {}, '')), ...rows),
+      h('p', { class: 'sci-note' }, t('page_styles_help')));
+  }
+
   function blockLabel(b, i) {
     const what = b.type === 'text' ? String(b.text || '').split('\n')[0].slice(0, 24)
       : b.type === 'picture' ? b.src || '' : b.type === 'panel' ? letter(Math.max(1, Number(b.panel) || 1) - 1)
         : b.type === 'key' ? `${b.value ?? ''} ${b.unit ?? ''}` : b.type === 'qr' ? b.url || ''
+          : b.type === 'equation' ? String(b.tex || '').slice(0, 24)
+          : b.type === 'structure' ? String(b.smiles || '').slice(0, 24)
           : b.type === 'references' ? t('page_refs_n', { n: parseBibtex(b.bibtex || '').entries.length })
           : b.type === 'logos' ? (b.logos || []).map((l) => l.src).join(', ').slice(0, 24)
           : b.type === 'authors' ? (b.authors || []).map((a) => a.name).filter(Boolean).join(', ').slice(0, 24)
@@ -433,7 +556,10 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
         h('span', { class: 'page-tools__sep' }),
         icon('page_distribute_h', '⋯', 'hspace', n >= 3), icon('page_distribute_v', '⋮', 'vspace', n >= 3),
         h('span', { class: 'page-tools__sep' }),
-        icon('page_same_width', 'W', 'width'), icon('page_same_height', 'H', 'height')),
+        icon('page_same_width', 'W', 'width'), icon('page_same_height', 'H', 'height'),
+        h('span', { class: 'page-tools__sep' }),
+        h('button', { type: 'button', class: 'sci-btn-icon', title: t('page_group'), 'aria-label': t('page_group'), onclick: () => groupPicked(true) }, '⊞'),
+        h('button', { type: 'button', class: 'sci-btn-icon', title: t('page_paste_style'), 'aria-label': t('page_paste_style'), disabled: !styleClip, onclick: () => pasteStyle() }, '⎘')),
       h('p', { class: 'sci-note' }, t('page_several_help'))];
   }
 
@@ -445,7 +571,11 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
       icon(t('page_duplicate'), '⧉', () => duplicate(b.id)),
       icon(b.locked ? t('page_unlock') : t('page_lock'), b.locked ? '🔒' : '🔓', () => { b.locked = !b.locked; if (!b.locked) delete b.locked; changed(); }, { 'aria-pressed': String(!!b.locked) }),
       h('span', { class: 'page-tools__sep' }),
-      ...[['left', '⇤'], ['center', '↔'], ['right', '⇥'], ['top', '⤒'], ['middle', '↕'], ['bottom', '⤓']].map(([w, g]) => icon(t(`page_align_${w}`), g, () => align(b, w), { disabled: !!b.locked }))));
+      ...[['left', '⇤'], ['center', '↔'], ['right', '⇥'], ['top', '⤒'], ['middle', '↕'], ['bottom', '⤓']].map(([w, g]) => icon(t(`page_align_${w}`), g, () => align(b, w), { disabled: !!b.locked })),
+      h('span', { class: 'page-tools__sep' }),
+      icon(t('page_copy_style'), '🖌', () => copyStyle(b)),
+      icon(t('page_paste_style'), '⎘', () => pasteStyle(), { disabled: !styleClip }),
+      b.group ? icon(t('page_ungroup'), '⊟', () => groupPicked(false)) : null));
     // Where: on the grid, or free in mm.
     const free = !!b.box;
     out.push(row(t('page_place'), sel(['grid', 'free'], free ? 'free' : 'grid', (v) => {
@@ -476,6 +606,8 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
           row(t('page_align'), sel(['left', 'center', 'right'], b.align || 'left', (v) => { b.align = v; }, (v) => t(`title_align_${v === 'center' ? 'center' : v}`)))),
         row(t('page_valign'), sel(['top', 'middle', 'bottom'], b.valign || 'top', (v) => { b.valign = v; }, (v) => t(`page_valign_${v}`))),
         row(t('page_fit'), check(b.fit === 'shrink', (v) => { b.fit = v ? 'shrink' : 'warn'; }), t('page_fit_help')),
+        // What does not fit flows on into another text block (columns of a section).
+        row(t('page_next'), sel(['', ...blocks().filter((q) => q.type === 'text' && q !== b).map((q) => q.id)], b.next || '', (v) => { if (v) b.next = v; else delete b.next; }, (v) => (v ? blockLabel(blockById(v), blocks().indexOf(blockById(v))) : t('page_next_none'))), t('page_next_help')),
         row(t('style_color'), color(b.color || P.theme.text, (v) => { b.color = v; })));
     }
     if (b.type === 'picture') {
@@ -491,7 +623,22 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
       }, t('page_picture_change'))),
       row(t('page_fit_picture'), sel(['contain', 'cover'], b.fit || 'contain', (v) => { b.fit = v; }, (v) => t(`page_fit_${v}`))),
       row(t('page_caption'), textIn(b.caption, (v) => { b.caption = v; })),
-      row(t('page_alt'), textIn(b.alt, (v) => { b.alt = v; }, { placeholder: t('page_alt_placeholder') })));
+      row(t('page_alt'), textIn(b.alt, (v) => { b.alt = v; }, { placeholder: t('page_alt_placeholder') })),
+      row(t('page_credit'), textIn(b.credit, (v) => { if (v) b.credit = v; else delete b.credit; }, { placeholder: t('page_credit_placeholder') })),
+      h('details', { class: 'fig-more' }, h('summary', {}, t('page_crop')),
+        h('div', { class: 'field-pair' }, ...['left', 'top', 'right', 'bottom'].map((side, k) => row(t(`page_crop_${side}`), num(Math.round((Array.isArray(b.crop) ? b.crop[k] : 0) * 100), (v) => {
+          const c = Array.isArray(b.crop) ? [...b.crop] : [0, 0, 0, 0];
+          c[k] = Math.max(0, Math.min(95, v ?? 0)) / 100;
+          if (c.every((q) => !q)) delete b.crop; else b.crop = c;
+        }, { min: 0, max: 95, step: 1 })))),
+        h('p', { class: 'sci-note' }, t('page_crop_help'))),
+      h('details', { class: 'fig-more' }, h('summary', {}, t('page_scale_bar')),
+        h('div', { class: 'fig-more__stack' },
+          h('div', { class: 'field-pair' },
+            row(t('page_scale_length'), num(b.scale_bar?.length ?? null, (v) => { b.scale_bar = { ...(b.scale_bar || {}), length: v }; if (v === null) delete b.scale_bar; }, { min: 0, max: 1e6, step: 'any' })),
+            row(t('page_scale_unit'), textIn(b.scale_bar?.unit ?? 'µm', (v) => { b.scale_bar = { ...(b.scale_bar || {}), unit: v }; }))),
+          row(t('page_scale_pixel'), num(b.scale_bar?.pixel ?? null, (v) => { b.scale_bar = { ...(b.scale_bar || {}), pixel: v }; }, { min: 0, max: 1e6, step: 'any' }), t('page_scale_pixel_help')),
+          row(t('page_scale_color'), sel(['white', 'black'], b.scale_bar?.color === 'black' ? 'black' : 'white', (v) => { b.scale_bar = { ...(b.scale_bar || {}), color: v }; }, (v) => t(`page_scale_${v}`))))));
     }
     if (b.type === 'panel') {
       const n = Math.max(1, get().panels.length);
@@ -519,6 +666,17 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
       out.push(row(t('page_key_label'), textIn(b.label, (v) => { b.label = v; })),
         h('div', { class: 'field-pair' }, b.from ? null : row(t('page_key_value'), textIn(b.value, (v) => { b.value = v; })), row(t('page_key_unit'), textIn(b.unit, (v) => { b.unit = v; }, { placeholder: b.from ? t('page_key_unit_auto') : '' }))),
         h('div', { class: 'sci-note' }, t(b.from ? 'page_key_bound_help' : (opts.length ? 'page_key_help' : 'page_key_none'))));
+    }
+    if (b.type === 'equation') {
+      out.push(h('div', { class: 'info-field' }, h('span', {}, t('page_equation')), textIn(b.tex, (v) => { b.tex = v; }, { area: true, rows: 2 })),
+        h('div', { class: 'sci-note' }, t('page_equation_help')),
+        row(t('page_size_pt'), num(b.size ?? null, (v) => { if (v === null) delete b.size; else b.size = v; }, { min: 3, max: 400, step: 0.5, placeholder: t('info_width_auto') })));
+    }
+    if (b.type === 'structure') {
+      out.push(row('SMILES / InChI', textIn(b.smiles, (v) => { b.smiles = v.trim(); })),
+        row(t('page_caption'), textIn(b.caption, (v) => { b.caption = v; })),
+        row(t('style_color'), color(b.color || P.theme.text, (v) => { b.color = v; })),
+        h('div', { class: 'sci-note' }, t('page_structure_help')));
     }
     if (b.type === 'references') {
       const bib = textIn(b.bibtex, (v) => { b.bibtex = v; }, { area: true, rows: 8, placeholder: '@article{key,\n  author = {…},\n  title = {…}, …\n}' });
@@ -632,7 +790,8 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
       out.push(row(t('page_qr_url'), textIn(b.url, (v) => { b.url = v; }, { placeholder: 'https://…' })), row(t('page_caption'), textIn(b.caption, (v) => { b.caption = v; })));
     }
     if (b.type === 'shape') {
-      out.push(row(t('page_shape'), sel(['box', 'line', 'divider'], b.shape || 'box', (v) => { b.shape = v; }, (v) => t(`page_shape_${v}`))),
+      out.push(row(t('page_shape'), sel(['box', 'line', 'divider', 'arrow'], b.shape || 'box', (v) => { b.shape = v; }, (v) => t(`page_shape_${v}`))),
+        b.shape === 'arrow' ? row(t('page_arrow_dir'), sel(['right', 'left', 'down', 'up'], b.dir || 'right', (v) => { b.dir = v; }, (v) => t(`page_arrow_${v}`))) : null,
         row(t('style_color'), color(b.color || P.theme.accent, (v) => { b.color = v; })),
         row(t('page_line_mm'), num(b.width ?? 1, (v) => { b.width = v; }, { min: 0.1, max: 50, step: 0.1 })));
     }
@@ -645,7 +804,15 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
         h('div', { class: 'field-pair' },
           row(t('page_padding_mm'), num(b.padding ?? 0, (v) => { b.padding = v; }, { max: 200, step: 0.5 })),
           row(t('page_radius_mm'), num(b.radius ?? 0, (v) => { b.radius = v; }, { max: 200, step: 0.5 }))),
-        row(t('page_behind'), check(!!b.behind, (v) => { b.behind = v; })))));
+        row(t('page_behind'), check(!!b.behind, (v) => { b.behind = v; })))),
+      // A call-out: a line from this block to a point of another (a peak in a panel, say).
+      h('details', { class: 'fig-more', open: !!b.pointer }, h('summary', {}, t('page_pointer')),
+        h('div', { class: 'fig-more__stack' },
+          row(t('page_pointer_to'), sel(['', ...blocks().filter((q) => q !== b).map((q) => q.id)], b.pointer?.block || '', (v) => { if (v) b.pointer = { x: 0.5, y: 0.5, ...(b.pointer || {}), block: v }; else delete b.pointer; }, (v) => (v ? blockLabel(blockById(v), blocks().indexOf(blockById(v))) : t('page_next_none')))),
+          b.pointer ? h('div', { class: 'field-pair' },
+            row(t('page_pointer_x'), num(Math.round(b.pointer.x * 100), (v) => { b.pointer.x = Math.max(0, Math.min(100, v ?? 50)) / 100; }, { min: 0, max: 100 })),
+            row(t('page_pointer_y'), num(Math.round(b.pointer.y * 100), (v) => { b.pointer.y = Math.max(0, Math.min(100, v ?? 50)) / 100; }, { min: 0, max: 100 }))) : null,
+          h('p', { class: 'sci-note' }, t('page_pointer_help')))));
     return out;
   }
 
@@ -798,5 +965,7 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
     /** Undo ('undo') or redo ('redo') a change of the page; false when there is none. */
     travel,
     selected: () => selected,
+    /** The baseline grid is shown on the canvas. */
+    baseline: () => baseline,
   };
 }

@@ -2114,6 +2114,8 @@ export function initUI(procesarFn, graficarFn) {
           return r;
         })(),
         svg: serialize(svg),
+        // When it was drawn: a page warns if its data file changed after.
+        capturedAt: Date.now(),
         entries: (state.lastLegendEntries || []).map((e) => ({ ...e })),
         // Its results (value ± error), for the page's key numbers bound to them.
         results: lastRun ? flattenResults(lastRun.full.results, (c) => (c === null || c === undefined ? '' : seriesLabel(c))) : [],
