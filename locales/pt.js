@@ -2,6 +2,9 @@
 export default {
   app_title: "Vispectra",
   drop_zone: "Arraste seus espectros aqui (e uma receita .yaml, se tiver) ou clique para procurar",
+  drop_zone_recipe: "A receita «{name}» está pronta: arraste aqui seus espectros, ou clique para procurar, e ela é aplicada.",
+  drop_zone_recipe_link: "A receita do link está pronta: arraste aqui seus espectros, ou clique para procurar, e ela é aplicada.",
+  drop_zone_expects: "Dados que espera: {y} em função de {x}.",
   try_title: "Sem um arquivo à mão? Abra um caso resolvido",
   try_real: "Dados reais",
   try_simulated: "Dados simulados",

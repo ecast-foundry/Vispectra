@@ -86,7 +86,7 @@ white, invisible as a thin line, so the candidate leaves it out:
 
 | Check | Source | Vispectra | To do |
 |---|---|---|---|
-| A qualitative palette that survives colour-vision deficiency | [OI08], [W19] | ✗ See above | **A new default palette** (a decision: figures without colours in their recipe would change) |
+| A qualitative palette that survives colour-vision deficiency | [OI08], [W19] | ✓ Since 2026-12-17: Okabe–Ito without yellow (was ✗, see above) | — |
 | Ordered series (time, concentration, temperature) in a sequential scale, not in cycling hues | [W19], [CSH20] | ✗ A kinetic series of 12 spectra gets black, red, blue… and repeats dashed | **Colour by a value**: `series` time / conc / temp already exist; a perceptually uniform sequential map (viridis-like, or one hue light → dark) |
 | A colour bar for a sequential scale instead of 12 legend entries | [W19] | ✗ | With the item above: a small bar with its ticks and title |
 | No rainbow / jet maps | [CSH20] | ✓ None offered | Keep it so when the sequential maps come |

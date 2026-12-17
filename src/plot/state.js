@@ -100,7 +100,10 @@ export const state = {
   // Styles for curves drawn by the pipeline (baselines), keyed like seriesConfig.
   overlayConfig: {},
 
-  defaultColors: ['#000000', '#cc0000', '#0055cc', '#009933', '#6600cc', '#ff9900', '#00cccc', '#cc00cc'],
+  // Okabe–Ito without its yellow (1.3:1 on white), black first: every pair
+  // stays apart under simulated protan-, deutan- and tritanopia
+  // (CIEDE2000 ≥ 10.9; the old palette had 0.3). docs/figure-practice.md.
+  defaultColors: ['#000000', '#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9'],
   defaultStyles: ['solid', 'dashed', 'dotted', 'dashdot']
 };
 

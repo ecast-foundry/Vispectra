@@ -1094,6 +1094,17 @@ export function initUI(procesarFn, graficarFn) {
     const chipReport = document.getElementById('recipeReport');
     if (!chip) return;
     chip.hidden = !activeRecipe;
+    // A recipe waiting for its data (from a link, or a YAML alone): the
+    // drop zone says so, and what data it expects.
+    const zone = document.getElementById('zonaDrop');
+    if (zone) {
+      const data = activeRecipe && !columnasGlobales && !waiting ? activeRecipe.config?.data || {} : null;
+      const named = (k) => (k && t(k) !== k ? t(k) : '');
+      const x = data && named(`sci.unit.${data.x_unit}`), y = data && named(`sci.qty.${data.y_quantity}`);
+      zone.textContent = data
+        ? `${activeRecipe.source === 'link' ? t('drop_zone_recipe_link') : t('drop_zone_recipe', { name: recipeName(activeRecipe) })}${x && y ? ` ${t('drop_zone_expects', { x, y })}` : ''}`
+        : t('drop_zone');
+    }
     const shareBtn = document.getElementById('recipeChipShare');
     if (shareBtn) shareBtn.hidden = !shareTarget();
     if (!activeRecipe) { if (chipReport) chipReport.hidden = true; return; }

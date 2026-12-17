@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A recipe waiting for its data says so where you look.** Opened from a
+  link (or a YAML alone), the drop zone says the recipe is ready and what
+  data it expects ("Reflectance (%) against Wavelength (nm)").
+
 - **A recipe in the link itself.** `#r=1;x=nm;y=reflectance_pct;Rf;Km;Tb,transition=indirect`
   carries the treatment (units, columns, steps and their non-default
   parameters) without a deposit; whoever opens it applies it to their own
@@ -23,6 +27,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   calibration, SNV, d-spacing (Bragg), charge referencing in XPS and the
   Tauc plot. 58 of 85 operations now have one; the rest are definitions
   (normalizing, conversions, arithmetic on series).
+
+### Changed
+
+- **A default palette safe for colour-vision deficiency.** Okabe–Ito
+  without its yellow, black first: `#000000 #0072B2 #D55E00 #009E73
+  #CC79A7 #E69F00 #56B4E9`. In the old one, blue and magenta were the same
+  colour for a protanope (CIEDE2000 0.3); now every pair stays ≥ 10.9 apart
+  for every kind of colour vision, kept by a test. Figures whose recipe
+  sets no colours change colour; those that set them do not.
 
 ## [0.4.0] - 2026-12-17
 
