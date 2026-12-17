@@ -19,7 +19,7 @@
 import { t, hasTranslation } from '../i18n.js';
 import { h } from '../util/dom.js';
 import {
-  PAGE_FORMATS, PAGE_FORMAT_IDS, TEXT_STYLES, MM_TO_PX, resolvePage, pageAreas, snapToGrid, posterToPage, formatEstimate,
+  PAGE_FORMATS, PAGE_FORMAT_IDS, TEXT_STYLES, MM_TO_PX, resolvePage, pageAreas, snapToGrid, posterToPage, formatEstimate, orcidValid,
 } from '../services/page.js';
 import { linkFor } from '../services/link.js';
 import { PUBLIC_URL } from '../services/qr.js';
@@ -27,7 +27,7 @@ import { createHistory } from './history.js';
 import { pageTemplate, PAGE_TEMPLATE_IDS, firstResultOf } from '../services/pageTemplates.js';
 
 const KINDS = ['poster', 'sheet', 'slide', 'journal', 'abstract'];
-const ADDABLE = ['text', 'picture', 'panel', 'mosaic', 'key', 'table', 'qr', 'shape'];
+const ADDABLE = ['text', 'authors', 'picture', 'panel', 'mosaic', 'key', 'table', 'qr', 'shape'];
 
 export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, redraw, sizeNow, pictureFromFile, needQr, letter, scalePanelText = async () => 0 }) {
   let selected = null;     // id of the selected block (the first picked)
@@ -160,6 +160,7 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
     if (type === 'panel') b.panel = 1;
     if (type === 'qr') Object.assign(b, { url: get().deposit ? linkFor(PUBLIC_URL, get().deposit) : '', caption: '', at: { ...b.at, col: g.columns, cols: 1, rows: Math.min(2, b.at.rows) } });
     if (type === 'shape') Object.assign(b, { shape: 'divider', width: 1 });
+    if (type === 'authors') Object.assign(b, { authors: [{ name: t('page_new_author'), affiliations: [1], corresponding: true }], affiliations: [t('page_new_affiliation')], contact: '' });
     if (type === 'table') {
       // The first result table of the panels, or one to type.
       const first = get().panels.flatMap((p, k) => (p.tables || []).map((tb) => ({ panel: k + 1, op: tb.op, key: tb.key, ...(tb.series ? { series: tb.series } : {}) })))[0];
@@ -379,6 +380,7 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
     const what = b.type === 'text' ? String(b.text || '').split('\n')[0].slice(0, 24)
       : b.type === 'picture' ? b.src || '' : b.type === 'panel' ? letter(Math.max(1, Number(b.panel) || 1) - 1)
         : b.type === 'key' ? `${b.value ?? ''} ${b.unit ?? ''}` : b.type === 'qr' ? b.url || ''
+          : b.type === 'authors' ? (b.authors || []).map((a) => a.name).filter(Boolean).join(', ').slice(0, 24)
           : b.type === 'table' ? (b.from ? `${letter((b.from.panel || 1) - 1)} ${resultLabelOf(b.from.key)}` : String(b.text || '').split('\n')[0].slice(0, 24)) : '';
     return `${i + 1}. ${t(`page_block_${b.type}`)}${what ? ` · ${what}` : ''}`;
   }
@@ -501,6 +503,37 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
         h('div', { class: 'field-pair' }, b.from ? null : row(t('page_key_value'), textIn(b.value, (v) => { b.value = v; })), row(t('page_key_unit'), textIn(b.unit, (v) => { b.unit = v; }, { placeholder: b.from ? t('page_key_unit_auto') : '' }))),
         h('div', { class: 'sci-note' }, t(b.from ? 'page_key_bound_help' : (opts.length ? 'page_key_help' : 'page_key_none'))));
     }
+    if (b.type === 'authors') {
+      const list = Array.isArray(b.authors) ? b.authors : (b.authors = []);
+      const affs = Array.isArray(b.affiliations) ? b.affiliations : (b.affiliations = String(b.affiliations || '').split('\n').filter(Boolean));
+      const rows = h('div', { class: 'page-authors' });
+      list.forEach((a, k) => {
+        const orcid = textIn(a.orcid, (v) => { a.orcid = v.trim(); }, { placeholder: '0000-0000-0000-0000' });
+        orcid.classList.add('page-authors__orcid');
+        orcid.addEventListener('change', () => orcid.setAttribute('aria-invalid', String(!!a.orcid && !orcidValid(a.orcid))));
+        orcid.setAttribute('aria-invalid', String(!!a.orcid && !orcidValid(a.orcid)));
+        orcid.setAttribute('aria-label', `ORCID · ${a.name || k + 1}`);
+        const name = textIn(a.name, (v) => { a.name = v; }, { placeholder: t('page_author_name') });
+        name.setAttribute('aria-label', t('page_author_name'));
+        const aff = textIn(Array.isArray(a.affiliations) ? a.affiliations.join(',') : (a.affiliations ?? ''), (v) => { a.affiliations = v.split(/[,\s]+/).map(Number).filter((n) => Number.isInteger(n) && n > 0); }, { placeholder: '1,2' });
+        aff.classList.add('page-authors__aff');
+        aff.setAttribute('aria-label', t('page_author_affs'));
+        aff.title = t('page_author_affs');
+        const star = h('input', { type: 'checkbox', title: t('page_author_contact'), 'aria-label': t('page_author_contact') });
+        star.checked = !!a.corresponding;
+        star.addEventListener('change', () => { a.corresponding = star.checked; changed(); });
+        rows.append(h('div', { class: 'page-authors__row' }, name, aff, h('label', { class: 'page-authors__star', title: t('page_author_contact') }, star, '*'), orcid,
+          h('button', { type: 'button', class: 'sci-btn-icon', title: t('mosaic_remove'), 'aria-label': t('mosaic_remove'), onclick: () => { list.splice(k, 1); changed(); } }, '×')));
+      });
+      out.push(h('div', { class: 'info-field' }, h('span', {}, t('page_authors_list')), rows),
+        h('div', { class: 'samples-panel__actions' }, h('button', { type: 'button', class: 'btn-secondary', onclick: () => { list.push({ name: '', affiliations: affs.length ? [1] : [] }); changed(); } }, `+ ${t('page_author_add')}`)),
+        h('div', { class: 'info-field' }, h('span', {}, t('page_affiliations')), textIn(affs.join('\n'), (v) => { b.affiliations = v.split('\n').map((q) => q.trim()).filter(Boolean); }, { area: true, rows: 3 })),
+        h('div', { class: 'sci-note' }, t('page_affiliations_help')),
+        row(t('page_contact'), textIn(b.contact, (v) => { b.contact = v; }, { placeholder: t('page_contact_placeholder') })),
+        row(t('page_show_orcid'), check(b.show_orcid !== false, (v) => { if (v) delete b.show_orcid; else b.show_orcid = false; })),
+        row(t('page_align'), sel(['left', 'center', 'right'], b.align || 'left', (v) => { b.align = v; }, (v) => t(`title_align_${v}`))),
+        row(t('page_size_pt'), num(b.size ?? null, (v) => { if (v === null) delete b.size; else b.size = v; }, { min: 3, max: 200, step: 0.5, placeholder: String(P.theme.styles.body.size) })));
+    }
     if (b.type === 'table') {
       const opts = [];
       get().panels.forEach((p, k) => (p.tables || []).forEach((tb) => opts.push({ panel: k + 1, tb })));
@@ -582,6 +615,8 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
   function attach(svgEl, result) {
     lastResult = result;
     problems = result.problems || [];
+    // While typing the side panel stays (focus); its checks follow the page.
+    document.querySelector('.page-checks-wrap')?.replaceChildren(...checksSection());
     const k = MM_TO_PX, off = result.offset;
     const toMm = (evt) => {
       const pt = svgEl.createSVGPoint();
@@ -702,7 +737,7 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
       const undoBar = h('div', { class: 'samples-panel__actions page-undo' },
         h('button', { type: 'button', class: 'btn-secondary', disabled: !hist.canUndo(), title: 'Ctrl+Z', onclick: () => travel('undo') }, t('page_undo')),
         h('button', { type: 'button', class: 'btn-secondary', disabled: !hist.canRedo(), title: 'Ctrl+Shift+Z', onclick: () => travel('redo') }, t('page_redo')));
-      return [...pageSection(), undoBar, ...blocksSection(), ...checksSection()];
+      return [...pageSection(), undoBar, ...blocksSection(), h('div', { class: 'page-checks-wrap', 'aria-live': 'polite' }, ...checksSection())];
     },
     /** Undo ('undo') or redo ('redo') a change of the page; false when there is none. */
     travel,

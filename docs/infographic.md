@@ -107,6 +107,9 @@ and the QR are kept as they were.
 - **Blocks:**
   - text, with headings, paragraphs and bullets in our LaTeX-style
     markup, shrunk to fit if you ask;
+  - authors: each name with its affiliation numbers and * for the
+    contact, the affiliations under them, the contact e-mail and the
+    ORCID iDs (checked: a mistyped one is flagged);
   - a picture (whole or filling its box, with a caption and alt text);
   - one panel, or all panels as the mosaic;
   - a key number;
@@ -171,7 +174,14 @@ page:
   theme: {accent: "#1f4e79", font: sans}
   blocks:
     - {type: text, style: title, text: "Nitrogen-doped TiO_2", at: {col: 1, row: 1, cols: 3, rows: 2}}
-    - {type: mosaic, at: {col: 1, row: 3, cols: 3, rows: 14}}
+    - type: authors
+      authors:
+        - {name: Ana Pérez, affiliations: [1, 2], corresponding: true, orcid: 0000-0002-1825-0097}
+        - {name: Luis Gómez, affiliations: [2]}
+      affiliations: ["University A, City", "Laboratory B, Town"]
+      contact: ana@example.org
+      at: {col: 1, row: 3, cols: 3, rows: 2}
+    - {type: mosaic, at: {col: 1, row: 5, cols: 3, rows: 12}}
     - {type: key, label: "E_g (N-TiO_2)", from: {panel: 2, op: bandgap.tauc, key: band_gap, series: N-TiO2}, at: {col: 1, row: 17, cols: 1, rows: 3}}
     - {type: table, from: {panel: 1, op: peaks.find, key: peaks}, columns: [x, height, fwhm], max_rows: 6, at: {col: 2, row: 17, cols: 2, rows: 5}}
     - {type: picture, src: logo.png, alt: "Lab logo", at: {col: 3, row: 22, cols: 1, rows: 3}}

@@ -813,6 +813,8 @@ assistant can write a poster too, Area 6), and it works offline.
       **equation**, **QR** (any link, not only the data's).
 - [ ] **Authors and affiliations** with superscripts, ORCID, contact;
       **logo strip** for several institutions.
+      Done: the authors block (numbers, *, contact, ORCID checked).
+      Still: the logo strip.
 - [ ] **References**: typed or pasted BibTeX, numbered in the text, in a
       chosen style (offline: no lookup).
 - [ ] **Shapes**: lines, arrows, boxes, dividers, callouts that point at

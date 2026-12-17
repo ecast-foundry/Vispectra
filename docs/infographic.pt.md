@@ -105,6 +105,9 @@ logo e o QR ficam como estavam.
 - **Blocos:**
   - texto, com títulos, parágrafos e marcadores na nossa marcação tipo
     LaTeX, reduzido para caber se você pedir;
+  - autores: cada nome com os números de suas afiliações e * para o
+    contato, as afiliações embaixo, o e-mail de contato e os ORCID
+    (verificados: um errado é avisado);
   - uma imagem (inteira ou preenchendo sua caixa, com legenda e texto
     alternativo);
   - um painel, ou todos os painéis como o mosaico;

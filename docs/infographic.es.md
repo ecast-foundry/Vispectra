@@ -107,6 +107,9 @@ notas, el logo y el QR se conservan como estaban.
 - **Bloques:**
   - texto, con encabezados, párrafos y viñetas en nuestro marcado tipo
     LaTeX, reducido para que quepa si lo pides;
+  - autores: cada nombre con los números de sus afiliaciones y * para el
+    contacto, las afiliaciones debajo, el correo de contacto y los ORCID
+    (se comprueban: uno mal escrito se avisa);
   - una imagen (completa o llenando su caja, con pie y texto
     alternativo);
   - un panel, o todos los paneles como el mosaico;

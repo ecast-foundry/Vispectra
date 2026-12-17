@@ -2541,3 +2541,8 @@ body.is-picking #spectrumSvg { cursor: copy; }
 .page-block__outline.is-also { stroke: #2f6fde; stroke-opacity: 1; stroke-dasharray: 8 4; stroke-width: 2; }
 .page-cols { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 0.82rem; }
 .page-cols__item { display: inline-flex; align-items: center; gap: 2px; }
+.page-authors { display: flex; flex-direction: column; gap: 4px; }
+.page-authors__row { display: grid; grid-template-columns: minmax(0, 1.6fr) 3.2em auto minmax(0, 1.5fr) auto; gap: 4px; align-items: center; }
+.page-authors__row input[type="text"] { min-width: 0; width: 100%; }
+.page-authors__star { display: inline-flex; align-items: center; gap: 1px; font-weight: bold; }
+.page-authors__orcid[aria-invalid="true"] { border-color: var(--c-danger, #b42318); }

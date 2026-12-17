@@ -139,3 +139,23 @@ test('a table block: from a panel result table (chosen columns, rows cut, values
   assert.match(r.svg, /0\.412 ± 0\.013/);
   assert.ok(renderPage(page, { panelTables: [[]] }).problems.some((q) => q.code === 'PAGE_TABLE_UNBOUND'));
 });
+
+test('an authors block: names with affiliation numbers and *, the affiliations, ORCID checked', async () => {
+  const { authorsText, orcidValid } = await import('../../src/services/page.js');
+  assert.ok(orcidValid('0000-0002-1825-0097'), 'ORCID\'s own example');
+  assert.ok(orcidValid('https://orcid.org/0000-0001-5109-3700'));
+  assert.ok(!orcidValid('0000-0002-1825-0098'), 'wrong check digit');
+  const b = {
+    authors: [{ name: 'Ana Pérez', affiliations: '1,2', corresponding: true, orcid: '0000-0002-1825-0097' }, { name: 'Luis Gómez', affiliations: [2], orcid: '0000-0002-1825-0098' }],
+    affiliations: ['Uni A, City', 'Lab B, Town'], contact: 'ana@uni.example',
+  };
+  const at = authorsText(b);
+  assert.equal(at.names, 'Ana Pérez^{1,2,*}, Luis Gómez^{2}');
+  assert.equal(at.affiliations.split('\n')[0], '^{1}Uni A, City');
+  assert.match(at.affiliations, /\^\{\*\}ana@uni\.example/);
+  assert.deepEqual(at.bad, ['Luis Gómez']);
+  assert.equal(authorsText({ authors: [{ name: 'X', affiliations: [1] }], affiliations: ['Only one'] }).names, 'X', 'one affiliation: no numbers');
+  const r = renderPage({ format: 'a4', blocks: [{ type: 'authors', ...b, at: { col: 1, row: 1, cols: 3, rows: 3 } }] });
+  assert.match(r.svg, /Ana Pérez/);
+  assert.ok(r.problems.some((q) => q.code === 'PAGE_ORCID_INVALID' && q.params.name === 'Luis Gómez'));
+});

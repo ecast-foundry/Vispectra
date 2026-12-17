@@ -97,7 +97,7 @@ export const PAGE_FORMATS = {
 export const PAGE_FORMAT_IDS = [...Object.keys(PAGE_FORMATS), 'custom'];
 
 export const TEXT_STYLES = ['title', 'subtitle', 'heading', 'body', 'caption', 'label', 'key'];
-export const BLOCK_TYPES = ['text', 'picture', 'panel', 'mosaic', 'key', 'table', 'qr', 'shape'];
+export const BLOCK_TYPES = ['text', 'authors', 'picture', 'panel', 'mosaic', 'key', 'table', 'qr', 'shape'];
 
 /** Text sizes (pt) that read at the page's size: a poster from 1–2 m, a sheet in the hand. */
 function themeSizes(shortSide) {
@@ -386,6 +386,42 @@ export function layoutText(text, widthPx, sizePx, leading, measure = defaultMeas
   return { lines, lineH, height, width };
 }
 
+// ── Authors ──
+
+/** An ORCID iD written right: 0000-0000-0000-000X with its check digit (ISO 7064 11-2). */
+export function orcidValid(id) {
+  const m = /^(\d{4})-(\d{4})-(\d{4})-(\d{3}[\dX])$/.exec(String(id || '').trim().replace(/^https?:\/\/orcid\.org\//, ''));
+  if (!m) return false;
+  const d = (m[1] + m[2] + m[3] + m[4]).split('');
+  let total = 0;
+  for (const c of d.slice(0, 15)) total = (total + Number(c)) * 2;
+  const r = (12 - (total % 11)) % 11;
+  return d[15] === (r === 10 ? 'X' : String(r));
+}
+
+/**
+ * An authors block as two texts in our markup: the names with their
+ * affiliation numbers (and * for the contact), and the affiliations,
+ * the contact and the ORCID iDs, one per line.
+ *   authors: [{ name, affiliations: [1, 2] | "1,2", orcid, corresponding }]
+ *   affiliations: ["Institution, city", …]; contact: "who@where"
+ */
+export function authorsText(b) {
+  const list = (Array.isArray(b.authors) ? b.authors : []).filter((a) => isObj(a) && String(a.name || '').trim());
+  const affs = (Array.isArray(b.affiliations) ? b.affiliations : String(b.affiliations || '').split('\n')).map((a) => String(a).trim()).filter(Boolean);
+  const nums = (a) => (Array.isArray(a.affiliations) ? a.affiliations : String(a.affiliations ?? '').split(/[,\s]+/)).map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= affs.length);
+  const one = affs.length === 1;
+  const names = list.map((a) => {
+    const marks = [...(one ? [] : nums(a)), ...(a.corresponding ? ['*'] : [])];
+    return `${String(a.name).trim()}${marks.length ? `^{${marks.join(',')}}` : ''}`;
+  }).join(', ');
+  const lines = affs.map((a, i) => (one ? a : `^{${i + 1}}${a}`));
+  if (b.contact) lines.push(`^{*}${String(b.contact).trim()}`);
+  const orcids = list.filter((a) => a.orcid && b.show_orcid !== false).map((a) => `${String(a.name).trim()}: ${String(a.orcid).trim().replace(/^https?:\/\/orcid\.org\//, '')}`);
+  if (orcids.length) lines.push(`ORCID · ${orcids.join(' · ')}`);
+  return { names, affiliations: lines.join('\n'), bad: list.filter((a) => a.orcid && !orcidValid(a.orcid)).map((a) => String(a.name).trim()) };
+}
+
 /** Relative luminance (WCAG) of #rrggbb. */
 export function luminance(hex) {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -520,6 +556,43 @@ export function renderPage(rawPage, ctx = {}) {
         yy += lay.lineH;
       }
       g.push(t.join(''));
+    } else if (b.type === 'authors') {
+      // The names over their affiliations; both shrink together to fit.
+      const at = authorsText(b);
+      for (const who of at.bad) say('PAGE_ORCID_INVALID', { name: who });
+      const st = page.theme.styles.body, cap = page.theme.styles.caption;
+      const ratio = cap.size / st.size;
+      const color = HEX.test(b.color || '') ? b.color : page.theme.text;
+      const anchor = b.align === 'center' ? 'middle' : b.align === 'right' ? 'end' : 'start';
+      const tx = b.align === 'center' ? inner.x + inner.w / 2 : b.align === 'right' ? inner.x + inner.w : inner.x;
+      const lays = (pt) => {
+        const n = layoutText(at.names, L(inner.w), ptPx(pt), st.leading, measure, true);
+        const a = at.affiliations ? layoutText(at.affiliations, L(inner.w), ptPx(pt * ratio), cap.leading, measure) : { lines: [], height: 0, lineH: 0 };
+        return { n, a, height: n.height + (a.height ? a.height + ptPx(pt) * 0.4 : 0) };
+      };
+      let pt = clamp(finite(b.size, st.size), 3, 400);
+      let lay = lays(pt);
+      if (lay.height > L(inner.h) + 0.5) {
+        let lo = 3, hi = pt;
+        for (let it = 0; it < 18; it++) { const mid = (lo + hi) / 2; if (lays(mid).height <= L(inner.h)) lo = mid; else hi = mid; }
+        pt = Math.floor(lo * 2) / 2;
+        lay = lays(pt);
+      }
+      if (lay.height > L(inner.h) + 0.5) say('PAGE_TEXT_OVERFLOW', { needed: Math.round(lay.height / k + 2 * b.padding), height: Math.round(box.h) });
+      if (at.affiliations && pt * ratio < minPt * 0.75) say('PAGE_TEXT_SMALL', { size: Math.round(pt * ratio * 10) / 10, min: Math.round(minPt * 0.75) });
+      else if (at.names && pt < minPt) say('PAGE_TEXT_SMALL', { size: pt, min: minPt });
+      if (!at.names) say('PAGE_AUTHORS_EMPTY', {}, 'info');
+      let yy = Y(inner.y);
+      const put = (ly, sizePx, bold) => {
+        for (const ln of ly.lines) {
+          if (ln.gap) { yy += ly.lineH * 0.5; continue; }
+          if (ln.text) g.push(`<text x="${num(X(tx))}" y="${num(yy + sizePx * 0.92)}" text-anchor="${anchor}" font-size="${num(sizePx)}px" font-family="${esc(font)}" fill="${color}"${bold ? ' font-weight="bold"' : ''}>${richTextMarkup(ln.text, { subscripts: true })}</text>`);
+          yy += ly.lineH;
+        }
+      };
+      put(lay.n, ptPx(pt), true);
+      yy += ptPx(pt) * 0.4;
+      put(lay.a, ptPx(pt * ratio), false);
     } else if (b.type === 'picture') {
       const im = ctx.images?.[b.src] || (/^data:image\//.test(b.href || '') ? { href: b.href } : null);
       const cap = b.caption ? String(b.caption) : '';

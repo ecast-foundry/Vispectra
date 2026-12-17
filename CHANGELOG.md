@@ -42,6 +42,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rounds. The shared legend follows the panels' own legend size.
 - **Block tools on the page:** duplicate (Ctrl+D), lock, and align to the
   edges or the centre of the content area.
+- **Authors on the page.** Names with their affiliation numbers (left
+  out with one affiliation) and * for the contact, the affiliations under
+  them, the contact and the ORCID iDs, whose check digit is verified.
+  The checks follow the page while you type.
 - **Tables on the page.** Typed (cells split by `|`, or pasted from a
   spreadsheet), or bound to a panel's result table (peaks, a fit's
   parameters or components): chosen columns and rows, values ± their
