@@ -7,11 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-
-- The JavaScript API takes a `file:` URL as well as a path; its tests
-  built paths that Windows could not open (`/D:/…`).
-
 ## [0.4.1] - 2026-12-17
 
 ### Added
@@ -276,6 +271,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The JavaScript API takes a `file:` URL as well as a path; its tests
+  built paths that Windows could not open (`/D:/…`).
 - On touch screens the line-width slider was 16 px tall and the summary
   of *Write a design* 22 px: both now at least 24 px (WCAG 2.5.8).
 - The binary readers (JCAMP-DX, SPC, OMNIC, OPUS, Shimadzu) marked their
