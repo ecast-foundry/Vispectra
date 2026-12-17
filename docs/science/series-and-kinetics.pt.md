@@ -22,7 +22,8 @@ luz acesa/apagada). Esses metadados guiam as análises abaixo.
 ### Disponível agora (motor)
 
 `series.subtract`, `series.mean`, `series.track_maximum`,
-`series.isosbestic`, `series.svd`, `kinetics.conversion`,
+`series.isosbestic`, `series.svd`, `series.align`, `series.mcr_als`,
+`series.global_fit`, `kinetics.conversion`,
 `kinetics.pseudo_first_order`, `kinetics.pseudo_second_order`,
 `kinetics.zero_order`, `kinetics.langmuir_hinshelwood`, `kinetics.compare` e
 `kinetics.apparent_quantum_yield`. Como funcionam:
@@ -49,8 +50,10 @@ luz acesa/apagada). Esses metadados guiam as análises abaixo.
   ruído é o maior de duas estimativas: a partir dos espectros e a partir do
   menor valor singular. Se não coincidirem (dados suavizados), o Vispectra
   avisa que o número de espécies pode estar superestimado: faça o SVD com
-  dados sem suavizar.
-- Falta `series.align`.
+  dados sem suavizar. O ruído é tomado igual em toda parte: um UV distante
+  ruidoso ou uma troca de lâmpada inflam a contagem (61 espectros
+  sintéticos: 23 em 200–800 nm, 3 em 400–800). `range` toma só a parte bem
+  medida.
 
 ### No aplicativo
 
@@ -67,16 +70,24 @@ quais. Os tempos são guardados com as séries no YAML e a unidade como
 
 ## Peças básicas
 
-### `series.align` — Malha comum (previsto)
+### `series.align` — Malha comum
 
-- **O que é.** Reamostra todos os espectros numa mesma malha de comprimento
-  de onda (ou de energia), com interpolação linear, spline cúbica ou
-  monótona.
-- **Use quando.** Antes de subtrair, fazer médias ou analisar uma matriz de
-  espectros medidos com passos ou faixas diferentes.
-- **Cuidado.** Nunca extrapola. A malha comum é a parte em que todas as
-  faixas se sobrepõem.
-- **Fase:** S1.
+- **O que é.** Põe numa só malha espectros com faixas, passos ou lacunas
+  diferentes: a parte em que todas as faixas se sobrepõem (e `range`, se
+  dado). Dentro dela cada espectro mantém seus valores medidos; onde não os
+  tem, é interpolado dos próprios pontos: `linear`, `pchip` (monótona: não
+  ultrapassa junto a uma banda estreita; os mesmos números que o
+  `PchipInterpolator` do SciPy) ou `spline` (cúbico natural: suave, pode
+  oscilar).
+- **Use quando.** Um lote de arquivos com faixas ou passos diferentes (o
+  lote os põe na malha do primeiro arquivo e deixa vazio o que um arquivo
+  não cobre), ou espectros com uma lacuna (uma troca de detector
+  recortada). Os métodos de matriz (SVD, pontos isosbésticos, MCR-ALS,
+  ajuste global) precisam de cada espectro completo; sem isto avisam.
+- **Cuidado.** Nunca extrapola: as linhas fora da sobreposição ficam vazias
+  e os passos de série seguintes as deixam de fora. Diz quantos valores
+  preencheu e avisa quando uma lacuna mede mais de dez passos (a forma ali
+  é suposta, não medida).
 
 ### `series.subtract`, `series.divide`, `series.mean`
 
@@ -353,35 +364,70 @@ vez, como uma matriz D (espectros × comprimentos de onda).
   global.
 - **Fase:** S3.
 
-### `series.mcr_als` — Resolução multivariada de curvas (previsto)
+### `series.mcr_als` — Espécies puras (MCR-ALS)
 
-- **O que é.** Fatora D ≈ C·Sᵀ em *espectros de espécies puras* S e seus
-  *perfis de concentração* C no tempo, por mínimos quadrados alternados com
-  restrições físicas: não negatividade, fechamento (balanço de massa) e
-  unimodalidade.
-- **O que faz com seus dados.** Recupera os espectros e os perfis cinéticos
-  de espécies que você nunca isolou, como os intermediários de degradação,
-  sem precisar de um modelo cinético.
-- **Use quando.** A sobreposição de bandas torna pouco confiável a cinética
-  num só comprimento de onda. É o mais avançado em monitoramento
-  quimiométrico de reações.
-- **Cuidado.** As soluções têm **ambiguidade rotacional**: mais de um par
-  C,S ajusta igualmente bem. O Vispectra reporta a faixa de soluções
-  factíveis quando pode, e as restrições devem estar justificadas.
-  Inicialize a partir do SVD ou de espectros conhecidos.
-- **Fase:** S4 · **Ref.** Tauler, *Chemom. Intell. Lab. Syst.* 30 (1995) 133;
-  de Juan & Tauler, *Anal. Chim. Acta* 500 (2003) 195.
+- **O que é.** D ≈ C·Sᵀ sem modelo cinético: os espectros das espécies (S)
+  e quanto há de cada uma em cada espectro (C), por mínimos quadrados
+  alternados. Cada passo é um ajuste não negativo (Lawson–Hanson);
+  `closure` (as quantidades somam um: só se o total se conserva e todas as
+  espécies absorvem) e `unimodal` (um intermediário sobe uma vez e desce)
+  são opcionais. Parte dos comprimentos de onda mais puros (SIMPLISMA).
+  `components` é o número de espécies: tire-o da SVD.
+- **O que reporta.** Por espécie: onde o espectro tem seu máximo, quando
+  abunda mais e sua ambiguidade. A parte sem explicar (falta de ajuste, %)
+  ao lado da do mesmo número de componentes sem restrições: se as
+  restrições custam muito mais, alguma não vale. Os espectros são
+  desenhados sobre os dados; as quantidades contra o tempo, nos resultados.
+- **Cuidado.** A solução não é única (ambiguidade rotacional). Para duas
+  espécies o Vispectra calcula todo o conjunto de soluções não negativas
+  (Lawton–Sylvestre) e desenha os limites inferior e superior de cada
+  espectro; uma espécie fica fixa só onde está sozinha em algum tempo ou
+  comprimento de onda. Avisa quando a faixa passa de 10 %. Com três ou mais
+  a faixa não é calculada, e ele diz isso.
+- **Testado.** A → B → C feito com perfis conhecidos: cada perfil volta com
+  menos de 0,03 de erro com fechamento. A → B: os espectros verdadeiros
+  dentro das faixas; a do reagente mede 0,2 % (está sozinho em t = 0), a do
+  produto 4 %. Azul de metileno real (cinco espectros, 0–120 min, a pasta
+  `mb_kinetics_one_file_per_time`): duas espécies, o corante (664 nm, faixa
+  de 4 %) e uma segunda de espectro indeterminado (faixa de 98 %): os
+  dados dizem que algo fica, não o quê.
+- **Ref.** Tauler, *Chemom. Intell. Lab. Syst.* 30 (1995) 133; de Juan &
+  Tauler, *Anal. Chim. Acta* 500 (2003) 195; Lawton & Sylvestre,
+  *Technometrics* 13 (1971) 617; Windig & Guilment, *Anal. Chem.* 63 (1991)
+  1425.
 
-### `series.global_fit` — Análise cinética global / de alvo (previsto)
+### `series.global_fit` — Ajuste cinético global
 
-- **O que é.** Ajusta um **modelo cinético** (A → B, A → B → C, caminhos
-  paralelos) à matriz D inteira de uma vez. As constantes de velocidade são
-  compartilhadas entre todos os comprimentos de onda, e os espectros das
-  espécies são resolvidos de forma linear em cada iteração.
-- **O que faz com seus dados.** Devolve as constantes de velocidade ± EP e
-  os espectros associados a cada espécie.
-- **Use quando.** Você tem uma hipótese mecanística e quer testá-la com
-  todos os dados, não só com um comprimento de onda. Compare modelos com
-  AIC/BIC.
-- **Fase:** S4 · **Ref.** van Stokkum, Larsen & van Grondelle, *Biochim.
-  Biophys. Acta* 1657 (2004) 82.
+- **O que é.** Um modelo cinético ajustado a todos os comprimentos de onda
+  de uma vez. As constantes são compartilhadas; o espectro de cada espécie
+  é resolvido de forma linear a cada tentativa (projeção de variáveis).
+  Modelos (`model`): `one_exp` (A →), `a_to_b`, `a_to_b_to_c`, `two_exp`
+  (dois decaimentos independentes: espectros associados a cada
+  decaimento); `offset` acrescenta um espectro que não muda (só com
+  `one_exp` e `two_exp`: os sequenciais já terminam num). Os tempos vêm da
+  série; `light_on` deixa de fora a fase escura. `range` toma só parte
+  de x.
+- **O que reporta.** Cada k ± EP (o EP coincide com a dispersão de 40
+  repetições de Monte Carlo com menos de 5 % de diferença) e sua meia-vida,
+  a parte sem explicar, o AIC (compare modelos com os mesmos dados: mais
+  baixo por mais de ~10 é claro) e os espectros das espécies sobre os
+  dados.
+- **Cuidado.** Avisa quando o resíduo ainda tem um espectro que muda no
+  tempo (falta uma espécie), quando o espectro de uma espécie sai negativo,
+  quando uma constante quase não atua no tempo medido ou acaba antes do
+  segundo espectro, e quando seu erro passa de 30 %. Em A → B → C, k₁ e k₂
+  trocadas ajustam exatamente igual com outros espectros: o Vispectra fica
+  com a ordem cujos espectros não saem negativos, e diz isso.
+- **Testado.** A → B → C feito com 0,12 e 0,04 min⁻¹: 0,1199 ± 0,0002 e
+  0,0397 ± 0,0001; A → B sobre os mesmos dados é marcado (sobra estrutura,
+  AIC 27 000 mais alto). Fotodescoloração de azul de metileno
+  (`uvvis_kinetics_MB_photobleaching.csv`, feita com 1,6×10⁻³ s⁻¹; receita
+  [`uvvis_analisis_global.yaml`](../../examples/recipes/uvvis_analisis_global.yaml)):
+  A → B em 400–800 nm, (1,6004 ± 0,0003)×10⁻³ s⁻¹. A SVD encontra um
+  terceiro componente: o espalhamento que cresce. A → B → C o toma com um
+  AIC mais baixo, mas sua segunda constante sai com ±450 % e é marcada: um
+  AIC mais baixo não o torna espécie. Azul de metileno real (cinco
+  espectros): A → B, k = 0,0140 min⁻¹, 0,4 % sem explicar; um só
+  decaimento até zero deixa 4 % e estrutura: o corante não chega a zero.
+- **Ref.** van Stokkum, Larsen & van Grondelle, *Biochim. Biophys. Acta*
+  1657 (2004) 82; Golub & Pereyra, *Inverse Problems* 19 (2003) R1.

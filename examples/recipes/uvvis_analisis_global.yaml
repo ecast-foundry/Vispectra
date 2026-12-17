@@ -1,0 +1,36 @@
+# Toda la serie a la vez: cuántas especies hay, un modelo cinético global y las especies puras.
+# Ejemplo: examples/uv-vis/synthetic/uvvis_kinetics_MB_photobleaching.csv (sintético, hecho con
+# examples/tools/generate_gallery.js: azul de metileno que decae con k = 1.6×10⁻³ s⁻¹ hacia un producto
+# con banda en 520 nm, más una dispersión que crece con el tiempo).
+# Se usa 400–800 nm: por debajo, el ruido del UV lejano y el salto de lámpara en 350 nm inflan la SVD.
+# Resultado: SVD, 3 componentes; A → B global, k = (1.6004 ± 0.0003)×10⁻³ s⁻¹, sin estructura en el
+# residuo; MCR-ALS con 2 especies: el azul de metileno (máximo en 662 nm, espectro casi único) y un
+# producto (520 nm) cuyo espectro es ambiguo, porque nunca está solo.
+# El tercer componente de la SVD es la dispersión que crece: A → B → C ajusta un poco mejor, pero su
+# segunda constante sale con ±450 % y Vispectra lo dice. No es una especie, es la turbidez.
+recipe:
+  name: UV-Vis — análisis global
+  description: SVD, ajuste cinético global A → B y MCR-ALS sobre toda la serie, en 400–800 nm.
+
+data:
+  x_unit: nm
+  y_quantity: absorbance
+
+columns:
+  x: 'wavelength|longitud|nm'
+  y: {match: '^t_'}
+times: header                          # t_30s → 30 s
+labels: {replace: '^t_(\d+)s$', with: '$1 s'}
+
+pipeline:
+  - {type: series.svd, range: [400, 800]}
+  - {type: series.global_fit, model: a_to_b, range: [400, 800]}
+  - {type: series.mcr_als, components: 2, range: [400, 800]}
+
+axis:
+  x: {label: 'Longitud de onda (nm)'}
+  y: {label: 'Absorbancia'}
+
+highlight:
+  series: ends
+  others: fade

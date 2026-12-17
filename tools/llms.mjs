@@ -159,6 +159,7 @@ export const EXAMPLES = {
   'raman_area_banda.yaml': 'Raman: crop, spikes out, arPLS background, the area of one band.',
   'raman_minerales.yaml': 'Raman of minerals: cosmic rays out, fluorescence removed (arPLS), normalised, peaks marked.',
   'solo_tratamiento.yaml': 'Only a treatment (no style), to apply to any figure.',
+  'uvvis_analisis_global.yaml': 'A whole kinetic series at once: SVD, global A → B fit with k ± SE, MCR-ALS pure species with their ambiguity.',
   'uvvis_cinetica_fotodegradacion.yaml': 'UV-Vis photodegradation kinetics: lamp step corrected, smoothing, baseline, pseudo-first-order fit of the main band.',
   'xrd_patron.yaml': 'XRD pattern: background (amorphous halo) removed with arPLS, peaks marked.',
   'xrd_tio2.yaml': 'XRD of TiO₂: anatase/rutile fractions (Zhang & Banfield), crystallite size (Scherrer) and d-spacings.',

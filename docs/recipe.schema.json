@@ -2898,6 +2898,40 @@
           "additionalProperties": false
         },
         {
+          "title": "Ag — Common grid",
+          "description": "Spectra with different ranges, steps or gaps on one grid: the overlap of all of them, each keeping its measured values and interpolated from its own points where it has none. Never extrapolates. Needed before SVD, isosbestic points, MCR-ALS or a global fit.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "series.align"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "method": {
+              "enum": [
+                "linear",
+                "pchip",
+                "spline"
+              ],
+              "default": "linear"
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
           "title": "Su — Difference spectra",
           "description": "Each spectrum minus a reference (the first by default): shows only what changes.",
           "type": "object",
@@ -3047,6 +3081,107 @@
               "type": "integer",
               "minimum": 1,
               "default": 3
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Mc — Pure species (MCR-ALS)",
+          "description": "The whole series split into the spectra of the species and how much of each there is in each spectrum, without a kinetic model: alternating least squares, non-negative, optionally with closure and unimodal profiles. A solution is not unique: for two species it shows the band of spectra that fit as well.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "series.mcr_als"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "components": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6
+            },
+            "non_negative": {
+              "type": "boolean",
+              "default": true
+            },
+            "closure": {
+              "type": "boolean",
+              "default": false
+            },
+            "unimodal": {
+              "type": "boolean",
+              "default": false
+            },
+            "max_iter": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 2000,
+              "default": 200
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "components"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Gf — Global kinetic fit",
+          "description": "A kinetic model (A →, A → B, A → B → C, two decays) fitted to every wavelength at once: shared rate constants ± SE, the spectrum of each species, AIC to compare models. Says when the residual still has structure or a species spectrum goes negative.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "series.global_fit"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "model": {
+              "enum": [
+                "one_exp",
+                "a_to_b",
+                "a_to_b_to_c",
+                "two_exp"
+              ],
+              "default": "a_to_b"
+            },
+            "offset": {
+              "type": "boolean",
+              "default": false
+            },
+            "light_on": {
+              "type": "number",
+              "default": 0
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
             }
           },
           "required": [

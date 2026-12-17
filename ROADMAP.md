@@ -257,6 +257,16 @@ Operations are pure functions in `src/processor.js` (per
 - [x] Pipeline configuration in YAML (extend the current schema with a
       `pipeline:` block)
 
+**The whole series as a matrix (v0.3.1):**
+- [x] Common grid for spectra with different ranges, steps or gaps
+      (`series.align`; linear, PCHIP as SciPy, natural spline)
+- [x] MCR-ALS: pure species without a kinetic model, non-negative,
+      closure and unimodality optional, the feasible band for two species
+      (`series.mcr_als`)
+- [x] Global kinetic fit: A →, A → B, A → B → C, two decays, shared rate
+      constants ± SE (checked by Monte Carlo), AIC, residual structure
+      (`series.global_fit`)
+
 **Calibration (v0.3.0):**
 - [x] Linear, quadratic, and linear-through-zero fits
 - [x] LOD, LOQ, residuals, standard errors per sample
@@ -853,7 +863,7 @@ follows [SemVer](https://semver.org/).
 | `v0.2.2` | SPC (Galactic/GRAMS) and OMNIC SPA read; solved cases on the empty screen; kinetic k units per order; batch series by temperature | **Released** 2026-12-16 |
 | `v0.2.3` | Bruker OPUS and Shimadzu read; double click / "Open with" in the desktop app; Ctrl+K; recipes checked against a schema; finer legend; axis numbers that never touch | **Released** 2026-12-16 |
 | `v0.3.0` | Recipes as a language: a recipe waits for its data, opens archives and downloads them (Zenodo; Drive and OneDrive in the desktop app); many files with a few recipes; links and QR (`#doi=`, `vispectra://`), the QR on posters; package for Zenodo; stacked panels, common factor ×10ⁿ, log axes; safer links (pattern checks, a web CSP) | **Released** 2026-12-16 |
-| `v0.3.1` | Technique recipes and tutorials (XRD and Raman first: d-spacing, Scherrer, Williamson–Hall, anatase/rutile, Kα₂, band ratios — done; fluorescence: Stern–Volmer, quantum yield — done; XPS: charge, Shirley, doublets, atomic % — done; electrochemistry: CV peaks, scan rate, Tafel — done; Caglioti, PL Arrhenius, UV-Vis titrations, photocatalysis comparison and AQY, Tougaard and VAMAS, Cottrell and Koutecký–Levich, EIS fitting — done; tutorials last), interactive baseline anchors, copy summary | in progress |
+| `v0.3.1` | Technique recipes and tutorials (XRD and Raman first: d-spacing, Scherrer, Williamson–Hall, anatase/rutile, Kα₂, band ratios — done; fluorescence: Stern–Volmer, quantum yield — done; XPS: charge, Shirley, doublets, atomic % — done; electrochemistry: CV peaks, scan rate, Tafel — done; Caglioti, PL Arrhenius, UV-Vis titrations, photocatalysis comparison and AQY, Tougaard and VAMAS, Cottrell and Koutecký–Levich, EIS fitting, common grid, MCR-ALS and global kinetic fits — done; tutorials last), interactive baseline anchors, copy summary | in progress |
 | `v0.4.0` | Design workbench: posters, figures and graphical abstracts made of blocks (text, pictures, key numbers, tables) on real formats, with preflight and print-ready PDF (Area 7) | planned |
 | `v0.5.0` | Multi-technique validation (XRD, Raman, IR, XPS) | planned |
 | `v1.0.0` | Stable, public API, full docs, DOI per release | planned |

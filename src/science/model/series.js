@@ -67,3 +67,13 @@ export function requireTimes(series, op) {
   if (missing.length) throw new ScienceError('SCI_TIME_REQUIRED', { op, rows: missing });
   return t;
 }
+
+/** The same series over x inside [lo, hi] only (range null: unchanged). */
+export function seriesInRange(series, range) {
+  if (!Array.isArray(range) || range.length !== 2) return series;
+  const lo = Math.min(...range), hi = Math.max(...range);
+  const keep = [];
+  series.x.forEach((v, i) => { if (v >= lo && v <= hi) keep.push(i); });
+  if (keep.length < 2) throw new ScienceError('SCI_EMPTY_RANGE', { op: 'series', from: lo, to: hi });
+  return createSeries({ ...series, x: keep.map((i) => series.x[i]), Y: series.Y.map((y) => keep.map((i) => y[i])) });
+}

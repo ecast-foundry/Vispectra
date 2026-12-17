@@ -12,6 +12,8 @@ import { trackMaximum } from '../series/track.js';
 import { isosbestic } from '../series/isosbestic.js';
 import { seriesSvd } from '../series/svd.js';
 import { seriesSubtract, seriesMean, seriesStack } from '../series/arithmetic.js';
+import { seriesAlign } from '../series/align.js';
+import { mcrAls, globalFit } from '../series/multivariate.js';
 import { conversion, kineticsFit, langmuirHinshelwood } from '../series/kinetics.js';
 import { compareRuns, apparentQuantumYield } from '../series/photocatalysis.js';
 import { calibrationLine, calibrationQuadratic, figuresOfMerit, calibrationInverse, cls } from '../series/calibration.js';
@@ -26,6 +28,9 @@ const signalParams = {
   calibration_intercept: { type: 'number', default: 0 },
 };
 
+register({ id: 'series.align', kind: S, version: 1, missing: 'propagate',
+  params: { method: { type: 'enum', values: ['linear', 'pchip', 'spline'], default: 'linear' }, range: { type: 'range' } },
+  run: seriesAlign });
 register({ id: 'series.subtract', kind: S, version: 1, missing: 'propagate',
   params: { reference: { type: 'enum', values: ['first', 'last', 'index'], default: 'first' }, index: { type: 'integer', default: 1, min: 1 } },
   run: seriesSubtract });
@@ -40,7 +45,27 @@ register({ id: 'series.isosbestic', kind: S, version: 1, missing: 'require-compl
   params: { window: { type: 'integer', default: 5, min: 2 }, k_sigma: { type: 'number', default: 4, exclusiveMin: 0 } },
   run: isosbestic });
 register({ id: 'series.svd', kind: S, version: 1, missing: 'require-complete',
-  params: { components: { type: 'integer', default: 3, min: 1 } }, run: seriesSvd });
+  params: { components: { type: 'integer', default: 3, min: 1 }, range: { type: 'range' } }, run: seriesSvd });
+const MCR = ['mcr_1', 'mcr_2', 'mcr_3', 'mcr_4', 'mcr_5', 'mcr_6', 'mcr_1_min', 'mcr_1_max', 'mcr_2_min', 'mcr_2_max'];
+register({ id: 'series.mcr_als', kind: S, version: 1, missing: 'require-complete',
+  overlays: MCR,
+  params: {
+    components: { type: 'integer', required: true, min: 1, max: 6 },
+    non_negative: { type: 'boolean', default: true },
+    closure: { type: 'boolean', default: false },
+    unimodal: { type: 'boolean', default: false },
+    max_iter: { type: 'integer', default: 200, min: 10, max: 2000 },
+    range: { type: 'range' },
+  },
+  run: mcrAls });
+register({ id: 'series.global_fit', kind: S, version: 1, missing: 'require-complete', overlays: ['global_A', 'global_B', 'global_C', 'global_D'],
+  params: {
+    model: { type: 'enum', values: ['one_exp', 'a_to_b', 'a_to_b_to_c', 'two_exp'], default: 'a_to_b' },
+    offset: { type: 'boolean', default: false },
+    light_on: { type: 'number', default: 0 },
+    range: { type: 'range' },
+  },
+  run: globalFit });
 
 register({ id: 'kinetics.conversion', kind: S, version: 1, missing: 'propagate', params: signalParams,
   run: (s, p) => conversion(s, p) });

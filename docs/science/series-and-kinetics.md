@@ -22,7 +22,8 @@ replicate, light on/off). That metadata drives the analyses below.
 ### Available now (engine)
 
 `series.subtract`, `series.mean`, `series.track_maximum`,
-`series.isosbestic`, `series.svd`, `kinetics.conversion`,
+`series.isosbestic`, `series.svd`, `series.align`, `series.mcr_als`,
+`series.global_fit`, `kinetics.conversion`,
 `kinetics.pseudo_first_order`, `kinetics.pseudo_second_order`,
 `kinetics.zero_order`, `kinetics.langmuir_hinshelwood`, `kinetics.compare`
 and `kinetics.apparent_quantum_yield`. How they work:
@@ -47,7 +48,9 @@ and `kinetics.apparent_quantum_yield`. How they work:
   the larger of two estimates, from the spectra and from the smallest
   singular value. When they disagree (smoothed data), Vispectra warns that the
   number of species may be overestimated: run the SVD on unsmoothed data.
-- `series.align` is still to come.
+  The noise is taken as the same everywhere: a noisy far UV or a lamp
+  switch inflates the count (61 synthetic spectra: 23 over 200–800 nm, 3
+  over 400–800). `range` takes only the part that is measured well.
 
 ### In the app
 
@@ -63,15 +66,23 @@ Times are saved with the series in the YAML, and the unit as `data.time_unit`.
 
 ## Building blocks
 
-### `series.align` — Common grid (planned)
+### `series.align` — Common grid
 
-- **What it is.** Resamples every spectrum onto one wavelength (or energy)
-  grid, using linear, cubic-spline or monotone interpolation.
-- **Use it when.** Before subtracting, averaging or analysing a matrix of
-  spectra recorded with different steps or ranges.
-- **Watch out.** It never extrapolates. The common grid is the overlap of all
-  the ranges.
-- **Phase:** S1.
+- **What it is.** Puts spectra with different ranges, steps or gaps on one
+  grid: the overlap of all their ranges (and `range`, if given). Inside it
+  each spectrum keeps its measured values; where it has none, it is
+  interpolated from its own points: `linear`, `pchip` (monotone: no
+  overshoot next to a sharp band; the same numbers as SciPy's
+  `PchipInterpolator`) or `spline` (natural cubic: smooth, may ring).
+- **Use it when.** A batch of files with different ranges or steps (the
+  batch puts them on the first file's grid and leaves empty what a file
+  does not cover), or spectra with a gap (a detector changeover cut out).
+  The matrix methods (SVD, isosbestic points, MCR-ALS, global fit) need
+  every spectrum complete; without it they say so.
+- **Watch out.** It never extrapolates: the rows outside the overlap are
+  left empty and the later series steps leave them out. It says how many
+  values it filled and warns when a gap is more than ten steps wide (the
+  shape there is guessed, not measured).
 
 ### `series.subtract`, `series.divide`, `series.mean`
 
@@ -342,32 +353,68 @@ wavelength of every spectrum** at once, as a matrix D (spectra × wavelengths).
   Always do this before MCR-ALS or global fitting.
 - **Phase:** S3.
 
-### `series.mcr_als` — Multivariate curve resolution (planned)
+### `series.mcr_als` — Pure species (MCR-ALS)
 
-- **What it is.** Factorizes D ≈ C·Sᵀ into *pure-species spectra* S and their
-  *concentration profiles* C over time, by alternating least squares under
-  physical constraints: non-negativity, closure (mass balance) and
-  unimodality.
-- **What it does to your data.** Recovers spectra and kinetic profiles of
-  species you never isolated, such as degradation intermediates, without a
-  kinetic model.
-- **Use it when.** Overlapping bands make single-wavelength kinetics
-  unreliable. It is the state of the art in chemometric reaction monitoring.
-- **Watch out.** Solutions have **rotational ambiguity**: more than one C,S
-  pair fits equally well. Vispectra reports the feasible band of solutions
-  when it can, and the constraints must be justified. Initialize from SVD or
-  from known spectra.
-- **Phase:** S4 · **Ref.** Tauler, *Chemom. Intell. Lab. Syst.* 30 (1995) 133;
-  de Juan & Tauler, *Anal. Chim. Acta* 500 (2003) 195.
+- **What it is.** D ≈ C·Sᵀ without a kinetic model: the spectra of the
+  species (S) and how much of each is in each spectrum (C), by alternating
+  least squares. Each step is a non-negative least squares (Lawson–Hanson);
+  `closure` (the amounts sum to one: only if the total is conserved and
+  every species absorbs) and `unimodal` (an intermediate rises once and
+  falls) are optional. It starts from the purest wavelengths (SIMPLISMA).
+  `components` is the number of species: take it from the SVD.
+- **What it reports.** Per species: where its spectrum peaks, when it is
+  most abundant, and its ambiguity. The unexplained part (lack of fit, %)
+  beside that of the same number of components without constraints: when
+  the constraints cost much more, one of them does not hold. The spectra
+  are drawn over the data; the amounts against time in the results.
+- **Watch out.** A solution is not unique (rotational ambiguity). For two
+  species Vispectra computes the whole set of non-negative solutions
+  (Lawton–Sylvestre) and draws each spectrum's lower and upper limits; a
+  species is pinned down only where it is alone at some time or
+  wavelength. It warns when the band is wider than 10 %. With three or more
+  the band is not computed, and it says so.
+- **Checked.** A → B → C made with known profiles: each profile back within
+  0.03 with closure. A → B: the true spectra inside the bands; the
+  reactant's band 0.2 % wide (it is alone at t = 0), the product's 4 %.
+  Real methylene blue (five spectra, 0–120 min, the folder
+  `mb_kinetics_one_file_per_time`): two species, the dye (664 nm, band
+  4 %) and a second one whose spectrum is undetermined (band 98 %): the
+  data say something stays, not what.
+- **Ref.** Tauler, *Chemom. Intell. Lab. Syst.* 30 (1995) 133; de Juan &
+  Tauler, *Anal. Chim. Acta* 500 (2003) 195; Lawton & Sylvestre,
+  *Technometrics* 13 (1971) 617; Windig & Guilment, *Anal. Chem.* 63 (1991)
+  1425.
 
-### `series.global_fit` — Global / target kinetic analysis (planned)
+### `series.global_fit` — Global kinetic fit
 
-- **What it is.** Fits a **kinetic model** (A → B, A → B → C, parallel paths)
-  to the whole matrix D at once. The rate constants are shared across all
-  wavelengths, and the species spectra are solved linearly at each iteration.
-- **What it does to your data.** Returns rate constants ± SE and the
-  species-associated spectra.
-- **Use it when.** You have a mechanistic hypothesis and want it tested with
-  all the data, not just one wavelength. Compare models with AIC/BIC.
-- **Phase:** S4 · **Ref.** van Stokkum, Larsen & van Grondelle, *Biochim.
-  Biophys. Acta* 1657 (2004) 82.
+- **What it is.** A kinetic model fitted to every wavelength at once. The
+  rate constants are shared; the spectrum of each species is solved
+  linearly for each trial (variable projection). Models (`model`):
+  `one_exp` (A →), `a_to_b`, `a_to_b_to_c`, `two_exp` (two independent
+  decays: decay-associated spectra); `offset` adds a spectrum that does not
+  change (only with `one_exp` and `two_exp`: the sequential ones already end
+  on one). Times from the series; `light_on` leaves out the dark phase.
+  `range` takes only part of x.
+- **What it reports.** Each k ± SE (the SE agrees with the scatter of 40
+  Monte Carlo repetitions within 5 %) and its half-life, the unexplained
+  part, AIC (compare models on the same data: lower by more than ~10 is
+  clear), and the species spectra over the data.
+- **Watch out.** It warns when the residual still holds a spectrum that
+  changes in time (a missing species), when a species spectrum goes
+  negative, when a rate is barely active in the measured time or over
+  before the second spectrum, and when a rate's error is over 30 %. In
+  A → B → C, k₁ and k₂ swapped fit exactly as well with other spectra:
+  Vispectra keeps the order whose spectra are not negative, and says so.
+- **Checked.** A → B → C made with 0.12 and 0.04 min⁻¹: 0.1199 ± 0.0002 and
+  0.0397 ± 0.0001; A → B on the same data flagged (structure left, AIC
+  27 000 higher). Methylene blue bleaching
+  (`uvvis_kinetics_MB_photobleaching.csv`, made with 1.6×10⁻³ s⁻¹; recipe
+  [`uvvis_analisis_global.yaml`](../../examples/recipes/uvvis_analisis_global.yaml)):
+  A → B over 400–800 nm, (1.6004 ± 0.0003)×10⁻³ s⁻¹. The SVD finds a third
+  component: the scattering that grows. A → B → C takes it with a lower AIC,
+  but its second rate comes with ±450 % and is flagged: a lower AIC does
+  not make it a species. Real methylene blue (five spectra): A → B,
+  k = 0.0140 min⁻¹, 0.4 % unexplained; one decay to zero leaves 4 % and
+  structure: the dye does not go to zero.
+- **Ref.** van Stokkum, Larsen & van Grondelle, *Biochim. Biophys. Acta*
+  1657 (2004) 82; Golub & Pereyra, *Inverse Problems* 19 (2003) R1.

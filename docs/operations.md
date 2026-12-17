@@ -499,6 +499,13 @@ A potential step: current against t^-½ over a window (skip the charging at the 
 
 ## Series (they work across several curves: kinetics, calibration, SVD…)
 
+### `series.align`: Common grid (Ag)
+
+Spectra with different ranges, steps or gaps on one grid: the overlap of all of them, each keeping its measured values and interpolated from its own points where it has none. Never extrapolates. Needed before SVD, isosbestic points, MCR-ALS or a global fit.
+
+- `method` (`linear` \| `pchip` \| `spline`, default `"linear"`): Method
+- `range` (range): Range
+
 ### `series.subtract`: Difference spectra (Su)
 
 Each spectrum minus a reference (the first by default): shows only what changes.
@@ -535,6 +542,27 @@ Where all spectra cross (A → B); reports when a spectrum stops crossing.
 Singular values against the noise: 1 = disappearance only, 2 = A → B, 3+ = more species. Use unsmoothed data.
 
 - `components` (integer, default `3`, ≥ 1): Components to keep
+- `range` (range): Range
+
+### `series.mcr_als`: Pure species (MCR-ALS) (Mc)
+
+The whole series split into the spectra of the species and how much of each there is in each spectrum, without a kinetic model: alternating least squares, non-negative, optionally with closure and unimodal profiles. A solution is not unique: for two species it shows the band of spectra that fit as well.
+
+- `components` (integer, required, ≥ 1, ≤ 6): Components to keep
+- `non_negative` (boolean, default `true`): Non-negative
+- `closure` (boolean, default `false`): Use it only when the total amount is conserved and every species absorbs.
+- `unimodal` (boolean, default `false`): Each amount rises to one maximum and then only falls (an intermediate).
+- `max_iter` (integer, default `200`, ≥ 10, ≤ 2000): Max. iterations
+- `range` (range): Range
+
+### `series.global_fit`: Global kinetic fit (Gf)
+
+A kinetic model (A →, A → B, A → B → C, two decays) fitted to every wavelength at once: shared rate constants ± SE, the spectrum of each species, AIC to compare models. Says when the residual still has structure or a species spectrum goes negative.
+
+- `model` (`one_exp` \| `a_to_b` \| `a_to_b_to_c` \| `two_exp`, default `"a_to_b"`): Model
+- `offset` (boolean, default `false`): A spectrum that does not change (one_exp, two_exp); A → B and A → B → C already end on one.
+- `light_on` (number, default `0`): Spectra before this time are the dark (adsorption) phase.
+- `range` (range): Range
 
 ### `kinetics.conversion`: C/C₀ and degradation % (Cn)
 

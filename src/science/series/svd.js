@@ -18,6 +18,7 @@ import { median, noiseSigma } from '../core/stats.js';
 import { requireComplete } from '../core/grid.js';
 import { symmetricEigen } from '../core/linalg/eig.js';
 import { makeResult } from '../model/result.js';
+import { seriesInRange } from '../model/series.js';
 
 /** Singular values of the m×n matrix whose rows are Y (descending). */
 export function singularValues(Y) {
@@ -35,8 +36,9 @@ export function singularValues(Y) {
   return { values: Float64Array.from(values, (v) => Math.sqrt(Math.max(0, v))), U: vectors };
 }
 
-export function seriesSvd(series, { components = 3 } = {}) {
+export function seriesSvd(whole, { components = 3, range = null } = {}) {
   const op = 'series.svd';
+  const series = seriesInRange(whole, range);
   const m = series.Y.length, n = series.x.length;
   if (m < 2) throw new ScienceError('SCI_TOO_FEW_SPECTRA', { op, n: m, required: 2 });
   series.Y.forEach((y) => requireComplete(y, op));

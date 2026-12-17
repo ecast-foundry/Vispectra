@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The whole series at once: common grid, MCR-ALS, global kinetic fits.**
+  `series.align` puts spectra with different ranges, steps or gaps on the
+  grid they share (linear, PCHIP with SciPy's numbers, natural spline),
+  never extrapolating. `series.mcr_als` splits a series into the spectra
+  of its species and their amounts, non-negative, with closure and
+  unimodal profiles optional; for two species it draws the band of
+  spectra that fit equally well (Lawton–Sylvestre) and says when it is
+  wide. `series.global_fit` fits A →, A → B, A → B → C or two decays to
+  every wavelength at once: rate constants ± SE (as wide as 40 Monte Carlo
+  repetitions), species spectra, AIC, and a warning when the residual
+  still holds a species. `series.svd` takes a `range`. Recipe
+  `uvvis_analisis_global.yaml`.
 - **For AI assistants:** `llms.txt` on the site (llmstxt.org v2.1): what
   Vispectra does, how an assistant drives it (it writes a recipe; there is
   no API), the rules it should keep, and links to the guide in Markdown.

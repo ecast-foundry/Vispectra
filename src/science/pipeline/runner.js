@@ -156,8 +156,10 @@ export function runSeriesPipeline(series, steps) {
       } else {
         checkRequires(op, current);
         const r = op.run(current, params);
-        if (r && r.series) current = r.series;
-        else {
+        if (r && r.series) {
+          current = r.series;
+          (r.diagnostics || []).forEach((d) => out.diagnostics.push(tag(d)));
+        } else {
           out.results.push({ step: index, op: op.id, result: r });
           (r.diagnostics || []).forEach((d) => out.diagnostics.push(tag(d)));
         }

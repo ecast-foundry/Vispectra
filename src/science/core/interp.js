@@ -4,6 +4,8 @@
 // Interpolation on ascending abscissae.
 //   - linear(xs, ys, xq)            piecewise linear, linear extrapolation
 //   - naturalCubicSpline(xs, ys)    C² spline with zero end curvature
+//   - pchip(xs, ys)                 monotone cubic (Fritsch–Carlson): no
+//                                   overshoot between points
 // ============================================================
 
 import { ScienceError } from './errors.js';
@@ -78,6 +80,50 @@ export function naturalCubicSpline(xs, ys) {
       + ((A ** 3 - A) * M[i] + (B ** 3 - B) * M[i + 1]) * (h * h) / 6;
   };
 
+  return (xq) => {
+    if (typeof xq === 'number') return one(xq);
+    const out = new Float64Array(xq.length);
+    for (let k = 0; k < xq.length; k++) out[k] = one(xq[k]);
+    return out;
+  };
+}
+
+/**
+ * Monotone piecewise cubic Hermite (Fritsch & Carlson, SIAM J. Numer.
+ * Anal. 17 (1980) 238; end slopes as in MATLAB/SciPy pchip). Between two
+ * points it never goes beyond them: no ringing next to a sharp band.
+ * Returns an evaluator; outside [xs[0], xs[n−1]] it holds the end slope.
+ */
+export function pchip(xs, ys) {
+  const n = xs.length;
+  if (n < 2) throw new ScienceError('SCI_TOO_FEW_POINTS', { n, required: 2 });
+  const h = new Float64Array(n - 1), del = new Float64Array(n - 1), d = new Float64Array(n);
+  for (let i = 0; i < n - 1; i++) { h[i] = xs[i + 1] - xs[i]; del[i] = (ys[i + 1] - ys[i]) / h[i]; }
+  if (n === 2) { d[0] = d[1] = del[0]; }
+  else {
+    for (let i = 1; i < n - 1; i++) {
+      if (del[i - 1] * del[i] <= 0) d[i] = 0;
+      else {
+        const w1 = 2 * h[i] + h[i - 1], w2 = h[i] + 2 * h[i - 1];
+        d[i] = (w1 + w2) / (w1 / del[i - 1] + w2 / del[i]);
+      }
+    }
+    const end = (h0, h1, d0, d1) => {
+      let v = ((2 * h0 + h1) * d0 - h0 * d1) / (h0 + h1);
+      if (Math.sign(v) !== Math.sign(d0)) v = 0;
+      else if (Math.sign(d0) !== Math.sign(d1) && Math.abs(v) > Math.abs(3 * d0)) v = 3 * d0;
+      return v;
+    };
+    d[0] = end(h[0], h[1], del[0], del[1]);
+    d[n - 1] = end(h[n - 2], h[n - 3], del[n - 2], del[n - 3]);
+  }
+  const one = (x) => {
+    if (x < xs[0]) return ys[0] + d[0] * (x - xs[0]);
+    if (x > xs[n - 1]) return ys[n - 1] + d[n - 1] * (x - xs[n - 1]);
+    const i = bracket(xs, x);
+    const t = (x - xs[i]) / h[i], t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h[i] * d[i] + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h[i] * d[i + 1];
+  };
   return (xq) => {
     if (typeof xq === 'number') return one(xq);
     const out = new Float64Array(xq.length);

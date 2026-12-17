@@ -286,9 +286,11 @@ function runSeriesStep(table, xIndex, yIndices, op, stepIndex, units, opts, { re
     cols = cols.filter(hasTime);
     tag({ severity: 'warn', code: 'SCI_SPECTRA_WITHOUT_TIME', params: { spectra: skipped.map((c) => labels[c] ?? `Col ${c}`).join(', ') } });
   }
+  // Rows where none of the spectra has a value carry nothing (the ends
+  // series.align blanked, or another file's longer range): left out.
   const rowsIdx = table[xIndex]
     .map((v, r) => [num(v), r])
-    .filter(([v]) => Number.isFinite(v))
+    .filter(([v, r]) => Number.isFinite(v) && cols.some((c) => Number.isFinite(num(table[c][r]))))
     .sort((a, b) => a[0] - b[0]);
   if (cols.length === 0 || rowsIdx.length === 0) return;
   const series = createSeries({

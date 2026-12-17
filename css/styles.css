@@ -1069,6 +1069,11 @@ button.panel-toggle:hover:not(:disabled) { background: transparent; color: var(-
 .sci-mini__line--confidence_band { stroke: var(--c-danger); stroke-width: 0.8; stroke-dasharray: 2 2; opacity: 0.8; }
 .sci-mini__line--prediction_band { stroke: var(--c-text-2); stroke-width: 0.8; stroke-dasharray: 4 3; }
 .sci-mini__point { fill: var(--c-primary); }
+/* Species in MCR and global fits: solid, one colour each (blue = the first, with its points). */
+.sci-mini__line--species_1 { stroke: var(--c-primary); stroke-dasharray: none; }
+.sci-mini__line--species_2 { stroke: var(--c-danger); stroke-dasharray: none; }
+.sci-mini__line--species_3 { stroke: var(--c-success); stroke-dasharray: none; }
+.sci-mini__line--species_4 { stroke: var(--c-warning); stroke-dasharray: none; }
 .sci-mini__bar { fill: var(--c-primary); opacity: 0.85; }
 .sci-mini__bar--control { fill: var(--c-text-2); opacity: 0.5; }
 .sci-mini__err { stroke: var(--c-text); stroke-width: 1; }

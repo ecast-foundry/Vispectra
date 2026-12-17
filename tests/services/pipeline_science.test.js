@@ -188,3 +188,20 @@ test('figure overlays: a fit is dropped when a later step changes the data, and 
   const moved = applyPipelineDetailed([xs, two], 0, [1], [{ type: 'peaks.find' }, { type: 'convert.axis', to: 'eV' }], { xUnit: 'nm' });
   assert.deepEqual(moved.figureOverlays, []);
 });
+
+test('series.align in the app: spectra over different ranges, then SVD on the common part', () => {
+  // Two spectra over 300–700 nm and one over 350–650 (the rest empty, as a
+  // batch of files with different ranges leaves it).
+  const x = Array.from({ length: 401 }, (_, i) => 300 + i);
+  const G = (v, c) => Math.exp(-(((v - c) / 50) ** 2));
+  const cols = [x, x.map((v) => G(v, 500)), x.map((v) => 0.5 * G(v, 500) + 0.5 * G(v, 420)),
+    x.map((v) => (v >= 350 && v <= 650 ? G(v, 420) : null))];
+  const bare = applyPipelineDetailed(cols, 0, [1, 2, 3], [{ type: 'series.svd' }], { xUnit: 'nm' });
+  assert.equal(bare.diagnostics[0].code, 'SCI_MISSING_DATA');
+  const r = applyPipelineDetailed(cols, 0, [1, 2, 3], [{ type: 'series.align' }, { type: 'series.svd' }], { xUnit: 'nm' });
+  const svd = r.results.find((q) => q.op === 'series.svd');
+  assert.ok(svd, JSON.stringify(r.diagnostics));
+  assert.equal(svd.result.values.rank, 2);
+  assert.equal(r.columns[1][0], null); // 300 nm: outside the common range now
+  assert.ok(r.diagnostics.some((d) => d.code === 'SCI_ALIGN_DONE'));
+});

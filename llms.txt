@@ -57,7 +57,7 @@ export: {format: pdf}
 
 ### Not available (say so instead of inventing)
 
-- Recipe steps named in the science pages but not built yet: `fit.fsd`, `series.align`, `series.divide`, `series.global_fit`, `series.mcr_als`, `smooth.fourier`.
+- Recipe steps named in the science pages but not built yet: `fit.fsd`, `series.divide`, `smooth.fourier`.
 - `batch.*`, `figure.*` and `suggest.*` in those pages are app features (the Batch dialog, figure templates, "suggest" buttons), not recipe steps.
 - It does not read .xls (old Excel), .rar or .7z: export to CSV first. A VAMAS file with its regions on different grids opens as x/y pairs (`layout: keep`).
 
@@ -143,6 +143,7 @@ axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
 - [raman_area_banda.yaml](examples/recipes/raman_area_banda.yaml): Raman: crop, spikes out, arPLS background, the area of one band.
 - [raman_minerales.yaml](examples/recipes/raman_minerales.yaml): Raman of minerals: cosmic rays out, fluorescence removed (arPLS), normalised, peaks marked.
 - [solo_tratamiento.yaml](examples/recipes/solo_tratamiento.yaml): Only a treatment (no style), to apply to any figure.
+- [uvvis_analisis_global.yaml](examples/recipes/uvvis_analisis_global.yaml): A whole kinetic series at once: SVD, global A → B fit with k ± SE, MCR-ALS pure species with their ambiguity.
 - [uvvis_cinetica_fotodegradacion.yaml](examples/recipes/uvvis_cinetica_fotodegradacion.yaml): UV-Vis photodegradation kinetics: lamp step corrected, smoothing, baseline, pseudo-first-order fit of the main band.
 - [xrd_patron.yaml](examples/recipes/xrd_patron.yaml): XRD pattern: background (amorphous halo) removed with arPLS, peaks marked.
 - [xrd_tio2.yaml](examples/recipes/xrd_tio2.yaml): XRD of TiO₂: anatase/rutile fractions (Zhang & Banfield), crystallite size (Scherrer) and d-spacings.
