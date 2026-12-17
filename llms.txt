@@ -4,7 +4,7 @@
 
 Base URL: https://ecast-foundry.github.io/Vispectra/
 
-Version 0.3.0. Open source (AGPL-3.0). Cite this version as DOI 10.5281/zenodo.25308578 (all versions: 10.5281/zenodo.23177821). App: https://ecast-foundry.github.io/Vispectra/ · Code: https://github.com/ecast-foundry/Vispectra
+Version 0.3.1. Open source (AGPL-3.0). Cite this version as DOI 10.5281/zenodo.23177821 (all versions: 10.5281/zenodo.23177821). App: https://ecast-foundry.github.io/Vispectra/ · Code: https://github.com/ecast-foundry/Vispectra
 
 ### What it reads
 

@@ -21,7 +21,7 @@ assistant decides what to do; the numbers are always Vispectra's.
 
 Last updated: 2026-12-17.
 
-- **Current release:** `v0.3.0` (2026-12-16); `v0.3.1` in progress.
+- **Current release:** `v0.3.1` (2026-12-16).
 - **Where it runs:** on the web (<https://ecast-foundry.github.io/Vispectra/>),
   installed as an app on phones and computers (offline), and as a desktop
   app for Windows and Linux (Tauri).
@@ -48,9 +48,11 @@ Last updated: 2026-12-17.
   structures (SMILES, InChI), pictures from other programs as vectors,
   mosaic, infographic and posters of up to 30 panels, batches per sample.
 - **Languages:** English, Spanish, Portuguese (interface and guide).
-- **Tests:** 760+ (`npm test`) and the desktop side's (`cargo test`).
+- **Tests:** 780+ (`npm test`) and the desktop side's (`cargo test`).
 
-**Next:** the tutorials, then `v0.3.1`. After it, the design workbench (Area 7, `v0.4.0`).
+**Next:** the rest of the app. The technique tutorials
+(cases c10–c17, planned) are recorded once the app is finished, so they are
+not redone.
 
 ## How to read this roadmap
 
@@ -389,6 +391,7 @@ architecture.
 - [x] `v0.2.2` (2026-12-16): SPC and OMNIC SPA read; solved cases on the empty screen; kinetic units per order; series by temperature (version DOI `10.5281/zenodo.25300311`)
 - [x] `v0.2.3` (2026-12-16): OPUS and Shimadzu read; double click and "Open with"; Ctrl+K; recipes checked; finer legend; axis numbers that never touch (version DOI `10.5281/zenodo.25303997`)
 - [x] `v0.3.0` (2026-12-16): recipes as a way to share an analysis (waiting for data, archives, downloads, links and QR, package for Zenodo, many files with a few recipes); stacked panels; safer links (version DOI `10.5281/zenodo.25308578`)
+- [x] `v0.3.1` (2026-12-16): technique analyses with recipes checked on real data (XRD, fluorescence, XPS, electrochemistry, titrations, photocatalysis), whole-series analysis (MCR-ALS, global fits)
 - [ ] Update Zenodo description to reflect the parser being operational
       (currently says "does not yet parse files")
 - [ ] Stable version `v1.0.0` published in Zenodo without embargo
@@ -863,7 +866,7 @@ follows [SemVer](https://semver.org/).
 | `v0.2.2` | SPC (Galactic/GRAMS) and OMNIC SPA read; solved cases on the empty screen; kinetic k units per order; batch series by temperature | **Released** 2026-12-16 |
 | `v0.2.3` | Bruker OPUS and Shimadzu read; double click / "Open with" in the desktop app; Ctrl+K; recipes checked against a schema; finer legend; axis numbers that never touch | **Released** 2026-12-16 |
 | `v0.3.0` | Recipes as a language: a recipe waits for its data, opens archives and downloads them (Zenodo; Drive and OneDrive in the desktop app); many files with a few recipes; links and QR (`#doi=`, `vispectra://`), the QR on posters; package for Zenodo; stacked panels, common factor ×10ⁿ, log axes; safer links (pattern checks, a web CSP) | **Released** 2026-12-16 |
-| `v0.3.1` | Technique recipes and tutorials (XRD and Raman first: d-spacing, Scherrer, Williamson–Hall, anatase/rutile, Kα₂, band ratios — done; fluorescence: Stern–Volmer, quantum yield — done; XPS: charge, Shirley, doublets, atomic % — done; electrochemistry: CV peaks, scan rate, Tafel — done; Caglioti, PL Arrhenius, UV-Vis titrations, photocatalysis comparison and AQY, Tougaard and VAMAS, Cottrell and Koutecký–Levich, EIS fitting, common grid, MCR-ALS and global kinetic fits — done; tutorials last), interactive baseline anchors, copy summary | in progress |
+| `v0.3.1` | Technique analyses: XRD (d-spacing, Scherrer, Williamson–Hall, anatase/rutile, Kα₂, Caglioti), Raman band ratios, fluorescence (Stern–Volmer, quantum yield, thermal quenching), XPS (charge, Shirley and Tougaard, doublets, atomic %, VAMAS), electrochemistry (CV peaks, scan rate, Tafel, Cottrell, Koutecký–Levich, EIS fitting), UV-Vis titrations, photocatalyst comparison and AQY, whole-series analysis (common grid, MCR-ALS, global kinetic fits); interactive baseline anchors, copy summary | **Released** 2026-12-16 |
 | `v0.4.0` | Design workbench: posters, figures and graphical abstracts made of blocks (text, pictures, key numbers, tables) on real formats, with preflight and print-ready PDF (Area 7) | planned |
 | `v0.5.0` | Multi-technique validation (XRD, Raman, IR, XPS) | planned |
 | `v1.0.0` | Stable, public API, full docs, DOI per release | planned |

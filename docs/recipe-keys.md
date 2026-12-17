@@ -1,6 +1,6 @@
 # Recipe keys
 
-> Every key a Vispectra 0.3.0 recipe can have, with the values it takes (generated from the schema by `tools/llms.mjs`; do not edit by hand). Every key is optional. The same, machine-readable: [recipe.schema.json](recipe.schema.json). Each section explained, with examples: [recipes.md](recipes.md). Pipeline steps: [operations.md](operations.md).
+> Every key a Vispectra 0.3.1 recipe can have, with the values it takes (generated from the schema by `tools/llms.mjs`; do not edit by hand). Every key is optional. The same, machine-readable: [recipe.schema.json](recipe.schema.json). Each section explained, with examples: [recipes.md](recipes.md). Pipeline steps: [operations.md](operations.md).
 
 Facts that are easy to get wrong:
 
