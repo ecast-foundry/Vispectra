@@ -118,8 +118,8 @@ There are no dates. Milestones are completed when they are ready.
 - [x] Five real UV-Vis fixtures (Cary 60, CNNi, L1Ref, FORTH, curvedata)
 - [x] Unit tests for `01b_trailing_comma.js` (three policies:
       preserve / trim / none). Currently exercised indirectly via CNNi.csv.
-- [ ] Documented edge cases in `docs/examples.md` (7 cases done;
-      more as real-world files expose them).
+- [x] Documented edge cases in `docs/examples.md` (10 cases, each with
+      its tests; more are added as real-world files expose them).
 
 **Area closure criteria:** `01b` test coverage. The rest is complete.
 

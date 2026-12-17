@@ -136,6 +136,24 @@ comma is followed by digits (R4), never by a blank.
 | `04_canon` | the header is not part of the data body |
 | `main.js` | the header goes to the preamble; the first X is 400, not 80 |
 
+## 10. Dates and times in the first column (`2026-12-17 20:00:00,98.00,25.05`)
+
+A data logger, a photoreactor's lamp log, a long in-situ run. Before
+phase 01 (`compiler/dates.js`) each first cell that is a date or a time
+becomes a number: seconds of wall-clock time counted as UTC.
+
+| Step | Output |
+|---|---|
+| `dates.js` | `2026-12-17 20:00:00,98.00` → `1797537600.0,98.00` (a whole number with commas between cells gets `.0`, so `…,25` is never one decimal number) |
+| `dates.js` | `09.03.2026;08:00:00;21,5` → `1773043200;21,5`: the date and the time in two cells joined, and the header's `Datum;Uhrzeit` joined too, so names stay over their columns |
+| `dates.js` | day or month first: a day above 12, or points, decide; otherwise day first, said (`DATE_ORDER_ASSUMED`); a zone (`Z`, `+02:00`) gives the instant in UTC; a time alone past midnight adds a day |
+| `main.js` | `datetime: { kind, form, order, zone }` beside the columns; the X axis puts its ticks on calendar steps (`plot/timeTicks.js`) |
+
+Only a column of them is taken (three rows or more, followed by
+numbers): a preamble line such as `Date: 2026-12-17` stays as it is. A
+comma after the seconds is a separator, not a decimal one (`10:00:00,25`
+is the time, then 25).
+
 ## Cross-references
 
 | Case | Rule | Test | Fixture |
@@ -144,13 +162,12 @@ comma is followed by digits (R4), never by a blank.
 | European + `\|` | R107 | `04b_disambiguation.test.js` | `CNNi.csv` |
 | Mixed notation | R107 + R16 | `06_parser.test.js` | `cary60_*.csv` |
 | Empty slot | R100 | `06_parser.test.js` | — |
-| Trailing comma | 01b policy | (pending) | `CNNi.csv` |
+| Trailing comma | 01b policy | `01b_trailing_comma.test.js` | `CNNi.csv` |
 | Sign + exponent | R16 | `06_parser.test.js` | `cary60_*.csv` |
 | Ambiguous block | R70, R74, R98 | `04b_disambiguation.test.js` | — |
 | Comma and blank | R12, R111 | `tokenizer.test.js`, `04b_disambiguation.test.js` | `electrochemistry/public/chi660e_eis_NiOH2.txt`, `xrd/public/rigaku_miniflex_CdO_In2O3.asc` |
 | Digits in a name | R112 | `tokenizer.test.js`, `04b_disambiguation.test.js` | `uv-vis/public/diesel_DE80_digits_in_header.csv` |
+| Dates and times | `dates.js` | `compiler/dates.test.js`, `plot/timeTicks.test.js` | `edge-cases/synthetic/photoreactor_log.csv`, `logger_day_first.csv` |
 
-The trailing-comma policy is the only case without dedicated unit tests.
-It is exercised indirectly via CNNi.csv in the integration tests; direct
-coverage is tracked in the CHANGELOG under Known Limitations.
+Every case has its own unit tests.
 
