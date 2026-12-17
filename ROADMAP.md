@@ -704,10 +704,14 @@ defaults draw what was drawn before.
       measurements per sample), the line's opacity.
       Not done: a default style per technique in recipes (a recipe already
       sets each curve's style).
-- [ ] **A review of figure design practice** (Cleveland, Tufte, Wilke's
+- [x] **A review of figure design practice** (Cleveland, Tufte, Wilke's
       *Fundamentals of Data Visualization*, journals' figure guides)
       turned into a checklist of what Vispectra must allow, and checked
-      against the settings it has.
+      against the settings it has: `docs/figure-practice.md`. It asks for,
+      in order: a palette safe for colour-vision deficiency (today blue and
+      magenta are one colour for a protanope), colour by a value with a
+      colour bar, checks of text and lines at the printed size, TIFF and
+      EPS, direct labels, a second X scale.
 
 **8. Keeping doors open (decided now, built later):** what has to be right
 early so that later work is not ad hoc.
