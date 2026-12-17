@@ -77,7 +77,7 @@ arquivo que outro com outra ampliação, outras colunas ou outro tratamento
 | **Painéis** | subir, descer, **Numa linha só para ele**, **Editar** (abre seu arquivo em Gráfico como estava; ali **Atualizar o painel**) e remover; **Redesenhar painéis** desenha todos de novo a partir dos seus arquivos, por exemplo depois de mudar a cor de uma amostra |
 | **Layout** | colunas, letras, posição das letras, legenda (a de cada painel ou uma só), espaçamento ([mosaico](mosaic.pt.md)) |
 | **Pôster** | título, subtítulo, autores, notas (uma por linha), rodapé, cor, logo |
-| **Exportar** | nome, formato, dpi e largura de impressão (PNG/JPEG); **YAML** e **Pasta (.zip)** |
+| **Exportar** | nome, formato, dpi e largura de impressão (PNG/JPEG); **Miniatura** (PNG de 1200 px de largura, para o site do congresso); **Cada painel à parte** (cada painel como arquivo próprio no formato escolhido, num .zip); **YAML** e **Pasta (.zip)** |
 
 **A pasta (.zip)** traz o YAML, os arquivos de dados e o logo.
 Descompacte-a e arraste para o Vispectra: o infográfico se monta e se

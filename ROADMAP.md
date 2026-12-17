@@ -855,8 +855,8 @@ assistant can write a poster too, Area 6), and it works offline.
       and tape together; a thumbnail for the conference site; each panel
       also as its own file.
       Done: PDF at real size with crop marks and bleed, SVG, PNG/JPEG at a
-      dpi, tiles on A4/Letter. Still: fonts embedded beyond the PDF's,
-      the thumbnail, each panel as its own file.
+      dpi, tiles on A4/Letter, a thumbnail, each panel as its own file.
+      Still: the vendored fonts (§4).
 - [ ] The folder (.zip) carries the pictures, fonts used and data, so it
       opens the same elsewhere. Done: pictures, logos and data. Still: the
       fonts (with the vendored fonts, §4).

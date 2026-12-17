@@ -80,7 +80,7 @@ A la izquierda:
 | **Paneles** | subir, bajar, **Sola en su fila**, **Editar** (abre su archivo en Gráfica como estaba; ahí **Actualizar el panel**) y quitar; **Rehacer paneles** vuelve a dibujar todos desde sus archivos, por ejemplo después de cambiar el color de una muestra |
 | **Diseño** | columnas, letras, posición de las letras, leyenda (la de cada panel o una sola), separación ([mosaico](mosaic.es.md)) |
 | **Cartel** | título, subtítulo, autores, notas (una por renglón), pie, color, logo |
-| **Exportar** | nombre, formato, ppp y ancho de impresión (PNG/JPEG); **YAML** y **Carpeta (.zip)** |
+| **Exportar** | nombre, formato, ppp y ancho de impresión (PNG/JPEG); **Miniatura** (PNG de 1200 px de ancho, para el sitio del congreso); **Cada panel aparte** (cada panel como archivo propio en el formato elegido, en un .zip); **YAML** y **Carpeta (.zip)** |
 
 **La carpeta (.zip)** trae el YAML, los archivos de datos y el logo.
 Descomprímela y arrástrala a Vispectra: la infografía se arma y se

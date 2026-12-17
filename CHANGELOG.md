@@ -42,6 +42,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rounds. The shared legend follows the panels' own legend size.
 - **Block tools on the page:** duplicate (Ctrl+D), lock, and align to the
   edges or the centre of the content area.
+- **A thumbnail and each panel apart.** The infographic's export makes a
+  1200 px PNG thumbnail (for a conference site or a repository), and a
+  .zip with every panel as its own file in the chosen format, named by
+  its letter and data file.
 - **Print a big page on home-printer sheets.** One PDF of A4 or Letter
   sheets at real size (the orientation that needs fewer sheets), each
   with 8 mm unprinted, 10 mm repeated from its neighbour, a label (A1,

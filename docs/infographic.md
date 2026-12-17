@@ -80,7 +80,7 @@ On the left:
 | **Panels** | up, down, **On a row of its own**, **Edit** (opens its file in Figure as it was; there **Update panel**) and remove; **Redraw panels** draws them all again from their files, e.g. after changing a sample's colour |
 | **Layout** | columns, letters, letter position, legend (each panel's or one shared), gap ([mosaic](mosaic.md)) |
 | **Poster** | title, subtitle, authors, notes (one per line), footer, colour, logo |
-| **Export** | name, format, dpi and print width (PNG/JPEG); **YAML** and **Folder (.zip)** |
+| **Export** | name, format, dpi and print width (PNG/JPEG); **Thumbnail** (PNG, 1200 px wide, for a conference site); **Each panel apart** (every panel as its own file in the chosen format, one .zip); **YAML** and **Folder (.zip)** |
 
 **The folder (.zip)** holds the YAML, the data files and the logo. Unzip
 it and drag it onto Vispectra: the infographic builds and exports itself.

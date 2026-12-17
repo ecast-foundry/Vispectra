@@ -373,6 +373,37 @@ export function initInfographicPanel(hooks = {}) {
     } finally { el.remove(); }
   }
 
+  /** Each panel as its own file, in the chosen format, in one .zip (a, b, … and its data file's name). */
+  async function exportPanels() {
+    const fmt = mosaic.print.format;
+    const folder = asciiName(`${mosaic.name || 'infografia'}_${t('info_panels_suffix')}`);
+    const entries = [];
+    try {
+      for (let k = 0; k < mosaic.panels.length; k++) {
+        const p = mosaic.panels[k];
+        const doc = new DOMParser().parseFromString(p.svg, 'image/svg+xml');
+        const el = document.importNode(doc.documentElement, true);
+        el.setAttribute('style', 'position:absolute; left:-99999px; top:0');
+        document.body.appendChild(el);
+        const name = safeFileName(`${letter(k).replace(/[()]/g, '')}_${(p.fileName || p.name || `panel_${k + 1}`).replace(/\.[^.]+$/, '')}`.replace(/\s+/g, '_'));
+        try {
+          await exportarPlot(el, fmt, { name, dpi: mosaic.print.dpi, widthCm: mosaic.print.widthCm, sink: (bytes, fileName) => entries.push({ name: `${folder}/${fileName}`, bytes }) });
+        } finally { el.remove(); }
+      }
+      downloadBlob(makeZip(entries), `${folder}.zip`, 'application/zip');
+      setStatus('info_panels_done', { n: entries.length, format: fmt.toUpperCase(), name: `${folder}.zip` }, { kind: 'ok' });
+    } catch (err) {
+      console.error('Panels export failed:', err);
+      setStatus('status_error', { message: `${t('export_failed')}: ${err.message}` }, { kind: 'error' });
+    }
+  }
+
+  /** A small PNG of what is exported (1200 px wide), for a conference site or a repository. */
+  function exportThumbnail() {
+    const px = 1200;
+    return exportNow({ format: 'png', dpi: 96, widthCm: (px / 96) * 2.54, name: safeFileName(`${(mosaic.name || 'vispectra').trim()}_${t('info_thumb_suffix')}`.replace(/\s+/g, '_')) });
+  }
+
   /** A designed page on A4 or Letter sheets, to tape together (one PDF). */
   async function exportTiles(sheetKind) {
     if (!mosaic.page) return;
@@ -688,6 +719,9 @@ export function initInfographicPanel(hooks = {}) {
       h('div', { class: 'sci-note' }, t(raster ? 'info_raster_help' : 'info_vector_help')),
       h('div', { class: 'samples-panel__actions' },
         h('button', { type: 'button', class: 'btn-primary', disabled: !has, onclick: () => exportNow() }, `${t('info_export_btn')} (${pr.format.toUpperCase()})`)),
+      h('div', { class: 'samples-panel__actions' },
+        h('button', { type: 'button', class: 'btn-secondary', disabled: !has, title: t('info_thumb_help'), onclick: () => exportThumbnail() }, t('info_thumb_btn')),
+        h('button', { type: 'button', class: 'btn-secondary', disabled: !has, title: t('info_panels_help'), onclick: () => exportPanels() }, t('info_panels_btn', { format: pr.format.toUpperCase() }))),
       // A designed page also on home-printer sheets.
       mosaic.posterOn && mosaic.page ? (() => {
         const kind = h('select', { 'aria-label': t('info_tiles_sheet') }, h('option', { value: 'a4' }, 'A4'), h('option', { value: 'letter' }, 'Letter'));
