@@ -27,7 +27,7 @@ import { createHistory } from './history.js';
 import { pageTemplate, PAGE_TEMPLATE_IDS, firstResultOf } from '../services/pageTemplates.js';
 
 const KINDS = ['poster', 'sheet', 'slide', 'journal', 'abstract'];
-const ADDABLE = ['text', 'authors', 'picture', 'panel', 'mosaic', 'key', 'table', 'qr', 'shape'];
+const ADDABLE = ['text', 'authors', 'picture', 'logos', 'panel', 'mosaic', 'key', 'table', 'qr', 'shape'];
 
 export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, redraw, sizeNow, pictureFromFile, needQr, letter, scalePanelText = async () => 0 }) {
   let selected = null;     // id of the selected block (the first picked)
@@ -107,7 +107,7 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
     const ps = m.poster || {};
     const qr = ps.qr && m.deposit ? { url: linkFor(PUBLIC_URL, m.deposit), caption: m.deposit.doi ? `doi:${m.deposit.doi}` : t('info_qr_caption') } : null;
     m.page = posterToPage({ ...ps, logo: ps.logo ? { name: ps.logo.name } : null, qr }, { width, height });
-    if (ps.logo) m.pictures = { ...(m.pictures || {}), [ps.logo.name]: { href: ps.logo.href, width: 0, height: 0 } };
+    if (ps.logo) m.pictures = { ...(m.pictures || {}), [ps.logo.name]: { src: ps.logo.src, href: ps.logo.href, width: 0, height: 0, aspect: ps.logo.aspect || 0 } };
     ensureIds();
     selected = null;
     histFor = null;
@@ -166,11 +166,16 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
       const first = get().panels.flatMap((p, k) => (p.tables || []).map((tb) => ({ panel: k + 1, op: tb.op, key: tb.key, ...(tb.series ? { series: tb.series } : {}) })))[0];
       Object.assign(b, first ? { from: first, max_rows: 10 } : { text: t('page_new_table') });
     }
+    if (type === 'logos') {
+      Object.assign(b, { logos: [] });
+      if (!(await addLogos(b))) return;
+      b.at.rows = Math.max(1, Math.round(g.rows / 12));
+    }
     if (type === 'picture') {
       const f = await pickFile();
       if (!f) return;
       const pic = await pictureFromFile(f);
-      get().pictures = { ...(get().pictures || {}), [pic.name]: { href: pic.href, width: pic.width, height: pic.height } };
+      keepPicture(pic);
       Object.assign(b, { src: pic.name, alt: '', fit: 'contain' });
     }
     p.blocks = [...blocks(), b];
@@ -178,11 +183,19 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
     if (type === 'qr') needQr();
     changed();
   }
-  const pickFile = () => new Promise((resolve) => {
-    const input = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/svg+xml,image/webp' });
-    input.addEventListener('change', () => resolve(input.files?.[0] || null));
+  const pickFile = () => pickFiles(false).then((fs) => fs[0] || null);
+  const pickFiles = (multiple = true) => new Promise((resolve) => {
+    const input = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/svg+xml,image/webp', ...(multiple ? { multiple: true } : {}) });
+    input.addEventListener('change', () => resolve([...(input.files || [])]));
     input.click();
   });
+  /** A picture kept by its file name: as read (for the folder), as drawn, its pixels and aspect. */
+  const keepPicture = (pic) => { get().pictures = { ...(get().pictures || {}), [pic.name]: { src: pic.src, href: pic.href, width: pic.width, height: pic.height, aspect: pic.aspect || 0 } }; };
+  async function addLogos(b) {
+    const fs = await pickFiles(true);
+    for (const f of fs) { const pic = await pictureFromFile(f); keepPicture(pic); (b.logos ||= []).push({ src: pic.name, alt: '' }); }
+    return fs.length;
+  }
   /** A copy beside it (below, if there is room), selected. */
   function duplicate(id) {
     const list = blocks();
@@ -380,6 +393,7 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
     const what = b.type === 'text' ? String(b.text || '').split('\n')[0].slice(0, 24)
       : b.type === 'picture' ? b.src || '' : b.type === 'panel' ? letter(Math.max(1, Number(b.panel) || 1) - 1)
         : b.type === 'key' ? `${b.value ?? ''} ${b.unit ?? ''}` : b.type === 'qr' ? b.url || ''
+          : b.type === 'logos' ? (b.logos || []).map((l) => l.src).join(', ').slice(0, 24)
           : b.type === 'authors' ? (b.authors || []).map((a) => a.name).filter(Boolean).join(', ').slice(0, 24)
           : b.type === 'table' ? (b.from ? `${letter((b.from.panel || 1) - 1)} ${resultLabelOf(b.from.key)}` : String(b.text || '').split('\n')[0].slice(0, 24)) : '';
     return `${i + 1}. ${t(`page_block_${b.type}`)}${what ? ` · ${what}` : ''}`;
@@ -467,7 +481,7 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
           const f = await pickFile();
           if (!f) return;
           const pic = await pictureFromFile(f);
-          get().pictures = { ...(get().pictures || {}), [pic.name]: { href: pic.href, width: pic.width, height: pic.height } };
+          keepPicture(pic);
           b.src = pic.name;
           changed();
         },
@@ -502,6 +516,24 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
       out.push(row(t('page_key_label'), textIn(b.label, (v) => { b.label = v; })),
         h('div', { class: 'field-pair' }, b.from ? null : row(t('page_key_value'), textIn(b.value, (v) => { b.value = v; })), row(t('page_key_unit'), textIn(b.unit, (v) => { b.unit = v; }, { placeholder: b.from ? t('page_key_unit_auto') : '' }))),
         h('div', { class: 'sci-note' }, t(b.from ? 'page_key_bound_help' : (opts.length ? 'page_key_help' : 'page_key_none'))));
+    }
+    if (b.type === 'logos') {
+      const list = Array.isArray(b.logos) ? b.logos : (b.logos = []);
+      const rows = h('div', { class: 'page-logos' });
+      list.forEach((l, k) => {
+        const alt = textIn(l.alt, (v) => { l.alt = v; }, { placeholder: t('page_alt_placeholder') });
+        alt.setAttribute('aria-label', `${t('page_alt')} · ${l.src}`);
+        const pic = get().pictures?.[l.src];
+        rows.append(h('div', { class: 'page-logos__row' },
+          pic ? h('img', { src: pic.href, alt: '', class: 'page-logos__img' }) : h('span', { class: 'page-logos__img' }, '?'),
+          h('span', { class: 'page-logos__name', title: l.src }, l.src), alt,
+          h('button', { type: 'button', class: 'sci-btn-icon', title: t('page_up'), 'aria-label': t('page_up'), disabled: k === 0, onclick: () => { [list[k - 1], list[k]] = [list[k], list[k - 1]]; changed(); } }, '←'),
+          h('button', { type: 'button', class: 'sci-btn-icon', title: t('page_down'), 'aria-label': t('page_down'), disabled: k === list.length - 1, onclick: () => { [list[k + 1], list[k]] = [list[k], list[k + 1]]; changed(); } }, '→'),
+          h('button', { type: 'button', class: 'sci-btn-icon', title: t('mosaic_remove'), 'aria-label': t('mosaic_remove'), onclick: () => { list.splice(k, 1); changed(); } }, '×')));
+      });
+      out.push(h('div', { class: 'info-field' }, h('span', {}, t('page_logos_list')), rows),
+        h('div', { class: 'samples-panel__actions' }, h('button', { type: 'button', class: 'btn-secondary', onclick: async () => { if (await addLogos(b)) changed(); } }, `+ ${t('page_logos_add')}`)),
+        h('div', { class: 'sci-note' }, t('page_logos_help')));
     }
     if (b.type === 'authors') {
       const list = Array.isArray(b.authors) ? b.authors : (b.authors = []);

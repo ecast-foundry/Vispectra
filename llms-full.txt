@@ -2114,6 +2114,8 @@ and the QR are kept as they were.
     contact, the affiliations under them, the contact e-mail and the
     ORCID iDs (checked: a mistyped one is flagged);
   - a picture (whole or filling its box, with a caption and alt text);
+  - a logo strip: several institutions' logos at one height, evenly
+    spaced, each with its alt text;
   - one panel, or all panels as the mosaic;
   - a key number;
   - a table: typed (one row per line, cells split by `|`, or pasted from

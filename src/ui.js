@@ -72,7 +72,7 @@ import { setDirectEditHooks } from './plot/directEdit.js';
 import { initPhonePanel } from './ui/phonePanel.js';
 import { initHelpCard, helpDocShown } from './ui/helpCard.js';
 import { initAuditPanel } from './ui/auditPanel.js';
-import { flattenResults, resultTables } from './services/page.js';
+import { flattenResults, resultTables, pagePictureNames } from './services/page.js';
 import { observeTexFields } from './ui/texToolbar.js';
 import { loadChem } from './chem/structures.js';
 import { createHistory, historySnapshot } from './ui/history.js';
@@ -1336,8 +1336,7 @@ export function initUI(procesarFn, graficarFn) {
     // A designed page: its pictures, from the folder, by name.
     const pictures = {};
     if (info.page) {
-      const names = [...new Set([...(info.page.blocks || []).filter((b) => b?.type === 'picture' && b.src).map((b) => String(b.src)),
-        ...(info.page.background?.picture ? [String(info.page.background.picture)] : [])])];
+      const names = pagePictureNames(info.page);
       for (const n of names) {
         const f = files.find((x) => x.name === n) || files.find((x) => x.name.toLowerCase() === n.toLowerCase());
         if (f) pictures[n] = await pictureFromFile(f);

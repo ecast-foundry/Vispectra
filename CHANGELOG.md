@@ -42,6 +42,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rounds. The shared legend follows the panels' own legend size.
 - **Block tools on the page:** duplicate (Ctrl+D), lock, and align to the
   edges or the centre of the content area.
+- **A logo strip on the page:** several institutions' logos at one
+  height, evenly spaced, each checked (dpi, alt text).
+- **The folder (.zip) carries the page's pictures and logos** as they
+  were read, by the names its YAML uses; it opens again the same.
 - **Authors on the page.** Names with their affiliation numbers (left
   out with one affiliation) and * for the contact, the affiliations under
   them, the contact and the ORCID iDs, whose check digit is verified.

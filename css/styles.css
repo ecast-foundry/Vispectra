@@ -2546,3 +2546,8 @@ body.is-picking #spectrumSvg { cursor: copy; }
 .page-authors__row input[type="text"] { min-width: 0; width: 100%; }
 .page-authors__star { display: inline-flex; align-items: center; gap: 1px; font-weight: bold; }
 .page-authors__orcid[aria-invalid="true"] { border-color: var(--c-danger, #b42318); }
+.page-logos { display: flex; flex-direction: column; gap: 4px; }
+.page-logos__row { display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1.4fr) auto auto auto; gap: 4px; align-items: center; }
+.page-logos__img { width: 40px; height: 24px; object-fit: contain; background: #fff; border: 1px solid var(--c-border); display: inline-flex; align-items: center; justify-content: center; }
+.page-logos__name { font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-logos__row input[type="text"] { min-width: 0; width: 100%; }

@@ -112,6 +112,8 @@ notas, el logo y el QR se conservan como estaban.
     (se comprueban: uno mal escrito se avisa);
   - una imagen (completa o llenando su caja, con pie y texto
     alternativo);
+  - una franja de logos: los de varias instituciones a la misma altura,
+    con el mismo espacio entre ellos, cada uno con su texto alternativo;
   - un panel, o todos los paneles como el mosaico;
   - una tabla: escrita (una fila por línea, celdas separadas por `|`, o
     pegada de una hoja de cálculo), o tomada de los resultados de un panel

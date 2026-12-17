@@ -811,10 +811,8 @@ assistant can write a poster too, Area 6), and it works offline.
 - [x] **Table**: typed, or from results (peaks, a model comparison).
 - [ ] **Chemical structure** (SMILES/InChI, as in annotations),
       **equation**, **QR** (any link, not only the data's).
-- [ ] **Authors and affiliations** with superscripts, ORCID, contact;
+- [x] **Authors and affiliations** with superscripts, ORCID, contact;
       **logo strip** for several institutions.
-      Done: the authors block (numbers, *, contact, ORCID checked).
-      Still: the logo strip.
 - [ ] **References**: typed or pasted BibTeX, numbered in the text, in a
       chosen style (offline: no lookup).
 - [ ] **Shapes**: lines, arrows, boxes, dividers, callouts that point at
@@ -857,7 +855,8 @@ assistant can write a poster too, Area 6), and it works offline.
       and tape together; a thumbnail for the conference site; each panel
       also as its own file.
 - [ ] The folder (.zip) carries the pictures, fonts used and data, so it
-      opens the same elsewhere.
+      opens the same elsewhere. Done: pictures, logos and data. Still: the
+      fonts (with the vendored fonts, §4).
 
 **7. Templates, rebuilt on blocks:**
 - [ ] Conference posters: classic three-column A0 (portrait), four-column

@@ -110,6 +110,8 @@ logo e o QR ficam como estavam.
     (verificados: um errado é avisado);
   - uma imagem (inteira ou preenchendo sua caixa, com legenda e texto
     alternativo);
+  - uma faixa de logos: os de várias instituições na mesma altura, com o
+    mesmo espaço entre eles, cada um com seu texto alternativo;
   - um painel, ou todos os painéis como o mosaico;
   - uma tabela: escrita (uma linha por linha, células separadas por `|`,
     ou colada de uma planilha), ou tirada dos resultados de um painel

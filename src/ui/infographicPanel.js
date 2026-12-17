@@ -39,7 +39,7 @@ import { sampleForText } from '../services/samples.js';
 import { h, downloadBlob, SVG_NS } from '../util/dom.js';
 import { loadQrLib, qrMatrix, qrPath, PUBLIC_URL } from '../services/qr.js';
 import { linkFor, cleanDoi } from '../services/link.js';
-import { renderPage, resolvePage } from '../services/page.js';
+import { renderPage, resolvePage, pagePictureNames } from '../services/page.js';
 import { resultLabel } from './resultsPanel.js';
 import { initPageEditor } from './pageEditor.js';
 import { zenodoId } from '../services/remote.js';
@@ -136,7 +136,7 @@ export async function pictureFromFile(file) {
   const svg = /^data:image\/svg/i.test(src);
   // An SVG drawing has no pixels of its own: it prints sharp at any size.
   const href = svg ? await svgToPng(src, 2400, dims[0] && dims[1] ? dims[0] / dims[1] : 1).catch(() => src) : src;
-  return { name: file.name, src, href, width: svg ? 0 : dims[0], height: svg ? 0 : dims[1] };
+  return { name: file.name, src, href, width: svg ? 0 : dims[0], height: svg ? 0 : dims[1], aspect: dims[0] && dims[1] ? dims[0] / dims[1] : 0 };
 }
 
 export async function logoFromFile(file) {
@@ -391,7 +391,12 @@ export function initInfographicPanel(hooks = {}) {
       files.push({ name: `${folder}/${p.fileName}`, bytes: new Uint8Array(await p.file.arrayBuffer()) });
     }
     const logo = mosaic.poster?.logo;
-    if (logo?.name && logo.src && !seen.has(logo.name)) files.push({ name: `${folder}/${logo.name}`, bytes: dataUrlBytes(logo.src) });
+    if (logo?.name && logo.src && !seen.has(logo.name)) { files.push({ name: `${folder}/${logo.name}`, bytes: dataUrlBytes(logo.src) }); seen.add(logo.name); }
+    // The page's pictures and logos, as they were read, by the names its YAML uses.
+    for (const n of mosaic.page ? pagePictureNames(mosaic.page) : []) {
+      const pic = mosaic.pictures?.[n];
+      if (!seen.has(n) && (pic?.src || pic?.href)) { files.push({ name: `${folder}/${n}`, bytes: dataUrlBytes(pic.src || pic.href) }); seen.add(n); }
+    }
     downloadBlob(makeZip(files), `${folder}.zip`, 'application/zip');
     setStatus('info_folder_saved', { name: `${folder}.zip`, n: files.length - 1 }, { kind: 'ok' });
   }

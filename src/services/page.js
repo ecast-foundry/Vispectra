@@ -97,7 +97,19 @@ export const PAGE_FORMATS = {
 export const PAGE_FORMAT_IDS = [...Object.keys(PAGE_FORMATS), 'custom'];
 
 export const TEXT_STYLES = ['title', 'subtitle', 'heading', 'body', 'caption', 'label', 'key'];
-export const BLOCK_TYPES = ['text', 'authors', 'picture', 'panel', 'mosaic', 'key', 'table', 'qr', 'shape'];
+export const BLOCK_TYPES = ['text', 'authors', 'picture', 'logos', 'panel', 'mosaic', 'key', 'table', 'qr', 'shape'];
+
+/** The picture files a page names (pictures, logos, its background), for the folder. */
+export function pagePictureNames(raw) {
+  if (!isObj(raw)) return [];
+  const names = [];
+  for (const b of Array.isArray(raw.blocks) ? raw.blocks : []) {
+    if (b?.type === 'picture' && b.src) names.push(String(b.src));
+    if (b?.type === 'logos' && Array.isArray(b.logos)) for (const l of b.logos) if (l?.src) names.push(String(l.src));
+  }
+  if (isObj(raw.background) && raw.background.picture) names.push(String(raw.background.picture));
+  return [...new Set(names)];
+}
 
 /** Text sizes (pt) that read at the page's size: a poster from 1–2 m, a sheet in the hand. */
 function themeSizes(shortSide) {
@@ -620,6 +632,35 @@ export function renderPage(rawPage, ctx = {}) {
           yy += lay.lineH;
         }
         if (capPt < minPt) say('PAGE_TEXT_SMALL', { size: capPt, min: minPt });
+      }
+    } else if (b.type === 'logos') {
+      // A row of logos at one height, the space between them even; each
+      // checked as a picture (dpi, missing, alt text).
+      const list = (Array.isArray(b.logos) ? b.logos : []).filter((l) => isObj(l) && l.src);
+      if (!list.length) say('PAGE_LOGOS_EMPTY', {}, 'info');
+      const ims = list.map((l) => ({ l, im: ctx.images?.[l.src] || null }));
+      const aspectOf = (im) => (im?.aspect > 0 ? im.aspect : im?.width > 0 && im?.height > 0 ? im.width / im.height : 2);
+      const sumA = ims.reduce((a, q) => a + aspectOf(q.im), 0);
+      const minGap = inner.w * 0.04;
+      const hh = list.length ? Math.min(inner.h, (inner.w - minGap * (list.length - 1)) / Math.max(sumA, 1e-9)) : 0;
+      const used = ims.reduce((a, q) => a + aspectOf(q.im) * hh, 0);
+      const gap = list.length > 1 ? (inner.w - used) / (list.length - 1) : 0;
+      let xx = list.length > 1 ? inner.x : inner.x + (inner.w - used) / 2;
+      const yy = inner.y + (inner.h - hh) / 2;
+      for (const { l, im } of ims) {
+        const w = aspectOf(im) * hh;
+        if (im) {
+          g.push(`<image x="${num(X(xx))}" y="${num(Y(yy))}" width="${num(L(w))}" height="${num(L(hh))}" href="${esc(im.href)}" preserveAspectRatio="xMidYMid meet"/>`);
+          if (im.width > 0 && im.height > 0) {
+            const dpi = Math.round(25.4 / Math.min(w / im.width, hh / im.height));
+            if (dpi < 150) say('PAGE_PICTURE_DPI', { dpi, name: l.src });
+          }
+        } else {
+          say('PAGE_PICTURE_MISSING', { name: l.src }, 'error');
+          g.push(`<rect x="${num(X(xx))}" y="${num(Y(yy))}" width="${num(L(w))}" height="${num(L(hh))}" fill="#eeeeee" stroke="#bbbbbb" stroke-dasharray="6 4"/>`);
+        }
+        if (!String(l.alt || '').trim()) say('PAGE_NO_ALT', { name: l.src }, 'info');
+        xx += w + gap;
       }
     } else if (b.type === 'panel' || b.type === 'mosaic') {
       const src = b.type === 'mosaic' ? ctx.mosaic : ctx.panels?.[Math.max(1, Math.round(finite(b.panel, 1))) - 1];

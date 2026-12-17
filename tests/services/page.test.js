@@ -159,3 +159,22 @@ test('an authors block: names with affiliation numbers and *, the affiliations, 
   assert.match(r.svg, /Ana Pérez/);
   assert.ok(r.problems.some((q) => q.code === 'PAGE_ORCID_INVALID' && q.params.name === 'Luis Gómez'));
 });
+
+test('a logo strip: one height, even space, each checked; the page names its pictures for the folder', async () => {
+  const { pagePictureNames } = await import('../../src/services/page.js');
+  const page = { format: 'a4', background: { picture: 'bg.jpg' }, blocks: [
+    { type: 'picture', src: 'scheme.png', at: { col: 1, row: 1, cols: 1, rows: 1 } },
+    { type: 'logos', logos: [{ src: 'a.png', alt: 'A' }, { src: 'b.svg' }, { src: 'a.png' }], at: { col: 1, row: 10, cols: 3, rows: 2 } },
+  ] };
+  assert.deepEqual(pagePictureNames(page), ['scheme.png', 'a.png', 'b.svg', 'bg.jpg']);
+  const images = { 'a.png': { href: 'data:image/png;base64,AA', width: 40, height: 20 }, 'b.svg': { href: 'data:image/png;base64,BB', width: 0, height: 0, aspect: 1 } };
+  const r = renderPage({ ...page, blocks: [page.blocks[1]] }, { images });
+  const imgs = [...r.svg.matchAll(/<image x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((m) => m.slice(1).map(Number));
+  assert.equal(imgs.length, 3);
+  assert.ok(imgs.every((q) => Math.abs(q[3] - imgs[0][3]) < 0.01), 'one height');
+  assert.ok(Math.abs(imgs[0][2] / imgs[0][3] - 2) < 0.01 && Math.abs(imgs[1][2] / imgs[1][3] - 1) < 0.01, 'each keeps its aspect');
+  const gaps = [imgs[1][0] - (imgs[0][0] + imgs[0][2]), imgs[2][0] - (imgs[1][0] + imgs[1][2])];
+  assert.ok(Math.abs(gaps[0] - gaps[1]) < 0.01, 'even space');
+  assert.ok(r.problems.some((q) => q.code === 'PAGE_PICTURE_DPI' && q.params.name === 'a.png'), 'a 40 px logo is too few pixels');
+  assert.ok(r.problems.some((q) => q.code === 'PAGE_NO_ALT' && q.params.name === 'b.svg'));
+});
