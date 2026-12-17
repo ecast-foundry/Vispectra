@@ -9,6 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Designed experiments** (`design:` in a recipe; *Design of experiments*
+  in the app, More tab). A table of runs with factors (numeric or words)
+  or mixture components (bounds, L-pseudo-components) and responses:
+  linear, interaction and quadratic models in coded units, Scheffé
+  models for mixtures; coefficients ± SE with t and p, ANOVA with lack of
+  fit and pure error, R², adjusted and predicted R², terms dropped by p
+  with hierarchy kept, Lenth's method for saturated designs. Checked
+  against Montgomery's 2⁴ and central composite examples and Cornell's
+  yarn elongation mixture. The best point by desirability (Derringer–
+  Suich), inside a mixture's bounds. Figures in the same figure system:
+  contour map with a colour bar, ternary plot, 3D surface that turns with
+  the mouse, Pareto, half-normal, main effects, interaction, Cox trace,
+  predicted against observed, and the region where every goal is met.
+  Designs written as a run sheet in random order: full and fractional
+  factorials (resolution and aliases), central composite, Box–Behnken,
+  simplex-lattice, simplex-centroid, extreme vertices. A response can be
+  filled from the spectra treated in the same run, with its provenance.
+  Examples in `examples/doe/` with three recipes; guide page *Designed
+  experiments*.
+
 - **Stacked figures, finished**: one legend for the whole figure
   (`stack.legends: one`; in the top segment, or outside right or below),
   hover and box zoom on each segment (the box sets X for all), a Y range

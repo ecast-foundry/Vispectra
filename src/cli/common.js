@@ -17,7 +17,8 @@ import { reportHtml, workReportHtml } from '../ui/reportHtml.js';
 import { makeBundle } from '../services/bundle.js';
 import { resultLabel } from '../ui/resultsPanel.js';
 import { setFontLoader } from '../plot/vdom.js';
-import { figureSVG } from '../plot/headless.js';
+import { figureSVG, doeFigureSVG } from '../plot/headless.js';
+import { designMarkdown } from '../science/doe/index.js';
 import { unitSymbol } from '../services/numberFormat.js';
 import { toCSV } from '../services/batch.js';
 import { CITATION } from '../citation.js';
@@ -111,6 +112,7 @@ export async function runAndDescribe({ recipes, files, force = false, figure = t
   const run = await runRecipes({
     recipes, files, compile, force, t,
     figure: figure ? (args) => figureSVG({ ...args, t, unitSymbol }) : null,
+    doeFigure: figure ? (args) => doeFigureSVG(args) : null,
     onFile,
   });
   if (run.project) run.project.problems = run.project.problems.map((p) => ({ ...p, text: t(`sci.work.problem.${p.code}`, p.params) }));
@@ -119,6 +121,7 @@ export async function runAndDescribe({ recipes, files, force = false, figure = t
     f.notes = (f.notes || []).map((n) => ({ ...n, text: t(n.key, n.params) }));
     f.by_default = (f.by_default || []).map((d) => ({ ...d, text: byDefaultText(d) }));
     f.headline = oneLineResults(f);
+    if (f.design && !f.pipeline) f.summary = designMarkdown(f.design, t);
     if (f.pipeline) {
       const src = files.find((q) => q.name === f.name);
       f.report = buildReport({

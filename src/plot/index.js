@@ -1,6 +1,7 @@
 import { state } from './state.js';
 import { attachDirectEdit } from './directEdit.js';
 import { render } from './renderer.js';
+import { drawDoeFigure } from './doe.js';
 import { plainRichText } from './richText.js';
 import { t } from '../i18n.js';
 import { marginsFor } from './sizes.js';
@@ -36,7 +37,57 @@ export function turnsBack(points) {
 export function drawPlot(columns, xIndex = 0, yIndices = [1]) {
   const svg = document.getElementById('spectrumSvg');
   if (!svg) return;
+  // A designed experiment on: its figure instead of the X–Y one (plot/doe.js).
+  if (state.doe?.active && state.doeAnalysis && drawDoeOnPage(svg)) return;
+  svg.onpointerdown = null;
+  svg.ondblclick = null;
+  svg.style.cursor = '';
+  document.getElementById('rangePanel')?.removeAttribute('hidden');
   drawFigure(svg, columns, xIndex, yIndices, { interactive: true });
+}
+
+/**
+ * The design's figure on the page: the shared canvas hidden, and on the
+ * 3D surface a drag turns the view (double click: back to the start).
+ */
+function drawDoeOnPage(svg) {
+  const cfg = state.doe.spec?.figure || {};
+  const ctx = drawDoeFigure(svg, state.doeAnalysis, cfg);
+  if (!ctx) return false;
+  const canvas = document.getElementById('plotCanvas');
+  if (canvas) canvas.style.display = 'none';
+  // The X–Y range has nothing to do here.
+  document.getElementById('rangePanel')?.setAttribute('hidden', '');
+  const title = document.createElementNS(SVG_NS, 'title');
+  title.textContent = `${t(`doe_fig_${ctx.kind}`)}: ${ctx.fig.fit?.response.name || ''}`;
+  svg.insertBefore(title, svg.firstChild);
+  svg.onpointerdown = null;
+  svg.ondblclick = null;
+  if (ctx.kind === 'surface3d') {
+    svg.style.cursor = 'grab';
+    svg.onpointerdown = (e) => {
+      const start = { x: e.clientX, y: e.clientY, az: ctx.fig.azimuth, el: ctx.fig.elevation };
+      svg.setPointerCapture?.(e.pointerId);
+      svg.style.cursor = 'grabbing';
+      let frame = 0;
+      const move = (ev) => {
+        const fig = { ...(state.doe.spec.figure || {}), azimuth: start.az + (ev.clientX - start.x) * 0.5, elevation: Math.max(5, Math.min(85, start.el + (ev.clientY - start.y) * 0.3)) };
+        state.doe.spec = { ...state.doe.spec, figure: fig };
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => drawDoeOnPage(svg));
+      };
+      const up = () => { svg.removeEventListener('pointermove', move); svg.removeEventListener('pointerup', up); svg.style.cursor = 'grab'; };
+      svg.addEventListener('pointermove', move);
+      svg.addEventListener('pointerup', up);
+    };
+    svg.ondblclick = () => {
+      const fig = { ...(state.doe.spec.figure || {}) };
+      delete fig.azimuth; delete fig.elevation;
+      state.doe.spec = { ...state.doe.spec, figure: fig };
+      drawDoeOnPage(svg);
+    };
+  } else svg.style.cursor = '';
+  return true;
 }
 
 /**

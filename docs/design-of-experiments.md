@@ -1,5 +1,10 @@
 # Design of experiments and mixtures: a proposal
 
+> **Status (2026-12-17): built.** Everything below except D-optimal
+> designs and models crossing mixture and process variables is in the
+> app and the command line; how to use it: [doe.md](doe.md). This page
+> stays as the reasoning behind it.
+
 Status: **proposed, for later** (2026-12-17). Nothing here is built yet.
 It records what to build so that the pieces already made (recipes,
 projects, colour by a value, the figure checks) are reused and not

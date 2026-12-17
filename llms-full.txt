@@ -24,7 +24,7 @@ CSV, TSV, TXT, DAT, ASC, XY, PRN, Excel (.xlsx), JCAMP-DX, Galactic SPC, Thermo 
 There is no API and no server: the assistant writes YAML (a recipe), the user drops it on the app with the data, and Vispectra applies it. With Node.js the same recipe also runs without the app: `node bin/vispectra.mjs run recipe.yaml data/ --json` ([command line](docs/cli.md)). To write one:
 
 1. Ask what the data are (technique, x unit, what y is) and what the user wants (a figure, a number, a batch).
-2. Write only the sections needed (every key is optional). The sections: `frame`, `axis`, `graph`, `columns`, `series`, `view`, `annotations`, `data`, `vispectra`, `recipe`, `labels`, `times`, `layout`, `focus`, `highlight`, `expect`, `export`, `files`, `source`, `pipeline`, `per_file`. Each key with the values it takes: [recipe-keys.md](docs/recipe-keys.md).
+2. Write only the sections needed (every key is optional). The sections: `frame`, `axis`, `graph`, `columns`, `series`, `view`, `annotations`, `data`, `vispectra`, `recipe`, `labels`, `times`, `layout`, `focus`, `highlight`, `expect`, `export`, `files`, `source`, `pipeline`, `design`, `per_file`. Each key with the values it takes: [recipe-keys.md](docs/recipe-keys.md).
 3. Use only operation ids and parameters from [operations.md](docs/operations.md); check the whole recipe against [recipe.schema.json](docs/recipe.schema.json). Vispectra checks it again and lists what it could not follow, with a suggestion ("fontFamly → fontFamily").
 4. Give it as a `.yaml` file. The user drops it on the app with the data files (or a folder, or a .zip); it applies to every file opened after it.
 5. Read the results back: **Results → Copy summary** gives Markdown with the data (file, SHA-256, how it was read), the steps in order, every result with its standard error and method, what Vispectra warned about, the methods' references, and the recipe that redoes it (`.json` beside it: the same as JSON). When the user pastes one, explain what the numbers mean and whether the warnings matter, using the methods in [operations.md](docs/operations.md) and the science pages; to change something, return the recipe edited.
@@ -146,24 +146,27 @@ axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
 - [treatment_only.yaml](examples/recipes/en/treatment_only.yaml): Only a treatment (no style), to apply to any figure.
 - [uvvis_global_analysis.yaml](examples/recipes/en/uvvis_global_analysis.yaml): A whole kinetic series at once: SVD, global A → B fit with k ± SE, MCR-ALS pure species with their ambiguity.
 - [uvvis_photodegradation_kinetics.yaml](examples/recipes/en/uvvis_photodegradation_kinetics.yaml): UV-Vis photodegradation kinetics: lamp step corrected, smoothing, baseline, pseudo-first-order fit of the main band.
+- [doe_calcination_ccd.yaml](examples/recipes/en/doe_calcination_ccd.yaml): Designed experiment: central composite, quadratic models, contour map, best point.
+- [doe_doping_mixture.yaml](examples/recipes/en/doe_doping_mixture.yaml): Bounded mixture: Scheffé models, ternary plot, best blend by desirability.
+- [doe_screening.yaml](examples/recipes/en/doe_screening.yaml): 2⁴ screening with a text factor: interactions, terms dropped by p, Pareto chart.
 - [xrd_pattern.yaml](examples/recipes/en/xrd_pattern.yaml): XRD pattern: background (amorphous halo) removed with arPLS, peaks marked.
-- [xrd_tio2.yaml](examples/recipes/en/xrd_tio2.yaml): XRD of TiO₂: anatase/rutile fractions (Zhang & Banfield), crystallite size (Scherrer) and d-spacings.
-- [fluorescence_sv_series.yaml](examples/recipes/en/fluorescence_sv_series.yaml): Stern–Volmer on a real series of six concentrations in triplicate: strong quenching, a curve that bends, and the one concentration that does not fit, named.
-- [fluorescence_quench.yaml](examples/recipes/en/fluorescence_quench.yaml): Fluorescence quenching on a real screen (Stern–Volmer on emission areas, concentrations in the step): here nothing quenches, and Vispectra says so.
+- [xrd_tio2.yaml](examples/recipes/en/xrd_tio2.yaml): XRD of TiO₂: anatase/rutile fractions, Scherrer size, d-spacings.
+- [fluorescence_sv_series.yaml](examples/recipes/en/fluorescence_sv_series.yaml): Stern–Volmer on a real series in triplicate: a curve that bends, the outlier named.
+- [fluorescence_quench.yaml](examples/recipes/en/fluorescence_quench.yaml): Quenching screen (Stern–Volmer on emission areas): nothing quenches, and it says so.
 - [xps_ti2p.yaml](examples/recipes/en/xps_ti2p.yaml): XPS Ti 2p: charge correction, Ti⁴⁺/Ti³⁺ spin–orbit doublets with fixed split and area ratio, on an active Shirley background.
-- [xps_ti2p_real.yaml](examples/recipes/en/xps_ti2p_real.yaml): Real XPS Ti 2p from a published workbook: a doublet with its own 2p1/2 width and a 2:1 area ratio on an active Shirley, compared with the authors’ fit.
+- [xps_ti2p_real.yaml](examples/recipes/en/xps_ti2p_real.yaml): Real XPS Ti 2p: a 2:1 doublet on an active Shirley, against the authors’ fit.
 - [echem_cv_tempo.yaml](examples/recipes/en/echem_cv_tempo.yaml): Real CV, 100 cycles of a TEMPO derivative: E½, ΔEp and peak ratio of four cycles (data via fetch_large.mjs).
-- [echem_cv_dye.yaml](examples/recipes/en/echem_cv_dye.yaml): Real CV of a dye with no anodic peak before the switching potential: it says which peak is missing instead of taking the end of the sweep.
+- [echem_cv_dye.yaml](examples/recipes/en/echem_cv_dye.yaml): Real CV of a dye with no anodic peak: it says which peak is missing.
 - [echem_scan_rate.yaml](examples/recipes/en/echem_scan_rate.yaml): CVs at five scan rates: b (diffusion or surface), ip against v^½ and the diffusion coefficient (Randles–Ševčík).
 - [echem_tafel_oer.yaml](examples/recipes/en/echem_tafel_oer.yaml): Real OER polarization curve: Tafel slope, and how much it depends on the iR correction.
-- [pl_thermal_quenching.yaml](examples/recipes/en/pl_thermal_quenching.yaml): PL against temperature: activation energy of thermal quenching (Arrhenius), temperatures read from the column names or the file names.
-- [uvvis_binding_titration.yaml](examples/recipes/en/uvvis_binding_titration.yaml): Real UV-Vis titration (GDP on a G protein): 1:1 binding constant, global over all spectra, the guest absorbing and the host diluted, with a test of whether binding is shown at all.
+- [pl_thermal_quenching.yaml](examples/recipes/en/pl_thermal_quenching.yaml): PL against temperature: activation energy of thermal quenching (Arrhenius).
+- [uvvis_binding_titration.yaml](examples/recipes/en/uvvis_binding_titration.yaml): Real UV-Vis titration: global 1:1 binding constant, guest absorbing, host diluted, binding tested.
 - [uvvis_job.yaml](examples/recipes/en/uvvis_job.yaml): Job plot: stoichiometry from the maximum of the corrected signal against the host mole fraction.
-- [uvvis_photocatalysis_comparison.yaml](examples/recipes/en/uvvis_photocatalysis_comparison.yaml): Photocatalysis: two catalysts in triplicate with photolysis and dark controls; k per run, photolysis subtracted, and whether the difference is real (Welch).
+- [uvvis_photocatalysis_comparison.yaml](examples/recipes/en/uvvis_photocatalysis_comparison.yaml): Photocatalysis: two catalysts in triplicate with controls; k per run, and whether they differ (Welch).
 - [uvvis_quantum_yield.yaml](examples/recipes/en/uvvis_quantum_yield.yaml): Apparent quantum yield: initial rate in mol/s from a calibration, the volume and the molar mass, against a photon flux.
-- [xps_sn3d_vamas.yaml](examples/recipes/en/xps_sn3d_vamas.yaml): Real XPS from a CasaXPS VAMAS file: regions as x/y pairs, charge from the C 1s, a Sn 3d doublet with bounded widths on an active Shirley.
+- [xps_sn3d_vamas.yaml](examples/recipes/en/xps_sn3d_vamas.yaml): Real XPS from a VAMAS file: charge from the C 1s, a Sn 3d doublet on an active Shirley.
 - [echem_cottrell.yaml](examples/recipes/en/echem_cottrell.yaml): Chronoamperometry: Cottrell fit of i against t^-½ over a window, the diffusion coefficient.
-- [echem_eis_fit.yaml](examples/recipes/en/echem_eis_fit.yaml): Real impedance (Ni(OH)₂, CHI660E) fitted to R0-p(R1,CPE1)-p(R2,CPE2): parameters ± SE, AIC against one arc, parameters the data do not fix.
+- [echem_eis_fit.yaml](examples/recipes/en/echem_eis_fit.yaml): Real impedance fitted to R0-p(R1,CPE1)-p(R2,CPE2): parameters ± SE, AIC against one arc.
 - [echem_koutecky_levich.yaml](examples/recipes/en/echem_koutecky_levich.yaml): Rotating disk, oxygen reduction at four rotation rates: Koutecký–Levich, kinetic current and electrons per molecule.
 - [xps_c1s_charge.yaml](examples/recipes/en/xps_c1s_charge.yaml): XPS C 1s: how much to shift for charge (adventitious carbon to 284.8 eV).
 - [xps_survey.yaml](examples/recipes/en/xps_survey.yaml): XPS survey: atomic % of C, O and Ti from areas over their own Shirley backgrounds and sensitivity factors.
@@ -1032,6 +1035,26 @@ Where the data live as a whole: a deposit with its DOI, or an address.
 ## `pipeline`
 
 The treatment: steps applied in order; each type is an operation and its parameters are its own. (list of steps (see operations.md))
+
+## `design`
+
+A designed experiment: the file is a table of runs (one row per run). Its columns, by name: factors or mixture components, and responses; the model fitted to each response and its figure.
+
+- `factors` (list of string · or mapping: name → value): Process factors: {name: [low, high]}, levels, or a list of names.
+- `components` (mapping: name → value): Mixture components by column name, with their bounds [lower, upper] (L-pseudo-components from the lower ones).
+- `total` (number): What the components add up to (1, 100…; none: from the rows).
+- `responses` (list of string · or mapping: name → value): The responses: {name: {goal, low, high}} or a list of names.
+- `model` (`linear` \| `interactions` \| `quadratic` \| `scheffe_linear` \| `scheffe_quadratic` \| `scheffe_special_cubic` \| `scheffe_cubic`): The model: process (coded units) or Scheffé for mixtures.
+- `reduce` (number (≤ 0.5)): Drop terms whose p is above this, one at a time, keeping the model hierarchical (0.05, 0.1).
+- `figure` (mapping): The figure of the design (it replaces the X–Y figure).
+  - `kind` (`contour` \| `ternary` \| `surface3d` \| `pareto` \| `halfnormal` \| `effects` \| `interaction` \| `trace` \| `predicted` \| `overlay`): Which figure.
+  - `response` (string): The response drawn (none: the first).
+  - `axes` (list of string): The factors (2) or components (3) drawn.
+  - `fixed` (mapping: name → value): The value of each factor or component not drawn.
+  - `levels` (integer (≥ 3, ≤ 20)): Contour levels, about.
+  - `azimuth` (number): 3D: turn around the vertical (degrees).
+  - `elevation` (number (≥ 5, ≤ 85)): 3D: height of the view (degrees).
+  - `map` (`viridis` \| `cividis` \| `grey`): Colour map.
 
 ## `per_file`
 
@@ -5093,6 +5116,78 @@ export:
   width: 1200
   height: 750
   name: '{file}_kinetics'
+```
+
+## doe_calcination_ccd.yaml
+
+```yaml
+# English copy of ../doe_calcinacion_ccd.yaml
+# A rotatable central composite in calcination temperature and time
+# (examples/doe/synthesis_ccd.csv): a quadratic model for the band gap
+# and the rate constant, and the window where both goals are met.
+vispectra: 1
+recipe:
+  name: Calcination, central composite
+files: [synthesis_ccd.csv]
+
+design:
+  factors: {Temperature: [400, 600], Time: [1, 5]}
+  responses:
+    Eg: {goal: minimize, low: 2.95, high: 3.10}
+    k: {goal: maximize}
+  model: quadratic
+  figure: {kind: contour, response: Eg}
+
+graph:
+  template: single_column
+```
+
+## doe_doping_mixture.yaml
+
+```yaml
+# English copy of ../doe_dopaje_mezcla.yaml
+# TiO2–N–C blends with bounds (examples/doe/doping_mixture.csv): Scheffé
+# quadratic models, the ternary plot in L-pseudo-components and the best
+# blend by desirability.
+vispectra: 1
+recipe:
+  name: Doping, a bounded mixture
+files: [doping_mixture.csv]
+
+design:
+  components: {TiO2: [0.6, 1], N: [0, 0.2], C: [0, 0.2]}
+  total: 1
+  responses:
+    Eg: {goal: minimize, low: 2.95, high: 3.10}
+    k: {goal: maximize}
+  model: scheffe_quadratic
+  figure: {kind: ternary, response: Eg}
+
+graph:
+  template: single_column
+```
+
+## doe_screening.yaml
+
+```yaml
+# English copy of ../doe_cribado.yaml
+# A 2⁴ screening of a photodegradation (examples/doe/screening_2k.csv):
+# catalyst load, pH, H2O2 and the lamp (a factor in words). Two-factor
+# interactions, terms above p = 0.1 dropped, and the Pareto chart.
+vispectra: 1
+recipe:
+  name: Photodegradation, 2⁴ screening
+files: [screening_2k.csv]
+
+design:
+  factors: {Catalyst: [0.5, 1.5], pH: [4, 9], H2O2: [0, 10], Lamp: [Vis, UV]}
+  responses: [Degradation]
+  model: interactions
+  reduce: 0.1
+  figure: {kind: pareto}
+
+graph:
+  template: single_column
 ```
 
 ## xrd_pattern.yaml

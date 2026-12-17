@@ -61,7 +61,7 @@ import { configToStatePatch } from './config.js';
 import { columnProfile, isUninformative, isMonotonic, guessXColumn } from './columns.js';
 
 /** Sections that only a recipe has (a saved config never writes them). */
-const RECIPE_SECTIONS = ['vispectra', 'recipe', 'focus', 'highlight', 'expect', 'export', 'labels', 'times', 'layout', 'files', 'source', 'per_file'];
+const RECIPE_SECTIONS = ['vispectra', 'recipe', 'focus', 'highlight', 'expect', 'export', 'labels', 'times', 'layout', 'files', 'source', 'per_file', 'design'];
 export const METRICS = ['max', 'range', 'area', 'mean', 'last'];
 /**
  * The recipe format this Vispectra writes and reads (`vispectra: 1` at the
@@ -156,6 +156,8 @@ export function recipeFromConfig(config) {
     export: config.export && typeof config.export === 'object' ? config.export : null,
     files: expectedFiles(config.files),
     source: sourceOf(config.source),
+    // A designed experiment: the table's factors, components, responses and model (science/doe).
+    design: config.design && typeof config.design === 'object' && !Array.isArray(config.design) ? config.design : null,
   };
   recipe.contents = describeRecipe(recipe);
   return recipe;
@@ -178,6 +180,7 @@ export function describeRecipe(r) {
   if (r.expect) out.push('expect');
   if (r.export) out.push('export');
   if (r.files?.length) out.push('files');
+  if (r.design) out.push('design');
   return out;
 }
 

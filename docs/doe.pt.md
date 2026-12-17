@@ -1,0 +1,132 @@
+# Planejamento de experimentos
+
+> [English](doe.md) · [Español](doe.es.md) · Português
+
+Um arquivo pode ser uma **tabela de corridas** em vez de espectros: uma
+linha por corrida, uma coluna por fator (ou componente de mistura) e por
+resposta. O Vispectra ajusta a ela os modelos usuais de um experimento
+planejado, com sua incerteza, e desenha as figuras que os acompanham, no
+mesmo sistema de figuras de todo o resto (tamanhos de revista, a
+conferência antes de exportar, mapas de cor).
+
+## A tabela e seus papéis
+
+Abra a tabela (CSV, separada por ponto e vírgula ou tabulação; uma coluna
+de texto, como a lâmpada ou o precursor, é mantida como fator
+categórico). Em **Planejamento de experimentos** (aba Mais), ative
+**Analisar como experimento planejado**: cada coluna recebe um papel,
+sugerido a partir da tabela, que você pode mudar.
+
+- **Fator**: uma variável do processo com seus valores baixo e alto. O
+  modelo trabalha em unidades codificadas (−1 … +1) e as figuras em
+  reais. Uma coluna de palavras é um fator categórico (dois níveis: −1 e
+  +1).
+- **Componente**: um componente de mistura. Os componentes somam um total
+  (1, 100 %); com limites inferiores viram L-pseudocomponentes, assim o
+  modelo e o ternário usam a região que de fato pode ser preparada.
+- **Resposta**: o que foi medido. Uma meta (maximizar, minimizar, um
+  alvo) com seus limites baixo e alto a faz contar para o melhor ponto.
+
+Corridas repetidas no mesmo ponto dão o erro puro e o teste de falta de
+ajuste.
+
+## Modelos e números
+
+| Modelo | Termos |
+|---|---|
+| Linear | b₀ + Σ bᵢxᵢ |
+| Interações de dois fatores | + Σ bᵢⱼxᵢxⱼ |
+| Quadrático | + Σ bᵢᵢxᵢ² |
+| Scheffé linear, quadrático, cúbico especial, cúbico | misturas, sem intercepto |
+
+Para cada resposta: cada coeficiente com seu erro padrão, t e p; a ANOVA
+(modelo, resíduo, falta de ajuste e erro puro quando há repetições); R²,
+R² ajustado, R² de previsão (PRESS); s. **Remover termos** tira, um de
+cada vez, o termo com o maior p acima de 0,05 ou 0,1, mantendo o modelo
+hierárquico (uma interação mantém seus efeitos principais). Um modelo com
+tantos termos quanto corridas não deixa erro: seus efeitos são julgados
+pelo método de Lenth. Os números foram conferidos com os exemplos
+resolvidos de Montgomery (a taxa de filtração 2⁴, o composto central de
+um rendimento químico) e a mistura de alongamento de fio de Cornell.
+
+Com metas, o **melhor ponto** é buscado por desejabilidade (Derringer e
+Suich): cada resposta levada a 0 … 1 conforme sua meta, e sua média
+geométrica D, buscada na região (dentro dos limites de uma mistura).
+
+## Figuras
+
+A figura do planejamento substitui a X–Y; escolha-a no painel:
+
+- **Mapa de contornos**: dois fatores, os outros fixos (dito sob o
+  gráfico), faixas preenchidas com linhas rotuladas, as corridas e uma
+  barra de cor com marcas.
+- **Diagrama ternário**: três componentes em L-pseudocomponentes, com as
+  proporções reais nos lados; o que os limites deixam de fora, em cinza.
+- **Superfície 3D**: a superfície ajustada com as corridas e seus
+  resíduos como hastes. Arraste sobre ela para girá-la; duplo clique a
+  devolve. O ângulo é salvo com a receita; um ângulo fixo pode esconder
+  parte da superfície, então dê também o mapa de contornos.
+- **Gráfico de Pareto** de |t| (ou |efeito| / PSE) com a linha de 5 %, e
+  o **gráfico semi-normal** dos efeitos de um planejamento de dois níveis.
+- **Efeitos principais**, **interação** de dois fatores, **traço de Cox**
+  de uma mistura, **previsto contra observado**.
+- **Onde todas as metas são atendidas**: a região onde cada resposta é
+  aceitável, sombreada, o limite de cada resposta e o melhor ponto.
+
+## Escrever um planejamento
+
+**Escrever um planejamento**, no mesmo painel, não precisa de arquivo:
+os fatores (nome, baixo, alto por linha) ou componentes (nome, mín, máx),
+o tipo, e as respostas que ficam como colunas vazias. Dá uma folha de
+corridas em ordem aleatória (com semente, para poder escrevê-la de novo):
+
+- fatorial completo 2ᵏ e 3ᵏ; fracionado 2ᵏ⁻ᵖ com os geradores usuais,
+  dizendo sua resolução;
+- composto central (rotacional) e Box–Behnken (3 a 5 fatores), com
+  pontos centrais;
+- rede simplex {q, m}, centroide simplex e vértices extremos de uma
+  mistura restrita (com os centros das arestas e o centroide).
+
+## Respostas a partir dos espectros
+
+Uma resposta pode vir dos espectros tratados na mesma execução da linha
+de comando: a tabela nomeia o arquivo de cada corrida numa coluna, e
+`from` nomeia o campo do resultado (`Eg`, `k`, `area`). Com uma receita
+para os espectros e outra para a tabela, os espectros são tratados
+primeiro e a resposta é preenchida, dizendo por corrida de qual arquivo,
+campo e passo veio (`design.filled` em `run.json`):
+
+```yaml
+design:
+  factors: {Load: [1, 4]}
+  responses: {Area: {from: area, file_column: File}}
+```
+
+## Numa receita
+
+```yaml
+vispectra: 1
+design:
+  components: {TiO2: [0.6, 1], N: [0, 0.2], C: [0, 0.2]}
+  total: 1
+  responses:
+    Eg: {goal: minimize, low: 2.95, high: 3.10}
+    k: {goal: maximize}
+  model: scheffe_quadratic
+  reduce: 0.1
+  figure: {kind: ternary, response: Eg}
+```
+
+Fatores: `{Temperature: [400, 600], Lamp: [Vis, UV]}`. Figuras:
+`contour`, `ternary`, `surface3d` (com `azimuth`, `elevation`), `pareto`,
+`halfnormal`, `effects`, `interaction` (`axes`), `trace`, `predicted`,
+`overlay`; `fixed` dá o valor do que não é desenhado. A linha de comando
+escreve os números em `run.json` (`design`) e `results.csv`, um resumo em
+Markdown com os coeficientes e a ANOVA, e a figura:
+
+```
+vispectra run examples/recipes/en/doe_doping_mixture.yaml examples/doe/doping_mixture.csv --out out
+```
+
+Exemplos: `examples/doe/` (feitos por `examples/tools/generate_doe.mjs`,
+com modelos conhecidos) e suas receitas `doe_*.yaml`.

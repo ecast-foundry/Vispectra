@@ -32,7 +32,7 @@ Grava, em `--out` (por padrão `vispectra-out/`):
 | Arquivo | O que contém |
 | --- | --- |
 | `results.csv` | cada valor, uma linha por arquivo × série × passo × campo, com seu erro padrão e unidade |
-| `run.json` | tudo: como cada arquivo foi lido, as colunas tomadas, as notas, as respostas tomadas por padrão, resultados, avisos, o registro de cada passo e os tamanhos da figura impressa (`figure.checks`: texto abaixo de 5 pt, linhas abaixo de 0,25 pt, o que pede a revista) |
+| `run.json` | tudo: como cada arquivo foi lido, as colunas tomadas, as notas, as respostas tomadas por padrão, resultados, avisos, o registro de cada passo e os tamanhos da figura impressa (`figure.checks`: texto abaixo de 5 pt, linhas abaixo de 0,25 pt, o que pede a revista), e para uma tabela de corridas (`design:`) seus modelos: `design` (coeficientes, ANOVA, R², o melhor ponto; ver [doe.pt.md](doe.pt.md)) |
 | `<arquivo>.html` | o relatório, para ler ou imprimir em PDF: a figura, o arquivo e seu SHA-256, como foi lido, os passos, cada resultado com seu erro e método, os avisos, de onde vem cada método e a receita |
 | `<arquivo>.report.json` | o mesmo relatório para programas: cada número com seu erro, unidade e método, e o registro de cada passo |
 | `<arquivo>.md` | o mesmo em Markdown, como **Resultados → Copiar resumo** no app |

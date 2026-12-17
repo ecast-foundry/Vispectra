@@ -96,6 +96,7 @@
     <link rel="modulepreload" href="src/ui/rangePanel.js">
     <link rel="modulepreload" href="src/ui/appearancePanel.js">
     <link rel="modulepreload" href="src/ui/samplesPanel.js">
+    <link rel="modulepreload" href="src/ui/doePanel.js">
     <link rel="modulepreload" href="src/ui/infographicPanel.js">
     <link rel="modulepreload" href="src/services/infographicTemplates.js">
     <link rel="modulepreload" href="src/ui/tryCasesPanel.js">
@@ -127,6 +128,7 @@
     <link rel="modulepreload" href="src/services/recipeSchema.js">
     <link rel="modulepreload" href="src/ui/askModal.js">
     <link rel="modulepreload" href="src/plot/renderer.js">
+    <link rel="modulepreload" href="src/plot/doe.js">
     <link rel="modulepreload" href="src/plot/richText.js">
     <link rel="modulepreload" href="src/plot/sizes.js">
     <link rel="modulepreload" href="src/plot/stack.js">
@@ -171,6 +173,9 @@
     <link rel="modulepreload" href="src/services/safeRegex.js">
     <link rel="modulepreload" href="src/util/vision.js">
     <link rel="modulepreload" href="src/plot/legendLayout.js">
+    <link rel="modulepreload" href="src/science/doe/index.js">
+    <link rel="modulepreload" href="src/science/doe/table.js">
+    <link rel="modulepreload" href="src/science/doe/designs.js">
     <link rel="modulepreload" href="src/services/sheets.js">
     <link rel="modulepreload" href="src/ui/pageFonts.js">
     <link rel="modulepreload" href="src/ui/pageEditor.js">
@@ -188,6 +193,8 @@
     <link rel="modulepreload" href="src/plot/layout.js">
     <link rel="modulepreload" href="src/plot/downsampler.js">
     <link rel="modulepreload" href="src/plot/colorBar.js">
+    <link rel="modulepreload" href="src/science/doe/desirability.js">
+    <link rel="modulepreload" href="src/science/core/distributions.js">
     <link rel="modulepreload" href="src/plot/touchGestures.js">
     <link rel="modulepreload" href="src/plot/vdom.js">
     <link rel="modulepreload" href="src/science/signal/smooth/savgol.js">
@@ -232,6 +239,7 @@
     <link rel="modulepreload" href="src/science/series/titration.js">
     <link rel="modulepreload" href="src/science/core/stats.js">
     <link rel="modulepreload" href="src/science/core/constants.js">
+    <link rel="modulepreload" href="src/science/doe/models.js">
     <link rel="modulepreload" href="src/services/pageTemplates.js">
     <link rel="modulepreload" href="src/plot/fontMetrics.js">
     <link rel="modulepreload" href="src/science/core/linalg/qr.js">
@@ -244,7 +252,6 @@
     <link rel="modulepreload" href="src/science/core/linfit.js">
     <link rel="modulepreload" href="src/science/core/lm.js">
     <link rel="modulepreload" href="src/science/fit/metrics.js">
-    <link rel="modulepreload" href="src/science/core/distributions.js">
     <link rel="modulepreload" href="src/science/core/special.js">
     <link rel="modulepreload" href="src/science/core/linalg/eig.js">
     <link rel="modulepreload" href="src/science/series/signal.js">
@@ -511,6 +518,16 @@
          src/ui/infographicPanel.js, services/mosaic.js, services/infographic.js -->
     <div class="role-selector panel-infographic" id="infoSection" data-mode="infographic" data-doc="infographic">
       <div id="infoPanel"></div>
+    </div>
+
+    <!-- A table of runs: roles, models and figure of a designed
+         experiment; a design written as a run sheet — src/ui/doePanel.js,
+         science/doe, plot/doe.js -->
+    <div class="role-selector panel-doe" id="doeSection" data-fig-tab="more" data-doc="doe">
+      <button type="button" class="panel-toggle" id="toggleDoePanel" aria-expanded="false" aria-controls="doePanel">
+          <span class="panel-title"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-samples"/></svg><span data-i18n="panel_doe">Design of experiments</span></span><svg class="icon panel-toggle__chev" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg>
+        </button>
+      <div id="doePanel" class="panel-body" hidden></div>
     </div>
 
     <!-- Samples of the work and their styles, across files and

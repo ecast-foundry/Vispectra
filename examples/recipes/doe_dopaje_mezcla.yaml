@@ -1,0 +1,19 @@
+# Mezclas TiO2–N–C con límites (examples/doe/doping_mixture.csv): modelos
+# cuadráticos de Scheffé, el ternario en L-pseudocomponentes y la mejor
+# mezcla por deseabilidad.
+vispectra: 1
+recipe:
+  name: Dopaje, una mezcla acotada
+files: [doping_mixture.csv]
+
+design:
+  components: {TiO2: [0.6, 1], N: [0, 0.2], C: [0, 0.2]}
+  total: 1
+  responses:
+    Eg: {goal: minimize, low: 2.95, high: 3.10}
+    k: {goal: maximize}
+  model: scheffe_quadratic
+  figure: {kind: ternary, response: Eg}
+
+graph:
+  template: single_column

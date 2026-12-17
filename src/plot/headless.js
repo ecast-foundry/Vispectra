@@ -16,6 +16,7 @@ import { SCREEN_ONLY } from './checks.js';
 import { installDocument, serialize } from './vdom.js';
 import { state, applyConfigPatch } from './state.js';
 import { drawFigure } from './index.js';
+import { drawDoeFigure } from './doe.js';
 import { plotTable, errorColumns } from './plotTable.js';
 import { recompactSeriesConfig } from '../ui/rolePanel.js';
 import { resolveFocus, resolveHighlight, highlightStyles } from '../services/recipe.js';
@@ -131,4 +132,42 @@ export function figureSVG({ columns, xIndex, yIndices, patch = {}, labels = {}, 
   const text = typeof svg.outerHTML === 'string' && svg.attrs ? serialize(svg, { root: true }) : new XMLSerializer().serializeToString(svg);
   state.exportMode = false;
   return { svg: text, width, height, notes };
+}
+
+/**
+ * A designed experiment's figure without a browser (plot/doe.js): the
+ * recipe's frame, sizes and type, then design.figure.
+ * @param {{ analysis, patch?, figure?, transparent? }} o
+ * @returns {{ svg, width, height, kind } | null}
+ */
+export function doeFigureSVG({ analysis, patch = {}, figure = {}, transparent = false }) {
+  const doc = installDocument();
+  resetState();
+  const { columnConfig, ...rest } = patch || {};
+  applyConfigPatch(rest);
+  if (state.frame.fit) {
+    state.frame.width = state.frame.exportWidth || 800;
+    state.frame.height = state.frame.exportHeight || 500;
+    state.frame.fit = false;
+  }
+  state.exportMode = true;
+  const holder = doc.createElement('div');
+  const svg = doc.createElementNS(SVG_NS, 'svg');
+  holder.appendChild(svg);
+  doc.body?.appendChild(holder);
+  let ctx;
+  try { ctx = drawDoeFigure(svg, analysis, figure); } finally { holder.remove(); state.exportMode = false; }
+  if (!ctx) return null;
+  const width = ctx.totalWidth, height = ctx.totalHeight;
+  svg.setAttribute('width', String(width));
+  svg.setAttribute('height', String(height));
+  if (!transparent) {
+    const bg = doc.createElementNS(SVG_NS, 'rect');
+    bg.setAttribute('width', String(width));
+    bg.setAttribute('height', String(height));
+    bg.setAttribute('fill', '#ffffff');
+    svg.insertBefore(bg, svg.firstChild);
+  }
+  const text = typeof svg.outerHTML === 'string' && svg.attrs ? serialize(svg, { root: true }) : new XMLSerializer().serializeToString(svg);
+  return { svg: text, width, height, kind: ctx.kind };
 }

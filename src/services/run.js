@@ -31,6 +31,8 @@ import { flattenValues } from './batch.js';
 import { readingOf, auditForAssistant } from './audit.js';
 import { measureSvg, figureChecks } from '../plot/checks.js';
 import { figureLimits } from '../plot/sizes.js';
+import { analyzeDesign, designValues, designSummary } from '../science/doe/index.js';
+import { parseRunTable, resolveDesignSpec } from '../science/doe/table.js';
 
 export const RUN_FORMAT = 1;
 
@@ -58,7 +60,7 @@ const label = (names, i) => (names?.[i] ? String(names[i]) : `Col ${i}`);
  * @param {object|null} config  the recipe's YAML as an object (null: just read the file)
  * @param {object} o       { compile, force, recipeName, t }
  */
-export async function runOne(file, config, { compile, force = false, recipeName = '', t = null, compiled = null, figure = null } = {}) {
+export async function runOne(file, config, { compile, force = false, recipeName = '', t = null, compiled = null, figure = null, doeFigure = null, earlier = [] } = {}) {
   const say = (key, params = {}) => (t ? t(key, params) : key);
   const out = { name: file.name, recipe: recipeName || null, status: 'ok', notes: [], by_default: [], diagnostics: [], results: [] };
   let result;
@@ -94,6 +96,9 @@ export async function runOne(file, config, { compile, force = false, recipeName 
     if (merged) after.duplicate_columns_merged = result.columns.length - d.unique.length;
   }
   out.reading = readingOf(result, after);
+
+  // A designed experiment (design:): the table of runs, its models and figure.
+  if (recipe?.design) return runDesign(out, { file, recipe, recipeName, table, names, doeFigure, earlier });
 
   // Columns: the recipe's criteria, its indices, or a guess (said).
   let x, y;
@@ -206,7 +211,7 @@ export async function runOne(file, config, { compile, force = false, recipeName 
  * takes is read only. With no recipe, every file is only read.
  * @param {{ recipes: Array<{ id, text }>, files: Array<{ name, path? }>, compile, force?, t?, onFile? }} o
  */
-export async function runRecipes({ recipes = [], files = [], compile, force = false, t = null, figure = null, onFile = () => {} }) {
+export async function runRecipes({ recipes = [], files = [], compile, force = false, t = null, figure = null, doeFigure = null, onFile = () => {} }) {
   // A project that says which recipe goes with which files (project.js):
   // its recipes, with its files, and only those.
   const proj = findWorkProject(recipes.map((r) => ({ ...r, path: r.path || r.id })));
@@ -241,17 +246,92 @@ export async function runRecipes({ recipes = [], files = [], compile, force = fa
     ? routeFiles(usable.map((r) => ({ id: r.id, files: recipeFromConfig(r.config).files, expect: r.config.expect })), files.map((f, k) => ({ name: f.name, path: f.path || f.name, x: xRange(read[k]) })))
     : files.map((f) => ({ name: f.name, recipe: null, by: null, candidates: [] }));
   const out = { format: RUN_FORMAT, ...(project ? { project } : {}), recipes: loaded.map(({ id, name, problems, text }) => ({ id, name, problems, text })), files: [], tidy: [] };
-  for (let k = 0; k < files.length; k++) {
+  // Tables of runs last: their responses may come from the spectra's results.
+  const isDesign = (k) => !!usable.find((r) => r.id === route[k]?.recipe)?.config?.design;
+  const order = files.map((_, k) => k).sort((a, b) => Number(isDesign(a)) - Number(isDesign(b)));
+  const done = [];
+  for (const k of order) {
     const f = files[k];
     const rt = route[k] || {};
     // Undecided between recipes: read only, and the candidates said (the app
     // would ask; here the answer is to name the file in a recipe's files:).
     const rec = usable.find((r) => r.id === rt.recipe) || null;
-    const one = await runOne(f, rec?.config || null, { compile, force, recipeName: rec?.name || '', t, compiled: read[k] || null, figure: rec ? figure : null });
+    const one = await runOne(f, rec?.config || null, { compile, force, recipeName: rec?.name || '', t, compiled: read[k] || null, figure: rec ? figure : null, doeFigure: rec ? doeFigure : null, earlier: out.tidy });
     one.routed = rec ? { recipe: rec.id, by: rt.by } : (rt.candidates?.length ? { recipe: null, by: 'undecided', candidates: rt.candidates } : null);
-    out.files.push(one);
+    done.push([k, one]);
     out.tidy.push(...(one.tidy || []));
     onFile(one, k, files.length);
+  }
+  // The files in the order they were given.
+  out.files = done.sort((a, b) => a[0] - b[0]).map(([, one]) => one);
+  return out;
+}
+
+/**
+ * A table of runs under a recipe's design: section (science/doe). The
+ * table is read again from the file's text, so text factors (a lamp, a
+ * precursor) are kept; the columns read as spectra are the fallback.
+ */
+async function runDesign(out, { file, recipe, recipeName, table, names, doeFigure, earlier = [] }) {
+  let tab = null;
+  try { if (typeof file.text === 'function') tab = parseRunTable(await file.text()); } catch { tab = null; }
+  if (!tab) tab = { columns: table, names: table.map((_, i) => label(names, i)) };
+  const filled = fillFromResults(resolveDesignSpec(recipe.design), tab, earlier);
+  if (filled.length) out.design_filled = filled;
+  const a = analyzeDesign(recipe.design, tab);
+  out.design = { ...designSummary(a), ...(filled.length ? { filled } : {}) };
+  out.notes.push(...a.problems.map((p) => ({ ...p, severity: 'warn' })));
+  for (const f of a.fits) {
+    if (f.error) out.notes.push({ ...f.error, severity: 'warn' });
+    else out.notes.push(...(f.fit.notes || []).map((n) => ({ ...n, severity: 'info' })));
+  }
+  const values = designValues(a);
+  out.results = [{ step: 0, op: 'doe.fit', column: null, result: { values } }];
+  out.tidy = flattenValues(values).map((row) => ({ file: file.name, recipe: recipeName || '', column: 'design', step: 1, op: 'doe.fit', ...row }));
+  if (doeFigure && a.fits.some((f) => f.fit)) {
+    try {
+      const f = doeFigure({ analysis: a, patch: recipe.patch || {}, figure: recipe.design.figure || {}, transparent: recipe.export?.transparent === true });
+      if (f) {
+        out.figure = { svg: f.svg, width: f.width, height: f.height, kind: f.kind };
+        const limits = figureLimits(recipe.patch?.graphConfig?.template);
+        out.figure.checks = { ...figureChecks(measureSvg(f.svg), limits), journal: limits.journal, widthCm: Number((f.width * 2.54 / 96).toFixed(1)), heightCm: Number((f.height * 2.54 / 96).toFixed(1)) };
+        for (const p of out.figure.checks.problems) out.notes.push({ ...p, severity: 'warn' });
+        const plan = recipe.export ? exportPlan(recipe.export, { file: file.name, recipe: recipeName }) : null;
+        if (plan?.name) out.figure.name = plan.name;
+        if (plan?.format && plan.format !== 'svg') out.figure.asked = plan.format;
+      }
+    } catch (e) {
+      out.diagnostics.push({ severity: 'warn', code: 'RUN_FIGURE_FAILED', params: { message: String(e?.message || e) } });
+    }
+  }
+  if (!a.fits.some((f) => f.fit)) out.status = 'errors';
+  else if (a.problems.length || a.fits.some((f) => f.error)) out.status = 'warnings';
+  return out;
+}
+
+/**
+ * Responses that come from the spectra (design.responses.X.from): each
+ * run's file, named in its row, gives the value of that result field from
+ * the files already treated in this run. Written into the table (a column
+ * added when it is not there); what was taken, and from where, returned.
+ */
+export function fillFromResults(spec, tab, tidy) {
+  const out = [];
+  const base = (s) => String(s ?? '').split(/[\\/]/).pop().replace(/\.[^.]+$/, '').toLowerCase();
+  for (const r of spec.responses) {
+    if (!r.from) continue;
+    const fc = tab.names.findIndex((n) => n.toLowerCase() === r.fileColumn.toLowerCase());
+    if (fc < 0) continue;
+    let rc = tab.names.findIndex((n) => n === r.name);
+    if (rc < 0) { tab.names.push(r.name); tab.columns.push(tab.columns[0].map(() => null)); rc = tab.names.length - 1; }
+    const want = r.from.toLowerCase();
+    tab.columns[fc].forEach((f, row) => {
+      if (f === null || f === undefined) return;
+      const hit = tidy.find((t) => base(t.file) === base(f) && (String(t.field).toLowerCase() === want || String(t.field).toLowerCase().endsWith(`.${want}`)) && Number.isFinite(Number(t.value)));
+      if (!hit) return;
+      tab.columns[rc][row] = Number(hit.value);
+      out.push({ response: r.name, run: row + 1, file: hit.file, field: hit.field, step: hit.step, value: Number(hit.value), ...(Number.isFinite(hit.stderr) ? { stderr: hit.stderr } : {}) });
+    });
   }
   return out;
 }

@@ -1,0 +1,19 @@
+# Un compuesto central rotable en temperatura y tiempo de calcinación
+# (examples/doe/synthesis_ccd.csv): un modelo cuadrático para la brecha
+# óptica y la constante de velocidad, y la ventana donde se cumplen ambas
+# metas.
+vispectra: 1
+recipe:
+  name: Calcinación, compuesto central
+files: [synthesis_ccd.csv]
+
+design:
+  factors: {Temperature: [400, 600], Time: [1, 5]}
+  responses:
+    Eg: {goal: minimize, low: 2.95, high: 3.10}
+    k: {goal: maximize}
+  model: quadratic
+  figure: {kind: contour, response: Eg}
+
+graph:
+  template: single_column

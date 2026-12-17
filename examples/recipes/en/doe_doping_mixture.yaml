@@ -1,0 +1,20 @@
+# English copy of ../doe_dopaje_mezcla.yaml
+# TiO2–N–C blends with bounds (examples/doe/doping_mixture.csv): Scheffé
+# quadratic models, the ternary plot in L-pseudo-components and the best
+# blend by desirability.
+vispectra: 1
+recipe:
+  name: Doping, a bounded mixture
+files: [doping_mixture.csv]
+
+design:
+  components: {TiO2: [0.6, 1], N: [0, 0.2], C: [0, 0.2]}
+  total: 1
+  responses:
+    Eg: {goal: minimize, low: 2.95, high: 3.10}
+    k: {goal: maximize}
+  model: scheffe_quadratic
+  figure: {kind: ternary, response: Eg}
+
+graph:
+  template: single_column

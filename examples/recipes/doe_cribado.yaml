@@ -1,0 +1,18 @@
+# Un cribado 2⁴ de una fotodegradación (examples/doe/screening_2k.csv):
+# carga de catalizador, pH, H2O2 y la lámpara (un factor en palabras).
+# Interacciones de dos factores, se quitan los términos con p > 0.1, y el
+# diagrama de Pareto.
+vispectra: 1
+recipe:
+  name: Fotodegradación, cribado 2⁴
+files: [screening_2k.csv]
+
+design:
+  factors: {Catalyst: [0.5, 1.5], pH: [4, 9], H2O2: [0, 10], Lamp: [Vis, UV]}
+  responses: [Degradation]
+  model: interactions
+  reduce: 0.1
+  figure: {kind: pareto}
+
+graph:
+  template: single_column

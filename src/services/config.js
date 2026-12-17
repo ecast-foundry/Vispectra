@@ -86,6 +86,8 @@ export function stateToConfig(state) {
     view: { ...state.viewLimits, ...(state.homeView ? { home: { ...state.homeView } } : {}) },
     // Text, arrows, shapes… over the figure (plot/annotations.js).
     ...(state.annotations?.length ? { annotations: state.annotations.map((a) => ({ ...a })) } : {}),
+    // A designed experiment (science/doe): its design: section, as a recipe writes it.
+    ...(state.doe?.active && state.doe.spec && Object.keys(state.doe.spec).length ? { design: structuredClone(state.doe.spec) } : {}),
     // Scientific processing (ADR-0110): units of the input data and the
     // pipeline with resolved parameters. `enabled` is written only when false.
     data: {

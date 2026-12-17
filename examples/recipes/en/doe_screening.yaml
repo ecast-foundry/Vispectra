@@ -1,0 +1,18 @@
+# English copy of ../doe_cribado.yaml
+# A 2⁴ screening of a photodegradation (examples/doe/screening_2k.csv):
+# catalyst load, pH, H2O2 and the lamp (a factor in words). Two-factor
+# interactions, terms above p = 0.1 dropped, and the Pareto chart.
+vispectra: 1
+recipe:
+  name: Photodegradation, 2⁴ screening
+files: [screening_2k.csv]
+
+design:
+  factors: {Catalyst: [0.5, 1.5], pH: [4, 9], H2O2: [0, 10], Lamp: [Vis, UV]}
+  responses: [Degradation]
+  model: interactions
+  reduce: 0.1
+  figure: {kind: pareto}
+
+graph:
+  template: single_column

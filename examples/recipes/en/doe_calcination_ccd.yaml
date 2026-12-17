@@ -1,0 +1,19 @@
+# English copy of ../doe_calcinacion_ccd.yaml
+# A rotatable central composite in calcination temperature and time
+# (examples/doe/synthesis_ccd.csv): a quadratic model for the band gap
+# and the rate constant, and the window where both goals are met.
+vispectra: 1
+recipe:
+  name: Calcination, central composite
+files: [synthesis_ccd.csv]
+
+design:
+  factors: {Temperature: [400, 600], Time: [1, 5]}
+  responses:
+    Eg: {goal: minimize, low: 2.95, high: 3.10}
+    k: {goal: maximize}
+  model: quadratic
+  figure: {kind: contour, response: Eg}
+
+graph:
+  template: single_column

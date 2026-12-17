@@ -10,7 +10,7 @@
 
 export const DOC_SECTIONS = [
   { id: 'start', title: { en: 'Getting started', es: 'Primeros pasos', pt: 'Primeiros passos' }, pages: ['start', 'figure', 'shortcuts'] },
-  { id: 'analysis', title: { en: 'Analysis', es: 'Análisis', pt: 'Análise' }, pages: ['operations', 'single-spectrum', 'techniques', 'preprocessing', 'series-and-kinetics', 'calibration'] },
+  { id: 'analysis', title: { en: 'Analysis', es: 'Análisis', pt: 'Análise' }, pages: ['operations', 'single-spectrum', 'techniques', 'preprocessing', 'series-and-kinetics', 'calibration', 'doe'] },
   { id: 'figures', title: { en: 'Figures and posters', es: 'Figuras y pósteres', pt: 'Figuras e pôsteres' }, pages: ['annotations', 'samples', 'infographic', 'mosaic'] },
   { id: 'automate', title: { en: 'Automate', es: 'Automatizar', pt: 'Automatizar' }, pages: ['recipes', 'batch-and-automation', 'examples'] },
 ];
@@ -25,6 +25,7 @@ export const DOC_PAGES = {
   preprocessing: { file: 'docs/science/preprocessing', title: { en: 'Preprocessing', es: 'Preprocesamiento', pt: 'Pré-processamento' }, icon: 'axes' },
   'series-and-kinetics': { file: 'docs/science/series-and-kinetics', title: { en: 'Series and kinetics', es: 'Series y cinética', pt: 'Séries e cinética' }, icon: 'clock' },
   calibration: { file: 'docs/science/calibration', title: { en: 'Calibration', es: 'Calibración', pt: 'Calibração' }, icon: 'size' },
+  doe: { file: 'docs/doe', title: { en: 'Designed experiments', es: 'Diseño de experimentos', pt: 'Planejamento de experimentos' }, icon: 'samples' },
   annotations: { file: 'docs/annotations', title: { en: 'Annotations', es: 'Anotaciones', pt: 'Anotações' }, icon: 'annotate' },
   samples: { file: 'docs/samples', title: { en: 'Samples and projects', es: 'Muestras y proyectos', pt: 'Amostras e projetos' }, icon: 'samples' },
   infographic: { file: 'docs/infographic', title: { en: 'Infographic', es: 'Infografía', pt: 'Infográfico' }, icon: 'infographic' },

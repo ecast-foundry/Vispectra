@@ -263,6 +263,26 @@ Where the data live as a whole: a deposit with its DOI, or an address.
 
 The treatment: steps applied in order; each type is an operation and its parameters are its own. (list of steps (see operations.md))
 
+## `design`
+
+A designed experiment: the file is a table of runs (one row per run). Its columns, by name: factors or mixture components, and responses; the model fitted to each response and its figure.
+
+- `factors` (list of string · or mapping: name → value): Process factors: {name: [low, high]}, levels, or a list of names.
+- `components` (mapping: name → value): Mixture components by column name, with their bounds [lower, upper] (L-pseudo-components from the lower ones).
+- `total` (number): What the components add up to (1, 100…; none: from the rows).
+- `responses` (list of string · or mapping: name → value): The responses: {name: {goal, low, high}} or a list of names.
+- `model` (`linear` \| `interactions` \| `quadratic` \| `scheffe_linear` \| `scheffe_quadratic` \| `scheffe_special_cubic` \| `scheffe_cubic`): The model: process (coded units) or Scheffé for mixtures.
+- `reduce` (number (≤ 0.5)): Drop terms whose p is above this, one at a time, keeping the model hierarchical (0.05, 0.1).
+- `figure` (mapping): The figure of the design (it replaces the X–Y figure).
+  - `kind` (`contour` \| `ternary` \| `surface3d` \| `pareto` \| `halfnormal` \| `effects` \| `interaction` \| `trace` \| `predicted` \| `overlay`): Which figure.
+  - `response` (string): The response drawn (none: the first).
+  - `axes` (list of string): The factors (2) or components (3) drawn.
+  - `fixed` (mapping: name → value): The value of each factor or component not drawn.
+  - `levels` (integer (≥ 3, ≤ 20)): Contour levels, about.
+  - `azimuth` (number): 3D: turn around the vertical (degrees).
+  - `elevation` (number (≥ 5, ≤ 85)): 3D: height of the view (degrees).
+  - `map` (`viridis` \| `cividis` \| `grey`): Colour map.
+
 ## `per_file`
 
 The keys that change for some files: a pattern on the file's name (* any characters, ? one) and the part of the recipe that applies to them, over the rest. (mapping: name → value)

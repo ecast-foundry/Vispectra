@@ -180,7 +180,7 @@ function scaleLabel(scale) {
 
 // Width of a label as drawn (its marks left out); an estimate without a canvas.
 let measureCtx = null;
-function textWidth(text, sizePx, fontStack, weight = '') {
+export function textWidth(text, sizePx, fontStack, weight = '') {
   const plain = plainRichText(String(text ?? ''));
   try {
     measureCtx ||= document.createElement('canvas').getContext('2d');

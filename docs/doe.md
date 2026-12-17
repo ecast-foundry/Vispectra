@@ -1,0 +1,129 @@
+# Designed experiments
+
+> English · [Español](doe.es.md) · [Português](doe.pt.md)
+
+A file can be a **table of runs** instead of spectra: one row per run, one
+column per factor (or mixture component) and per response. Vispectra fits
+the usual models of a designed experiment to it, with their uncertainty,
+and draws the figures that go with them, in the same figure system as
+everything else (journal sizes, the checks before export, colour maps).
+
+## The table and its roles
+
+Open the table (CSV, semicolon or tab separated; a text column, such as
+the lamp or the precursor, is kept as a categorical factor). In
+**Design of experiments** (More tab), turn on **Analyse as a designed
+experiment**: each column gets a role, suggested from the table and yours
+to change.
+
+- **Factor**: a process variable with its low and high values. The model
+  works in coded units (−1 … +1) and the figures in real ones. A column of
+  words is a categorical factor (two levels: −1 and +1).
+- **Component**: a mixture component. The components add up to a total
+  (1, 100 %); with lower bounds they become L-pseudo-components, so the
+  model and the ternary plot use the region that can really be made.
+- **Response**: what was measured. A goal (maximize, minimize, a target)
+  with its low and high limits makes it count for the best point.
+
+Runs repeated at the same point give the pure error and the lack-of-fit
+test.
+
+## Models and numbers
+
+| Model | Terms |
+|---|---|
+| Linear | b₀ + Σ bᵢxᵢ |
+| Two-factor interactions | + Σ bᵢⱼxᵢxⱼ |
+| Quadratic | + Σ bᵢᵢxᵢ² |
+| Scheffé linear, quadratic, special cubic, cubic | mixtures, no intercept |
+
+For each response: every coefficient with its standard error, t and p;
+the ANOVA (model, residual, lack of fit and pure error when there are
+repeats); R², adjusted R², predicted R² (PRESS); s. **Drop terms** removes,
+one at a time, the term with the largest p above 0.05 or 0.1, keeping the
+model hierarchical (an interaction keeps its main effects). A model with
+as many terms as runs leaves no error: its effects are judged by Lenth's
+method. The numbers were checked against Montgomery's worked examples (the
+2⁴ filtration rate, the central composite of a chemical yield) and
+Cornell's yarn elongation mixture.
+
+With goals, the **best point** is found by desirability (Derringer and
+Suich): each response mapped to 0 … 1 by its goal, and their geometric
+mean D, searched over the region (inside the bounds of a mixture).
+
+## Figures
+
+The figure of the design replaces the X–Y one; choose it in the panel:
+
+- **Contour map**: two factors, the others fixed (said under the plot),
+  filled bands with labelled lines, the runs, a colour bar with ticks.
+- **Ternary plot**: three components in L-pseudo-components, with real
+  proportions on the edges; what the bounds leave out in grey.
+- **3D surface**: the fitted surface with the runs and their residual
+  stems. Drag on it to turn it; double click goes back. The angle is
+  saved with the recipe; a fixed angle can hide part of a surface, so
+  give the contour map too.
+- **Pareto chart** of |t| (or |effect| / PSE) with the 5 % line, and the
+  **half-normal plot** of the effects of a two-level design.
+- **Main effects**, **interaction** of two factors, **Cox trace** of a
+  mixture, **predicted against observed**.
+- **Where every goal is met**: the region where each response is
+  acceptable, shaded, the limit of each response, and the best point.
+
+## Writing a design
+
+**Write a design** in the same panel needs no file: the factors (name,
+low, high per line) or components (name, min, max), the kind, and the
+responses to leave as empty columns. It gives a run sheet in random order
+(a seed, so it can be written again):
+
+- full factorial 2ᵏ and 3ᵏ; fractional 2ᵏ⁻ᵖ with the usual generators, its
+  resolution said;
+- central composite (rotatable) and Box–Behnken (3 to 5 factors), with
+  centre points;
+- simplex-lattice {q, m}, simplex-centroid, and extreme vertices of a
+  bounded mixture (with the centres of its edges and the centroid).
+
+## Responses from the spectra
+
+A response can come from the spectra treated in the same run: the table
+names each run's file in a column, and `from` names the result field
+(`Eg`, `k`, `area`). With a recipe for the spectra and one for the table,
+the command line treats the spectra first and fills the response, saying
+for each run which file, field and step it came from (`design.filled` in
+`run.json`):
+
+```yaml
+design:
+  factors: {Load: [1, 4]}
+  responses: {Area: {from: area, file_column: File}}
+```
+
+## In a recipe
+
+```yaml
+vispectra: 1
+design:
+  components: {TiO2: [0.6, 1], N: [0, 0.2], C: [0, 0.2]}
+  total: 1
+  responses:
+    Eg: {goal: minimize, low: 2.95, high: 3.10}
+    k: {goal: maximize}
+  model: scheffe_quadratic
+  reduce: 0.1
+  figure: {kind: ternary, response: Eg}
+```
+
+Factors: `{Temperature: [400, 600], Lamp: [Vis, UV]}`. Figures: `contour`,
+`ternary`, `surface3d` (with `azimuth`, `elevation`), `pareto`,
+`halfnormal`, `effects`, `interaction` (`axes`), `trace`, `predicted`,
+`overlay`; `fixed` gives the value of what is not drawn. The command line
+writes the numbers to `run.json` (`design`) and `results.csv`, a Markdown
+summary with the coefficients and the ANOVA, and the figure:
+
+```
+vispectra run examples/recipes/en/doe_doping_mixture.yaml examples/doe/doping_mixture.csv --out out
+```
+
+Examples: `examples/doe/` (made by `examples/tools/generate_doe.mjs`,
+with known models) and their recipes `doe_*.yaml`.

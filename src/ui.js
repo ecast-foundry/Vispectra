@@ -43,6 +43,7 @@ import { initConfigPanel } from './ui/configPanel.js';
 import { initRangePanel } from './ui/rangePanel.js';
 import { initAppearancePanel } from './ui/appearancePanel.js';
 import { initSamplesPanel } from './ui/samplesPanel.js';
+import { initDoePanel } from './ui/doePanel.js';
 import { initInfographicPanel, logoFromFile, pictureFromFile } from './ui/infographicPanel.js';
 import { TEMPLATE_EXAMPLE, templateConfig } from './services/infographicTemplates.js';
 import { initTryCases } from './ui/tryCasesPanel.js';
@@ -243,6 +244,8 @@ export function initUI(procesarFn, graficarFn) {
     onChange: () => { saveProject(); if (columnasGlobales) actualizarGrafico(); },
     linkedCount: (id) => getActiveYIndices().filter((i) => state.seriesConfig[i]?.linkedSample === id).length,
   });
+  const doePanel = initDoePanel({ onUpdate: () => { if (columnasGlobales) actualizarGrafico(); } });
+  doePanel.render();
   const annotationsPanel = initAnnotationsPanel({
     redraw: () => { if (columnasGlobales) actualizarGrafico(); },
     hasFigure: () => !!columnasGlobales,
@@ -638,6 +641,7 @@ export function initUI(procesarFn, graficarFn) {
   const fitTopbarNow = initTopbarFit();
   bindCollapsiblePanel('toggleConfigPanel', 'configPanel');
   bindCollapsiblePanel('toggleSamplesPanel', 'samplesPanel');
+  bindCollapsiblePanel('toggleDoePanel', 'doePanel');
   bindCollapsiblePanel('toggleMosaicPanel', 'mosaicPanel');
   bindCollapsiblePanel('toggleXYPanel', 'xyPanel');
 
@@ -939,6 +943,8 @@ export function initUI(procesarFn, graficarFn) {
   // focus, export. Returns false when the user cancelled a question.
   async function finishRecipe(entry, cols) {
     const { recipe } = entry;
+    // A designed experiment: its section turns the design panel on.
+    if (recipe.design) doePanel.setRecipe(recipe);
     const notes = [...(cols?.notes || [])];
     const patch = { ...recipe.patch };
     if (cols?.styleOnly) { delete patch.science; delete patch.viewLimits; delete patch.homeView; }
@@ -2088,6 +2094,8 @@ export function initUI(procesarFn, graficarFn) {
           currentNames = guessColumnNames(result.preamble || [], finalIndices, result.firstRow);
         }
         currentFileName = name;
+        // The file as a table of runs too (text columns kept): science/doe.
+        await doePanel.setFile(archivos[0]);
         {
           const info = { name, size: archivos[0]?.size ?? null, sha256: null };
           currentFileInfo = info;

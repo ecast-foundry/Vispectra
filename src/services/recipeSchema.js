@@ -164,6 +164,63 @@ export const RECIPE_SECTIONS_SPEC = {
     },
   },
   pipeline: { type: 'pipeline', desc: 'The treatment: steps applied in order; each type is an operation and its parameters are its own.' },
+  design: {
+    type: 'object', desc: 'A designed experiment: the file is a table of runs (one row per run). Its columns, by name: factors or mixture components, and responses; the model fitted to each response and its figure.',
+    props: {
+      factors: {
+        anyOf: [{ type: 'array', items: str('A column name.'), desc: '' }, {
+          type: 'map', desc: 'Each factor by its column name.',
+          values: {
+            anyOf: [{ type: 'null' }, { type: 'array', items: { anyOf: [num(''), str('')], desc: '' }, desc: '' }],
+            desc: 'Its range [low, high] (coded −1 … +1), or its levels [UV, Vis] (a categorical factor); null: from the column.',
+          },
+        }],
+        desc: 'Process factors: {name: [low, high]}, levels, or a list of names.',
+      },
+      components: {
+        type: 'map', desc: 'Mixture components by column name, with their bounds [lower, upper] (L-pseudo-components from the lower ones).',
+        values: { anyOf: [{ type: 'null' }, range('Bounds.')], desc: 'Bounds [lower, upper].' },
+      },
+      total: num('What the components add up to (1, 100…; none: from the rows).', { exclusiveMin: 0 }),
+      responses: {
+        anyOf: [{ type: 'array', items: str('A column name.'), desc: '' }, {
+          type: 'map', desc: 'Each response by its column name.',
+          values: {
+            anyOf: [{ type: 'null' }, {
+              type: 'object', desc: 'Its goal, for desirability.',
+              props: {
+                goal: oneOf(['maximize', 'minimize', 'target', 'none'], 'What is wanted of it.'),
+                low: num('Below this: not acceptable (maximize) or fully good (minimize).'),
+                high: num('Above this: fully good (maximize) or not acceptable (minimize).'),
+                target: num('With goal target: the value wanted.'),
+                weight: num('Shape of its desirability (1: linear).', { exclusiveMin: 0 }),
+                importance: num('Its weight in the overall desirability.', { exclusiveMin: 0 }),
+                from: str('Filled from the spectra treated in the same run: the result field (Eg, k…) of the file named in each row.'),
+                file_column: str('With from: the column with each run\'s file (File).'),
+              },
+            }],
+            desc: '',
+          },
+        }],
+        desc: 'The responses: {name: {goal, low, high}} or a list of names.',
+      },
+      model: oneOf(['linear', 'interactions', 'quadratic', 'scheffe_linear', 'scheffe_quadratic', 'scheffe_special_cubic', 'scheffe_cubic'], 'The model: process (coded units) or Scheffé for mixtures.'),
+      reduce: num('Drop terms whose p is above this, one at a time, keeping the model hierarchical (0.05, 0.1).', { exclusiveMin: 0, max: 0.5 }),
+      figure: {
+        type: 'object', desc: 'The figure of the design (it replaces the X–Y figure).',
+        props: {
+          kind: oneOf(['contour', 'ternary', 'surface3d', 'pareto', 'halfnormal', 'effects', 'interaction', 'trace', 'predicted', 'overlay'], 'Which figure.'),
+          response: str('The response drawn (none: the first).'),
+          axes: { type: 'array', items: str('A factor or component.'), desc: 'The factors (2) or components (3) drawn.' },
+          fixed: { type: 'map', desc: 'The value of each factor or component not drawn.', values: { anyOf: [num(''), str('')], desc: '' } },
+          levels: int('Contour levels, about.', { min: 3, max: 20 }),
+          azimuth: num('3D: turn around the vertical (degrees).'),
+          elevation: num('3D: height of the view (degrees).', { min: 5, max: 85 }),
+          map: oneOf(['viridis', 'cividis', 'grey'], 'Colour map.'),
+        },
+      },
+    },
+  },
 };
 
 /** Every section: the figure and data ones and the recipe's own. */

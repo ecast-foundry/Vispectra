@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = '2fc7d8709304';
+const VERSION = '78b5322b90f9';
 const SHELL = [
   './',
   'index.html',
@@ -92,6 +92,7 @@ const SHELL = [
   'src/ui/rangePanel.js',
   'src/ui/appearancePanel.js',
   'src/ui/samplesPanel.js',
+  'src/ui/doePanel.js',
   'src/ui/infographicPanel.js',
   'src/services/infographicTemplates.js',
   'src/ui/tryCasesPanel.js',
@@ -123,6 +124,7 @@ const SHELL = [
   'src/services/recipeSchema.js',
   'src/ui/askModal.js',
   'src/plot/renderer.js',
+  'src/plot/doe.js',
   'src/plot/richText.js',
   'src/plot/sizes.js',
   'src/plot/stack.js',
@@ -167,6 +169,9 @@ const SHELL = [
   'src/services/safeRegex.js',
   'src/util/vision.js',
   'src/plot/legendLayout.js',
+  'src/science/doe/index.js',
+  'src/science/doe/table.js',
+  'src/science/doe/designs.js',
   'src/services/sheets.js',
   'src/ui/pageFonts.js',
   'src/ui/pageEditor.js',
@@ -184,6 +189,8 @@ const SHELL = [
   'src/plot/layout.js',
   'src/plot/downsampler.js',
   'src/plot/colorBar.js',
+  'src/science/doe/desirability.js',
+  'src/science/core/distributions.js',
   'src/plot/touchGestures.js',
   'src/plot/vdom.js',
   'src/science/signal/smooth/savgol.js',
@@ -228,6 +235,7 @@ const SHELL = [
   'src/science/series/titration.js',
   'src/science/core/stats.js',
   'src/science/core/constants.js',
+  'src/science/doe/models.js',
   'src/services/pageTemplates.js',
   'src/plot/fontMetrics.js',
   'src/science/core/linalg/qr.js',
@@ -240,7 +248,6 @@ const SHELL = [
   'src/science/core/linfit.js',
   'src/science/core/lm.js',
   'src/science/fit/metrics.js',
-  'src/science/core/distributions.js',
   'src/science/core/special.js',
   'src/science/core/linalg/eig.js',
   'src/science/series/signal.js',

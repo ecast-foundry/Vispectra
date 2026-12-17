@@ -971,12 +971,13 @@ a print shop accepts, and that redraws itself when the data change.
 
 ## Further out
 
-- **Design of experiments and mixtures** (proposed 2026-12-17,
-  `docs/design-of-experiments.md`): a table of runs whose responses can
-  come from the spectra; factorial, central composite, Box–Behnken and
-  mixture designs written before the experiment; process and Scheffé
-  models with their ANOVA; ternary plots, contour maps with a colour bar,
-  a 3D surface rotatable on screen, desirability for several responses.
+- [x] **Design of experiments and mixtures** (2026-12-17, `docs/doe.md`;
+      the reasoning in `docs/design-of-experiments.md`): a table of runs
+      (`design:`), process and Scheffé models with their ANOVA, the best
+      point by desirability, ternary, contour, rotatable 3D, Pareto,
+      half-normal, effects, interaction, Cox trace and overlay figures,
+      designs written as run sheets, responses filled from the spectra.
+      Later: D-optimal designs, models crossing mixture and process.
 - Validation of the Windows "Open with" on a real install; serving the
   desktop app on the local network with a QR (phones on the same Wi-Fi).
 - Large data (Raman maps, hundreds of thousands of spectra): the heavy
