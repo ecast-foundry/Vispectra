@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Package for sharing, for many files and for an infographic.** The
+  list of files packs the whole work: a project (`vispectra.yaml`, which
+  recipe for which file, each with its size and SHA-256), the recipes,
+  the data, each file's figure under `figures/`, `MANIFEST.sha256` and a
+  README. The infographic packs its YAML (with the DOI), data, logo and
+  pictures, the poster and the same manifest and README. Both open again
+  as they were, from a drop or from their DOI. A project now leaves aside
+  (and says) the files it does not name, in the app and the command line.
+
 - **A file's recipe chosen by more of its content**: besides the X range,
   the X unit and Y quantity its header's words say (2θ, cm⁻¹, nm, eV, V;
   absorbance, %T, %R, counts, current) against what the recipe says or

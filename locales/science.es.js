@@ -69,6 +69,7 @@ export default {
   "sci.work.counts": "{files} archivos: {treated} tratados con una receta, {warnings} con avisos, {failed} fallidos.",
   "sci.work.project": "Proyecto",
   "sci.work.unused": "Recetas de la carpeta que el proyecto no usa: {list}.",
+  "sci.work.aside": "Archivos que el proyecto no nombra, dejados aparte ({n}): {list}.",
   "sci.work.files": "Archivos",
   "sci.work.status": "Estado",
   "sci.work.result": "Resultado principal",

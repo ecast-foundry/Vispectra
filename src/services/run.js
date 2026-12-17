@@ -227,6 +227,14 @@ export async function runRecipes({ recipes = [], files = [], compile, force = fa
     });
   } else loaded = recipes.map((r) => ({ ...loadRecipe(r.text, r.id), text: r.text }));
   const usable = loaded.filter((r) => r.config);
+  // A project names its files: the rest (its figures, a README, a
+  // manifest) are left aside, and said.
+  if (project) {
+    const taken = routeFiles(usable.map((r) => ({ id: r.id, files: recipeFromConfig(r.config).files })), files.map((f) => ({ name: f.name, path: f.path || f.name })));
+    const keep = files.filter((_, k) => taken[k].recipe || taken[k].candidates.length);
+    if (keep.length < files.length) project.aside = files.filter((f) => !keep.includes(f)).map((f) => f.path || f.name);
+    files = keep;
+  }
   // Several recipes: each file is read first, so that its X range can
   // choose the recipe when its name does not (route.js, by content).
   const read = [];

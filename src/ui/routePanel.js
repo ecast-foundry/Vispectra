@@ -13,7 +13,7 @@ import { escapeHtml } from '../util/text.js';
 /**
  * @param {object|null} r  null hides it; else
  *   recipes: [{ id, name }], routes: routeFiles() result,
- *   onOpen(fileName), onChoose(fileName, recipeId|null), onExportAll(), onClose(),
+ *   onOpen(fileName), onChoose(fileName, recipeId|null), onExportAll(), onPack(), onClose(),
  *   current: the file on screen, busy: a text while exporting
  */
 export function renderRoutes(r) {
@@ -48,6 +48,7 @@ export function renderRoutes(r) {
     ${busy ? `<p class="wait__busy">${escapeHtml(busy)}</p>` : ''}
     <div class="wait__actions">
       <button type="button" class="btn-primary routes__export"${total && !busy ? '' : ' disabled'}>${escapeHtml(t('routes_export_all', { n: total }))}</button>
+      <button type="button" class="btn-secondary routes__pack"${total && !busy ? '' : ' disabled'} title="${escapeHtml(t('routes_pack_help'))}">${escapeHtml(t('routes_pack'))}</button>
       <button type="button" class="btn-secondary routes__close">${escapeHtml(t('wait_close'))}</button>
     </div>`;
   box.hidden = false;
@@ -56,5 +57,6 @@ export function renderRoutes(r) {
     for (const s of box.querySelectorAll('select[data-choose]')) r.onChoose?.(s.dataset.choose, s.value || null);
   });
   box.querySelector('.routes__export').addEventListener('click', () => r.onExportAll?.());
+  box.querySelector('.routes__pack').addEventListener('click', () => r.onPack?.());
   box.querySelector('.routes__close').addEventListener('click', () => { renderRoutes(null); r.onClose?.(); });
 }

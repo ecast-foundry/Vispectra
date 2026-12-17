@@ -46,6 +46,8 @@ import { structureOf, drawPrims, loadChem } from '../chem/structures.js';
 import { resultLabel } from './resultsPanel.js';
 import { initPageEditor } from './pageEditor.js';
 import { zenodoId } from '../services/remote.js';
+import { packDoi, packManifest, packReadme } from '../services/pack.js';
+import { sha256Hex } from '../services/expected.js';
 
 // ── Storage: one record in IndexedDB (the key of the former mosaic) ──
 const DB = 'vispectra', STORE = 'kv', KEY = 'mosaic';
@@ -190,7 +192,7 @@ const emptyPoster = () => ({ title: '', subtitle: '', authors: '', notes: [], fo
  * }} hooks
  */
 export function initInfographicPanel(hooks = {}) {
-  const { share = () => {}, capture, tryTemplate = async () => {}, hasFigure = () => true, setStatus = () => {}, openPanel = async () => false, rebuild = async () => null, projectConfig = () => null, goTo = () => {}, buildPanel = async () => null, readCurve = async () => null, ensureSamples = () => 0 } = hooks;
+  const { share = () => {}, capture, tryTemplate = async () => {}, hasFigure = () => true, setStatus = () => {}, openPanel = async () => false, rebuild = async () => null, projectConfig = () => null, goTo = () => {}, packDialog = (make) => make(''), buildPanel = async () => null, readCurve = async () => null, ensureSamples = () => 0 } = hooks;
   const side = document.getElementById('infoPanel');
   const stage = document.getElementById('infoStage');
   const block = document.getElementById('mosaicPanel');
@@ -489,7 +491,51 @@ export function initInfographicPanel(hooks = {}) {
   }
   async function saveFolder() {
     const folder = asciiName(mosaic.name || 'infografia');
-    const files = [{ name: `${folder}/${folder}.yaml`, bytes: yamlText() }];
+    const files = [{ name: `${folder}/${folder}.yaml`, bytes: yamlText() }, ...(await folderFiles(folder))];
+    downloadBlob(makeZip(files), `${folder}.zip`, 'application/zip');
+    setStatus('info_folder_saved', { name: `${folder}.zip`, n: files.length - 1 }, { kind: 'ok' });
+  }
+
+  /**
+   * The infographic as a deposit (services/pack.js): its YAML (with
+   * `source: {doi}` when given), its data and pictures, the poster as
+   * SVG, MANIFEST.sha256 and a README. Opened again, or from its DOI, it
+   * makes the same infographic.
+   */
+  async function packShare(doiText) {
+    try {
+      const doi = packDoi(doiText);
+      if (String(doiText || '').trim() && !doi) setStatus('pack_doi_ignored', { doi: String(doiText).trim() }, { kind: 'warn' });
+      const folder = asciiName(mosaic.name || 'infografia');
+      const { config, skipped } = infographicToConfig(mosaic, { project: projectConfig() });
+      if (skipped.length) setStatus('info_yaml_skipped', { letters: skipped.map(letter).join(', ') }, { kind: 'warn' });
+      if (doi) config.source = { doi };
+      const enc = new TextEncoder();
+      const main = `${folder}.yaml`;
+      const items = [{ name: main, bytes: enc.encode(`# ${t('info_yaml_header')}\n${stringifyYAML(config)}\n`) }];
+      const data = (await folderFiles(folder)).map((f) => ({ name: f.name.slice(folder.length + 1), bytes: f.bytes }));
+      items.push(...data);
+      const figures = [];
+      await exportNow({ format: 'svg', poster: mosaic.posterOn, name: `${folder}_${t('info_poster_suffix')}`, sink: (bytes, fileName) => { figures.push(fileName); items.push({ name: fileName, bytes: typeof bytes === 'string' ? enc.encode(bytes) : bytes }); } });
+      const sums = [];
+      for (const it of items) sums.push({ name: it.name, sha256: await sha256Hex(it.bytes) });
+      const name = mosaic.name || folder;
+      const entries = [
+        ...items.map((it) => ({ name: `${folder}/${it.name}`, bytes: it.bytes })),
+        { name: `${folder}/MANIFEST.sha256`, bytes: packManifest(sums) },
+        { name: `${folder}/README.txt`, bytes: packReadme({ name, files: data.map((d) => ({ name: d.name })), doi, base: PUBLIC_URL, kind: 'poster', main, figures, manifest: true }, t) },
+      ];
+      downloadBlob(makeZip(entries), `${folder}.zip`, 'application/zip');
+      setStatus('pack_poster_done', { zip: `${folder}.zip`, n: data.length }, { kind: 'ok' });
+    } catch (err) {
+      console.error('Package failed:', err);
+      setStatus('status_error', { message: err.message }, { kind: 'error' });
+    }
+  }
+
+  /** The panels' data files, the logo and the page's pictures, under the folder, as they were read. */
+  async function folderFiles(folder) {
+    const files = [];
     const seen = new Set();
     for (const p of mosaic.panels) {
       if (!p.file || !p.fileName || seen.has(p.fileName)) continue;
@@ -503,8 +549,7 @@ export function initInfographicPanel(hooks = {}) {
       const pic = mosaic.pictures?.[n];
       if (!seen.has(n) && (pic?.src || pic?.href)) { files.push({ name: `${folder}/${n}`, bytes: dataUrlBytes(pic.src || pic.href) }); seen.add(n); }
     }
-    downloadBlob(makeZip(files), `${folder}.zip`, 'application/zip');
-    setStatus('info_folder_saved', { name: `${folder}.zip`, n: files.length - 1 }, { kind: 'ok' });
+    return files;
   }
 
 
@@ -786,7 +831,8 @@ export function initInfographicPanel(hooks = {}) {
       })() : null,
       h('div', { class: 'samples-panel__actions' },
         h('button', { type: 'button', class: 'btn-secondary', disabled: !has, title: t('info_yaml_help'), onclick: saveYaml }, t('info_save_yaml')),
-        h('button', { type: 'button', class: 'btn-secondary', disabled: !mosaic.panels.some((p) => p.file), title: t('info_folder_help'), onclick: () => saveFolder() }, t('info_save_folder'))),
+        h('button', { type: 'button', class: 'btn-secondary', disabled: !mosaic.panels.some((p) => p.file), title: t('info_folder_help'), onclick: () => saveFolder() }, t('info_save_folder')),
+        h('button', { type: 'button', class: 'btn-secondary', id: 'infoPack', disabled: !mosaic.panels.some((p) => p.file), title: t('pack_poster_help'), onclick: () => packDialog((d) => packShare(d), mosaic.deposit?.doi || '') }, t('pack_button'))),
       mosaic.deposit ? h('div', { class: 'samples-panel__actions' },
         h('button', { type: 'button', class: 'btn-secondary', title: t('share_help'), onclick: () => share(mosaic.deposit) }, icon('link'), ` ${t('share_title')}`)) : null,
     ].filter(Boolean);

@@ -379,6 +379,29 @@ diálogo: a receita recebe `source: {doi}` e o LEIAME o link que abre o
 depósito. Dados num depósito público são públicos; uma licença como CC BY
 4.0 deixa outros reutilizá-los citando você.
 
+**Muitos arquivos com suas receitas.** A lista de arquivos tem seu próprio
+*Empacotar para compartilhar* (também em Configuração enquanto a lista
+está aberta): cada arquivo com sua receita, como um depósito:
+
+- `vispectra.yaml`, um projeto: qual receita para qual arquivo, cada
+  arquivo com nome, tamanho e SHA-256 (os abertos sem receita levam uma
+  vazia escrita no projeto);
+- as receitas, com seus próprios nomes de arquivo;
+- os arquivos de dados;
+- `figures/`, a figura de cada arquivo (SVG);
+- `MANIFEST.sha256` (`sha256sum -c MANIFEST.sha256` confere cada
+  arquivo) e `README.txt`.
+
+Aberto de novo (arrastado, ou pelo DOI), cada arquivo vai para sua
+receita pelo nome. Um projeto deixa de lado, e diz, os arquivos que não
+nomeia: suas figuras, o LEIAME e o manifesto não são tomados por dados.
+A linha de comando faz o mesmo (`run.project.aside`).
+
+**Um infográfico.** No modo Infográfico, *Empacotar para compartilhar*
+(ao lado de *Salvar pasta*) dá seu YAML (com `source: {doi}` se dado),
+seus arquivos de dados, logo e imagens, o pôster em SVG,
+`MANIFEST.sha256` e um LEIAME. Aberto de novo, faz o mesmo infográfico.
+
 ## Um link e um QR
 
 Ponha os dados e a receita num depósito do Zenodo, e seu link abre a

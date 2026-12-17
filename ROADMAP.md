@@ -533,8 +533,11 @@ Rules that do not bend:
       the data): Vispectra asks Zenodo for the record's files, finds the
       recipe and takes the data.
 - [x] A plain warning when packing: data in a public deposit are public.
-- [ ] The package from an infographic (all its panels' data and recipes)
-      and from many files with their recipes.
+- [x] The package from an infographic (its YAML, data, pictures, the
+      poster) and from many files with their recipes (a project with
+      each file's SHA-256, the recipes, the data, each figure), both with
+      MANIFEST.sha256; a project leaves aside the files it does not name
+      (2026-12-17).
 
 **4. Links and QR:**
 - [x] The app reads its link: `#doi=10.5281/zenodo.…` (also `#zenodo=N`,

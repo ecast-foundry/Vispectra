@@ -29,7 +29,7 @@ import { findWorkProject, projectRecipes } from './services/project.js';
 import { toCompact, fromCompact } from './services/compact.js';
 import { makeBundle } from './services/bundle.js';
 import { parseLink, parseAppLink, sortDeposit } from './services/link.js';
-import { packRecipe, packReadme, packName, packDoi, RECIPE_FILE } from './services/pack.js';
+import { packRecipe, packReadme, packName, packDoi, packWork, packManifest, recipeFileName, RECIPE_FILE } from './services/pack.js';
 import { sha256Hex } from './services/expected.js';
 import { PUBLIC_URL } from './services/qr.js';
 import { askLink, openShare, initLinkPanel } from './ui/linkPanel.js';
@@ -256,6 +256,7 @@ export function initUI(procesarFn, graficarFn) {
   const goToMode = (mode) => document.querySelector(`[data-mode-tab="${mode}"]`)?.click();
   const mosaicPanel = initInfographicPanel({
     share: (target) => openShare(target),
+    packDialog: (make, known) => openPackDialog(make, known),
     capture: () => captureFigure(),
     // A template opened with the example of the repository, as a dropped folder.
     tryTemplate: async (tpl, texts) => {
@@ -1237,15 +1238,20 @@ export function initUI(procesarFn, graficarFn) {
 
   // Package for sharing (services/pack.js): asked in a dialog (a DOI
   // reserved on Zenodo, optional), then one .zip.
-  configHooks.pack = () => {
-    if (!columnasGlobales) { setStatus('pack_nothing', {}, { kind: 'warn' }); return; }
+  /** The package's dialog (a DOI reserved on Zenodo, optional, and the plain warning); then make(doi). */
+  function openPackDialog(make, known = '') {
     const dialog = document.getElementById('packDialog');
     const doi = document.getElementById('packDoi');
-    const known = activeRecipe?.recipe.source?.doi || openedFrom?.doi || '';
     if (known && !doi.value) doi.value = known;
     dialog.returnValue = '';
-    dialog.addEventListener('close', () => { if (dialog.returnValue === 'make') makePackage(doi.value); }, { once: true });
+    dialog.addEventListener('close', () => { if (dialog.returnValue === 'make') make(doi.value); }, { once: true });
     dialog.showModal();
+  }
+  configHooks.pack = () => {
+    // Many files with their recipes: the whole work.
+    if (routing?.routes?.length) { openPackDialog((d) => makeWorkPackage(d), openedFrom?.doi || ''); return; }
+    if (!columnasGlobales) { setStatus('pack_nothing', {}, { kind: 'warn' }); return; }
+    openPackDialog((d) => makePackage(d), activeRecipe?.recipe.source?.doi || openedFrom?.doi || '');
   };
 
   /** The data of the figure on screen: those its recipe waited for, or the file open. */
@@ -1597,6 +1603,7 @@ export function initUI(procesarFn, graficarFn) {
       onOpen: (name) => openRouted(name),
       onChoose: async (name, id) => { routing.choices.set(name, id); await routeAll(); showRoutes(); },
       onExportAll: () => exportAllRouted(),
+      onPack: () => openPackDialog((d) => makeWorkPackage(d), openedFrom?.doi || ''),
       onClose: () => { routing = null; },
     });
   }
@@ -1623,9 +1630,9 @@ export function initUI(procesarFn, graficarFn) {
    * data, the recipes and the project as they came; out/ each file's
    * figure, summary (.md) and report (.report.json); MANIFEST.sha256.
    */
-  async function exportAllRouted() {
+  /** Every routed file opened with its recipe and its figure exported (as asked, or `format`): { todo, out, reports }, or null when it was closed. */
+  async function renderAllRouted({ format = null } = {}) {
     const r = routing;
-    if (!r) return;
     const todo = r.routes.filter((x) => x.recipe || x.by === 'none');
     const out = [];
     const reports = [];
@@ -1639,12 +1646,13 @@ export function initUI(procesarFn, graficarFn) {
     };
     try {
       for (const [i, x] of todo.entries()) {
-        if (routing !== r) return;
+        if (routing !== r) return null;
         showRoutes(t('routes_exporting', { i: i + 1, n: todo.length, name: x.name }));
         await openRouted(x.name);
         const rec = r.recipes.find((q) => q.id === x.recipe);
-        // A recipe that exports did it when it was applied.
-        if (!rec?.config?.export?.auto) await exportFigure();
+        // A recipe that exports did it when it was applied (not for a package: its own SVG).
+        if (format) await withExportFigure(async (svg) => exportarPlot(svg, format, { sink: (bytes) => exportSink(bytes, `${x.name.replace(/\.[^.]+$/, '')}.${format}`) }));
+        else if (!rec?.config?.export?.auto) await exportFigure();
         const o = reportInputs();
         if (o) {
           const base = x.name.replace(/\.[^.]+$/, '');
@@ -1654,6 +1662,15 @@ export function initUI(procesarFn, graficarFn) {
     } finally {
       exportSink = null;
     }
+    return { todo, out, reports };
+  }
+
+  async function exportAllRouted() {
+    const r = routing;
+    if (!r) return;
+    const got = await renderAllRouted();
+    if (!got) return;
+    const { todo, out, reports } = got;
     if (out.length || reports.length) {
       const inputs = [];
       for (const x of todo) {
@@ -1673,6 +1690,67 @@ export function initUI(procesarFn, graficarFn) {
       const b = await makeBundle({ inputs, outputs: [...out.map((q) => ({ path: q.name, bytes: q.bytes })), ...reports], name });
       downloadBlob(b.bytes, `${name}.zip`, 'application/zip');
       setStatus('routes_exported', { n: out.length, zip: `${name}.zip` }, { kind: 'ok' });
+    }
+    showRoutes();
+  }
+
+  /**
+   * The work as a deposit (services/pack.js packWork): the project (which
+   * recipe for which file, each by size and SHA-256), the recipes, the
+   * data, each file's figure (SVG) under figures/, MANIFEST.sha256 and a
+   * README. Opened again (or from its DOI), it gives the same figures.
+   */
+  async function makeWorkPackage(doiText) {
+    const r = routing;
+    if (!r) return;
+    try {
+      const doi = packDoi(doiText);
+      if (doiText.trim() && !doi) setStatus('pack_doi_ignored', { doi: doiText.trim() }, { kind: 'warn' });
+      const got = await renderAllRouted({ format: 'svg' });
+      if (!got) return;
+      const name = r.project ? (parseYAML(r.project.text)?.project || t('pack_work_name')) : (r.recipes.length === 1 ? r.recipes[0].name : t('pack_work_name'));
+      const folder = packName(name);
+      const entries = [], sums = [];
+      const add = async (path, bytes) => {
+        const b = typeof bytes === 'string' ? new TextEncoder().encode(bytes) : bytes;
+        entries.push({ name: `${folder}/${path}`, bytes: b });
+        sums.push({ name: path, sha256: await sha256Hex(b) });
+      };
+      const used = new Set();
+      const fileOf = new Map(r.recipes.map((rec) => [rec.id, recipeFileName(rec.of || rec.id, used)]));
+      const groups = new Map();
+      const infos = [];
+      for (const x of got.todo) {
+        const f = r.files.find((q) => q.name === x.name);
+        if (!f) continue;
+        const bytes = new Uint8Array(await f.arrayBuffer());
+        const info = { name: pathOf(f), size: bytes.length, sha256: await sha256Hex(bytes) };
+        infos.push(info);
+        await add(info.name, bytes);
+        const key = x.recipe || '';
+        if (!groups.has(key)) groups.set(key, { recipe: x.recipe ? fileOf.get(x.recipe) : null, label: t('routes_plain'), files: [] });
+        groups.get(key).files.push(info);
+      }
+      const recipeNames = [];
+      for (const rec of r.recipes) {
+        if (![...groups.keys()].includes(rec.id)) continue;
+        // The recipe as given, without the files a project gave it (the project says those now).
+        let text = rec.text;
+        try { const c = parseYAML(text); if (c && typeof c === 'object' && 'files' in c && !rec.of) { delete c.files; text = stringifyYAML(c); } } catch { /* as given */ }
+        recipeNames.push(fileOf.get(rec.id));
+        await add(fileOf.get(rec.id), text);
+      }
+      const project = packWork({ name, groups: [...groups.values()] });
+      await add(RECIPE_FILE, `# ${t('pack_work_header')}\n${stringifyYAML(project)}\n`);
+      const figures = [];
+      for (const o of got.out) { const p = `figures/${o.name}`; figures.push(p); await add(p, o.bytes); }
+      entries.push({ name: `${folder}/MANIFEST.sha256`, bytes: packManifest(sums) });
+      entries.push({ name: `${folder}/README.txt`, bytes: packReadme({ name, files: infos, doi, base: PUBLIC_URL, kind: 'work', recipes: recipeNames, figures, manifest: true }, t) });
+      downloadBlob(makeZip(entries), `${folder}.zip`, 'application/zip');
+      setStatus('pack_work_done', { zip: `${folder}.zip`, n: infos.length, k: recipeNames.length }, { kind: 'ok' });
+    } catch (err) {
+      console.error(err);
+      setStatus('status_error', { message: err.message }, { kind: 'error' });
     }
     showRoutes();
   }
@@ -1782,12 +1860,16 @@ export function initUI(procesarFn, graficarFn) {
         if (work.config.samples) samplesPanel.loadProjectText(work.yaml.text);
         waiting = null;
         renderWait(null);
+        const recipes = p.recipes.map((r) => ({ id: r.id, name: r.name, text: r.text, config: r.config, files: expectedFiles(r.files), expect: r.config.expect || null, of: r.of }));
+        // The files the project names; the rest (its figures, a README) are left aside, and said.
+        const taken = routeFiles(recipes.map((r) => ({ id: r.id, files: r.files })), data.map((f) => ({ name: f.name, path: pathOf(f) })));
+        const mine = data.filter((f, k) => taken[k].recipe || taken[k].candidates.length);
+        const aside = data.filter((f) => !mine.includes(f)).map((f) => pathOf(f));
         routing = {
-          recipes: p.recipes.map((r) => ({ id: r.id, name: r.name, text: r.text, config: r.config, files: expectedFiles(r.files), expect: r.config.expect || null, of: r.of })),
-          files: data, choices: new Map(), current: '',
+          recipes, files: mine, choices: new Map(), current: '',
           project: { path: work.yaml.path, text: work.yaml.text },
         };
-        const said = [...p.problems.map((q) => t(`sci.work.problem.${q.code}`, q.params)), ...(p.unused.length ? [t('sci.work.unused', { list: p.unused.join(', ') })] : [])];
+        const said = [...p.problems.map((q) => t(`sci.work.problem.${q.code}`, q.params)), ...(p.unused.length ? [t('sci.work.unused', { list: p.unused.join(', ') })] : []), ...(aside.length ? [t('sci.work.aside', { n: aside.length, list: aside.slice(0, 6).join(', ') + (aside.length > 6 ? '…' : '') })] : [])];
         setStatus('project_work_loaded', { name: p.name || work.yaml.id, n: p.recipes.length, more: said.length ? ` ${said.join(' ')}` : '' }, { kind: said.length ? 'warn' : 'ok' });
         await routeAll();
         showRoutes();

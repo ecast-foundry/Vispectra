@@ -93,6 +93,7 @@ async function cmdRun(o) {
     console.log(`${t('run.project', { name: run.project.name || run.project.file, file: run.project.file, n: run.project.uses.length })}`);
     for (const p of run.project.problems) console.log(`  ⚠ ${p.text}`);
     if (run.project.unused.length) console.log(`  ${t('sci.work.unused', { list: run.project.unused.join(', ') })}`);
+    if (run.project.aside?.length) console.log(`  ${t('sci.work.aside', { n: run.project.aside.length, list: run.project.aside.join(', ') })}`);
   }
   // The recipes that took a file, or that have something to say.
   const took = new Set(run.files.map((f) => f.routed?.recipe).filter(Boolean));

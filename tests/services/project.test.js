@@ -64,7 +64,7 @@ use:
   assert.equal(isWorkProject(parseYAML('vispectra: project\nsamples: {A: {match: a}}\n')), false);
 });
 
-test('a run follows the project: each file to the recipe it names, recipes it does not name left out', async () => {
+test('a run follows the project: each file to the recipe it names, recipes and files it does not name left out', async () => {
   const project = read('examples/project/tio2_drs_xrd.yaml');
   const files = ['N-TiO2_drs.csv', 'P25_drs.csv', 'P25_xrd.csv', 'P25_raman.csv'].map((n) => fileOf(`examples/batch/${n}`));
   const run = await runRecipes({
@@ -75,8 +75,10 @@ test('a run follows the project: each file to the recipe it names, recipes it do
   assert.deepEqual(run.project.unused, ['raman_band_area.yaml']);
   assert.deepEqual(run.files.map((f) => [f.name, f.routed?.recipe ?? null, f.routed?.by ?? null]), [
     ['N-TiO2_drs.csv', 'drs_band_gap_tauc.yaml', 'pattern'], ['P25_drs.csv', 'drs_band_gap_tauc.yaml', 'pattern'],
-    ['P25_xrd.csv', 'xrd_tio2.yaml', 'pattern'], ['P25_raman.csv', null, null],
+    ['P25_xrd.csv', 'xrd_tio2.yaml', 'pattern'],
   ]);
+  // A file the project does not name is left aside, and said.
+  assert.deepEqual(run.project.aside, ['P25_raman.csv']);
   const gap = run.tidy.find((r) => r.file === 'P25_drs.csv' && r.field === 'band_gap');
   assert.ok(Math.abs(gap.value - 3.17) < 0.02, `${gap.value}`);
   assert.ok(run.tidy.some((r) => r.file === 'P25_xrd.csv' && r.field === 'rutile_fraction'));

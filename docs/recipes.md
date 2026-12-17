@@ -367,6 +367,29 @@ the recipe gets `source: {doi}` and the README the link that opens the
 deposit. Data in a public deposit are public; a license such as CC BY
 4.0 lets others reuse them while citing you.
 
+**Many files with their recipes.** The list of files has its own
+*Package for sharing* (also in Configuration while the list is open):
+every file with its recipe, as a deposit:
+
+- `vispectra.yaml`, a project: which recipe for which file, each file by
+  its name, size and SHA-256 (files opened without a recipe get an empty
+  one written in the project);
+- the recipes, by their own file names;
+- the data files;
+- `figures/`, each file's figure (SVG);
+- `MANIFEST.sha256` (`sha256sum -c MANIFEST.sha256` checks every file)
+  and `README.txt`.
+
+Opened again (dropped, or from its DOI), each file goes to its recipe by
+name. A project leaves aside, and says, the files it does not name: its
+figures, the README and the manifest are not taken for data. The command
+line does the same (`run.project.aside`).
+
+**An infographic.** In Infographic mode, *Package for sharing* (next to
+*Save folder*) gives its YAML (with `source: {doi}` when given), its data
+files, logo and pictures, the poster as SVG, `MANIFEST.sha256` and a
+README. Opened again, it makes the same infographic.
+
 ## A link and a QR
 
 Put the data and the recipe in a Zenodo deposit, and its link opens the

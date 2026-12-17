@@ -93,3 +93,35 @@ test('open_several: together runs several files as the curves of one figure; eac
   }
   assert.deepEqual(loadRecipe(text('both')).problems.map((p) => p.path), ['open_several']);
 });
+
+test('a packed work (pack.js packWork) reads back: each file to its recipe, the figures and README left aside', async () => {
+  const { packWork, packManifest, packReadme, recipeFileName } = await import('../../src/services/pack.js');
+  const { stringifyYAML } = await import('../../src/services/yaml.js');
+  const drs = fileOf('examples/batch/P25_drs.csv'), raman = fileOf('examples/batch/P25_raman.csv');
+  const used = new Set();
+  assert.equal(recipeFileName('drs.yaml', used), 'drs.yaml');
+  assert.equal(recipeFileName('drs.yaml', used), 'drs_2.yaml');
+  assert.equal(recipeFileName('Raman (sin patrón)', used), 'Raman_sin_patron.yaml');
+  assert.equal(recipeFileName('vispectra.yaml', used), 'vispectra_2.yaml');
+  const project = packWork({ name: 'TiO₂', groups: [
+    { recipe: 'drs.yaml', files: [{ name: 'P25_drs.csv', size: 5503, sha256: 'a'.repeat(64) }] },
+    { recipe: null, label: 'Without a recipe', files: [{ name: 'P25_raman.csv', size: 7136, sha256: 'b'.repeat(64) }] },
+    { recipe: 'x.yaml', files: [] },
+  ] });
+  assert.equal(project.use.length, 2);
+  assert.deepEqual(project.use[1].recipe, { recipe: { name: 'Without a recipe' } });
+  assert.equal(packManifest([{ name: 'a.csv', sha256: 'f'.repeat(64) }]), `${'f'.repeat(64)}  a.csv\n`);
+  const readme = packReadme({ name: 'W', files: [{ name: 'a.csv' }], base: 'https://x/', kind: 'work', recipes: ['drs.yaml'], figures: ['figures/a.svg'], manifest: true }, (k) => k);
+  assert.match(readme, /drs\.yaml {2}pack_readme_a_recipe/);
+  assert.match(readme, /MANIFEST\.sha256 {2}pack_readme_manifest/);
+  assert.match(readme, /pack_readme_check_manifest/);
+  const readme1 = packReadme({ name: 'F', files: [], base: 'https://x/' }, (k) => k);
+  assert.match(readme1, /figure\.svg {2}pack_readme_figure/);
+  assert.match(readme1, /pack_readme_check\r\n/);
+  const recipe = { id: 'drs.yaml', text: 'vispectra: 1\nrecipe: {name: DRS}\n' };
+  const proj = { id: 'vispectra.yaml', text: stringifyYAML(project) };
+  const readmeFile = { name: 'README.txt', path: 'README.txt', size: 3, arrayBuffer: async () => new TextEncoder().encode('hi\n').buffer, text: async () => 'hi\n' };
+  const r = await runRecipes({ recipes: [proj, recipe], files: [drs, raman, readmeFile], compile });
+  assert.deepEqual(r.files.map((f) => [f.name, f.routed?.recipe]), [['P25_drs.csv', 'drs.yaml'], ['P25_raman.csv', 'use[1].recipe']]);
+  assert.deepEqual(r.project.aside, ['README.txt']);
+});
