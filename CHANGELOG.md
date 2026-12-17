@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Tests of the interface in a real browser** (`npm run test:ui`,
+  `tests/browser/`): the app opened in a headless Chromium checks that
+  it asks for nothing outside itself, switches language, opens a table,
+  says why a file is not read, applies a recipe with a design, draws a
+  contour map and turns a 3D surface, writes a fraction, stacks curves,
+  and undoes and redoes a step. The browser driver is `tools/browser.mjs`.
+
 - **What the readers say, in words.** A file that cannot be read now
   says why in the status line instead of codes (`MIXED_NOTATION`,
   `SPA_TRUNCATED`…); a file cut short or with JCAMP checks that failed is

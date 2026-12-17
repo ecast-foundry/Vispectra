@@ -234,7 +234,8 @@ parser en [`docs/rules.md`](docs/rules.md); el pipeline en
 git clone https://github.com/ecast-foundry/Vispectra.git
 cd Vispectra
 npm run dev          # sirve cualquier servidor estático: la app son archivos simples
-npm test             # más de 600 pruebas: compilador, ciencia (referencias doradas), servicios, lógica de la interfaz
+npm test             # 900 pruebas: compilador, ciencia (referencias doradas), servicios, lógica de la interfaz
+npm run test:ui      # la app en un Chromium sin ventana: archivos abiertos, paneles, figuras, deshacer, sin red
 ```
 
 La app de escritorio (Tauri 2; necesita Rust y, en Linux, WebKitGTK):

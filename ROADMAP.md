@@ -54,7 +54,8 @@ Last updated: 2026-12-17.
   structures (SMILES, InChI), pictures from other programs as vectors,
   mosaic, infographic and posters of up to 30 panels, batches per sample.
 - **Languages:** English, Spanish, Portuguese (interface and guide).
-- **Tests:** 840+ (`npm test`) and the desktop side's (`cargo test`).
+- **Tests:** 900 (`npm test`), the app in a browser (`npm run test:ui`)
+  and the desktop side's (`cargo test`).
 
 **Next:** the rest of the app. The technique tutorials
 (cases c10–c17, planned) are recorded once the app is finished, so they are
@@ -398,8 +399,10 @@ architecture.
 - [x] `docs/processing_rules.md` (planned pipeline spec)
 - [x] `docs/origen.md` (design history, in Spanish)
 - [x] `ROADMAP.md` (this file)
-- [ ] Regression tests for the browser UI (currently only compiler/services
-      are tested)
+- [x] Regression tests for the browser UI (2026-12-17,
+      `tests/browser/`, `npm run test:ui`): the app in a headless Chromium,
+      files given to it, panels changed, the mouse dragged; nothing thrown,
+      nothing asked of the network. Grows with each feature.
 
 **Publication:**
 - [x] First GitHub release (`v0.1.0-alpha`, 2026-11-09)

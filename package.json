@@ -29,7 +29,8 @@
   "scripts": {
     "dev": "npx serve .",
     "test": "node --test",
-    "build:exe": "node tools/build-exe.mjs"
+    "build:exe": "node tools/build-exe.mjs",
+    "test:ui": "node --test tests/browser/*.browser.mjs"
   },
   "engines": {
     "node": ">=18.0.0"
