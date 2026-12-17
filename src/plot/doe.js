@@ -51,9 +51,13 @@ export function figuresFor(a) {
   if (!a?.fits?.some((f) => f.fit)) return [];
   const out = [];
   const numeric = a.table.variables.filter((v) => v.numeric).length;
+  const numericFactors = a.table.factors.filter((f) => f.type === 'numeric').length;
   if (a.table.mixture) {
     if (a.table.components.length >= 3) out.push('ternary', 'surface3d');
     out.push('trace');
+    // Under process factors: their own map at a fixed blend, and the t of each term.
+    if (numericFactors >= 2) out.push('contour');
+    if (a.table.factors.length) out.push('pareto');
   } else {
     if (numeric >= 2) out.push('contour', 'surface3d');
     out.push('effects');
@@ -73,12 +77,15 @@ export function resolveDoeFigure(cfg = {}, a) {
   const kind = DOE_FIGURES.includes(c.kind) && kinds.includes(c.kind) ? c.kind : kinds[0] || null;
   const fits = (a?.fits || []).filter((f) => f.fit);
   const fit = fits.find((f) => f.response.name === c.response) || fits[0] || null;
-  const names = a?.table?.mixture ? a.table.components.map((x) => x.name) : (a?.table?.factors || []).map((x) => x.name);
-  const axes = Array.isArray(c.axes) ? c.axes.filter((n) => names.includes(n)).slice(0, a?.table?.mixture ? 3 : 2) : [];
-  const want = a?.table?.mixture ? 3 : 2;
-  for (const n of names) if (axes.length < want && !axes.includes(n) && (a.table.mixture || a.table.factors.find((f) => f.name === n)?.type === 'numeric')) axes.push(n);
+  // Which variables the figure is drawn over: the components, or (a
+  // contour map, and any design without components) the factors.
+  const space = a?.table?.mixture && kind !== 'contour' ? 'mixture' : 'process';
+  const names = space === 'mixture' ? a.table.components.map((x) => x.name) : (a?.table?.factors || []).map((x) => x.name);
+  const axes = Array.isArray(c.axes) ? c.axes.filter((n) => names.includes(n)).slice(0, space === 'mixture' ? 3 : 2) : [];
+  const want = space === 'mixture' ? 3 : 2;
+  for (const n of names) if (axes.length < want && !axes.includes(n) && (space === 'mixture' || a.table.factors.find((f) => f.name === n)?.type === 'numeric')) axes.push(n);
   return {
-    kind, fit, axes,
+    kind, fit, axes, space,
     fixed: c.fixed && typeof c.fixed === 'object' ? c.fixed : {},
     levels: Number.isInteger(c.levels) && c.levels >= 3 && c.levels <= 20 ? c.levels : 8,
     azimuth: Number.isFinite(c.azimuth) ? ((c.azimuth % 360) + 360) % 360 : 35,
@@ -198,65 +205,95 @@ function drawBands(K, tris, zs, { lo, hi, levels, map, clip = null }) {
   return { min: lo, max: hi };
 }
 
+/**
+ * What a figure leaves fixed, in real values: components (at the value
+ * asked, else the best blend, else the design's mean) and factors (at the
+ * value asked, else the best point's, else the middle or first level).
+ */
+function fixedValues(a, fig) {
+  const tb = a.table;
+  const q = tb.components.length;
+  const best = a.best?.real || null;
+  const comps = tb.components.map((c, i) => {
+    const v = Number(fig.fixed[c.name]);
+    if (Number.isFinite(v)) return v;
+    if (best && Number.isFinite(best[i])) return best[i];
+    const col = tb.real.map((r) => r[i]);
+    return col.reduce((s, x) => s + x, 0) / (col.length || 1);
+  });
+  const facts = tb.factors.map((f, i) => {
+    const asked = fig.fixed[f.name];
+    if (f.type === 'numeric') {
+      if (Number.isFinite(Number(asked))) return Number(asked);
+      // With components too, the best point's conditions (where the runs are).
+      if (q && best && Number.isFinite(best[q + i])) return best[q + i];
+      return (f.low + f.high) / 2;
+    }
+    if (f.levels.includes(String(asked))) return String(asked);
+    return q && best && f.levels.includes(String(best[q + i])) ? String(best[q + i]) : f.levels[0];
+  });
+  return { comps, facts };
+}
+
 /** The point of the model with the plotted variables set and the rest fixed. */
 function pointMaker(a, fig) {
   const tb = a.table;
-  if (tb.mixture) {
+  const q = tb.components.length;
+  const space = fig.space || (tb.mixture ? 'mixture' : 'process');
+  const { comps, facts } = fixedValues(a, fig);
+  const fmtV = (v) => (typeof v === 'string' ? v : fmt(v));
+  if (space === 'mixture') {
     const idx = fig.axes.map((n) => tb.components.findIndex((c) => c.name === n));
     const total = tb.total ?? 1;
-    // Components not drawn: at the value asked, else at their share of the design's centroid.
-    const fixed = tb.components.map((c, i) => {
-      if (idx.includes(i)) return null;
-      const v = Number(fig.fixed[c.name]);
-      if (Number.isFinite(v)) return v;
-      const col = tb.real.map((r) => r[i]);
-      return col.reduce((s, x) => s + x, 0) / col.length;
-    });
+    // Components not drawn: fixed; the three drawn share the rest.
+    const fixed = tb.components.map((c, i) => (idx.includes(i) ? null : comps[i]));
     const rest = total - fixed.reduce((s, v) => s + (v ?? 0), 0);
     // The triangle drawn is the simplex of the L-pseudo-components of the
     // three: each at least its lower bound, the rest shared.
     const lows = idx.map((i) => tb.components[i].lower);
     const span = rest - lows.reduce((s, v) => s + v, 0);
+    // The factors' coded columns at their fixed values (a mixture under
+    // process conditions); the runs made at those conditions are drawn.
+    const tail = tb.fromReal([...comps, ...facts]).slice(q);
+    const notes = [
+      ...tb.components.filter((_, i) => fixed[i] !== null).map((c) => `${c.name} = ${fmt(fixed[tb.components.indexOf(c)])}`),
+      ...tb.factors.map((f, i) => `${f.name} = ${fmtV(facts[i])}`),
+    ];
     return {
-      idx, rest, lows, span,
+      idx, rest, lows, span, tail,
       // (a, b, c) of the triangle → real composition → model point.
       at: (fr) => {
         const real = fixed.map((v) => v ?? 0);
         idx.forEach((i, j) => { real[i] = lows[j] + fr[j] * span; });
-        return { real, point: tb.fromReal(real) };
+        return { real, point: tb.fromReal([...real, ...facts]) };
       },
       // A real composition → (a, b, c) of the triangle.
       frOf: (real) => idx.map((i, j) => (real[i] - lows[j]) / (span || 1)),
       inBounds: (real) => tb.components.every((c, i) => real[i] >= c.lower - 1e-9 && real[i] <= c.upper + 1e-9),
-      note: tb.components.filter((_, i) => fixed[i] !== null).map((c, i) => `${c.name} = ${fmt(fixed[tb.components.indexOf(c)])}`).join(', '),
+      // A run (coded) made at the fixed conditions?
+      here: (x) => tail.every((v, j) => Math.abs(x[q + j] - v) < 1e-6),
+      note: notes.join(', '),
+      factorNote: tb.factors.map((f, i) => `${f.name} = ${fmtV(facts[i])}`).join(', '),
     };
   }
   const vars = tb.variables;
   const fIdx = fig.axes.map((n) => tb.factors.findIndex((f) => f.name === n));
-  const base = vars.map(() => 0);
-  const noteParts = [];
-  tb.factors.forEach((f, i) => {
-    if (fIdx.includes(i)) return;
-    const asked = fig.fixed[f.name];
-    const cols = vars.map((v, j) => (v.factor === f ? j : -1)).filter((j) => j >= 0);
-    if (f.type === 'numeric') {
-      const v = Number.isFinite(Number(asked)) ? Number(asked) : (f.low + f.high) / 2;
-      base[cols[0]] = ((2 * (v - f.low)) / (f.high - f.low)) - 1;
-      noteParts.push(`${f.name} = ${fmt(v)}`);
-    } else {
-      const lv = f.levels.includes(String(asked)) ? String(asked) : f.levels[0];
-      const kk = f.levels.indexOf(lv);
-      cols.forEach((j, q) => { base[j] = kk === q + 1 ? 1 : kk === 0 ? -1 : 0; });
-      noteParts.push(`${f.name} = ${lv}`);
-    }
-  });
+  // Everything at its fixed value, then the two drawn factors set.
+  const base = tb.fromReal([...comps, ...facts]);
+  const noteParts = [
+    ...tb.components.map((c, i) => `${c.name} = ${fmt(comps[i])}`),
+    ...tb.factors.filter((_, i) => !fIdx.includes(i)).map((f) => `${f.name} = ${fmtV(facts[tb.factors.indexOf(f)])}`),
+  ];
   const varIdx = fIdx.map((i) => vars.findIndex((v) => v.factor === tb.factors[i]));
   // How far the runs go in coded units (a composite's axial points: ±α).
   const ext = varIdx.map((j) => Math.max(1, ...tb.coded.map((x) => Math.abs(x[j]))));
+  const blend = base.slice(0, q);
   return {
     factors: fIdx.map((i) => tb.factors[i]), varIdx, ext,
-    real: (q, u) => { const f = tb.factors[fIdx[q]]; return f.low + ((u + 1) / 2) * (f.high - f.low); },
+    real: (qq, u) => { const f = tb.factors[fIdx[qq]]; return f.low + ((u + 1) / 2) * (f.high - f.low); },
     at: (u, v) => { const p = [...base]; p[varIdx[0]] = u; p[varIdx[1]] = v; return p; },
+    // A run made with the fixed blend? (Always, with no components.)
+    here: (x) => blend.every((v, j) => Math.abs(x[j] - v) < 1e-6),
     note: noteParts.join(', '),
   };
 }
@@ -358,6 +395,7 @@ function drawContour(svg, a, fig, K, W, H) {
   const runs = el('g', { class: 'doe-runs' });
   const seen = new Set();
   a.table.coded.forEach((x) => {
+    if (!pm.here(x)) return;
     const key = `${x[ia]}|${x[ib]}`;
     if (seen.has(key)) return;
     seen.add(key);
@@ -433,9 +471,11 @@ function drawTernary(svg, a, fig, K, W, H) {
   // The runs.
   const g = el('g', { class: 'doe-runs' });
   const seen = new Set();
-  a.table.real.forEach((r) => {
+  a.table.real.forEach((r, ri) => {
+    // Only the runs made at the conditions drawn (process factors fixed).
+    if (!pm.here(a.table.coded[ri])) return;
     const fr = pm.frOf(r);
-    if (Math.abs(fr.reduce((acc, v) => acc + v, 0) - 1) > 1e-6) return;
+    if (Math.abs(fr.reduce((acc, v) => acc + v, 0) - 1) > 1e-3) return;
     const key = fr.map((v) => v.toFixed(4)).join('|');
     if (seen.has(key)) return;
     seen.add(key);
@@ -460,7 +500,7 @@ function drawSurface3d(svg, a, fig, K, W, H) {
   const polys = [];
   let base = null, labels = [];
   const pm = pointMaker(a, fig);
-  if (a.table.mixture) {
+  if (fig.space === 'mixture') {
     const n = 24;
     const T = (fr) => { const s = Math.sqrt(3) / 2; return [fr[2] + fr[0] / 2 - 0.5, fr[0] * s - s / 3]; };
     const Z = (fr) => { const { real, point } = pm.at(fr); return pm.inBounds(real) ? fit.predict(point) : NaN; };
@@ -512,10 +552,11 @@ function drawSurface3d(svg, a, fig, K, W, H) {
   // The runs above or below the surface, with their residual stems.
   const runs = el('g', { class: 'doe-runs' });
   fig.fit.rows.forEach((x, r) => {
+    if (!pm.here(x)) return;
     let b2;
-    if (a.table.mixture) {
+    if (fig.space === 'mixture') {
       const fr = pm.frOf(a.table.toReal(x));
-      if (Math.abs(fr.reduce((s, v) => s + v, 0) - 1) > 1e-6) return;
+      if (Math.abs(fr.reduce((s, v) => s + v, 0) - 1) > 1e-3) return;
       const s = Math.sqrt(3) / 2; b2 = [fr[2] + fr[0] / 2 - 0.5, fr[0] * s - s / 3];
     } else {
       const [ia, ib] = pm.varIdx;
@@ -565,14 +606,18 @@ function drawPareto(svg, a, fig, K, W, H) {
     crit = eff.me / eff.pse;
     xTitle = t('doe_pareto_lenth');
   } else {
-    items = f.coefficients.filter((c) => c.term !== 'Intercept').map((c) => ({ term: c.term, v: Math.abs(c.t) }));
+    // A component's own term is its blend's height, not an effect: its t
+    // (against zero) means nothing, so it is left out.
+    const blends = new Set(a.table.components.map((c) => c.name));
+    items = f.coefficients.filter((c) => c.term !== 'Intercept' && !blends.has(c.term)).map((c) => ({ term: c.term, v: Math.abs(c.t) }));
     const df = f.n - f.p;
     crit = df > 0 ? tCrit(df) : NaN;
     xTitle = t('doe_pareto_t');
   }
   items = items.filter((i) => Number.isFinite(i.v)).sort((x, y) => y.v - x.v);
   const labW = Math.max(...items.map((i) => K.measure(i.term))) + 10 * k;
-  const left = labW + 10 * k, top = 14 * k, right = 20 * k, bottom = SZ.tick + SZ.label + 30 * k;
+  // Room above the frame for the line's label (it never sits on a bar).
+  const left = labW + 10 * k, top = (Number.isFinite(crit) ? SZ.tick * 0.85 + 10 * k : 0) + 14 * k, right = 20 * k, bottom = SZ.tick + SZ.label + 30 * k;
   const width = W - left - right, height = H - top - bottom;
   const vmax = Math.max(crit || 0, ...items.map((i) => i.v)) * 1.08;
   const { mx } = cartesian(K, { left, top, width, height, x: [0, vmax], y: [0, 1], xTitle, yTicks: false });
@@ -585,7 +630,7 @@ function drawPareto(svg, a, fig, K, W, H) {
   });
   if (Number.isFinite(crit)) {
     el('line', { x1: mx(crit), x2: mx(crit), y1: top, y2: top + height, stroke: '#D55E00', 'stroke-width': Math.max(0.6, k), 'stroke-dasharray': '5 3' });
-    text(mx(crit) + 4 * k, top + SZ.tick, saturated ? `ME ${fmt(crit, 2)}` : `t(0.975) ${fmt(crit, 2)}`, { anchor: 'start', size: SZ.tick * 0.85, color: '#D55E00' });
+    text(mx(crit), top - 6 * k, saturated ? `ME ${fmt(crit, 2)}` : `t(0.975) ${fmt(crit, 2)}`, { anchor: mx(crit) - left < width * 0.25 ? 'start' : 'middle', size: SZ.tick * 0.85, color: '#D55E00' });
   }
   return { width: W, height: H };
 }
@@ -705,6 +750,9 @@ function drawTrace(svg, a, fig, K, W, H) {
   const tb = a.table, f = fig.fit.fit;
   const q = tb.components.length;
   const ref = Array(q).fill(1 / q);
+  // Under process factors: at their fixed values (said under the plot).
+  const pm = tb.factors.length ? pointMaker(a, { ...fig, space: 'mixture', axes: tb.components.slice(0, 3).map((c) => c.name) }) : null;
+  const tail = pm ? pm.tail : [];
   // Each component moved by Δ (in pseudo-components), the others in proportion to the reference.
   const traces = tb.components.map((c, i) => {
     const pts = [];
@@ -713,7 +761,7 @@ function drawTrace(svg, a, fig, K, W, H) {
       const delta = xi - ref[i];
       const x = ref.map((r, j) => (j === i ? xi : r - (delta * r) / (1 - ref[i])));
       if (x.some((v) => v < -1e-9)) continue;
-      pts.push([delta, f.predict(x)]);
+      pts.push([delta, f.predict([...x, ...tail])]);
     }
     return { name: c.name, pts };
   });
@@ -721,7 +769,7 @@ function drawTrace(svg, a, fig, K, W, H) {
   const y0 = Math.min(...ys), y1 = Math.max(...ys), pad = (y1 - y0) * 0.08 || 1;
   K.yNumW = yNumWidth(K, y0 - pad, y1 + pad, H);
   const legendW = Math.max(...traces.map((tr) => K.measure(tr.name, SZ.legend))) + 40 * k;
-  const left = K.yNumW + SZ.label + 26 * k, top = 14 * k, right = legendW + 14 * k, bottom = SZ.tick + SZ.label + 30 * k;
+  const left = K.yNumW + SZ.label + 26 * k, top = 14 * k, right = legendW + 14 * k, bottom = SZ.tick + SZ.label + 30 * k + (pm ? SZ.tick + 8 * k : 0);
   const { mx, my } = cartesian(K, { left, top, width: W - left - right, height: H - top - bottom, x: [-ref[0], 1 - ref[0]], y: [y0 - pad, y1 + pad], xTitle: t('doe_trace_x'), yTitle: respTitle(fig.fit) });
   traces.forEach((tr, i) => {
     const color = SERIES[i % SERIES.length];
@@ -731,6 +779,7 @@ function drawTrace(svg, a, fig, K, W, H) {
     el('line', { x1: lx, x2: lx + 22 * k, y1: ly, y2: ly, stroke: color, 'stroke-width': Math.max(1, 1.5 * k), 'stroke-dasharray': dash });
     text(lx + 28 * k, ly + SZ.legend * 0.35, tr.name, { size: SZ.legend, anchor: 'start', color: '#222', rich: true });
   });
+  if (pm) fixedNote(K, left, H - 6 * k, pm.factorNote);
   return { width: W, height: H };
 }
 
@@ -759,7 +808,7 @@ function drawOverlay(svg, a, fig, K, W, H) {
   const legendW = Math.max(K.measure(t('doe_window'), SZ.legend), ...fits.map((f) => K.measure(f.response.name, SZ.legend))) + 40 * k;
   let tris = [];
   let geo = null, plot = null;
-  if (a.table.mixture) {
+  if (fig.space === 'mixture') {
     const top = SZ.label + 22 * k, bottom = SZ.label + SZ.tick + 40 * k;
     const side = Math.min(W - legendW - 70 * k, ((H - top - bottom) * 2) / Math.sqrt(3));
     geo = ternaryGeometry(10 * k + (W - legendW - side) / 2, top, side);

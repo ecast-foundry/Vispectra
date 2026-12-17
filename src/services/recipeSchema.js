@@ -205,6 +205,8 @@ export const RECIPE_SECTIONS_SPEC = {
         desc: 'The responses: {name: {goal, low, high}} or a list of names.',
       },
       model: oneOf(['linear', 'interactions', 'quadratic', 'scheffe_linear', 'scheffe_quadratic', 'scheffe_special_cubic', 'scheffe_cubic'], 'The model: process (coded units) or Scheffé for mixtures.'),
+      process_model: oneOf(['linear', 'interactions', 'quadratic'], 'With components and factors together: the process model crossed with the Scheffé one (default linear).'),
+      crossing: oneOf(['kcv', 'full'], 'kcv: each component\'s blending times each factor, plus the factors\' own interactions and squares (Kowalski–Cornell–Vining); full: every mixture term times every process term.'),
       reduce: num('Drop terms whose p is above this, one at a time, keeping the model hierarchical (0.05, 0.1).', { exclusiveMin: 0, max: 0.5 }),
       figure: {
         type: 'object', desc: 'The figure of the design (it replaces the X–Y figure).',

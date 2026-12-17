@@ -1,0 +1,22 @@
+# Una mezcla bajo condiciones de proceso: TiO2–ZnO–g-C3N4 (centroide
+# simplex, 7 mezclas) calcinadas a 400 y 500 °C y probadas a pH 5 y 9.
+# Ejemplo: examples/doe/blend_process.csv (28 corridas, modelo conocido).
+# El modelo de Kowalski–Cornell–Vining: Scheffé cuadrático, la mezcla de
+# cada componente cambiando con cada factor, y la interacción de los
+# factores. El mejor punto se busca en la mezcla y en las condiciones.
+vispectra: 1
+recipe:
+  name: Mezcla bajo proceso
+  description: Scheffé cuadrático cruzado con temperatura de calcinación y pH (KCV), ternario a las mejores condiciones, mejor mezcla por deseabilidad.
+
+design:
+  components: {TiO2: [0, 1], ZnO: [0, 1], C3N4: [0, 1]}
+  total: 1
+  factors: {'Calcination (°C)': [400, 500], pH: [5, 9]}
+  responses:
+    'k (1/min)': {goal: maximize, low: 0.03, high: 0.05}
+  model: scheffe_quadratic
+  process_model: interactions
+  crossing: kcv
+  reduce: 0.05
+  figure: {kind: ternary}

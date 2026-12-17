@@ -274,6 +274,8 @@ A designed experiment: the file is a table of runs (one row per run). Its column
 - `total` (number): What the components add up to (1, 100…; none: from the rows).
 - `responses` (list of string · or mapping: name → value): The responses: {name: {goal, low, high}} or a list of names.
 - `model` (`linear` \| `interactions` \| `quadratic` \| `scheffe_linear` \| `scheffe_quadratic` \| `scheffe_special_cubic` \| `scheffe_cubic`): The model: process (coded units) or Scheffé for mixtures.
+- `process_model` (`linear` \| `interactions` \| `quadratic`): With components and factors together: the process model crossed with the Scheffé one (default linear).
+- `crossing` (`kcv` \| `full`): kcv: each component's blending times each factor, plus the factors' own interactions and squares (Kowalski–Cornell–Vining); full: every mixture term times every process term.
 - `reduce` (number (≤ 0.5)): Drop terms whose p is above this, one at a time, keeping the model hierarchical (0.05, 0.1).
 - `figure` (mapping): The figure of the design (it replaces the X–Y figure).
   - `kind` (`contour` \| `ternary` \| `surface3d` \| `pareto` \| `halfnormal` \| `effects` \| `interaction` \| `trace` \| `predicted` \| `overlay`): Which figure.

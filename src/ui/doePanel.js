@@ -16,7 +16,7 @@ import { t } from '../i18n.js';
 import { escapeHtml } from '../util/text.js';
 import { downloadBlob } from '../util/dom.js';
 import { switchRow, field } from './controls.js';
-import { analyzeDesign, MIXTURE_MODELS, PROCESS_MODELS } from '../science/doe/index.js';
+import { analyzeDesign, MIXTURE_MODELS, PROCESS_MODELS, CROSSINGS } from '../science/doe/index.js';
 import { modelTerms } from '../science/doe/models.js';
 import { parseRunTable, GOALS } from '../science/doe/table.js';
 import { figuresFor, resolveDoeFigure } from '../plot/doe.js';
@@ -70,8 +70,10 @@ export function suggestRoles(tab) {
   }
   tab.names.forEach((name, i) => {
     if (roles[name] || isRun(name, tab.columns[i])) return;
-    // A factor's values repeat (levels, centre points); a response's hardly do.
-    if (!numeric[i] || distinct[i] <= Math.max(2, Math.floor(0.6 * n))) roles[name] = Object.values(roles).includes('component') ? '' : 'factor';
+    // A factor's values repeat (levels, centre points); a response's hardly
+    // do. Beside a mixture, a factor is a process condition (few levels).
+    const mixture = Object.values(roles).includes('component');
+    if (!numeric[i] || distinct[i] <= (mixture ? Math.min(5, Math.max(2, Math.floor(n / 4))) : Math.max(2, Math.floor(0.6 * n)))) roles[name] = 'factor';
     else roles[name] = 'response';
   });
   return roles;
@@ -107,7 +109,10 @@ function specFromRoles(roles, extra, tab) {
     else if (role === 'response') r[name] = x.goal && x.goal !== 'none' ? { goal: x.goal, ...(num(x.low) !== null ? { low: num(x.low) } : {}), ...(num(x.high) !== null ? { high: num(x.high) } : {}), ...(num(x.target) !== null ? { target: num(x.target) } : {}) } : null;
   }
   delete spec.factors; delete spec.components; delete spec.responses;
-  if (Object.keys(c).length) { spec.components = c; delete spec.factors; } else if (Object.keys(f).length) spec.factors = f;
+  // Components and factors may go together (a mixture under process conditions).
+  if (Object.keys(c).length) spec.components = c;
+  if (Object.keys(f).length) spec.factors = f;
+  if (!(spec.components && spec.factors)) { delete spec.process_model; delete spec.crossing; }
   if (Object.keys(r).length) spec.responses = r;
   return spec;
 }
@@ -205,13 +210,19 @@ export function initDoePanel({ onUpdate }) {
         <span class="doe-col__extra">${extra}</span></div>`;
     }).join('') : '';
     const respNames = a ? a.fits.filter((f) => f.fit).map((f) => f.response.name) : [];
-    const axisNames = a ? (a.table.mixture ? a.table.components.map((c) => c.name) : a.table.factors.filter((f) => f.type === 'numeric').map((f) => f.name)) : [];
-    const want = a?.table.mixture ? 3 : 2;
+    // The axes: components (ternary, 3D over the triangle) or numeric factors.
+    const overMix = !!a?.table.mixture && fig?.space !== 'process';
+    const axisNames = a ? (overMix ? a.table.components.map((c) => c.name) : a.table.factors.filter((f) => f.type === 'numeric').map((f) => f.name)) : [];
+    const want = overMix ? 3 : 2;
     box.innerHTML = `
       ${switchRow({ id: 'doe-on', label: t('doe_on'), hint: tab ? t('doe_on_hint') : t('doe_no_table') })}
       <div id="doe-body"${state.doe.active && tab ? '' : ' hidden'}>
         <div class="doe-cols" role="group" aria-label="${t('doe_roles')}">${colRows}</div>
         ${field({ label: t('doe_model'), forId: 'doe-model', control: `<select id="doe-model">${models.map((m) => `<option value="${m}"${(spec.model || (mixture ? 'scheffe_quadratic' : 'quadratic')) === m ? ' selected' : ''}>${t(`doe_model_${m}`)}</option>`).join('')}</select>` })}
+        ${mixture && spec.factors && Object.keys(spec.factors).length ? `<div class="doe-writer__row">
+          ${field({ label: t('doe_process_model'), forId: 'doe-pmodel', control: `<select id="doe-pmodel">${PROCESS_MODELS.map((m) => `<option value="${m}"${(spec.process_model || 'linear') === m ? ' selected' : ''}>${t(`doe_model_${m}`)}</option>`).join('')}</select>` })}
+          ${field({ label: t('doe_crossing'), forId: 'doe-crossing', control: `<select id="doe-crossing">${CROSSINGS.map((m) => `<option value="${m}"${(spec.crossing || 'kcv') === m ? ' selected' : ''}>${t(`doe_crossing_${m}`)}</option>`).join('')}</select>` })}
+        </div><p class="field__hint">${t('doe_crossing_hint')}</p>` : ''}
         ${field({ label: t('doe_reduce'), forId: 'doe-reduce', control: `<select id="doe-reduce">${['', '0.05', '0.1'].map((v) => `<option value="${v}"${String(spec.reduce ?? '') === v ? ' selected' : ''}>${v ? `p > ${v}` : t('doe_reduce_none')}</option>`).join('')}</select>` })}
         ${a && kinds.length ? `<div class="doe-figure">
           ${field({ label: t('doe_figure'), forId: 'doe-kind', control: `<select id="doe-kind">${kinds.map((k) => `<option value="${k}"${fig?.kind === k ? ' selected' : ''}>${t(`doe_fig_${k}`)}</option>`).join('')}</select>` })}
@@ -282,6 +293,8 @@ export function initDoePanel({ onUpdate }) {
       })));
     }
     box.querySelector('#doe-model')?.addEventListener('change', (e) => setSpec((s) => { s.model = e.target.value; }));
+    box.querySelector('#doe-pmodel')?.addEventListener('change', (e) => setSpec((s) => { s.process_model = e.target.value; }));
+    box.querySelector('#doe-crossing')?.addEventListener('change', (e) => setSpec((s) => { s.crossing = e.target.value; }));
     box.querySelector('#doe-reduce')?.addEventListener('change', (e) => setSpec((s) => { if (e.target.value) s.reduce = Number(e.target.value); else delete s.reduce; }));
     box.querySelector('#doe-kind')?.addEventListener('change', (e) => setSpec((s) => { s.figure = { ...(s.figure || {}), kind: e.target.value }; }));
     box.querySelector('#doe-resp')?.addEventListener('change', (e) => setSpec((s) => { s.figure = { ...(s.figure || {}), response: e.target.value }; }));

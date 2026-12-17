@@ -1,7 +1,7 @@
 # Design of experiments and mixtures: a proposal
 
-> **Status (2026-12-17): built.** Everything below except models
-> crossing mixture and process variables is in the
+> **Status (2026-12-17): built.** Everything below, mixtures under
+> process conditions included (KCV and fully crossed models), is in the
 > app and the command line; how to use it: [doe.md](doe.md). This page
 > stays as the reasoning behind it.
 

@@ -998,7 +998,8 @@ a print shop accepts, and that redraws itself when the data change.
       half-normal, effects, interaction, Cox trace and overlay figures,
       designs written as run sheets, responses filled from the spectra.
       D-optimal designs (Fedorov exchange, constraints) added the same day.
-      Later: models crossing mixture and process.
+      Mixtures under process conditions (KCV and fully crossed models) the
+      same day: the proposal is complete.
 - Validation of the Windows "Open with" on a real install; serving the
   desktop app on the local network with a QR (phones on the same Wi-Fi).
 - Large data (Raman maps, hundreds of thousands of spectra): the heavy

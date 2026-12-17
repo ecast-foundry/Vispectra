@@ -1,0 +1,23 @@
+# English copy of ../doe_mezcla_proceso.yaml
+# A mixture under process conditions: TiO2–ZnO–g-C3N4 (simplex-centroid,
+# 7 blends) calcined at 400 and 500 °C and tested at pH 5 and 9.
+# Example: examples/doe/blend_process.csv (28 runs, a known model).
+# The Kowalski–Cornell–Vining model: Scheffé quadratic, each component's
+# blending changing with each factor, and the factors' interaction. The
+# best point is searched over the blend and the conditions.
+vispectra: 1
+recipe:
+  name: Blend under process
+  description: Scheffé quadratic crossed with calcination temperature and pH (KCV), ternary at the best conditions, best blend by desirability.
+
+design:
+  components: {TiO2: [0, 1], ZnO: [0, 1], C3N4: [0, 1]}
+  total: 1
+  factors: {'Calcination (°C)': [400, 500], pH: [5, 9]}
+  responses:
+    'k (1/min)': {goal: maximize, low: 0.03, high: 0.05}
+  model: scheffe_quadratic
+  process_model: interactions
+  crossing: kcv
+  reduce: 0.05
+  figure: {kind: ternary}

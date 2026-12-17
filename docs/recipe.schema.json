@@ -1844,6 +1844,23 @@
             "scheffe_cubic"
           ]
         },
+        "process_model": {
+          "description": "With components and factors together: the process model crossed with the Scheffé one (default linear).",
+          "type": "string",
+          "enum": [
+            "linear",
+            "interactions",
+            "quadratic"
+          ]
+        },
+        "crossing": {
+          "description": "kcv: each component's blending times each factor, plus the factors' own interactions and squares (Kowalski–Cornell–Vining); full: every mixture term times every process term.",
+          "type": "string",
+          "enum": [
+            "kcv",
+            "full"
+          ]
+        },
         "reduce": {
           "description": "Drop terms whose p is above this, one at a time, keeping the model hierarchical (0.05, 0.1).",
           "type": "number",

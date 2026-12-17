@@ -8,12 +8,15 @@
 //   doping_mixture.csv    TiO2–N–C blends with bounds (extreme vertices,
 //                         edge centres, the centroid three times)
 //   screening_2k.csv      a 2⁴ screening with a lamp (UV or visible light)
+//   blend_process.csv     TiO2–ZnO–g-C3N4 blends (simplex-centroid) made
+//                         at two calcination temperatures and tested at
+//                         two pH: a mixture under process factors (KCV model)
 //
 // node examples/tools/generate_doe.mjs
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { ccd, factorial, extremeVertices, seeded, randomOrder } from '../../src/science/doe/designs.js';
+import { ccd, factorial, extremeVertices, simplexCentroid, seeded, randomOrder } from '../../src/science/doe/designs.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const out = path.join(here, '..', 'doe');
@@ -68,5 +71,20 @@ const csv = (head, rows) => [head.join(','), ...rows.map((row) => row.join(','))
     return [run + 1, r(1 + 0.5 * a, 2), r(6.5 + 2.5 * b, 1), r(5 + 5 * c, 1), d > 0 ? 'UV' : 'Vis', r(y, 1)];
   });
   writeFileSync(path.join(out, 'screening_2k.csv'), csv(['Run', 'Catalyst (g/L)', 'pH', 'H2O2 (mM)', 'Lamp', 'Degradation (%)'], rows));
+}
+// 4. A blend under process conditions: TiO2–ZnO–g-C3N4 (simplex-centroid,
+//    7 blends) × calcination 400/500 °C × pH 5/9 (2², coded z1, z2).
+//    k = Scheffé quadratic + Σ xi (γi1 z1 + γi2 z2) + δ z1 z2 (Kowalski–Cornell–Vining).
+{
+  const blends = simplexCentroid(3);
+  const runs = blends.flatMap((x) => factorial(2).map((z) => [...x, ...z]));
+  const order = randomOrder(runs.length, 13);
+  const rows = order.map((std, run) => {
+    const [x1, x2, x3, z1, z2] = runs[std];
+    const k = 0.030 * x1 + 0.040 * x2 + 0.024 * x3 + 0.050 * x1 * x2 + 0.020 * x1 * x3 - 0.010 * x2 * x3
+      + z1 * (0.004 * x1 - 0.003 * x2 + 0.002 * x3) + z2 * (-0.005 * x1 + 0.001 * x2 + 0.003 * x3) + 0.002 * z1 * z2 + noise(0.0005);
+    return [run + 1, r(x1, 4), r(x2, 4), r(x3, 4), 450 + 50 * z1, 7 + 2 * z2, r(k, 5)];
+  });
+  writeFileSync(path.join(out, 'blend_process.csv'), csv(['Run', 'TiO2', 'ZnO', 'C3N4', 'Calcination (°C)', 'pH', 'k (1/min)'], rows));
 }
 console.log(`written in ${out}`);

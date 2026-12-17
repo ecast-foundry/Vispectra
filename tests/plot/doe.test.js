@@ -35,7 +35,8 @@ test('the examples recover the models they were made with', () => {
 });
 
 test('every figure that fits a design draws, with its parts, at the frame size', () => {
-  const cases = [[CCD, 'synthesis_ccd.csv'], [MIX, 'doping_mixture.csv'], [SCR, 'screening_2k.csv']];
+  const MP = { components: { TiO2: [0, 1], ZnO: [0, 1], C3N4: [0, 1] }, total: 1, factors: { 'Calcination (°C)': [400, 500], pH: [5, 9] }, responses: { 'k (1/min)': { goal: 'maximize', low: 0.03, high: 0.05 } }, model: 'scheffe_quadratic', process_model: 'interactions' };
+  const cases = [[CCD, 'synthesis_ccd.csv'], [MIX, 'doping_mixture.csv'], [SCR, 'screening_2k.csv'], [MP, 'blend_process.csv']];
   for (const [spec, file] of cases) {
     const a = analyzeDesign(spec, parseRunTable(ex(file)));
     for (const kind of figuresFor(a)) {
@@ -89,6 +90,8 @@ test('the panel: roles suggested, the factorial levels of a composite, the secti
   const roles = suggestRoles(parseRunTable(ex('screening_2k.csv')));
   assert.equal(roles.Lamp, 'factor');
   assert.equal(roles['Degradation (%)'], 'response');
+  // A mixture and its process conditions: both found.
+  assert.deepEqual(suggestRoles(parseRunTable(ex('blend_process.csv'))), { TiO2: 'component', ZnO: 'component', C3N4: 'component', 'Calcination (°C)': 'factor', pH: 'factor', 'k (1/min)': 'response' });
   assert.equal(roles.Run, undefined);
   assert.deepEqual(codedRange([358.6, 400, 400, 500, 500, 600, 600, 641.4]), [400, 600]);
   assert.deepEqual(codedRange([1, 3, 5]), [1, 5]);

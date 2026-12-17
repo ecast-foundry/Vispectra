@@ -83,6 +83,23 @@ describe('the app in a browser', () => {
     assert.deepEqual(b.errors, []);
   });
 
+  it('a mixture under process conditions: crossed model, ternary at fixed conditions, the factors\' map', async (t) => {
+    if (noBrowser) return t.skip(noBrowser);
+    await open('es');
+    await give(ex('examples/recipes/doe_mezcla_proceso.yaml'), ex('examples/doe/blend_process.csv'));
+    await until("document.querySelector('.doe-best')", 20000);
+    await openPanel('toggleDoePanel');
+    assert.equal(await until("document.getElementById('doe-pmodel')?.value"), 'interactions');
+    assert.equal(await js("document.getElementById('doe-crossing').value"), 'kcv');
+    assert.equal(await js("document.getElementById('doe-kind').value"), 'ternary');
+    assert.match(await js("document.getElementById('spectrumSvg').textContent"), /Calcination \(°C\) = \d+/);
+    assert.match(await js("document.querySelector('.doe-best').textContent"), /pH = \d/);
+    await set('#doe-kind', 'contour');
+    await until("document.querySelectorAll('#spectrumSvg .doe-bands path').length");
+    assert.match(await js("document.getElementById('spectrumSvg').textContent"), /TiO2 = 0\.\d+/);
+    assert.deepEqual(b.errors, []);
+  });
+
   it('the design panel: roles suggested, a contour map, a 3D surface that turns', async (t) => {
     if (noBrowser) return t.skip(noBrowser);
     await open('es');

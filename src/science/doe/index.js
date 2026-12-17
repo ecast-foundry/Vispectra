@@ -9,11 +9,11 @@
 // ============================================================
 
 import { designTable, resolveDesignSpec } from './table.js';
-import { modelTerms, fitModel, reduceModel, effectsOf, isMixtureModel } from './models.js';
+import { modelTerms, mixtureProcessTerms, fitModel, reduceModel, effectsOf, isMixtureModel } from './models.js';
 import { bestDesirability } from './desirability.js';
 
 export { resolveDesignSpec, designTable } from './table.js';
-export { MODELS, PROCESS_MODELS, MIXTURE_MODELS, modelTerms, fitModel, reduceModel, effectsOf } from './models.js';
+export { MODELS, PROCESS_MODELS, MIXTURE_MODELS, CROSSINGS, modelTerms, mixtureProcessTerms, fitModel, reduceModel, effectsOf } from './models.js';
 
 /**
  * @param {object} section  the recipe's `design:`
@@ -27,11 +27,20 @@ export function analyzeDesign(section, table) {
   const out = { spec, table: dt, model: spec.model, fits: [], best: null, problems: dt.problems, notes };
   if (!dt.runs || !dt.variables.length) return out;
   const vars = dt.variables;
-  const terms = modelTerms(spec.model, vars.map((v) => v.name), {
-    numeric: vars.map((v) => v.numeric),
-    group: vars.map((v) => dt.factors.indexOf(v.factor) >= 0 ? dt.factors.indexOf(v.factor) : dt.components.indexOf(v.component)),
-  });
+  const both = dt.components.length > 0 && dt.factors.length > 0;
+  const fvars = vars.filter((v) => v.factor);
+  const terms = both
+    // A mixture made under process conditions: the two models crossed.
+    ? mixtureProcessTerms(spec.model, spec.processModel, dt.components.map((c) => c.name), fvars.map((v) => v.name), {
+      crossing: spec.crossing, numeric: fvars.map((v) => v.numeric), group: fvars.map((v) => dt.factors.indexOf(v.factor)),
+    })
+    : modelTerms(spec.model, vars.map((v) => v.name), {
+      numeric: vars.map((v) => v.numeric),
+      group: vars.map((v) => dt.factors.indexOf(v.factor) >= 0 ? dt.factors.indexOf(v.factor) : dt.components.indexOf(v.component)),
+    });
   const mixture = isMixtureModel(spec.model);
+  out.processModel = spec.processModel ?? null;
+  out.crossing = spec.crossing ?? null;
   // Two-level process designs: effects (2 × coefficient), for Pareto and half-normal plots.
   const twoLevel = !mixture && dt.coded.every((x) => x.every((v) => Math.abs(Math.abs(v) - 1) < 1e-9 || Math.abs(v) < 1e-9));
   for (const resp of dt.responses) {
@@ -55,8 +64,8 @@ export function analyzeDesign(section, table) {
       return { ...r, low: r.low ?? lo, high: r.high ?? hi, predict: f.fit.predict };
     });
     // A mixture's best blend stays within every component's bounds.
-    const inRegion = mixture ? (x) => dt.toReal(x).every((v, i) => v >= dt.components[i].lower - 1e-9 && v <= dt.components[i].upper + 1e-9) : () => true;
-    const best = bestDesirability(live, vars.length, { mixture, numeric: vars.map((v) => v.numeric), inRegion });
+    const inRegion = mixture ? (x) => dt.toReal(x).slice(0, dt.q).every((v, i) => v >= dt.components[i].lower - 1e-9 && v <= dt.components[i].upper + 1e-9) : () => true;
+    const best = bestDesirability(live, vars.length, { mixture, numeric: vars.map((v) => v.numeric), inRegion, q: dt.q || 0 });
     if (best) out.best = { ...best, real: dt.toReal(best.point), responses: live.map((r) => r.name) };
   }
   return out;
@@ -76,7 +85,7 @@ export function designValues(a) {
   }
   if (a.best) {
     v.best = { D: a.best.D };
-    const names = a.table.variables.length && a.table.factors.length ? a.table.factors.map((f) => f.name) : a.table.components.map((c) => c.name);
+    const names = [...a.table.components.map((c) => c.name), ...a.table.factors.map((f) => f.name)];
     names.forEach((n, i) => { if (Number.isFinite(a.best.real[i])) v.best[n] = a.best.real[i]; });
     a.best.responses.forEach((n, i) => { v.best[`${n} (predicted)`] = a.best.y[i]; });
   }
@@ -90,6 +99,7 @@ export function designSummary(a) {
   const tb = a.table;
   return {
     model: a.model, runs: tb.runs,
+    ...(a.processModel ? { process_model: a.processModel, crossing: a.crossing } : {}),
     ...(tb.factors.length ? { factors: tb.factors.map((f) => (f.type === 'numeric' ? { name: f.name, type: f.type, low: f.low, high: f.high } : { name: f.name, type: f.type, levels: f.levels })) } : {}),
     ...(tb.components.length ? { components: tb.components.map((c) => ({ name: c.name, lower: c.lower, upper: r6(c.upper) })), total: tb.total } : {}),
     responses: a.fits.map((f) => (f.error ? { name: f.response.name, error: f.error } : {
@@ -101,7 +111,7 @@ export function designSummary(a) {
       ...(f.effects ? { effects: f.effects.effects.map((e) => ({ term: e.term, effect: r6(e.effect) })), lenth: { pse: r6(f.effects.pse), me: r6(f.effects.me) } } : {}),
       notes: f.fit.notes,
     })),
-    ...(a.best ? { best: { D: r6(a.best.D), settings: Object.fromEntries((tb.factors.length ? tb.factors : tb.components).map((x, i) => [x.name, r6(a.best.real[i])]).filter(([, v]) => v !== null)), predicted: Object.fromEntries(a.best.responses.map((n, i) => [n, r6(a.best.y[i])])) } } : {}),
+    ...(a.best ? { best: { D: r6(a.best.D), settings: Object.fromEntries([...tb.components, ...tb.factors].map((x, i) => [x.name, typeof a.best.real[i] === 'string' ? a.best.real[i] : r6(a.best.real[i])]).filter(([, v]) => v !== null)), predicted: Object.fromEntries(a.best.responses.map((n, i) => [n, r6(a.best.y[i])])) } } : {}),
     problems: a.problems,
   };
 }
@@ -110,7 +120,8 @@ export function designSummary(a) {
 export function designMarkdown(s, t = (k) => k) {
   const f = (v, d = 4) => (v === null || v === undefined ? '—' : Math.abs(v) >= 1e4 || (Math.abs(v) < 1e-3 && v !== 0) ? v.toExponential(2) : v.toFixed(d));
   const p = (v) => (v === null || v === undefined ? '—' : v < 1e-4 ? '< 0.0001' : v.toFixed(4));
-  const lines = [`# ${t('doe_md_title')}`, '', `${t('doe_md_model')}: \`${s.model}\` · ${t('doe_md_runs')}: ${s.runs}`, ''];
+  const model = s.process_model ? `${s.model} × ${s.process_model} (${s.crossing})` : s.model;
+  const lines = [`# ${t('doe_md_title')}`, '', `${t('doe_md_model')}: \`${model}\` · ${t('doe_md_runs')}: ${s.runs}`, ''];
   for (const r of s.responses) {
     lines.push(`## ${r.name}`, '');
     if (r.error) { lines.push(t(r.error.key, r.error.params), ''); continue; }
@@ -125,7 +136,7 @@ export function designMarkdown(s, t = (k) => k) {
   }
   if (s.best) {
     lines.push(`## ${t('doe_md_best')}`, '', `D = ${f(s.best.D, 3)}`, '');
-    for (const [k, v] of Object.entries(s.best.settings)) lines.push(`- ${k} = ${f(v)}`);
+    for (const [k, v] of Object.entries(s.best.settings)) lines.push(`- ${k} = ${typeof v === 'string' ? v : f(v)}`);
     for (const [k, v] of Object.entries(s.best.predicted)) lines.push(`- ${k} (${t('doe_predicted').toLowerCase()}) = ${f(v)}`);
     lines.push('');
   }

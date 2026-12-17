@@ -18,6 +18,15 @@
 //   scheffe_cubic          + Σ dij xi xj (xi − xj) + Σ bijk xi xj xk
 // A mixture model has the intercept within it (Σ xi = 1): its ANOVA uses
 // the corrected total, and the model's degrees of freedom are p − 1.
+// Components and process factors together (mixtureProcessTerms): the
+// mixture model, and the process model's terms z crossed with it:
+//   kcv   Σ xi zk (each component's blending changes with each factor),
+//         and the process model's own two-factor and square terms
+//         (zk zl, zk²) as they are (Kowalski, Cornell & Vining,
+//         Technometrics 44 (2002) 72–79)
+//   full  every mixture term times every process term (Cornell, ch. 7):
+//         Σ βi xi (1 + Σ γ zk …); many terms, for designs that can pay.
+// The intercept stays within the blending (Σ xi = 1).
 //
 // Refs.: Montgomery, Design and Analysis of Experiments (8th ed.), ch. 6,
 // 10, 11; Cornell, Experiments with Mixtures (3rd ed.), ch. 2;
@@ -31,6 +40,8 @@ import { tTwoSided, fSurvival, tQuantile } from '../core/distributions.js';
 export const PROCESS_MODELS = ['linear', 'interactions', 'quadratic'];
 export const MIXTURE_MODELS = ['scheffe_linear', 'scheffe_quadratic', 'scheffe_special_cubic', 'scheffe_cubic'];
 export const MODELS = [...PROCESS_MODELS, ...MIXTURE_MODELS];
+/** How a mixture model meets a process model: Kowalski–Cornell–Vining, or fully crossed. */
+export const CROSSINGS = ['kcv', 'full'];
 
 const pairs = (n) => { const out = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) out.push([i, j]); return out; };
 const triples = (n) => { const out = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let k = j + 1; k < n; k++) out.push([i, j, k]); return out; };
@@ -56,11 +67,35 @@ export function modelTerms(model, names, { numeric = names.map(() => true), grou
     return t;
   }
   if (!MIXTURE_MODELS.includes(model)) throw new Error(`Unknown model: ${model}`);
-  for (let i = 0; i < n; i++) t.push({ name: names[i], vars: [i] });
+  // A component's own term (blend: never dropped, it holds the intercept).
+  for (let i = 0; i < n; i++) t.push({ name: names[i], vars: [i], blend: true });
   if (model !== 'scheffe_linear') for (const p of pairs(n)) t.push({ name: name(p), vars: p });
   if (model === 'scheffe_cubic') for (const [i, j] of pairs(n)) t.push({ name: `${name([i, j])}·(${names[i]}−${names[j]})`, vars: [i, j], diff: true });
   if (model === 'scheffe_special_cubic' || model === 'scheffe_cubic') for (const p of triples(n)) t.push({ name: name(p), vars: p });
   return t;
+}
+
+/**
+ * The terms of a mixture of `components` made under process `factors`
+ * (their model columns follow the components': index q, q+1…).
+ * mixModel: a Scheffé model; processModel: linear | interactions |
+ * quadratic; crossing: kcv | full (see the head of this file).
+ * numeric / group: of the factor columns, as in modelTerms.
+ */
+export function mixtureProcessTerms(mixModel, processModel, components, factors, { crossing = 'kcv', numeric = factors.map(() => true), group = factors.map((_, i) => i) } = {}) {
+  const q = components.length;
+  const mix = modelTerms(mixModel, components);
+  const proc = modelTerms(processModel, factors, { numeric, group })
+    .filter((p) => p.vars.length)
+    .map((p) => ({ ...p, vars: p.vars.map((v) => v + q) }));
+  const squareVars = (p) => (p.power === 2 ? [p.vars[0], p.vars[0]] : p.vars);
+  const times = (m, p) => ({ name: `${m.name}·${p.name}`, vars: [...m.vars, ...squareVars(p)], ...(m.diff ? { diff: true } : {}) });
+  if (crossing === 'full') return [...mix, ...mix.flatMap((m) => proc.map((p) => times(m, p)))];
+  // Kowalski–Cornell–Vining: the blending crossed with the factors' main
+  // effects; the factors' interactions and squares by themselves.
+  const linear = mix.filter((m) => m.blend);
+  const main = proc.filter((p) => p.vars.length === 1 && p.power !== 2);
+  return [...mix, ...linear.flatMap((m) => main.map((p) => times(m, p))), ...proc.filter((p) => !(p.vars.length === 1 && p.power !== 2))];
 }
 
 /** The value of a term at a point x (coded, or pseudo-components). */
@@ -229,10 +264,15 @@ export function reduceModel(rows, y, terms, { alpha = 0.1, mixture = false } = {
   for (;;) {
     const fit = fitModel(rows, y, current, { mixture });
     if (!(fit.n > fit.p)) return { ...fit, dropped };
-    const contains = (big, small) => big !== small && small.vars.every((v) => big.vars.includes(v)) && (big.vars.length > small.vars.length || (big.power === 2 && small.power !== 2 && small.vars.length === 1) || (big.diff && !small.diff));
+    // big contains small: every variable of small in big (counted, so
+    // xi·zk·zk holds xi·zk), and big of higher order.
+    const count = (vs) => vs.reduce((m, v) => m.set(v, (m.get(v) || 0) + 1), new Map());
+    const expand = (t) => (t.power === 2 ? [t.vars[0], t.vars[0]] : t.vars);
+    const within = (big, small) => { const b = count(expand(big)); return [...count(expand(small))].every(([v, n]) => (b.get(v) || 0) >= n); };
+    const contains = (big, small) => big !== small && within(big, small) && (expand(big).length > expand(small).length || (big.diff && !small.diff));
     const candidates = fit.coefficients
       .map((c, i) => ({ c, t: current[i] }))
-      .filter(({ t }) => t.vars.length > 0 && !(mixture && t.vars.length === 1 && !t.diff))
+      .filter(({ t }) => t.vars.length > 0 && !t.blend && !(mixture && !current.some((o) => o.blend) && t.vars.length === 1 && !t.diff))
       .filter(({ t }) => !current.some((o) => contains(o, t)))
       .filter(({ c }) => c.p > alpha)
       .sort((a, b) => b.c.p - a.c.p);

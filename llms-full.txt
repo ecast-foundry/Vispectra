@@ -134,7 +134,7 @@ axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
 
 ## Example recipes
 
-- [drs_band_gap_tauc.yaml](examples/recipes/en/drs_band_gap_tauc.yaml): Band gap of a powder from diffuse reflectance: %R to fraction, Kubelka–Munk, Tauc (indirect) with the baseline-corrected intercept.
+- [drs_band_gap_tauc.yaml](examples/recipes/en/drs_band_gap_tauc.yaml): Band gap of a powder from diffuse reflectance: Kubelka–Munk, Tauc with the baseline-corrected intercept.
 - [figure_one_column.yaml](examples/recipes/en/figure_one_column.yaml): Only the look: a one-column journal figure (size, font, axes), applied to any file.
 - [ftir_carbonyl_ageing.yaml](examples/recipes/en/ftir_carbonyl_ageing.yaml): FTIR: %T to absorbance, baseline, reversed axis, focus on the carbonyl band.
 - [impedance_bode.yaml](examples/recipes/en/impedance_bode.yaml): Impedance as a Bode plot: |Z| on log axes against frequency.
@@ -145,9 +145,10 @@ axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
 - [raman_minerals.yaml](examples/recipes/en/raman_minerals.yaml): Raman of minerals: cosmic rays out, fluorescence removed (arPLS), normalised, peaks marked.
 - [treatment_only.yaml](examples/recipes/en/treatment_only.yaml): Only a treatment (no style), to apply to any figure.
 - [uvvis_global_analysis.yaml](examples/recipes/en/uvvis_global_analysis.yaml): A whole kinetic series at once: SVD, global A → B fit with k ± SE, MCR-ALS pure species with their ambiguity.
-- [uvvis_photodegradation_kinetics.yaml](examples/recipes/en/uvvis_photodegradation_kinetics.yaml): UV-Vis photodegradation kinetics: lamp step corrected, smoothing, baseline, pseudo-first-order fit of the main band.
+- [uvvis_photodegradation_kinetics.yaml](examples/recipes/en/uvvis_photodegradation_kinetics.yaml): UV-Vis photodegradation: lamp step corrected, baseline, pseudo-first-order fit of the main band.
 - [doe_calcination_ccd.yaml](examples/recipes/en/doe_calcination_ccd.yaml): Designed experiment: central composite, quadratic models, contour map, best point.
 - [doe_doping_mixture.yaml](examples/recipes/en/doe_doping_mixture.yaml): Bounded mixture: Scheffé models, ternary plot, best blend by desirability.
+- [doe_mixture_process.yaml](examples/recipes/en/doe_mixture_process.yaml): A blend under process conditions: Scheffé × factors (KCV), best blend and conditions.
 - [doe_screening.yaml](examples/recipes/en/doe_screening.yaml): 2⁴ screening with a text factor: interactions, terms dropped by p, Pareto chart.
 - [xrd_pattern.yaml](examples/recipes/en/xrd_pattern.yaml): XRD pattern: background (amorphous halo) removed with arPLS, peaks marked.
 - [xrd_tio2.yaml](examples/recipes/en/xrd_tio2.yaml): XRD of TiO₂: anatase/rutile fractions, Scherrer size, d-spacings.
@@ -167,7 +168,7 @@ axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
 - [xps_sn3d_vamas.yaml](examples/recipes/en/xps_sn3d_vamas.yaml): Real XPS from a VAMAS file: charge from the C 1s, a Sn 3d doublet on an active Shirley.
 - [echem_cottrell.yaml](examples/recipes/en/echem_cottrell.yaml): Chronoamperometry: Cottrell fit of i against t^-½ over a window, the diffusion coefficient.
 - [echem_eis_fit.yaml](examples/recipes/en/echem_eis_fit.yaml): Real impedance fitted to R0-p(R1,CPE1)-p(R2,CPE2): parameters ± SE, AIC against one arc.
-- [echem_koutecky_levich.yaml](examples/recipes/en/echem_koutecky_levich.yaml): Rotating disk, oxygen reduction at four rotation rates: Koutecký–Levich, kinetic current and electrons per molecule.
+- [echem_koutecky_levich.yaml](examples/recipes/en/echem_koutecky_levich.yaml): Rotating disk at four rates: Koutecký–Levich, kinetic current, electrons per molecule.
 - [xps_c1s_charge.yaml](examples/recipes/en/xps_c1s_charge.yaml): XPS C 1s: how much to shift for charge (adventitious carbon to 284.8 eV).
 - [xps_survey.yaml](examples/recipes/en/xps_survey.yaml): XPS survey: atomic % of C, O and Ti from areas over their own Shirley backgrounds and sensitivity factors.
 - [raman_carbon.yaml](examples/recipes/en/raman_carbon.yaml): Raman of a carbon: D and G fitted together, A_D/A_G and the crystallite size La (Cançado).
@@ -1047,6 +1048,8 @@ A designed experiment: the file is a table of runs (one row per run). Its column
 - `total` (number): What the components add up to (1, 100…; none: from the rows).
 - `responses` (list of string · or mapping: name → value): The responses: {name: {goal, low, high}} or a list of names.
 - `model` (`linear` \| `interactions` \| `quadratic` \| `scheffe_linear` \| `scheffe_quadratic` \| `scheffe_special_cubic` \| `scheffe_cubic`): The model: process (coded units) or Scheffé for mixtures.
+- `process_model` (`linear` \| `interactions` \| `quadratic`): With components and factors together: the process model crossed with the Scheffé one (default linear).
+- `crossing` (`kcv` \| `full`): kcv: each component's blending times each factor, plus the factors' own interactions and squares (Kowalski–Cornell–Vining); full: every mixture term times every process term.
 - `reduce` (number (≤ 0.5)): Drop terms whose p is above this, one at a time, keeping the model hierarchical (0.05, 0.1).
 - `figure` (mapping): The figure of the design (it replaces the X–Y figure).
   - `kind` (`contour` \| `ternary` \| `surface3d` \| `pareto` \| `halfnormal` \| `effects` \| `interaction` \| `trace` \| `predicted` \| `overlay`): Which figure.
@@ -5227,6 +5230,34 @@ design:
 
 graph:
   template: single_column
+```
+
+## doe_mixture_process.yaml
+
+```yaml
+# English copy of ../doe_mezcla_proceso.yaml
+# A mixture under process conditions: TiO2–ZnO–g-C3N4 (simplex-centroid,
+# 7 blends) calcined at 400 and 500 °C and tested at pH 5 and 9.
+# Example: examples/doe/blend_process.csv (28 runs, a known model).
+# The Kowalski–Cornell–Vining model: Scheffé quadratic, each component's
+# blending changing with each factor, and the factors' interaction. The
+# best point is searched over the blend and the conditions.
+vispectra: 1
+recipe:
+  name: Blend under process
+  description: Scheffé quadratic crossed with calcination temperature and pH (KCV), ternary at the best conditions, best blend by desirability.
+
+design:
+  components: {TiO2: [0, 1], ZnO: [0, 1], C3N4: [0, 1]}
+  total: 1
+  factors: {'Calcination (°C)': [400, 500], pH: [5, 9]}
+  responses:
+    'k (1/min)': {goal: maximize, low: 0.03, high: 0.05}
+  model: scheffe_quadratic
+  process_model: interactions
+  crossing: kcv
+  reduce: 0.05
+  figure: {kind: ternary}
 ```
 
 ## doe_screening.yaml

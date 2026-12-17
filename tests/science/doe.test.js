@@ -184,3 +184,49 @@ test('D-optimal designs: the known optima, a constrained region, a bounded mixtu
   assert.deepEqual(D.dOptimal(D.mixtureCandidates(lo, hi), modelTerms('scheffe_quadratic', ['T', 'N', 'C']), 9).runs, m.runs);
   assert.throws(() => D.dOptimal(D.mixtureCandidates(lo, hi), modelTerms('scheffe_quadratic', ['T', 'N', 'C']), 5), /Fewer runs/);
 });
+
+test('a mixture under process factors: KCV and fully crossed models, the generator recovered', async () => {
+  const fs = await import('node:fs');
+  const { analyzeDesign, mixtureProcessTerms } = await import('../../src/science/doe/index.js');
+  const { parseRunTable } = await import('../../src/science/doe/table.js');
+  const { reduceModel } = await import('../../src/science/doe/models.js');
+  // Term counts: KCV with a linear process model is Scheffé + q·r; full
+  // crossing is every mixture term times (1 + every process term).
+  const comps = ['a', 'b', 'c'], facts = ['z1', 'z2'];
+  assert.equal(mixtureProcessTerms('scheffe_quadratic', 'linear', comps, facts).length, 6 + 3 * 2);
+  assert.equal(mixtureProcessTerms('scheffe_quadratic', 'interactions', comps, facts).length, 6 + 3 * 2 + 1);
+  assert.equal(mixtureProcessTerms('scheffe_quadratic', 'quadratic', comps, facts).length, 6 + 3 * 2 + 1 + 2);
+  assert.equal(mixtureProcessTerms('scheffe_quadratic', 'linear', comps, facts, { crossing: 'full' }).length, 6 * 3);
+  const sq = mixtureProcessTerms('scheffe_linear', 'quadratic', comps, ['z'], { crossing: 'full' });
+  assert.ok(sq.some((t) => t.name === 'a·z²' && t.vars.join() === '0,3,3'), 'a square crossed: its variable twice');
+
+  const table = parseRunTable(fs.readFileSync(new URL('../../examples/doe/blend_process.csv', import.meta.url), 'utf8'));
+  const spec = { components: { TiO2: [0, 1], ZnO: [0, 1], C3N4: [0, 1] }, total: 1, factors: { 'Calcination (°C)': [400, 500], pH: [5, 9] }, responses: { 'k (1/min)': { goal: 'maximize', low: 0.03, high: 0.05 } }, model: 'scheffe_quadratic', process_model: 'interactions' };
+  const a = analyzeDesign(spec, table);
+  assert.deepEqual(a.problems, []);
+  const f = a.fits[0].fit;
+  const b = Object.fromEntries(f.coefficients.map((c) => [c.term, c]));
+  // The generator's model (examples/tools/generate_doe.mjs), noise 0.0005.
+  const truth = {
+    TiO2: 0.030, ZnO: 0.040, C3N4: 0.024, 'TiO2·ZnO': 0.050, 'TiO2·C3N4': 0.020, 'ZnO·C3N4': -0.010,
+    'TiO2·Calcination (°C)': 0.004, 'TiO2·pH': -0.005, 'ZnO·Calcination (°C)': -0.003, 'ZnO·pH': 0.001,
+    'C3N4·Calcination (°C)': 0.002, 'C3N4·pH': 0.003, 'Calcination (°C)·pH': 0.002,
+  };
+  for (const [k, v] of Object.entries(truth)) assert.ok(Math.abs(b[k].estimate - v) < 3 * b[k].se + 1e-4, `${k}: ${b[k].estimate} ± ${b[k].se}`);
+  // The same numbers as an independent least squares (numpy, 2026-12-17).
+  assert.ok(Math.abs(b['TiO2·pH'].estimate - -0.005443) < 1e-6 && Math.abs(b['TiO2·pH'].se - 0.000175) < 1e-6);
+  assert.ok(Math.abs(b['Calcination (°C)·pH'].se - 0.000080) < 1e-6);
+  assert.equal(f.anova.model.df, 12);
+  assert.equal(f.anova.residual.df, 15);
+  // The best point: a blend within bounds and real conditions.
+  assert.equal(a.best.real.length, 5);
+  assert.ok(Math.abs(a.best.real.slice(0, 3).reduce((s, v) => s + v, 0) - 1) < 1e-6);
+  assert.ok(a.best.real[3] >= 400 && a.best.real[3] <= 500 && a.best.real[4] >= 5 && a.best.real[4] <= 9);
+  // Dropping terms never takes a component's own term; a crossed term
+  // stays while a higher one holding it stays.
+  const rows = a.fits[0].rows, y = a.fits[0].y;
+  const terms = mixtureProcessTerms('scheffe_quadratic', 'linear', ['TiO2', 'ZnO', 'C3N4'], ['Calcination (°C)', 'pH'], { crossing: 'full' });
+  const red = reduceModel(rows, y, terms, { alpha: 0.05, mixture: true });
+  for (const c of ['TiO2', 'ZnO', 'C3N4']) assert.ok(red.coefficients.some((x) => x.term === c));
+  assert.ok(red.dropped.length > 0);
+});

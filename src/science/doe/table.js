@@ -11,6 +11,8 @@
 //     total: 1
 //     responses:  {Eg: {goal: minimize, low: 2.8, high: 3.2}}
 //     model: quadratic | scheffe_quadratic | …   (models.js)
+//     process_model: linear | interactions | quadratic   # components and
+//     crossing: kcv | full                                 factors together
 //     reduce: 0.1        # drop terms with p above it (hierarchy kept)
 //   A response can come from the spectra: {from: 'Eg', file_column: File}
 //   takes, for each run, the result field of the file named in its row.
@@ -20,10 +22,13 @@
 // effects (−1, +1 for two levels). Components with lower bounds become
 // L-pseudo-components, x' = (x − L) / (total − ΣL), so the model and the
 // ternary plot use the region that can be made.
+// Components and factors together (a mixture made under process
+// conditions): the point is the pseudo-components, then the coded
+// factors; the model crosses the two (models.js mixtureProcessTerms).
 // Pure: the table and the section in, the runs and their roles out.
 // ============================================================
 
-import { MODELS, isMixtureModel } from './models.js';
+import { MODELS, PROCESS_MODELS, CROSSINGS, isMixtureModel } from './models.js';
 
 export const GOALS = ['maximize', 'minimize', 'target', 'none'];
 
@@ -77,8 +82,14 @@ export function resolveDesignSpec(spec = {}) {
   const mixture = components.length > 0;
   const model = MODELS.includes(s.model) && isMixtureModel(s.model) === mixture
     ? s.model : (mixture ? 'scheffe_quadratic' : 'quadratic');
+  const both = mixture && factors.length > 0;
   return {
     factors, components, responses, model, mixture,
+    // With both: the process model and how it is crossed with the mixture's.
+    ...(both ? {
+      processModel: PROCESS_MODELS.includes(s.process_model) ? s.process_model : 'linear',
+      crossing: CROSSINGS.includes(s.crossing) ? s.crossing : 'kcv',
+    } : {}),
     total: Number.isFinite(asNumber(s.total)) && asNumber(s.total) > 0 ? asNumber(s.total) : null,
     reduce: Number.isFinite(asNumber(s.reduce)) && asNumber(s.reduce) > 0 && asNumber(s.reduce) < 1 ? asNumber(s.reduce) : null,
     figure: s.figure && typeof s.figure === 'object' ? s.figure : {},
@@ -105,7 +116,6 @@ export function designTable(rawSpec, { columns, names }) {
   const components = spec.components.map((c) => ({ ...c, index: col(c.name, 'component') })).filter((c) => c.index >= 0);
   const responses = spec.responses.map((r) => ({ ...r, index: col(r.name, 'response') })).filter((r) => r.index >= 0);
   if (!factors.length && !components.length) problems.push({ key: 'doe.problem.no_factors', params: {} });
-  if (factors.length && components.length) problems.push({ key: 'doe.problem.mixture_and_process', params: {} });
 
   // Each factor's range or levels, from its column when not given.
   for (const f of factors) {
@@ -148,10 +158,11 @@ export function designTable(rawSpec, { columns, names }) {
   const sumL = components.reduce((a, c) => a + c.lower, 0);
   const pseudo = (c, v) => (asNumber(v) - c.lower) / ((total ?? 1) - sumL);
 
+  // A point: the pseudo-components first, then the coded factors.
   const coded = [], real = [], kept = [];
   for (let r = 0; r < rowsN; r++) {
-    const point = factors.length ? factors.flatMap((f) => codeFactor(f, columns[f.index][r])) : components.map((c) => pseudo(c, columns[c.index][r]));
-    const raw = factors.length ? factors.map((f) => (f.type === 'numeric' ? asNumber(columns[f.index][r]) : String(columns[f.index][r]))) : components.map((c) => asNumber(columns[c.index][r]));
+    const point = [...components.map((c) => pseudo(c, columns[c.index][r])), ...factors.flatMap((f) => codeFactor(f, columns[f.index][r]))];
+    const raw = [...components.map((c) => asNumber(columns[c.index][r])), ...factors.map((f) => (f.type === 'numeric' ? asNumber(columns[f.index][r]) : String(columns[f.index][r])))];
     if (point.some((v) => !Number.isFinite(v))) continue;
     coded.push(point);
     real.push(raw);
@@ -159,22 +170,32 @@ export function designTable(rawSpec, { columns, names }) {
   }
   if (coded.length < rowsN) problems.push({ key: 'doe.problem.rows_skipped', params: { n: rowsN - coded.length } });
   // The variables of the model: a numeric factor is one, a categorical one k − 1.
-  const variables = factors.length
-    ? factors.flatMap((f) => (f.type === 'numeric' ? [{ name: f.name, numeric: true, factor: f }] : f.levels.slice(1).map((lv) => ({ name: f.levels.length > 2 ? `${f.name}[${lv}]` : f.name, numeric: false, factor: f }))))
-    : components.map((c) => ({ name: c.name, numeric: true, component: c }));
+  const variables = [
+    ...components.map((c) => ({ name: c.name, numeric: true, component: c })),
+    ...factors.flatMap((f) => (f.type === 'numeric' ? [{ name: f.name, numeric: true, factor: f }] : f.levels.slice(1).map((lv) => ({ name: f.levels.length > 2 ? `${f.name}[${lv}]` : f.name, numeric: false, factor: f })))),
+  ];
+  const q = components.length;
+  // Where each factor's coded columns start in a point.
+  const at = [];
+  factors.reduce((o, f) => { at.push(o); return o + (f.type === 'numeric' ? 1 : f.levels.length - 1); }, q);
+  const factorReal = (point) => factors.map((f, i) => {
+    if (f.type === 'numeric') return f.low + ((point[at[i]] + 1) / 2) * (f.high - f.low);
+    // A categorical factor: the level its effect columns point to.
+    const cols = point.slice(at[i], at[i] + f.levels.length - 1);
+    const k = cols.findIndex((v) => v > 0.5);
+    return k >= 0 ? f.levels[k + 1] : cols.every((v) => v < -0.5) ? f.levels[0] : null;
+  });
   return {
     spec, factors, components, responses, total, variables,
-    mixture: components.length > 0,
+    mixture: components.length > 0, q, factorAt: at,
     runs: coded.length, rowIndex: kept, coded, real,
     response: (resp) => kept.map((r) => asNumber(columns[resp.index][r])),
     problems,
     // From the model's point back to real units, and the other way.
-    toReal: (point) => (factors.length
-      ? factors.map((f, i) => (f.type === 'numeric' ? f.low + ((point[i] + 1) / 2) * (f.high - f.low) : null))
-      : components.map((c, i) => c.lower + point[i] * ((total ?? 1) - sumL))),
-    fromReal: (values) => (factors.length
-      ? factors.flatMap((f, i) => codeFactor(f, values[i]))
-      : components.map((c, i) => pseudo(c, values[i]))),
+    // Real values: the components' proportions, then each factor's value
+    // (a categorical one: its level).
+    toReal: (point) => [...components.map((c, i) => c.lower + point[i] * ((total ?? 1) - sumL)), ...factorReal(point)],
+    fromReal: (values) => [...components.map((c, i) => pseudo(c, values[i])), ...factors.flatMap((f, i) => codeFactor(f, values[q + i]))],
   };
 }
 

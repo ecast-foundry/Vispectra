@@ -51,6 +51,39 @@ With goals, the **best point** is found by desirability (Derringer and
 Suich): each response mapped to 0 … 1 by its goal, and their geometric
 mean D, searched over the region (inside the bounds of a mixture).
 
+## A mixture under process conditions
+
+Components and factors can go together: a blend made at several
+calcination temperatures, tested at several pH. The model then crosses
+the Scheffé model with a process model (*Process model*: linear,
+interactions, quadratic) in one of two ways (*Crossed with the mixture*):
+
+- **KCV** (Kowalski, Cornell & Vining, Technometrics 44 (2002) 72–79):
+  the Scheffé model, each component's blending times each factor
+  (xᵢ·zₖ), and the factors' own interactions and squares. Few terms: the
+  usual choice.
+- **Full**: every mixture term times every process term (Cornell,
+  *Experiments with Mixtures*, ch. 7). It needs many runs.
+
+The components' own terms are never dropped (they carry the intercept).
+The best point is searched over the blend and the conditions together.
+The ternary plot and the 3D surface show the blend at fixed conditions
+(the best point's, or those given in `fixed`), with the runs made at
+those conditions; the contour map shows two factors at a fixed blend; the
+Pareto chart leaves out the components' own terms, whose t means
+nothing. Checked on `examples/doe/blend_process.csv` (a simplex-centroid
+× 2², from a known model): the coefficients and their standard errors
+match an independent least-squares fit.
+
+```yaml
+design:
+  components: {TiO2: [0, 1], ZnO: [0, 1], C3N4: [0, 1]}
+  factors: {'Calcination (°C)': [400, 500], pH: [5, 9]}
+  model: scheffe_quadratic
+  process_model: interactions
+  crossing: kcv
+```
+
 ## Figures
 
 The figure of the design replaces the X–Y one; choose it in the panel:

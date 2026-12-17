@@ -40,10 +40,18 @@ export function overall(ds, importances = ds.map(() => 1)) {
 /**
  * Points of the region, for a search or a figure: the coded cube [−1, 1]^k
  * (`steps` per side), or the simplex of q pseudo-components (each a
- * multiple of 1/steps, summing to 1).
+ * multiple of 1/steps, summing to 1). A mixture under process factors
+ * (0 < q < k): the simplex of the first q times the cube of the rest
+ * (`cubeSteps` per side).
  */
-export function regionGrid(k, { mixture = false, steps = mixture ? 20 : 10, numeric = null } = {}) {
+export function regionGrid(k, { mixture = false, steps = mixture ? 20 : 10, numeric = null, q = mixture ? k : 0, cubeSteps = 4 } = {}) {
   const out = [];
+  if (mixture && q < k) {
+    const simplex = regionGrid(q, { mixture: true, steps });
+    const cube = regionGrid(k - q, { steps: cubeSteps, numeric: numeric ? numeric.slice(q) : null });
+    for (const s of simplex) for (const c of cube) out.push([...s, ...c]);
+    return out;
+  }
   if (mixture) {
     const rec = (left, i, acc) => {
       if (i === k - 1) { out.push([...acc, left / steps]); return; }
@@ -68,7 +76,7 @@ export function regionGrid(k, { mixture = false, steps = mixture ? 20 : 10, nume
  * @param {number} k  variables of the model
  * @returns {{ point, D, d: number[], y: number[] } | null}
  */
-export function bestDesirability(responses, k, { mixture = false, numeric = null, inRegion = () => true } = {}) {
+export function bestDesirability(responses, k, { mixture = false, numeric = null, inRegion = () => true, q = mixture ? k : 0 } = {}) {
   const live = responses.filter((r) => r.goal && r.goal !== 'none');
   if (!live.length) return null;
   const score = (x) => {
@@ -77,9 +85,11 @@ export function bestDesirability(responses, k, { mixture = false, numeric = null
     return { point: x, D: overall(d, live.map((r) => r.importance ?? 1)), d, y };
   };
   // A coarse grid, small enough for 6 factors.
-  const steps = mixture ? Math.max(6, Math.round(60 / k)) : Math.max(2, Math.round(Math.pow(4000, 1 / k)) - 1);
+  const both = mixture && q < k;
+  const steps = mixture ? (both ? Math.max(4, Math.round(30 / q)) : Math.max(6, Math.round(60 / k))) : Math.max(2, Math.round(Math.pow(4000, 1 / k)) - 1);
+  const cubeSteps = both ? Math.max(2, Math.round(Math.pow(4000 / Math.max(1, (steps + 1) ** (q - 1)), 1 / (k - q))) - 1) : 4;
   let best = null;
-  for (const x of regionGrid(k, { mixture, steps, numeric })) {
+  for (const x of regionGrid(k, { mixture, steps, numeric, q, cubeSteps })) {
     if (!inRegion(x)) continue;
     const s = score(x);
     if (!best || s.D > best.D) best = s;
@@ -93,13 +103,14 @@ export function bestDesirability(responses, k, { mixture = false, numeric = null
       if (numeric && numeric[i] === false) continue;
       for (const sgn of [1, -1]) {
         const x = [...best.point];
-        if (mixture) {
-          // Move along i, taken from the others in proportion.
-          const j = (i + 1) % k;
+        if (mixture && i < q) {
+          // Move along i, taken from the next component.
+          const j = (i + 1) % q;
           x[i] += sgn * h; x[j] -= sgn * h;
           if (x[i] < 0 || x[j] < 0) continue;
         } else {
-          x[i] = Math.max(-1, Math.min(1, x[i] + sgn * h));
+          // A factor (coded): its own step, twice the blend's.
+          x[i] = Math.max(-1, Math.min(1, x[i] + sgn * (mixture ? 2 * h : h)));
         }
         if (!inRegion(x)) continue;
         const s = score(x);

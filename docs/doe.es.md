@@ -55,6 +55,41 @@ Con metas, el **mejor punto** se busca por deseabilidad (Derringer y
 Suich): cada respuesta llevada a 0 … 1 según su meta, y su media
 geométrica D, buscada en la región (dentro de los límites de una mezcla).
 
+## Una mezcla bajo condiciones de proceso
+
+Componentes y factores pueden ir juntos: una mezcla preparada a varias
+temperaturas de calcinación y probada a varios pH. El modelo cruza
+entonces el de Scheffé con un modelo de proceso (*Modelo de proceso*:
+lineal, interacciones, cuadrático) de una de dos formas (*Cruzado con la
+mezcla*):
+
+- **KCV** (Kowalski, Cornell y Vining, Technometrics 44 (2002) 72–79): el
+  modelo de Scheffé, la mezcla de cada componente por cada factor
+  (xᵢ·zₖ), y las interacciones y cuadrados propios de los factores. Pocos
+  términos: la elección usual.
+- **Completo**: cada término de la mezcla por cada término del proceso
+  (Cornell, *Experiments with Mixtures*, cap. 7). Pide muchas corridas.
+
+Los términos propios de los componentes nunca se quitan (llevan el
+intercepto). El mejor punto se busca en la mezcla y en las condiciones a
+la vez. El ternario y la superficie 3D muestran la mezcla a condiciones
+fijas (las del mejor punto, o las dadas en `fixed`), con las corridas
+hechas en esas condiciones; el mapa de contornos muestra dos factores a
+una mezcla fija; el Pareto deja fuera los términos propios de los
+componentes, cuya t no significa nada. Comprobado con
+`examples/doe/blend_process.csv` (centroide simplex × 2², de un modelo
+conocido): los coeficientes y sus errores estándar coinciden con un
+ajuste de mínimos cuadrados independiente.
+
+```yaml
+design:
+  components: {TiO2: [0, 1], ZnO: [0, 1], C3N4: [0, 1]}
+  factors: {'Calcination (°C)': [400, 500], pH: [5, 9]}
+  model: scheffe_quadratic
+  process_model: interactions
+  crossing: kcv
+```
+
 ## Figuras
 
 La figura del diseño sustituye a la X–Y; elígela en el panel:

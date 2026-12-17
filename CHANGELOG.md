@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Mixtures under process conditions**: components and factors in one
+  design, the Scheffé model crossed with a process model, Kowalski–
+  Cornell–Vining (blending × factors, plus the factors' own terms) or
+  fully crossed; the best blend and conditions searched together; the
+  ternary and 3D surface at fixed conditions with the runs made there,
+  the factors' contour map at a fixed blend, a Pareto chart without the
+  components' own terms. Checked against an independent least squares on
+  a new example (`blend_process.csv`, recipe `doe_mezcla_proceso.yaml`).
+
 - **The phone, tested by emulation** (`tests/browser/touch.browser.mjs`):
   nothing spills sideways, every control at least 24 px, pinch across
   zooms X only, double tap goes home, one finger scrolls to the panels.

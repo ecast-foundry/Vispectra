@@ -149,7 +149,7 @@ export function recipeKeysMd() {
 // ── The example recipes, each said in English ──
 
 export const EXAMPLES = {
-  'drs_band_gap_tauc.yaml': 'Band gap of a powder from diffuse reflectance: %R to fraction, Kubelka–Munk, Tauc (indirect) with the baseline-corrected intercept.',
+  'drs_band_gap_tauc.yaml': 'Band gap of a powder from diffuse reflectance: Kubelka–Munk, Tauc with the baseline-corrected intercept.',
   'figura_una_columna.yaml': 'Only the look: a one-column journal figure (size, font, axes), applied to any file.',
   'ftir_carbonilo_envejecimiento.yaml': 'FTIR: %T to absorbance, baseline, reversed axis, focus on the carbonyl band.',
   'impedancia_bode.yaml': 'Impedance as a Bode plot: |Z| on log axes against frequency.',
@@ -160,9 +160,10 @@ export const EXAMPLES = {
   'raman_minerales.yaml': 'Raman of minerals: cosmic rays out, fluorescence removed (arPLS), normalised, peaks marked.',
   'solo_tratamiento.yaml': 'Only a treatment (no style), to apply to any figure.',
   'uvvis_analisis_global.yaml': 'A whole kinetic series at once: SVD, global A → B fit with k ± SE, MCR-ALS pure species with their ambiguity.',
-  'uvvis_cinetica_fotodegradacion.yaml': 'UV-Vis photodegradation kinetics: lamp step corrected, smoothing, baseline, pseudo-first-order fit of the main band.',
+  'uvvis_cinetica_fotodegradacion.yaml': 'UV-Vis photodegradation: lamp step corrected, baseline, pseudo-first-order fit of the main band.',
   'doe_calcinacion_ccd.yaml': 'Designed experiment: central composite, quadratic models, contour map, best point.',
   'doe_dopaje_mezcla.yaml': 'Bounded mixture: Scheffé models, ternary plot, best blend by desirability.',
+  'doe_mezcla_proceso.yaml': 'A blend under process conditions: Scheffé × factors (KCV), best blend and conditions.',
   'doe_cribado.yaml': '2⁴ screening with a text factor: interactions, terms dropped by p, Pareto chart.',
   'xrd_patron.yaml': 'XRD pattern: background (amorphous halo) removed with arPLS, peaks marked.',
   'xrd_tio2.yaml': 'XRD of TiO₂: anatase/rutile fractions, Scherrer size, d-spacings.',
@@ -182,7 +183,7 @@ export const EXAMPLES = {
   'xps_sn3d_vamas.yaml': 'Real XPS from a VAMAS file: charge from the C 1s, a Sn 3d doublet on an active Shirley.',
   'echem_cottrell.yaml': 'Chronoamperometry: Cottrell fit of i against t^-½ over a window, the diffusion coefficient.',
   'echem_eis_ajuste.yaml': 'Real impedance fitted to R0-p(R1,CPE1)-p(R2,CPE2): parameters ± SE, AIC against one arc.',
-  'echem_koutecky_levich.yaml': 'Rotating disk, oxygen reduction at four rotation rates: Koutecký–Levich, kinetic current and electrons per molecule.',
+  'echem_koutecky_levich.yaml': 'Rotating disk at four rates: Koutecký–Levich, kinetic current, electrons per molecule.',
   'xps_c1s_carga.yaml': 'XPS C 1s: how much to shift for charge (adventitious carbon to 284.8 eV).',
   'xps_survey.yaml': 'XPS survey: atomic % of C, O and Ti from areas over their own Shirley backgrounds and sensitivity factors.',
   'raman_carbon.yaml': 'Raman of a carbon: D and G fitted together, A_D/A_G and the crystallite size La (Cançado).',
