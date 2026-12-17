@@ -34,6 +34,7 @@
     "node": ">=18.0.0"
   },
   "bin": {
-    "vispectra": "bin/vispectra.mjs"
+    "vispectra": "bin/vispectra.mjs",
+    "vispectra-mcp": "bin/vispectra-mcp.mjs"
   }
 }

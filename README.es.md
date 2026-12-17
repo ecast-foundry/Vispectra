@@ -64,7 +64,7 @@ tu sistema.
 </tr>
 </table>
 
-Muchos archivos, un script, o un asistente en tu computadora: la **línea de comandos** aplica una receta sin navegador (`node bin/vispectra.mjs run receta.yaml datos/`, Node.js 18+) y escribe los resultados, los avisos y el registro de cada paso ([cómo](docs/cli.es.md)).
+Muchos archivos, un script, o un asistente en tu computadora: la **línea de comandos** aplica una receta sin navegador (`node bin/vispectra.mjs run receta.yaml datos/`, Node.js 18+) y escribe los resultados, los avisos, el registro de cada paso y la figura ([cómo](docs/cli.es.md)). Un asistente de IA en tu computadora puede usarlo como herramienta, sobre una carpeta tuya ([MCP](docs/mcp.es.md)).
 
 ## Qué hace
 

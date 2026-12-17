@@ -42,6 +42,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rounds. The shared legend follows the panels' own legend size.
 - **Block tools on the page:** duplicate (Ctrl+D), lock, and align to the
   edges or the centre of the content area.
+- **Vispectra as a tool for an AI assistant (MCP).** `node
+  bin/vispectra-mcp.mjs <folder>` is a local Model Context Protocol
+  server (written here, no SDK) for Claude Desktop, Claude Code or any
+  MCP client: list_files, read_file, check_recipe, run_recipe (results
+  with their errors, warnings, summary, figure, the record of each
+  step), operations and guide. It reads only the folder it is given
+  (paths and links out of it refused), writes only in its output
+  folder, and tells the assistant that text in files is data, never
+  instructions. The command line and the server share
+  `src/cli/common.js`.
 - **The figure without a browser.** The command line now writes each
   file's figure as SVG, drawn by the app's own code on a small SVG of
   its own, with the text measured from the fonts Vispectra carries:

@@ -578,8 +578,8 @@ Rules that do not bend:
         header rows, rows left out) and the recipe's decisions (columns
         chosen, notes, what was left out). (`readingOf` in
         `services/audit.js`; shown even before there is a step.)
-  - [ ] The record in batches and in the CLI/MCP output. (CLI: done,
-        in run.json per file. Batches and MCP: to do.)
+  - [ ] The record in batches and in the CLI/MCP output. (CLI and MCP:
+        done, in run.json per file and with `record: true`. Batches: to do.)
 - [ ] English copies of the example recipes (names, comments, axis titles
       are in Spanish; an assistant copying them carries the Spanish over).
 - [x] A command line, `vispectra run recipe.yaml data/*` (Node), for
@@ -601,9 +601,10 @@ Rules that do not bend:
       CMU Serif here). Still: PDF and PNG without a browser; the app
       measuring with the same metrics, for figures identical to the
       pixel.)
-- [ ] A local MCP server in JavaScript (stdin/stdout JSON-RPC, written
+- [x] A local MCP server in JavaScript (stdin/stdout JSON-RPC, written
       here, no SDK): read files, check and apply recipes, give results and
-      the figure.
+      the figure. (`bin/vispectra-mcp.mjs`: list_files, read_file,
+      check_recipe, run_recipe, operations, guide; docs/mcp.md.)
 - [ ] One executable for Windows and Linux (Deno or Bun), optionally
       installed with the desktop app.
 
@@ -719,9 +720,10 @@ early so that later work is not ad hoc.
       references of the methods), written as HTML/PDF for people,
       Markdown for an assistant ("Copy summary") and JSON for programs.
       One model, so the three never disagree.
-- [ ] **Saying it can be used with AI:** a guide page ("Vispectra with an
+- [x] **Saying it can be used with AI:** a guide page ("Vispectra with an
       AI assistant"), `llms.txt`, and a line in the READMEs, once the
       links exist (not promised before it works).
+      (docs/mcp.md in three languages, linked from llms.txt and the READMEs.)
 
 **9. Security layers:**
 - [x] A recipe is data, never code; what it cannot follow is left out and
@@ -747,9 +749,11 @@ early so that later work is not ad hoc.
       Other sites: by hand, or through the desktop app.
 - [x] Desktop downloads (Drive, OneDrive) through Rust: https only, the
       same limits, never a local path from a link.
-- [ ] The MCP server: reads only the folder the user gives it, writes
+- [x] The MCP server: reads only the folder the user gives it, writes
       only to an output folder; text in files and recipes is treated as
-      data, never as instructions for the assistant.
+      data, never as instructions for the assistant. (Paths and links
+      resolved and refused outside it, tested; at most 500 files and
+      200 MB a file per run; the instructions say text is data.)
 - [ ] Vendored libraries listed with their versions and checksums.
 
 **Open decisions:**
