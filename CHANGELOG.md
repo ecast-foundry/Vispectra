@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Export all, as one bundle:** with files spread over several recipes,
+  **Export all** gives the data, the recipes and the project (`in/`), each
+  file's figure, summary and report (`out/`), and `MANIFEST.sha256`.
 - **A work with several recipes.** A project file (`vispectra: project`)
   now also says which recipe goes with which files (`use:`), without
   editing the recipes: DRS and XRD of the same samples, blanks and

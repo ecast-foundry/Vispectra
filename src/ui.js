@@ -23,6 +23,7 @@ import { renderWait, describeFiles, orderedFiles, matchExpected } from './ui/wai
 import { renderRoutes } from './ui/routePanel.js';
 import { routeFiles, configForFile } from './services/route.js';
 import { findWorkProject, projectRecipes } from './services/project.js';
+import { makeBundle } from './services/bundle.js';
 import { parseLink, parseAppLink, sortDeposit } from './services/link.js';
 import { packRecipe, packReadme, packName, packDoi, RECIPE_FILE } from './services/pack.js';
 import { sha256Hex } from './services/expected.js';
@@ -1590,12 +1591,17 @@ export function initUI(procesarFn, graficarFn) {
     await procesar();
   }
 
-  /** Every file with its recipe, exported, in one .zip. */
+  /**
+   * Every file with its recipe, in one .zip (services/bundle.js): in/ the
+   * data, the recipes and the project as they came; out/ each file's
+   * figure, summary (.md) and report (.report.json); MANIFEST.sha256.
+   */
   async function exportAllRouted() {
     const r = routing;
     if (!r) return;
     const todo = r.routes.filter((x) => x.recipe);
     const out = [];
+    const reports = [];
     const used = new Set();
     exportSink = (bytes, fileName) => {
       // A figure without a name of its own takes its file's.
@@ -1612,14 +1618,34 @@ export function initUI(procesarFn, graficarFn) {
         const rec = r.recipes.find((q) => q.id === x.recipe);
         // A recipe that exports did it when it was applied.
         if (!rec?.config?.export?.auto) await exportFigure();
+        const o = reportInputs();
+        if (o) {
+          const base = x.name.replace(/\.[^.]+$/, '');
+          reports.push({ path: `${base}.md`, bytes: buildSummary(o) }, { path: `${base}.report.json`, bytes: reportJSON(buildReport(o)) });
+        }
       }
     } finally {
       exportSink = null;
     }
-    if (out.length) {
-      const zipName = 'vispectra_figures.zip';
-      downloadBlob(makeZip(out), zipName, 'application/zip');
-      setStatus('routes_exported', { n: out.length, zip: zipName }, { kind: 'ok' });
+    if (out.length || reports.length) {
+      const inputs = [];
+      for (const x of todo) {
+        const f = r.files.find((q) => q.name === x.name);
+        if (f) inputs.push({ path: pathOf(f), bytes: new Uint8Array(await f.arrayBuffer()) });
+      }
+      const seen = new Set();
+      for (const rec of r.recipes) {
+        const where = rec.of || (rec.id.endsWith('.yaml') || rec.id.endsWith('.yml') ? rec.id : `${rec.id.replace(/[^\w.-]+/g, '_')}.yaml`);
+        if (seen.has(where)) continue;
+        seen.add(where);
+        inputs.push({ path: where, bytes: rec.text });
+      }
+      if (r.project) inputs.push({ path: r.project.path, bytes: r.project.text });
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      const name = `vispectra_work_${stamp}`;
+      const b = await makeBundle({ inputs, outputs: [...out.map((q) => ({ path: q.name, bytes: q.bytes })), ...reports], name });
+      downloadBlob(b.bytes, `${name}.zip`, 'application/zip');
+      setStatus('routes_exported', { n: out.length, zip: `${name}.zip` }, { kind: 'ok' });
     }
     showRoutes();
   }
@@ -1677,8 +1703,9 @@ export function initUI(procesarFn, graficarFn) {
         waiting = null;
         renderWait(null);
         routing = {
-          recipes: p.recipes.map((r) => ({ id: r.id, name: r.name, text: r.text, config: r.config, files: expectedFiles(r.files), expect: r.config.expect || null })),
+          recipes: p.recipes.map((r) => ({ id: r.id, name: r.name, text: r.text, config: r.config, files: expectedFiles(r.files), expect: r.config.expect || null, of: r.of })),
           files: data, choices: new Map(), current: '',
+          project: { path: work.yaml.path, text: work.yaml.text },
         };
         const said = [...p.problems.map((q) => t(`sci.work.problem.${q.code}`, q.params)), ...(p.unused.length ? [t('sci.work.unused', { list: p.unused.join(', ') })] : [])];
         setStatus('project_work_loaded', { name: p.name || work.yaml.id, n: p.recipes.length, more: said.length ? ` ${said.join(' ')}` : '' }, { kind: said.length ? 'warn' : 'ok' });

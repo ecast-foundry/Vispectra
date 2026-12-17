@@ -923,7 +923,7 @@ export default {
   routes_apply: "Usar estas",
   routes_export_all: "Exportar todas ({n}) en un .zip",
   routes_exporting: "Exportando {i} de {n}: {name}…",
-  routes_exported: "{n} figuras en {zip}.",
+  routes_exported: "{n} figuras, el resumen y el reporte de cada archivo, los datos y las recetas, en {zip} (con MANIFEST.sha256).",
   link_title: "Abrir desde un vínculo",
   link_ask_doi: "Este vínculo abre un depósito de Zenodo. Vispectra pedirá a {host} sus archivos, descargará su receta y los datos que usa, y armará la figura.",
   link_ask_url: "Este vínculo abre un archivo de {host}. Vispectra lo descargará y lo abrirá (con lo que pida su receta, si es una receta).",

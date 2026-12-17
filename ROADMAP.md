@@ -728,8 +728,8 @@ early so that later work is not ad hoc.
       (figures, tables, the report, the recipe, the files' SHA-256). Today
       a batch gives separate downloads. (services/bundle.js: in/, out/,
       MANIFEST.sha256 for `sha256sum -c`; CLI `--zip`, MCP `zip: true`,
-      the batch's "Everything (.zip)". Still: the routed files' "Export
-      all" in the app gives figures only.)
+      the batch's "Everything (.zip)", and "Export all" of files spread
+      over several recipes.)
 - [x] **The report:** one model of a work (files and their SHA-256,
       Vispectra's version and DOI, the recipe, each step with its
       parameters, results with uncertainties, warnings, the figures, the
