@@ -16,6 +16,7 @@
 // ============================================================
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import './science/index.js';
 import { compile, runAndDescribe, t, useLanguage } from './cli/common.js';
 import { deduplicateColumns, guessXColumn, columnProfile, isUninformative } from './services/columns.js';
@@ -36,11 +37,19 @@ export { listOperations, loadRecipe, validateRecipe };
 /** The language of the texts (sentences, axis titles): 'en', 'es' or 'pt'. */
 export function setLanguage(lang) { useLanguage(lang); }
 
+/** A file: URL (or URL object) as a path of this system; anything else as it is. */
+function asPath(src) {
+  if (src instanceof URL) return src.protocol === 'file:' ? fileURLToPath(src) : src;
+  if (typeof src === 'string' && src.startsWith('file:')) return fileURLToPath(src);
+  return src;
+}
+
 /**
- * A file as compile() reads it, from a path or from bytes.
+ * A file as compile() reads it, from a path, a file: URL or bytes.
  * @param {string|{ name: string, bytes: Uint8Array|ArrayBuffer|string }} src
  */
 export function fileOf(src) {
+  src = asPath(src);
   if (typeof src === 'string') {
     const buf = fs.readFileSync(src);
     return { name: path.basename(src), path: src, size: buf.length, arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length), text: async () => buf.toString('utf8') };
@@ -120,7 +129,7 @@ export function figure(table, { treated = null, config = {}, labels = null, unit
  * @returns {Promise<object>}  the run (run.json's content: files[], tidy[], recipes, project)
  */
 export async function run({ recipes = [], files = [], figure: draw = true, force = false } = {}) {
-  const rs = recipes.map((r) => (typeof r === 'string' ? { id: path.basename(r), path: r, text: fs.readFileSync(r, 'utf8') } : r));
+  const rs = recipes.map(asPath).map((r) => (typeof r === 'string' ? { id: path.basename(r), path: r, text: fs.readFileSync(r, 'utf8') } : r));
   const fs2 = files.map(fileOf);
   return runAndDescribe({ recipes: rs, files: fs2, force, figure: draw });
 }

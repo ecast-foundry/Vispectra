@@ -32,8 +32,8 @@ The package is not on npm (it is `private`): install it from a clone
 ## Functions
 
 **`read(src)`** → `Promise<{ status, columns, names, x, y, dates, units, diagnostics, raw }>`
-- `src`: a path, or `{ name, bytes }` (bytes: `Uint8Array`, `ArrayBuffer`
-  or a string).
+- `src`: a path, a `file:` URL (`new URL('./data.csv', import.meta.url)`),
+  or `{ name, bytes }` (bytes: `Uint8Array`, `ArrayBuffer` or a string).
 - `status`: `ok`, `partial` (some rows left out, said),
   `needs_disambiguation` (the reader cannot tell, for example, whether a
   comma is a decimal one: the app asks; here `raw.ambiguities` holds the
