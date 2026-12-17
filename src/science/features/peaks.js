@@ -164,8 +164,9 @@ const energy = (v, unit) => {
  * @param {object} p  YAML params: prominence?, prominence_sigma, height?,
  *                    distance?, width?, rel_height, range?
  */
-export function findPeaks(s, p = {}) {
+export function findPeaks(s, p = {}, audit = null) {
   const op = 'peaks.find';
+  const note = (code, params) => audit?.note(code, params);
   const { x, y } = window(s, p.range, op);
   const diagnostics = [];
 
@@ -187,11 +188,14 @@ export function findPeaks(s, p = {}) {
   const noise = noiseSigma(y);
 
   let peaks = localMaxima(y);
-  if (p.height !== undefined && p.height !== null) peaks = peaks.filter((i) => y[i] >= p.height);
-  if (p.distance > 0) peaks = selectByDistance(x, y, peaks, p.distance);
+  note('AUDIT_PEAKS_THRESHOLD', { threshold, method: thresholdMethod, noise, points: x.length, from: x[0], to: x[x.length - 1] });
+  note('AUDIT_PEAKS_CANDIDATES', { n: peaks.length });
+  if (p.height !== undefined && p.height !== null) { const n0 = peaks.length; peaks = peaks.filter((i) => y[i] >= p.height); note('AUDIT_PEAKS_BY_HEIGHT', { height: p.height, removed: n0 - peaks.length }); }
+  if (p.distance > 0) { const n0 = peaks.length; peaks = selectByDistance(x, y, peaks, p.distance); note('AUDIT_PEAKS_BY_DISTANCE', { distance: p.distance, removed: n0 - peaks.length }); }
 
   let proms = prominences(y, peaks);
   const keepProm = proms.map((q) => q.prominence >= threshold);
+  note('AUDIT_PEAKS_BY_PROMINENCE', { threshold, removed: keepProm.filter((k) => !k).length, kept: keepProm.filter(Boolean).length });
   peaks = peaks.filter((_, k) => keepProm[k]);
   proms = proms.filter((_, k) => keepProm[k]);
 
@@ -200,6 +204,7 @@ export function findPeaks(s, p = {}) {
   const xWidth = wid.map((w) => xAt(x, w.rightIp) - xAt(x, w.leftIp));
   if (p.width > 0) {
     const keepW = xWidth.map((w) => w >= p.width);
+    note('AUDIT_PEAKS_BY_WIDTH', { width: p.width, removed: keepW.filter((k) => !k).length });
     peaks = peaks.filter((_, k) => keepW[k]);
     proms = proms.filter((_, k) => keepW[k]);
     wid = wid.filter((_, k) => keepW[k]);

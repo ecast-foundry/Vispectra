@@ -75,6 +75,32 @@ unidades de los datos, columnas X/Y) a muchos archivos:
 
 ---
 
+## El registro: qué hizo cada función
+
+Cada vez que se procesan los datos, cada paso deja un registro. La pestaña
+**Registro** (junto a Tratamiento y Resultados) lo muestra al momento, una
+ficha por paso:
+
+- qué hace la operación;
+- sus parámetros: los que escribiste y los que tomó **por defecto**;
+- cada curva al entrar y al salir (puntos, rango de Y) y cuánto se movió:
+  los puntos que cambiaron, el RMS del cambio (también como % de la
+  curva), el cambio mayor y dónde, y una pequeña línea del cambio a lo
+  largo de X. Esa línea muestra lo que hizo el paso: un suavizado deja
+  ruido, una línea base deja el fondo que quitó;
+- **qué decidió** en el camino:
+  - una línea base: sus iteraciones y si convergió;
+  - Savitzky–Golay: su ventana en unidades de X, y si remuestreó X;
+  - la búsqueda de picos: su umbral y de dónde salió, cuántos candidatos
+    encontró, cuántos dejó fuera cada filtro;
+- sus avisos, sus resultados y cuánto tardó.
+
+**Copiar para una IA** pone el mismo registro en el portapapeles como
+JSON; **Guardar** lo escribe en un archivo (con el cambio a lo largo de X).
+Un programa que maneja la página en un navegador lo obtiene con
+`window.vispectraAudit()`. Su forma está en la versión en inglés de esta
+página.
+
 ## Sugerencias (asistidas, nunca en silencio — ADR-0107)
 
 ### Disponible ya

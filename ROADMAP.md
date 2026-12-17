@@ -562,6 +562,22 @@ Rules that do not bend:
       answers questions and writes recipes for real files; what it gets
       wrong goes back into the file. (First round: sections, units, column
       indices, time units, what is not built; `docs/recipe-keys.md`.)
+- [x] **The record: what each function did, as it ran** (asked
+      2026-12-16; `services/audit.js`, `ui/auditPanel.js`, the Record tab).
+      Per step: parameters written and taken by default, each curve in
+      and out, how much it moved (points, RMS, % of the curve, the largest
+      change and where, a sparkline of Δy along X), what it decided (the
+      operation's own notes through the `audit` argument every run gets:
+      baselines' iterations and convergence, Savitzky–Golay's window in X
+      units, the funnel of peak finding), its warnings, results and time.
+      As JSON for an assistant (copy, save, `window.vispectraAudit()`).
+  - [ ] Notes from more operations (fits: starts, iterations, χ², why a
+        parameter hit its bound; MCR-ALS and global fits: iterations,
+        the starts tried; Tauc and Urbach: the window chosen).
+  - [ ] The file reading in the record (parser, delimiter, decimal mark,
+        header rows, rows left out) and the recipe's decisions (columns
+        chosen, notes, what was left out).
+  - [ ] The record in batches and in the CLI/MCP output.
 - [ ] English copies of the example recipes (names, comments, axis titles
       are in Spanish; an assistant copying them carries the Spanish over).
 - [ ] A command line, `vispectra run recipe.yaml data/*` (Node), for

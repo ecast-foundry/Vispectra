@@ -60,6 +60,7 @@ import {
   normalizeMinMax,
   normalizeMax,
 } from '../processor.js';
+import { summarize, change, paramsOf, resultKeys, now } from './audit.js';
 import {
   createSpectrum, runPipeline, getOperation, toSourceColumn, toSourceXColumn,
   createSeries, runSeriesPipeline, runTraceStep,
@@ -105,8 +106,12 @@ export function applyPipelineDetailed(columns, xIndex, yIndices, pipeline, optio
   let xChangedAt = -1;
   const firstOverlay = overlays.length;
   const inFigure = {};
+  // The record of what each step did (services/audit.js).
+  const audit = { steps: [], totalMs: 0 };
+  let stepNotes = [];
+  const t00 = now();
 
-  pipeline.forEach((raw, stepIndex) => {
+  const runStep = (raw, stepIndex) => {
     if (!raw || raw.enabled === false) return;
     const { enabled, figure, ...op } = raw;
     inFigure[stepIndex] = figure !== false;
@@ -123,12 +128,12 @@ export function applyPipelineDetailed(columns, xIndex, yIndices, pipeline, optio
 
     const def = getOperation(op.type);
     if (def && (def.kind === 'trace' || def.kind === 'traces')) {
-      traceStep(table, xIndex, yIndices, op, stepIndex, units, options.series || {}, { results, overlays, tag });
+      traceStep(table, xIndex, yIndices, op, stepIndex, units, options.series || {}, { results, overlays, tag, notes: stepNotes });
       return;
     }
     if (def && def.kind === 'series') {
       const before = table.map((c) => c);
-      runSeriesStep(table, xIndex, yIndices, op, stepIndex, units, options.series || {}, { results, overlays, tag });
+      runSeriesStep(table, xIndex, yIndices, op, stepIndex, units, options.series || {}, { results, overlays, tag, notes: stepNotes });
       table.forEach((c, i) => { if (c !== before[i]) changedAt[i] = stepIndex; });
       return;
     }
@@ -153,6 +158,7 @@ export function applyPipelineDetailed(columns, xIndex, yIndices, pipeline, optio
       if (kindX && !hasData(table[idx])) continue;
       const r = runOne(table[xIndex], table[idx], stepOp, units);
       r.diagnostics.forEach((d) => tag(d, idx));
+      (r.notes || []).forEach(({ step, op: _op, ...n }) => stepNotes.push({ ...n, column: idx }));
       if (!r.ok) continue;
       nextUnits = nextUnits || r.units;
       if (kindX === 'resample') {
@@ -203,7 +209,50 @@ export function applyPipelineDetailed(columns, xIndex, yIndices, pipeline, optio
       for (const [i, col] of Object.entries(newCols)) table[i] = col;
     }
     if (nextUnits) units = nextUnits;
+  };
+
+  pipeline.forEach((raw, stepIndex) => {
+    const type = raw?.type;
+    const def = typeof type === 'string' ? getOperation(type) : null;
+    if (!raw || raw.enabled === false) {
+      if (raw) audit.steps.push({ step: stepIndex, op: type, skipped: true });
+      return;
+    }
+    const t0 = now();
+    const before = table.slice();
+    const xBefore = table[xIndex];
+    const unitsIn = { ...units };
+    const d0 = diagnostics.length, r0 = results.length;
+    stepNotes = [];
+    runStep(raw, stepIndex);
+    const labels = options.series?.labels || {};
+    const shown = yIndices.filter((i) => i !== xIndex && i >= 0 && i < table.length && hasData(before[i] || table[i])).slice(0, 24);
+    const xMoved = table[xIndex] !== xBefore;
+    audit.steps.push({
+      step: stepIndex,
+      op: type,
+      kind: def?.kind || 'legacy',
+      ...(def ? { version: def.version } : {}),
+      params: paramsOf(def, raw),
+      units: { in: unitsIn, out: { ...units } },
+      ...(xMoved ? { x: { in: summarize(xBefore, xBefore), out: summarize(table[xIndex], table[xIndex]) } } : {}),
+      columns: shown.map((c) => ({
+        column: c,
+        ...(labels[c] !== undefined ? { label: labels[c] } : {}),
+        in: summarize(xBefore, before[c] || []),
+        out: summarize(table[xIndex], table[c] || []),
+        change: table[c] === before[c] ? { changed: 0 } : change(table[xIndex], before[c] || [], table[c] || []),
+      })),
+      results: results.slice(r0).map((r) => ({ column: r.column, keys: resultKeys(r.result) })),
+      notes: stepNotes,
+      diagnostics: diagnostics.slice(d0).map((d) => {
+        const { step: _s, column, ...params } = d.params || {};
+        return { severity: d.severity, code: d.code, params, ...(column !== undefined ? { column } : {}) };
+      }),
+      ms: Math.round((now() - t0) * 100) / 100,
+    });
   });
+  audit.totalMs = Math.round((now() - t00) * 100) / 100;
 
   const figureOverlays = [];
   for (const o of overlays.slice(firstOverlay)) {
@@ -220,7 +269,7 @@ export function applyPipelineDetailed(columns, xIndex, yIndices, pipeline, optio
   // Columns whose values some step changed (error bars from another
   // column no longer apply to them).
   const changed = Object.keys(changedAt).map(Number);
-  return { columns: table, overlays, diagnostics, units, results, figureOverlays, changed };
+  return { columns: table, overlays, diagnostics, units, results, figureOverlays, changed, audit };
 }
 
 /**
@@ -228,7 +277,7 @@ export function applyPipelineDetailed(columns, xIndex, yIndices, pipeline, optio
  * order (rows with x and y), so a voltammogram keeps its sweeps. Curves
  * and marks come back by row: { rows, y } and { row, y }.
  */
-function traceStep(table, xIndex, yIndices, op, stepIndex, units, opts, { results, overlays, tag }) {
+function traceStep(table, xIndex, yIndices, op, stepIndex, units, opts, { results, overlays, tag, notes = [] }) {
   const labels = opts.labels || {};
   const cols = yIndices.filter((i) => i !== xIndex && i >= 0 && i < table.length && hasData(table[i]));
   const traces = cols.map((c) => {
@@ -241,6 +290,7 @@ function traceStep(table, xIndex, yIndices, op, stepIndex, units, opts, { result
   });
   if (!traces.length) return;
   const r = runTraceStep(traces, op, { xUnit: units.xUnit, yQuantity: units.yQuantity });
+  (r.notes || []).forEach(({ op: _op, ...n }) => notes.push(n));
   r.diagnostics.forEach((d) => {
     const { column, ...rest } = d.params || {};
     tag({ ...d, params: rest }, column);
@@ -273,7 +323,7 @@ function traceStep(table, xIndex, yIndices, op, stepIndex, units, opts, { result
  * One series step on the selected columns (mutates `table` in place
  * for steps that return a new series).
  */
-function runSeriesStep(table, xIndex, yIndices, op, stepIndex, units, opts, { results, overlays, tag }) {
+function runSeriesStep(table, xIndex, yIndices, op, stepIndex, units, opts, { results, overlays, tag, notes = [] }) {
   let cols = yIndices.filter((i) => i !== xIndex && i >= 0 && i < table.length && hasData(table[i]));
   const times = opts.times || {};
   const labels = opts.labels || {};
@@ -310,6 +360,7 @@ function runSeriesStep(table, xIndex, yIndices, op, stepIndex, units, opts, { re
     xUnit: units.xUnit, yQuantity: units.yQuantity, timeUnit: opts.timeUnit || 'min', concUnit: opts.concUnit || null, tempUnit: opts.tempUnit || null,
   });
   const r = runSeriesPipeline(series, [op]);
+  (r.notes || []).forEach(({ step, op: _op, row, ...n }) => notes.push({ ...n, ...(row !== undefined ? { column: cols[row] } : {}) }));
   r.diagnostics.forEach((d) => {
     const { step, row, ...rest } = d.params || {};
     tag({ ...d, params: rest }, row !== undefined ? cols[row] : undefined);
@@ -391,6 +442,7 @@ function runOne(xData, yData, step, units) {
     overlays: r.overlays,
     results: r.results,
     diagnostics: r.diagnostics,
+    notes: r.notes,
     units: { xUnit: r.spectrum.xUnit, yQuantity: r.spectrum.yQuantity },
   };
 }

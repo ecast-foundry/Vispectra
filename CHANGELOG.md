@@ -19,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is still found by its name, then by its SHA-256. Patterns and
   `per_file` with a folder (`drs/*.csv`) test the path, so one recipe per
   folder routes a mixed deposit.
+- **The record: what each function did.** A Record tab beside Treatment
+  and Results shows, for every step as it runs, its parameters (written or
+  by default), each curve in and out, how much it moved (with a small line
+  of the change along X), what the operation decided (a baseline's
+  iterations and convergence, the Savitzky–Golay window in X units, how
+  peak finding thinned its candidates), its warnings, results and time.
+  It copies or saves as JSON for an assistant; `window.vispectraAudit()`
+  gives it to a program driving the page.
 - **Phones and tablets upright:** the plot stays at the top while the
   panels scroll under it, so a step shows as it is chosen; a pin lets it
   go.

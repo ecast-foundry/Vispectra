@@ -70,6 +70,42 @@ X/Y columns) on many files:
 
 ---
 
+## The record: what each function did
+
+Every time the data are processed, each step leaves a record. The
+**Record** tab (next to Treatment and Results) shows it as it happens,
+one card per step:
+
+- what the operation does;
+- its parameters: those you wrote, and those it took **by default**;
+- each curve in and out (points, range of Y) and how much it moved: the
+  points that changed, the RMS of the change (also as a % of the curve),
+  the largest change and where, and a small line of the change along X.
+  That line shows what the step did: a smoothing leaves noise, a baseline
+  leaves the background it took away;
+- **what it decided** on the way:
+  - a baseline: its iterations and whether it converged;
+  - Savitzky–Golay: its window in X units, and whether it resampled X;
+  - peak finding: its threshold and how it got there, how many
+    candidates it found, how many each filter left out;
+- its warnings, its results and how long it took.
+
+**Copy for an assistant** puts the same record on the clipboard as JSON;
+**Save** writes it to a file (with the change along X). A program driving
+the page in a browser gets it from `window.vispectraAudit()`. Its shape:
+
+```json
+{ "format": 1, "file": { "name", "rows", "columns", "x", "xUnit", "yQuantity" },
+  "steps": [ { "step": 0, "op": "smooth.savgol", "kind": "transform", "version": 1,
+    "params": { "given": { "window": 9 }, "defaults": { "order": 3, "grid": "auto" } },
+    "units": { "in": {…}, "out": {…} },
+    "columns": [ { "column": 1, "in": { "n", "missing", "xMin", "xMax", "yMin", "yMax" },
+                   "out": {…}, "change": { "changed", "rms", "relative", "maxAbs", "at" } } ],
+    "notes": [ { "code": "AUDIT_SAVGOL_WINDOW", "params": {…}, "column": 1 } ],
+    "diagnostics": [ { "severity", "code", "params" } ], "results": [ { "keys": […] } ], "ms": 0.6 } ],
+  "totalMs": 3.1 }
+```
+
 ## Suggestions (assisted, never silent — ADR-0107)
 
 ### Available now

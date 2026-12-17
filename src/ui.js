@@ -71,6 +71,7 @@ import { initFigureTabs, renderFigureTabs, showFigureTab } from './ui/figureTabs
 import { setDirectEditHooks } from './plot/directEdit.js';
 import { initPhonePanel } from './ui/phonePanel.js';
 import { initHelpCard, helpDocShown } from './ui/helpCard.js';
+import { initAuditPanel } from './ui/auditPanel.js';
 import { observeTexFields } from './ui/texToolbar.js';
 import { loadChem } from './chem/structures.js';
 import { createHistory, historySnapshot } from './ui/history.js';
@@ -430,12 +431,28 @@ export function initUI(procesarFn, graficarFn) {
     },
   });
 
-  // ── Inspector (right pane): tabs "Step" | "Results" ──
+  // ── Inspector (right pane): tabs "Step" | "Results" | "Record" ──
   const inspector = document.getElementById('inspector');
+  const auditPane = document.getElementById('sciAudit');
+  const auditPanel = auditPane ? initAuditPanel(auditPane, {
+    columnLabel: (i) => seriesLabel(i),
+    // What was open: the file, its columns and units (the record's head).
+    context: () => (columnasGlobales ? {
+      file: {
+        name: currentFileName || state.exportName || null,
+        rows: columnasGlobales[0]?.length ?? 0,
+        columns: columnasGlobales.length,
+        x: currentNames?.[state.columnConfig?.x ?? 0] ?? state.columnConfig?.x ?? null,
+        xUnit: state.science?.xUnit, yQuantity: state.science?.yQuantity,
+      },
+      ...(activeRecipe ? { recipe: { name: recipeName(activeRecipe) } } : {}),
+    } : {}),
+  }) : null;
   const showTab = (name) => {
     if (!inspector) return;
     inspector.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
     inspector.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== name; });
+    if (name === 'audit') auditPanel?.shown();
   };
   inspector?.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
   showTab('step');
@@ -2175,6 +2192,7 @@ export function initUI(procesarFn, graficarFn) {
       : (full.figureOverlays || []);
 
     lastRun = { full, xIndex, yIndices };
+    auditPanel?.setAudit(full.audit);
     science.setDiagnostics(full.diagnostics);
     science.setResults(full.results);
     science.setOutputUnits(previewing ? null : full.units);

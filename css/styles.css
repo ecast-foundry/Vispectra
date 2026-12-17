@@ -2478,3 +2478,37 @@ body.is-picking #spectrumSvg { cursor: copy; }
   body.has-data:not(.plot-unpinned) #rangePanel { display: none; }
   html:has(body.has-data:not(.plot-unpinned)) { scroll-padding-top: var(--pinned-h, 0px); }
 }
+
+/* --- Record: what each function did (src/ui/auditPanel.js) --- */
+.audit { display: flex; flex-direction: column; gap: var(--s-2); font-size: 0.85rem; }
+.audit__head { display: flex; flex-direction: column; gap: var(--s-1); }
+.audit__intro, .audit__file, .audit__total, .audit__empty { margin: 0; color: var(--c-text-2); }
+.audit__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); }
+.audit__actions button { padding: 4px 10px; font-size: 0.8rem; }
+.audit__status { font-size: 0.8rem; color: var(--c-text-2); }
+.audit__steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-1); }
+.audit-step { border: 1px solid var(--c-border); background: var(--c-surface); }
+.audit-step.is-skipped { opacity: 0.6; }
+.audit-step__head { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "el title ms" "el line line"; column-gap: var(--s-2); align-items: center; padding: 6px 8px; cursor: pointer; list-style: none; }
+.audit-step__head::-webkit-details-marker { display: none; }
+.audit-step__el { grid-area: el; min-width: 2.2em; padding: 2px 4px; text-align: center; font-weight: 700; }
+.audit-step__title { grid-area: title; font-weight: 600; }
+.audit-step__headline { grid-area: line; color: var(--c-text-2); font-size: 0.8rem; }
+.audit-step__ms { grid-area: ms; font-variant-numeric: tabular-nums; color: var(--c-text-2); font-size: 0.78rem; }
+.audit-step__body { padding: 0 8px 8px; display: flex; flex-direction: column; gap: 4px; }
+.audit-step__body h4 { margin: 6px 0 0; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text-2); }
+.audit-step__what, .audit-step__units, .audit-step__results { margin: 0; }
+.audit-params { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--s-2); margin: 0; }
+.audit-params dt { color: var(--c-text-2); }
+.audit-params dd { margin: 0; font-variant-numeric: tabular-nums; }
+.audit-params dd.is-default { color: var(--c-text-2); }
+.audit-params__tag { white-space: nowrap; margin-left: 0.5em; font-size: 0.72rem; padding: 0 4px; border: 1px solid var(--c-border); }
+.audit-cols, .audit-notes, .audit-diags { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 3px; }
+.audit-cols li { display: flex; flex-direction: column; }
+.audit-cols__name { font-weight: 600; }
+.audit-cols__io, .audit-cols__moved { color: var(--c-text-2); font-variant-numeric: tabular-nums; }
+.audit-spark { width: 132px; height: 28px; margin-top: 2px; }
+.audit-spark__zero { stroke: var(--c-border-strong); stroke-dasharray: 2 2; stroke-width: 1; }
+.audit-spark__line { fill: none; stroke: var(--c-link); stroke-width: 1.3; }
+.audit-diags__warn { color: var(--c-warning); }
+.audit-diags__error { color: var(--c-danger, #b42318); }

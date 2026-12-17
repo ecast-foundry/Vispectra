@@ -1,0 +1,565 @@
+// ============================================================
+// SERVICES — PAGE: a poster, a figure or an abstract as blocks on a page
+// ============================================================
+// The design workbench (ROADMAP Area 7). A page has a real size (A0, a
+// journal column, a graphical abstract…), margins, a safe area, bleed
+// with crop marks, a layout grid and a theme of named text styles. On it,
+// blocks: text, pictures, the figure's panels (live: drawn from their
+// data), a key number, a QR, shapes. Each block sits on the grid (column,
+// row, spans) or free, in mm. All of it is plain data, saved as YAML.
+//
+//   page:
+//     format: a0 | a1 … | custom      orientation: portrait | landscape
+//     width, height, unit (mm|cm|in|pt|px)      for custom (and journal
+//                                                figures: height free)
+//     margin: 20 | [top, right, bottom, left]   (mm, as every length here)
+//     safe: 5       inset from the trim edge nothing should cross
+//     bleed: 0      the background beyond the trim; crop_marks: true
+//     grid: { columns: 3, rows: 12, gutter: 10 }
+//     background: "#ffffff" | { from, to, angle } | { picture, fit }
+//     theme: { font: cm|serif|sans, accent, text, styles: { title: {size (pt),
+//              weight, color, italic, leading}, heading, body, caption, label, key } }
+//     blocks:
+//       - type: text | picture | panel | mosaic | key | qr | shape
+//         at: { col: 1, row: 1, cols: 3, rows: 2 }  (1-based)  or  box: [x, y, w, h]
+//         padding, background, border, border_width, radius, behind
+//         text      text, style, size (pt), color, align, valign, fit: shrink|warn
+//                   (blank lines part paragraphs; "- " starts a bullet)
+//         picture   src (a file of the folder) or href (data:…), fit: contain|cover,
+//                   caption, credit, alt
+//         panel     panel: 1 (its number), letter: true
+//         mosaic    the panels laid out as the infographic's mosaic
+//         key       value, unit, label (a result in big type)
+//         qr        url, caption
+//         shape     shape: box | line | divider, color, width
+//
+// Lengths in mm; drawn in px at 96 per inch, so the PDF export (px with
+// jsPDF's px scaling) comes out at real size.
+//
+// Pure: strings in, strings out; text widths from `measure`.
+// ============================================================
+
+import { richTextMarkup, wrapText, plainText, svgParts, scopeIds } from './mosaic.js';
+import { escapeHtml as esc } from '../util/text.js';
+
+export const MM_TO_PX = 96 / 25.4;
+export const PT_TO_MM = 25.4 / 72;
+const UNIT_MM = { mm: 1, cm: 10, in: 25.4, pt: 25.4 / 72, px: 25.4 / 96 };
+export const PAGE_UNITS = Object.keys(UNIT_MM);
+
+/** A length in a unit, in mm (NaN when it is not one). */
+export function toMm(value, unit = 'mm') {
+  const k = UNIT_MM[unit];
+  const v = Number(value);
+  return k && Number.isFinite(v) ? v * k : NaN;
+}
+
+/**
+ * Formats, in mm, portrait (width ≤ height). height null: free (a
+ * journal figure is as tall as it needs). `kind` groups them in the menu.
+ * Sizes: ISO 216; ANSI/ARCH; journals' author guides (Elsevier 90/140/190
+ * mm; ACS 3.25/7 in; RSC 8.3/17.1 cm; Nature 89/183 mm); graphical
+ * abstracts: Elsevier 1328 × 531 px, ACS TOC 3.25 × 1.75 in, RSC 8 × 4 cm.
+ */
+export const PAGE_FORMATS = {
+  a0: { size: [841, 1189], kind: 'poster' },
+  a1: { size: [594, 841], kind: 'poster' },
+  a2: { size: [420, 594], kind: 'poster' },
+  a3: { size: [297, 420], kind: 'sheet' },
+  a4: { size: [210, 297], kind: 'sheet' },
+  a5: { size: [148, 210], kind: 'sheet' },
+  letter: { size: [215.9, 279.4], kind: 'sheet' },
+  tabloid: { size: [279.4, 431.8], kind: 'sheet' },
+  ansi_d: { size: [558.8, 863.6], kind: 'poster' },
+  ansi_e: { size: [863.6, 1117.6], kind: 'poster' },
+  arch_d: { size: [609.6, 914.4], kind: 'poster' },
+  board_36x48: { size: [914.4, 1219.2], kind: 'poster' },
+  board_42x60: { size: [1066.8, 1524], kind: 'poster' },
+  slide_16_9: { size: [190.5, 338.667], kind: 'slide', landscape: true },
+  slide_4_3: { size: [190.5, 254], kind: 'slide', landscape: true },
+  elsevier_single: { size: [90, null], kind: 'journal' },
+  elsevier_mid: { size: [140, null], kind: 'journal' },
+  elsevier_double: { size: [190, null], kind: 'journal' },
+  acs_single: { size: [82.55, null], kind: 'journal' },
+  acs_double: { size: [177.8, null], kind: 'journal' },
+  rsc_single: { size: [83, null], kind: 'journal' },
+  rsc_double: { size: [171, null], kind: 'journal' },
+  nature_single: { size: [89, null], kind: 'journal' },
+  nature_double: { size: [183, null], kind: 'journal' },
+  ga_elsevier: { size: [140.49, 351.37], kind: 'abstract', landscape: true },
+  toc_acs: { size: [44.45, 82.55], kind: 'abstract', landscape: true },
+  ga_rsc: { size: [40, 80], kind: 'abstract', landscape: true },
+  social_card: { size: [166.69, 317.5], kind: 'abstract', landscape: true },
+};
+export const PAGE_FORMAT_IDS = [...Object.keys(PAGE_FORMATS), 'custom'];
+
+export const TEXT_STYLES = ['title', 'subtitle', 'heading', 'body', 'caption', 'label', 'key'];
+export const BLOCK_TYPES = ['text', 'picture', 'panel', 'mosaic', 'key', 'qr', 'shape'];
+
+/** Text sizes (pt) that read at the page's size: a poster from 1–2 m, a sheet in the hand. */
+function themeSizes(shortSide) {
+  const k = shortSide >= 590 ? 1 : shortSide >= 410 ? 0.72 : shortSide >= 290 ? 0.45 : shortSide >= 140 ? 0.3 : 0.22;
+  const r = (v) => Math.max(5, Math.round(v * k * 2) / 2);
+  return { title: r(88), subtitle: r(48), heading: r(46), body: r(30), caption: r(24), label: r(24), key: r(110) };
+}
+
+/** The smallest text (pt) that reads at this size (posters seen from 1–2 m; papers in the hand). */
+export function minReadablePt(shortSide) {
+  return shortSide >= 590 ? 24 : shortSide >= 410 ? 16 : shortSide >= 290 ? 9 : 6;
+}
+
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const num = (v) => String(Math.round(v * 100) / 100);
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const finite = (v, d) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : d);
+
+/** Four margins (mm) from a number or a list. */
+function sides(v, d) {
+  if (Array.isArray(v) && v.length === 4 && v.every((x) => Number.isFinite(Number(x)))) return v.map((x) => Math.max(0, Number(x)));
+  const n = finite(v, d);
+  return [n, n, n, n].map((x) => Math.max(0, x));
+}
+
+/**
+ * A page from its YAML, every value checked and given its default.
+ * Unknown formats fall back to A0; lengths are mm.
+ */
+export function resolvePage(raw = {}) {
+  const p = isObj(raw) ? raw : {};
+  const fmt = PAGE_FORMATS[p.format] ? p.format : (p.format === 'custom' ? 'custom' : 'a0');
+  let w, h;
+  if (fmt === 'custom') {
+    const u = PAGE_UNITS.includes(p.unit) ? p.unit : 'mm';
+    w = toMm(p.width, u);
+    h = toMm(p.height, u);
+    if (!(w > 0)) w = 210;
+    if (!(h > 0)) h = null;
+  } else {
+    [w, h] = PAGE_FORMATS[fmt].size;
+    const landscape = p.orientation ? p.orientation === 'landscape' : !!PAGE_FORMATS[fmt].landscape;
+    if (h && landscape) [w, h] = [h, w];
+    // A journal figure: as tall as asked (or as its content, set by the caller).
+    if (h === null) h = toMm(p.height, PAGE_UNITS.includes(p.unit) ? p.unit : 'mm') || null;
+  }
+  const short = Math.min(w, h || w);
+  const margin = sides(p.margin, Math.round(short * 0.035));
+  const g = isObj(p.grid) ? p.grid : {};
+  const t = isObj(p.theme) ? p.theme : {};
+  const base = themeSizes(short);
+  const styles = {};
+  for (const s of TEXT_STYLES) {
+    const own = isObj(t.styles?.[s]) ? t.styles[s] : {};
+    styles[s] = {
+      size: clamp(finite(own.size, base[s]), 3, 400),
+      weight: own.weight === 'normal' || own.weight === 'bold' ? own.weight : (['title', 'heading', 'key'].includes(s) ? 'bold' : 'normal'),
+      italic: typeof own.italic === 'boolean' ? own.italic : s === 'subtitle',
+      color: HEX.test(own.color || '') ? own.color : null,
+      leading: clamp(finite(own.leading, s === 'body' || s === 'caption' ? 1.3 : 1.15), 0.9, 3),
+    };
+  }
+  return {
+    resolved: true,
+    format: fmt,
+    width: w,
+    height: h,
+    margin,
+    safe: clamp(finite(p.safe, Math.max(3, Math.round(short * 0.01))), 0, short / 4),
+    bleed: clamp(finite(p.bleed, 0), 0, 20),
+    cropMarks: p.crop_marks === true,
+    grid: {
+      columns: clamp(Math.round(finite(g.columns, 3)), 1, 24),
+      rows: clamp(Math.round(finite(g.rows, 12)), 1, 48),
+      gutter: clamp(finite(g.gutter, Math.round(short * 0.012)), 0, 200),
+    },
+    background: resolveBackground(p.background),
+    theme: {
+      font: ['cm', 'serif', 'sans'].includes(t.font) ? t.font : 'sans',
+      accent: HEX.test(t.accent || '') ? t.accent : '#1f4e79',
+      text: HEX.test(t.text || '') ? t.text : '#1a1a1a',
+      styles,
+    },
+    blocks: (Array.isArray(p.blocks) ? p.blocks : []).filter((b) => isObj(b) && BLOCK_TYPES.includes(b.type)).map(resolveBlock),
+  };
+}
+
+function resolveBackground(b) {
+  if (typeof b === 'string' && HEX.test(b)) return { color: b };
+  if (isObj(b) && HEX.test(b.from || '') && HEX.test(b.to || '')) return { from: b.from, to: b.to, angle: finite(b.angle, 90) };
+  if (isObj(b) && (b.picture || b.src || b.href)) return { color: HEX.test(b.color || '') ? b.color : '#ffffff', picture: String(b.picture || b.src || b.href), fit: b.fit === 'contain' ? 'contain' : 'cover', opacity: clamp(finite(b.opacity, 1), 0, 1) };
+  return { color: '#ffffff' };
+}
+
+function resolveBlock(b, i) {
+  const out = { ...b, id: typeof b.id === 'string' && b.id ? b.id : `b${i + 1}` };
+  if (isObj(b.at)) {
+    out.at = {
+      col: Math.max(1, Math.round(finite(b.at.col, 1))), row: Math.max(1, Math.round(finite(b.at.row, 1))),
+      cols: Math.max(1, Math.round(finite(b.at.cols, 1))), rows: Math.max(1, Math.round(finite(b.at.rows, 1))),
+    };
+    delete out.box;
+  } else if (Array.isArray(b.box) && b.box.length === 4 && b.box.every((v) => Number.isFinite(Number(v)))) {
+    out.box = b.box.map(Number);
+    delete out.at;
+  } else {
+    out.at = { col: 1, row: 1, cols: 1, rows: 1 };
+  }
+  out.padding = clamp(finite(b.padding, b.type === 'text' && (b.background || b.border) ? 4 : 0), 0, 200);
+  if (b.background !== undefined && !HEX.test(b.background)) delete out.background;
+  if (b.border !== undefined && !HEX.test(b.border)) delete out.border;
+  out.radius = clamp(finite(b.radius, 0), 0, 200);
+  if (b.type === 'text') {
+    out.text = String(b.text ?? '');
+    out.style = TEXT_STYLES.includes(b.style) ? b.style : 'body';
+    out.align = ['left', 'center', 'right'].includes(b.align) ? b.align : 'left';
+    out.valign = ['top', 'middle', 'bottom'].includes(b.valign) ? b.valign : 'top';
+    out.fit = b.fit === 'shrink' ? 'shrink' : 'warn';
+  }
+  if (b.type === 'picture') out.fit = b.fit === 'cover' ? 'cover' : 'contain';
+  if (b.type === 'shape') out.shape = ['box', 'line', 'divider'].includes(b.shape) ? b.shape : 'box';
+  return out;
+}
+
+// ── Geometry ──
+
+/** The page's areas, in mm from the trim's top-left corner. */
+export function pageAreas(page, contentHeight = null) {
+  const H = page.height ?? contentHeight ?? page.width * 0.75;
+  const [mt, mr, mb, ml] = page.margin;
+  return {
+    trim: { x: 0, y: 0, w: page.width, h: H },
+    content: { x: ml, y: mt, w: Math.max(1, page.width - ml - mr), h: Math.max(1, H - mt - mb) },
+    safe: { x: page.safe, y: page.safe, w: page.width - 2 * page.safe, h: H - 2 * page.safe },
+  };
+}
+
+/** The box (mm) of a block: its grid cells, or its own box. */
+export function blockBox(block, page, areas = pageAreas(page)) {
+  if (block.box) { const [x, y, w, h] = block.box; return { x, y, w: Math.max(0, w), h: Math.max(0, h) }; }
+  const { columns, rows, gutter } = page.grid;
+  const c = areas.content;
+  const cw = (c.w - (columns - 1) * gutter) / columns;
+  const rh = (c.h - (rows - 1) * gutter) / rows;
+  const col = Math.min(block.at.col, columns), row = Math.min(block.at.row, rows);
+  const cols = Math.min(block.at.cols, columns - col + 1), rws = Math.min(block.at.rows, rows - row + 1);
+  return {
+    x: c.x + (col - 1) * (cw + gutter),
+    y: c.y + (row - 1) * (rh + gutter),
+    w: cols * cw + (cols - 1) * gutter,
+    h: rws * rh + (rws - 1) * gutter,
+  };
+}
+
+/** The grid cell (1-based) nearest to a point in mm: for snapping a block dragged on the page. */
+export function snapToGrid(x, y, page, areas = pageAreas(page)) {
+  const { columns, rows, gutter } = page.grid;
+  const c = areas.content;
+  const cw = (c.w - (columns - 1) * gutter) / columns;
+  const rh = (c.h - (rows - 1) * gutter) / rows;
+  return {
+    col: clamp(Math.round((x - c.x) / (cw + gutter)) + 1, 1, columns),
+    row: clamp(Math.round((y - c.y) / (rh + gutter)) + 1, 1, rows),
+  };
+}
+
+// ── Text ──
+
+const defaultMeasure = (text, sizePx) => String(text).length * sizePx * 0.55;
+
+/**
+ * The lines of a text block at a size (px): paragraphs part at blank
+ * lines; "- " or "• " starts a bullet (its lines indented).
+ */
+export function layoutText(text, widthPx, sizePx, leading, measure = defaultMeasure, bold = false) {
+  const m = bold ? (s, z) => measure(s, z) * 1.06 : measure;
+  const lines = [];
+  const indent = sizePx * 1.1;
+  const paras = String(text).replace(/\r/g, '').split(/\n\s*\n/);
+  paras.forEach((para, pi) => {
+    for (const raw of para.split('\n')) {
+      const bullet = /^\s*[-•]\s+/.test(raw);
+      const body = bullet ? raw.replace(/^\s*[-•]\s+/, '') : raw;
+      const wrapped = wrapText(body, Math.max(10, widthPx - (bullet ? indent : 0)), sizePx, m);
+      wrapped.forEach((l, i) => lines.push({ text: l, bullet: bullet && i === 0, indent: bullet ? indent : 0 }));
+    }
+    if (pi < paras.length - 1) lines.push({ text: '', gap: true });
+  });
+  const lineH = sizePx * leading;
+  const height = lines.reduce((s, l) => s + (l.gap ? lineH * 0.5 : lineH), 0);
+  const width = Math.max(0, ...lines.map((l) => l.indent + m(plainText(l.text), sizePx)));
+  return { lines, lineH, height, width };
+}
+
+/** Relative luminance (WCAG) of #rrggbb. */
+export function luminance(hex) {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+/** Contrast ratio (WCAG) of two #rrggbb colours. */
+export function contrast(a, b) {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+
+// ── Drawing ──
+
+const FONTS = {
+  cm: "'CMU Serif', 'Latin Modern Roman', 'Computer Modern', serif",
+  serif: "'Source Serif 4', Georgia, 'Times New Roman', serif",
+  sans: "'Inter', 'Helvetica Neue', Arial, sans-serif",
+};
+
+/**
+ * The page as SVG, with what the checks found.
+ * ctx:
+ *   panels    [svg string]   the figure's panels, drawn (a block `panel: k` takes the k-th)
+ *   mosaic    svg string     the panels laid out (a block `mosaic`)
+ *   images    { name: { href, width, height } }   pictures of the folder, by file name
+ *   qr        (url) => { d, size }   the QR's path (services/qr.js), or null
+ *   measure   (text, px) => width
+ *   fontStack (font) => CSS font-family
+ *   contentHeight  mm, for a page whose height is free (a journal figure)
+ *   editing   true: the grid, the safe area and each block's outline, for the canvas
+ */
+export function renderPage(rawPage, ctx = {}) {
+  const page = rawPage?.resolved ? rawPage : resolvePage(rawPage);
+  const measure = ctx.measure || defaultMeasure;
+  const font = (ctx.fontStack ? ctx.fontStack(page.theme.font) : FONTS[page.theme.font]) || FONTS.sans;
+  const areas = pageAreas(page, ctx.contentHeight);
+  const { trim } = areas;
+  const k = MM_TO_PX;
+  const bleed = page.bleed;
+  const marks = page.cropMarks ? Math.max(6, bleed + 4) : 0;
+  const off = Math.max(bleed, marks);
+  const W = (trim.w + 2 * off) * k, H = (trim.h + 2 * off) * k;
+  const X = (mm) => (mm + off) * k, Y = X, L = (mm) => mm * k;
+  const ptPx = (pt) => pt * 96 / 72;
+  const problems = [];
+  const defs = [];
+  const out = [];
+  const short = Math.min(trim.w, trim.h);
+  const minPt = minReadablePt(short);
+
+  // Background, out to the bleed.
+  const bg = page.background;
+  const bx = X(-bleed), by = Y(-bleed), bw = L(trim.w + 2 * bleed), bh = L(trim.h + 2 * bleed);
+  if (bg.from) {
+    const a = (bg.angle * Math.PI) / 180;
+    defs.push(`<linearGradient id="pg-bg" x1="${num(0.5 - Math.cos(a) / 2)}" y1="${num(0.5 - Math.sin(a) / 2)}" x2="${num(0.5 + Math.cos(a) / 2)}" y2="${num(0.5 + Math.sin(a) / 2)}"><stop offset="0" stop-color="${bg.from}"/><stop offset="1" stop-color="${bg.to}"/></linearGradient>`);
+    out.push(`<rect x="${num(bx)}" y="${num(by)}" width="${num(bw)}" height="${num(bh)}" fill="url(#pg-bg)"/>`);
+  } else {
+    out.push(`<rect x="${num(bx)}" y="${num(by)}" width="${num(bw)}" height="${num(bh)}" fill="${bg.color}"/>`);
+    if (bg.picture) {
+      const im = ctx.images?.[bg.picture] || (/^data:image\//.test(bg.picture) ? { href: bg.picture } : null);
+      if (im) out.push(`<image x="${num(bx)}" y="${num(by)}" width="${num(bw)}" height="${num(bh)}" href="${esc(im.href)}" preserveAspectRatio="${bg.fit === 'cover' ? 'xMidYMid slice' : 'xMidYMid meet'}"${bg.opacity < 1 ? ` opacity="${num(bg.opacity)}"` : ''}/>`);
+    }
+  }
+  const pageColor = bg.from || bg.color || '#ffffff';
+
+  if (ctx.editing) {
+    const c = areas.content;
+    const { columns, rows, gutter } = page.grid;
+    const cw = (c.w - (columns - 1) * gutter) / columns;
+    const rh = (c.h - (rows - 1) * gutter) / rows;
+    const g = [];
+    for (let i = 0; i < columns; i++) for (let j = 0; j < rows; j++) {
+      g.push(`<rect x="${num(X(c.x + i * (cw + gutter)))}" y="${num(Y(c.y + j * (rh + gutter)))}" width="${num(L(cw))}" height="${num(L(rh))}"/>`);
+    }
+    out.push(`<g class="page-grid" fill="#2f6fde" fill-opacity="0.05" stroke="#2f6fde" stroke-opacity="0.25" stroke-width="1">${g.join('')}</g>`);
+    out.push(`<rect class="page-safe" x="${num(X(areas.safe.x))}" y="${num(Y(areas.safe.y))}" width="${num(L(areas.safe.w))}" height="${num(L(areas.safe.h))}" fill="none" stroke="#d9480f" stroke-width="1" stroke-dasharray="6 4"/>`);
+  }
+
+  const boxes = [];
+  const order = [...page.blocks.keys()].sort((a, b) => (page.blocks[b].behind ? 1 : 0) - (page.blocks[a].behind ? 1 : 0));
+  for (const i of order) {
+    const b = page.blocks[i];
+    const box = blockBox(b, page, areas);
+    boxes[i] = box;
+    const say = (code, params = {}, severity = 'warn', fix = null) => problems.push({ code, block: i, id: b.id, params, severity, ...(fix ? { fix } : {}) });
+    const g = [];
+    const inner = { x: box.x + b.padding, y: box.y + b.padding, w: Math.max(0, box.w - 2 * b.padding), h: Math.max(0, box.h - 2 * b.padding) };
+    const fill = b.background || null;
+    if (fill || b.border) {
+      g.push(`<rect x="${num(X(box.x))}" y="${num(Y(box.y))}" width="${num(L(box.w))}" height="${num(L(box.h))}"${b.radius ? ` rx="${num(L(b.radius))}"` : ''} fill="${fill || 'none'}"${b.border ? ` stroke="${b.border}" stroke-width="${num(L(finite(b.border_width, 0.5)))}"` : ''}/>`);
+    }
+    const under = fill || pageColor;
+
+    if (b.type === 'text') {
+      const st = page.theme.styles[b.style];
+      const color = HEX.test(b.color || '') ? b.color : st.color || (b.style === 'title' || b.style === 'heading' ? page.theme.accent : page.theme.text);
+      let pt = clamp(finite(b.size, st.size), 3, 400);
+      const bold = (b.weight || st.weight) === 'bold';
+      let lay = layoutText(b.text, L(inner.w), ptPx(pt), st.leading, measure, bold);
+      if (lay.height > L(inner.h) + 0.5 && b.fit === 'shrink') {
+        // The largest size that fits, down to the smallest that reads.
+        let lo = 3, hi = pt;
+        for (let it = 0; it < 18; it++) {
+          const mid = (lo + hi) / 2;
+          if (layoutText(b.text, L(inner.w), ptPx(mid), st.leading, measure, bold).height <= L(inner.h)) lo = mid; else hi = mid;
+        }
+        pt = Math.floor(lo * 2) / 2;
+        lay = layoutText(b.text, L(inner.w), ptPx(pt), st.leading, measure, bold);
+      }
+      if (lay.height > L(inner.h) + 0.5) say('PAGE_TEXT_OVERFLOW', { needed: Math.round((lay.height / k) + 2 * b.padding), height: Math.round(box.h) }, 'warn', { fit: 'shrink' });
+      if (b.text.trim() && pt < minPt) say('PAGE_TEXT_SMALL', { size: pt, min: minPt }, 'warn', { size: minPt });
+      if (b.text.trim() && contrast(color, under) < (pt >= 18 || (bold && pt >= 14) ? 3 : 4.5)) say('PAGE_LOW_CONTRAST', { ratio: Math.round(contrast(color, under) * 10) / 10 });
+      const sizePx = ptPx(pt);
+      const anchor = b.align === 'center' ? 'middle' : b.align === 'right' ? 'end' : 'start';
+      const tx = b.align === 'center' ? inner.x + inner.w / 2 : b.align === 'right' ? inner.x + inner.w : inner.x;
+      const top = b.valign === 'middle' ? inner.y + (inner.h - lay.height / k) / 2 : b.valign === 'bottom' ? inner.y + inner.h - lay.height / k : inner.y;
+      let yy = Y(top);
+      const t = [];
+      for (const ln of lay.lines) {
+        if (ln.gap) { yy += lay.lineH * 0.5; continue; }
+        const base = yy + sizePx * 0.92;
+        if (ln.bullet) t.push(`<circle cx="${num(X(inner.x) + sizePx * 0.35)}" cy="${num(base - sizePx * 0.33)}" r="${num(sizePx * 0.16)}" fill="${page.theme.accent}"/>`);
+        const x = anchor === 'start' ? X(tx) + ln.indent : X(tx);
+        if (ln.text) t.push(`<text x="${num(x)}" y="${num(base)}" text-anchor="${anchor}" font-size="${num(sizePx)}px" font-family="${esc(font)}" fill="${color}"${bold ? ' font-weight="bold"' : ''}${st.italic ? ' font-style="italic"' : ''}>${richTextMarkup(ln.text, { subscripts: true })}</text>`);
+        yy += lay.lineH;
+      }
+      g.push(t.join(''));
+    } else if (b.type === 'picture') {
+      const im = ctx.images?.[b.src] || (/^data:image\//.test(b.href || '') ? { href: b.href } : null);
+      const cap = b.caption ? String(b.caption) : '';
+      const capPt = page.theme.styles.caption.size;
+      const capH = cap ? (ptPx(capPt) * 1.4 * Math.max(1, layoutText(cap, L(inner.w), ptPx(capPt), 1.3, measure).lines.length)) / k : 0;
+      const ph = Math.max(0, inner.h - capH);
+      if (im) {
+        g.push(`<image x="${num(X(inner.x))}" y="${num(Y(inner.y))}" width="${num(L(inner.w))}" height="${num(L(ph))}" href="${esc(im.href)}" preserveAspectRatio="${b.fit === 'cover' ? 'xMidYMid slice' : 'xMidYMid meet'}"/>`);
+        if (im.width > 0 && im.height > 0) {
+          // The resolution it prints at: its pixels over the inches it takes.
+          const shown = b.fit === 'cover' ? Math.max(inner.w / im.width, ph / im.height) : Math.min(inner.w / im.width, ph / im.height);
+          const dpi = Math.round(25.4 / shown);
+          if (dpi < 150) say('PAGE_PICTURE_DPI', { dpi, name: b.src || '' });
+        }
+      } else {
+        say('PAGE_PICTURE_MISSING', { name: b.src || '' }, 'error');
+        g.push(`<rect x="${num(X(inner.x))}" y="${num(Y(inner.y))}" width="${num(L(inner.w))}" height="${num(L(ph))}" fill="#eeeeee" stroke="#bbbbbb" stroke-dasharray="6 4"/>`);
+      }
+      if (!String(b.alt || '').trim()) say('PAGE_NO_ALT', { name: b.src || '' }, 'info');
+      if (cap) {
+        const lay = layoutText(cap, L(inner.w), ptPx(capPt), 1.3, measure);
+        let yy = Y(inner.y + ph) + ptPx(capPt) * 1.1;
+        for (const ln of lay.lines) {
+          if (ln.text) g.push(`<text x="${num(X(inner.x))}" y="${num(yy)}" font-size="${num(ptPx(capPt))}px" font-family="${esc(font)}" fill="${page.theme.text}">${richTextMarkup(ln.text, { subscripts: true })}</text>`);
+          yy += lay.lineH;
+        }
+        if (capPt < minPt) say('PAGE_TEXT_SMALL', { size: capPt, min: minPt });
+      }
+    } else if (b.type === 'panel' || b.type === 'mosaic') {
+      const src = b.type === 'mosaic' ? ctx.mosaic : ctx.panels?.[Math.max(1, Math.round(finite(b.panel, 1))) - 1];
+      const parts = src ? svgParts(src) : null;
+      if (!parts || !(parts.width > 0)) {
+        say('PAGE_PANEL_MISSING', { panel: b.panel ?? '' }, 'error');
+        g.push(`<rect x="${num(X(inner.x))}" y="${num(Y(inner.y))}" width="${num(L(inner.w))}" height="${num(L(inner.h))}" fill="#f3f3f3" stroke="#bbbbbb" stroke-dasharray="6 4"/>`);
+      } else {
+        const s = Math.min(L(inner.w) / parts.width, L(inner.h) / parts.height);
+        const dx = X(inner.x) + (L(inner.w) - parts.width * s) / 2, dy = Y(inner.y) + (L(inner.h) - parts.height * s) / 2;
+        g.push(`<g transform="translate(${num(dx - parts.x0 * s)} ${num(dy - parts.y0 * s)}) scale(${num(s)})">${scopeIds(parts.inner, `p${i}-`)}</g>`);
+        // Its smallest text, at the size it prints.
+        const sizes = [...src.matchAll(/font-size="([\d.]+)px"/g)].map((m) => Number(m[1])).filter((v) => v > 0);
+        if (sizes.length) {
+          const pt = Math.round((Math.min(...sizes) * s * 72) / 96 * 10) / 10;
+          if (pt < minPt) say('PAGE_PANEL_TEXT_SMALL', { size: pt, min: minPt });
+        }
+      }
+    } else if (b.type === 'key') {
+      const st = page.theme.styles.key;
+      const lab = page.theme.styles.label;
+      const value = `${b.value ?? ''}${b.unit ? ` ${b.unit}` : ''}`;
+      let vPx = ptPx(finite(b.size, st.size));
+      const wv = measure(plainText(value), vPx) * 1.06;
+      if (wv > L(inner.w)) vPx *= L(inner.w) / wv;
+      const lPx = ptPx(lab.size);
+      const cx = X(inner.x + inner.w / 2);
+      const blockH = (b.label ? lPx * 1.4 : 0) + vPx;
+      let yy = Y(inner.y) + Math.max(0, (L(inner.h) - blockH) / 2);
+      if (b.label) { g.push(`<text x="${num(cx)}" y="${num(yy + lPx)}" text-anchor="middle" font-size="${num(lPx)}px" font-family="${esc(font)}" fill="${page.theme.text}">${richTextMarkup(String(b.label), { subscripts: true })}</text>`); yy += lPx * 1.4; }
+      g.push(`<text x="${num(cx)}" y="${num(yy + vPx * 0.9)}" text-anchor="middle" font-size="${num(vPx)}px" font-family="${esc(font)}" font-weight="bold" fill="${HEX.test(b.color || '') ? b.color : page.theme.accent}">${richTextMarkup(value, { subscripts: true })}</text>`);
+    } else if (b.type === 'qr') {
+      const q = b.url && ctx.qr ? ctx.qr(String(b.url)) : null;
+      const cap = b.caption ? String(b.caption) : '';
+      const capPx = ptPx(page.theme.styles.caption.size);
+      const side = Math.max(0, Math.min(L(inner.w), L(inner.h) - (cap ? capPx * 1.6 : 0)));
+      const qx = X(inner.x) + (L(inner.w) - side) / 2, qy = Y(inner.y);
+      if (q) g.push(`<g transform="translate(${num(qx)} ${num(qy)}) scale(${num(side / q.size)})"><rect width="${q.size}" height="${q.size}" fill="#fff"/><path d="${esc(q.d)}" fill="#14202B" shape-rendering="crispEdges"/></g>`);
+      else say('PAGE_QR_MISSING', { url: b.url || '' }, 'error');
+      if (side / k < 20) say('PAGE_QR_SMALL', { size: Math.round(side / k) });
+      if (cap) g.push(`<text x="${num(X(inner.x + inner.w / 2))}" y="${num(qy + side + capPx * 1.2)}" text-anchor="middle" font-size="${num(capPx)}px" font-family="${esc(font)}" fill="${page.theme.text}">${richTextMarkup(cap)}</text>`);
+    } else if (b.type === 'shape') {
+      const color = HEX.test(b.color || '') ? b.color : page.theme.accent;
+      const sw = L(finite(b.width, 1));
+      if (b.shape === 'line') g.push(`<line x1="${num(X(box.x))}" y1="${num(Y(box.y))}" x2="${num(X(box.x + box.w))}" y2="${num(Y(box.y + box.h))}" stroke="${color}" stroke-width="${num(sw)}"/>`);
+      else if (b.shape === 'divider') g.push(`<rect x="${num(X(box.x))}" y="${num(Y(box.y + box.h / 2) - sw / 2)}" width="${num(L(box.w))}" height="${num(sw)}" fill="${color}"/>`);
+      else if (!fill && !b.border) g.push(`<rect x="${num(X(box.x))}" y="${num(Y(box.y))}" width="${num(L(box.w))}" height="${num(L(box.h))}"${b.radius ? ` rx="${num(L(b.radius))}"` : ''} fill="${color}" fill-opacity="${num(clamp(finite(b.opacity, 0.12), 0, 1))}"/>`);
+    }
+
+    // Where it sits: off the page, or across the safe area.
+    const s = areas.safe;
+    if (box.x < -0.01 || box.y < -0.01 || box.x + box.w > trim.w + 0.01 || box.y + box.h > trim.h + 0.01) say('PAGE_OUTSIDE_PAGE', {}, 'error', { inside: true });
+    else if (!b.behind && b.type !== 'shape' && (box.x < s.x - 0.01 || box.y < s.y - 0.01 || box.x + box.w > s.x + s.w + 0.01 || box.y + box.h > s.y + s.h + 0.01)) say('PAGE_OUTSIDE_SAFE', {}, 'warn', { inside: true });
+
+    const cls = `page-block page-block--${b.type}`;
+    out.push(`<g class="${cls}" data-block="${esc(b.id)}">${g.join('')}${ctx.editing ? `<rect class="page-block__outline" x="${num(X(box.x))}" y="${num(Y(box.y))}" width="${num(L(box.w))}" height="${num(L(box.h))}" fill="transparent" stroke="#2f6fde" stroke-opacity="0.5" stroke-dasharray="4 3"/>` : ''}</g>`);
+  }
+
+  // Blocks over one another (shapes and blocks behind are meant to be under).
+  const front = page.blocks.map((b, i) => i).filter((i) => !page.blocks[i].behind && page.blocks[i].type !== 'shape');
+  for (let a = 0; a < front.length; a++) for (let c = a + 1; c < front.length; c++) {
+    const p = boxes[front[a]], q = boxes[front[c]];
+    const ox = Math.min(p.x + p.w, q.x + q.w) - Math.max(p.x, q.x);
+    const oy = Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y);
+    if (ox > 0.5 && oy > 0.5) problems.push({ code: 'PAGE_OVERLAP', block: front[c], id: page.blocks[front[c]].id, params: { other: page.blocks[front[a]].id }, severity: 'warn' });
+  }
+
+  // Crop marks: at the trim's corners, outside it, past the bleed.
+  if (page.cropMarks) {
+    const m = [];
+    const len = L(marks - bleed - 1), gap = L(bleed + 1);
+    for (const [cx, cy, sx, sy] of [[0, 0, -1, -1], [trim.w, 0, 1, -1], [0, trim.h, -1, 1], [trim.w, trim.h, 1, 1]]) {
+      m.push(`<line x1="${num(X(cx) + sx * gap)}" y1="${num(Y(cy))}" x2="${num(X(cx) + sx * (gap + len))}" y2="${num(Y(cy))}"/>`);
+      m.push(`<line x1="${num(X(cx))}" y1="${num(Y(cy) + sy * gap)}" x2="${num(X(cx))}" y2="${num(Y(cy) + sy * (gap + len))}"/>`);
+    }
+    out.push(`<g class="page-crop-marks" stroke="#000" stroke-width="0.5">${m.join('')}</g>`);
+  }
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${num(W)} ${num(H)}" width="${num(W)}" height="${num(H)}">${defs.length ? `<defs>${defs.join('')}</defs>` : ''}${out.join('')}</svg>`;
+  return { svg, width: W, height: H, problems, page, boxes, offset: off };
+}
+
+/**
+ * Today's poster (`poster:` of an infographic) as blocks: the title,
+ * subtitle and authors on top (the logo on the right), the panels, the
+ * notes as a list, the footer and the QR at the foot. On a page the size
+ * of the old drawing, so it reads the same.
+ */
+export function posterToPage(poster, { width = 1200, height = 1500 } = {}) {
+  const p = poster || {};
+  const wmm = width / MM_TO_PX, hmm = height / MM_TO_PX;
+  const blocks = [];
+  const rows = 24;
+  let row = 1;
+  const add = (b, n) => { blocks.push({ ...b, at: { col: 1, row, cols: p.logo ? 3 : 4, rows: n } }); row += n; };
+  if (p.title) add({ type: 'text', style: 'title', text: p.title, fit: 'shrink' }, 2);
+  if (p.subtitle) add({ type: 'text', style: 'subtitle', text: p.subtitle, fit: 'shrink' }, 1);
+  if (p.authors) add({ type: 'text', style: 'body', text: p.authors, fit: 'shrink' }, 1);
+  if (p.logo) blocks.push({ type: 'picture', src: p.logo.name || p.logo, href: p.logo.href, at: { col: 4, row: 1, cols: 1, rows: Math.max(1, row - 1) }, alt: 'logo' });
+  if (row > 1) { blocks.push({ type: 'shape', shape: 'divider', width: 1.2, at: { col: 1, row, cols: 4, rows: 1 } }); row += 1; }
+  const notes = (p.notes || []).filter(Boolean);
+  const foot = p.footer || p.qr ? 2 : 0;
+  const noteRows = notes.length ? Math.min(6, 1 + notes.length) : 0;
+  const mosaicRows = Math.max(4, rows - row + 1 - noteRows - foot);
+  blocks.push({ type: 'mosaic', at: { col: 1, row, cols: 4, rows: mosaicRows } });
+  row += mosaicRows;
+  if (notes.length) { blocks.push({ type: 'text', style: 'body', text: notes.map((n) => `- ${n}`).join('\n'), fit: 'shrink', background: '#f2f5f8', at: { col: 1, row, cols: 4, rows: noteRows } }); row += noteRows; }
+  if (p.footer) blocks.push({ type: 'text', style: 'caption', text: p.footer, fit: 'shrink', at: { col: 1, row, cols: p.qr ? 3 : 4, rows: foot } });
+  if (p.qr) blocks.push({ type: 'qr', url: p.qr.url || '', caption: p.qr.caption || '', at: { col: 4, row, cols: 1, rows: foot } });
+  return {
+    format: 'custom', width: Math.round(wmm), height: Math.round(hmm), unit: 'mm',
+    margin: Math.round(Math.min(wmm, hmm) * 0.035),
+    grid: { columns: 4, rows, gutter: Math.round(Math.min(wmm, hmm) * 0.01) },
+    background: p.background || '#ffffff',
+    theme: { accent: p.accent || '#1f4e79' },
+    blocks,
+  };
+}

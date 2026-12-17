@@ -116,9 +116,14 @@ function onEvenGrid(s, op, grid, filter) {
 }
 
 /** Spectrum-level operation (registered as smooth.savgol). */
-export function savgol(s, { window, order, grid = 'auto' }) {
+export function savgol(s, { window, order, grid = 'auto' }, audit = null) {
   requireComplete(s.y, 'smooth.savgol');
-  return onEvenGrid(s, 'smooth.savgol', grid, (y) => savgolArray(y, { window, order }));
+  const r = onEvenGrid(s, 'smooth.savgol', grid, (y) => savgolArray(y, { window, order }));
+  if (audit && s.x.length > 1) {
+    const span = Math.abs(s.x[s.x.length - 1] - s.x[0]) / (s.x.length - 1);
+    audit.note('AUDIT_SAVGOL_WINDOW', { window, order, span: window * span, unit: s.xUnit, resampled: r.diagnostics.length > 0 });
+  }
+  return r;
 }
 
 /** derivative.savgol: d^m y / dx^m in units of y per x-unit^m. */

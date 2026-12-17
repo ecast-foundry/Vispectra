@@ -109,6 +109,7 @@
     <link rel="modulepreload" href="src/plot/directEdit.js">
     <link rel="modulepreload" href="src/ui/phonePanel.js">
     <link rel="modulepreload" href="src/ui/helpCard.js">
+    <link rel="modulepreload" href="src/ui/auditPanel.js">
     <link rel="modulepreload" href="src/ui/texToolbar.js">
     <link rel="modulepreload" href="src/chem/structures.js">
     <link rel="modulepreload" href="src/ui/history.js">
@@ -128,6 +129,7 @@
     <link rel="modulepreload" href="locales/pt.js">
     <link rel="modulepreload" href="locales/science.pt.js">
     <link rel="modulepreload" href="src/processor.js">
+    <link rel="modulepreload" href="src/services/audit.js">
     <link rel="modulepreload" href="src/util/text.js">
     <link rel="modulepreload" href="src/services/svgInline.js">
     <link rel="modulepreload" href="src/services/pdfFonts.js">
@@ -542,6 +544,7 @@
     <div class="inspector__tabs" role="tablist">
       <button type="button" role="tab" class="inspector__tab" data-tab="step" data-i18n="sci.ui.tab_treatment">Treatment</button>
       <button type="button" role="tab" class="inspector__tab" data-tab="results"><span data-i18n="sci.ui.tab_results">Results</span> <span id="resultsCount" class="inspector__count"></span></button>
+      <button type="button" role="tab" class="inspector__tab" data-tab="audit" data-i18n="audit_tab" data-help="help_audit_tab">Record</button>
     </div>
     <div class="inspector__pane sci-treatment" data-pane="step" id="sciencePanel">
       <!-- Operations grouped by stage of the work; a click adds the step -->
@@ -556,6 +559,8 @@
       <div id="sciStepEditor" class="sci-step-editor"></div>
     </div>
     <section id="sciResults" class="inspector__pane sci-results" data-pane="results" data-doc="single-spectrum"></section>
+    <!-- What each function did, as it ran (src/ui/auditPanel.js) -->
+    <section id="sciAudit" class="inspector__pane audit" data-pane="audit" data-doc="batch-and-automation/@audit" hidden></section>
   </aside>
 
 </div>

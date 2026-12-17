@@ -10,13 +10,29 @@
 //    good spectrum with the diagnostics collected so far.
 //
 // Returns:
-//   { ok, spectrum, overlays[], results[], reports[], diagnostics[], provenance[] }
+//   { ok, spectrum, overlays[], results[], reports[], diagnostics[], provenance[], notes[] }
+//
+// The audit (what each function did behind the scenes): every run gets a
+// third argument, `audit`, with note(code, params): what it decided (the
+// window it used, the iterations it took, the points it left out…).
+// Notes come back in `notes` ({ step, op, code, params }, with row or
+// column for series and traces); an operation that writes none still
+// has the rest of its record (services/audit.js).
 // ============================================================
 
 import { getOperation, resolveParams, checkRequires } from './registry.js';
 import { withY, withXY } from '../model/spectrum.js';
 import { createSeries, rowSpectrum } from '../model/series.js';
 import { ScienceError } from '../core/errors.js';
+
+/** A notebook for one run of an operation: note(code, params) adds to `into`, tagged. */
+export function auditFor(into, tag) {
+  return {
+    note(code, params = {}) {
+      if (typeof code === 'string' && into.length < 2000) into.push({ ...tag, code, params });
+    },
+  };
+}
 
 export function validatePipeline(steps) {
   const diagnostics = [];
@@ -38,7 +54,7 @@ export function validatePipeline(steps) {
 export function runPipeline(spectrum, steps) {
   const v = validatePipeline(steps);
   const out = {
-    ok: v.ok, spectrum, overlays: [], results: [], reports: [], diagnostics: [...v.diagnostics], provenance: [],
+    ok: v.ok, spectrum, overlays: [], results: [], reports: [], diagnostics: [...v.diagnostics], provenance: [], notes: [],
   };
   if (!v.ok) return out;
 
@@ -48,7 +64,7 @@ export function runPipeline(spectrum, steps) {
     try {
       checkRequires(op, current);
       if (op.kind === 'transform') {
-        const r = op.run(current, params) || {};
+        const r = op.run(current, params, auditFor(out.notes, { step: index, op: op.id })) || {};
         const next = r.x
           ? withXY(current, r.x, r.y, r.changes || {})
           : withY(current, r.y ?? current.y, r.changes || {});
@@ -56,10 +72,12 @@ export function runPipeline(spectrum, steps) {
           out.overlays.push({ step: index, op: op.id, name: o.name, spectrum: withY(current, o.y, { meta: { overlay: o.name } }) });
         }
         if (r.report) out.reports.push({ step: index, op: op.id, report: r.report });
+        // What it reports of itself (iterations, convergence, hull points…) goes in the record too.
+        if (r.report) out.notes.push({ step: index, op: op.id, code: 'AUDIT_REPORT', params: r.report });
         (r.diagnostics || []).forEach((d) => out.diagnostics.push(tag(d)));
         current = next;
       } else if (op.kind === 'analyze') {
-        const result = op.run(current, params);
+        const result = op.run(current, params, auditFor(out.notes, { step: index, op: op.id }));
         out.results.push({ step: index, op: op.id, result });
         (result.diagnostics || []).forEach((d) => out.diagnostics.push(tag(d)));
       } else {
@@ -88,7 +106,7 @@ export function runPipeline(spectrum, steps) {
  */
 export function runTraceStep(traces, step, units) {
   const v = validatePipeline([step]);
-  const out = { ok: v.ok, results: [], diagnostics: [...v.diagnostics] };
+  const out = { ok: v.ok, results: [], diagnostics: [...v.diagnostics], notes: [] };
   if (!v.ok) return out;
   const [{ op, params }] = v.resolved;
   const tag = (d, column) => ({ ...d, params: { ...d.params, op: op.id, ...(column !== undefined ? { column } : {}) } });
@@ -105,9 +123,9 @@ export function runTraceStep(traces, step, units) {
     }
   };
   if (op.kind === 'trace') {
-    for (const t of traces) attempt(() => op.run({ ...t, ...units }, params), t.column);
+    for (const t of traces) attempt(() => op.run({ ...t, ...units }, params, auditFor(out.notes, { op: op.id, column: t.column })), t.column);
   } else if (op.kind === 'traces') {
-    attempt(() => op.run({ traces, ...units }, params), undefined);
+    attempt(() => op.run({ traces, ...units }, params, auditFor(out.notes, { op: op.id })), undefined);
   } else {
     out.diagnostics.push({ severity: 'error', code: 'SCI_UNKNOWN_OPERATION', params: { type: step.type } });
     out.ok = false;
@@ -126,7 +144,7 @@ export function runTraceStep(traces, step, units) {
  */
 export function runSeriesPipeline(series, steps) {
   const v = validatePipeline(steps);
-  const out = { ok: v.ok, series, results: [], overlays: [], diagnostics: [...v.diagnostics], provenance: [] };
+  const out = { ok: v.ok, series, results: [], overlays: [], diagnostics: [...v.diagnostics], provenance: [], notes: [] };
   if (!v.ok) return out;
   let current = series;
   for (const { index, op, params } of v.resolved) {
@@ -136,7 +154,8 @@ export function runSeriesPipeline(series, steps) {
         const rows = current.Y.map((_, r) => {
           const s = rowSpectrum(current, r);
           checkRequires(op, s);
-          const res = op.run(s, params) || {};
+          const res = op.run(s, params, auditFor(out.notes, { step: index, op: op.id, row: r })) || {};
+          if (res.report) out.notes.push({ step: index, op: op.id, row: r, code: 'AUDIT_REPORT', params: res.report });
           (res.diagnostics || []).forEach((d) => out.diagnostics.push(tag(d, r)));
           return res.x ? withXY(s, res.x, res.y, res.changes || {}) : withY(s, res.y ?? s.y, res.changes || {});
         });
@@ -149,13 +168,13 @@ export function runSeriesPipeline(series, steps) {
         current.Y.forEach((_, r) => {
           const s = rowSpectrum(current, r);
           checkRequires(op, s);
-          const result = op.run(s, params);
+          const result = op.run(s, params, auditFor(out.notes, { step: index, op: op.id, row: r }));
           out.results.push({ step: index, op: op.id, row: r, result });
           (result.diagnostics || []).forEach((d) => out.diagnostics.push(tag(d, r)));
         });
       } else {
         checkRequires(op, current);
-        const r = op.run(current, params);
+        const r = op.run(current, params, auditFor(out.notes, { step: index, op: op.id }));
         if (r && r.series) {
           current = r.series;
           (r.diagnostics || []).forEach((d) => out.diagnostics.push(tag(d)));

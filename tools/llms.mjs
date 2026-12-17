@@ -241,6 +241,7 @@ There is no API to call and no server: the assistant writes YAML (a recipe), the
 3. Use only operation ids and parameters from [operations.md](docs/operations.md); check the whole recipe against [recipe.schema.json](docs/recipe.schema.json). Vispectra checks it again and lists what it could not follow, with a suggestion ("fontFamly → fontFamily").
 4. Give it as a \`.yaml\` file. The user drops it on the app with the data files (or a folder, or a .zip); it applies to every file opened after it.
 5. Read the results back: **Results → Copy summary** gives Markdown with the data, the steps in order, every result with its standard error and method, what Vispectra warned about, and the recipe that redoes it. When the user pastes one, explain what the numbers mean and whether the warnings matter, using the methods in [operations.md](docs/operations.md) and the science pages; to change something, return the recipe edited.
+6. Inside each step: **Record → Copy for an assistant** gives JSON per step: \`params.given\` and \`params.defaults\`, each curve in/out and how much it moved (\`columns[].change\`), what the operation decided (\`notes\`: iterations, convergence, windows, candidates left out), warnings, time. Use it to explain why a result came out so.
 
 A minimal recipe:
 
