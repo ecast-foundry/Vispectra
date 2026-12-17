@@ -1,0 +1,66 @@
+# The command line
+
+The same Vispectra, without the browser: a recipe applied to files on
+disk, with the results, the warnings and the record of each step
+written to a folder. For many files, for a script, or for an assistant
+that works on your computer. Nothing leaves the computer.
+
+It needs [Node.js](https://nodejs.org) 18 or newer and a copy of
+Vispectra (the repository, or its release `.zip`). Nothing else is
+installed.
+
+```sh
+node bin/vispectra.mjs run receta.yaml datos/*.csv
+node bin/vispectra.mjs run recetas/ datos/ --out resultados
+node bin/vispectra.mjs check receta.yaml
+node bin/vispectra.mjs read datos/muestra_01.txt
+```
+
+`npm link` in the copy makes it `vispectra run …` everywhere.
+
+## run
+
+Arguments are recipes (`.yaml`) and data files or folders, in any
+order. Each file goes to its recipe as in the app: the recipe that names
+it in `files:`, else the one whose pattern takes it, else the one whose
+`expect.x_range` it fits, else the only recipe given. A file that two
+recipes could take is **only read**, and the two are named: give one
+recipe, or name the file in a recipe's `files:`.
+
+It writes, in `--out` (default `vispectra-out/`):
+
+| File | What it holds |
+| --- | --- |
+| `results.csv` | every value, one row per file × series × step × field, with its standard error and unit |
+| `run.json` | everything: how each file was read, the columns taken, the notes, the answers taken by default, results, warnings, and the record of each step |
+| `<file>.md` | the summary of each file, as **Results → Copy summary** in the app |
+| `<file>.treated.csv` | the treated data: X and each series |
+
+What the app would ask, the command line answers with the proposed
+answer, and says so (**taken by default**): the X column when the
+recipe's pattern finds none, Y when nothing matches, a table that needs
+turning. A file that does not look like what the recipe was written for
+(`expect:`) is **left untreated**; `--force` treats it anyway.
+
+Options: `--out <folder>`, `--json` (everything on the standard output,
+for a program), `--force`, `--lang en|es|pt` (default: from `LANG`).
+
+The exit code is 0 when every file was treated without errors, 1 when
+some file could not be read or a step refused it, 2 for a wrong command.
+
+## check
+
+Says what in a recipe is not understood (a misspelt key, an unknown
+operation, a value out of range), with a suggestion, as the app does.
+
+## read
+
+Says how each file is read: the reader, the separator and decimal mark,
+the lines before the data, the rows that could not be read, the lines
+left out.
+
+## Not yet
+
+Figures (SVG, PDF, PNG) need the browser today; drawing them without it
+is the next step. Infographic YAMLs (`vispectra: infographic`) and
+archives (`.zip`) are opened by the app.

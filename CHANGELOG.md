@@ -42,6 +42,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rounds. The shared legend follows the panels' own legend size.
 - **Block tools on the page:** duplicate (Ctrl+D), lock, and align to the
   edges or the centre of the content area.
+- **The command line.** `node bin/vispectra.mjs run recipe.yaml data/`
+  applies recipes to files on disk without the browser, with the app's
+  own code: results.csv (every value with its error), run.json (readings,
+  columns, results, warnings, the record of each step), a Markdown
+  summary and the treated data per file; `--json` for a program. What
+  the app would ask is answered with the proposed answer and said; data
+  that is not the recipe's is left untreated unless `--force`. `check`
+  says what a recipe gets wrong; `read`, how a file is read. Fixed: the
+  step correction's "too few points" message now says how many.
 - **The record says more.** Band fitting: where it started, each start,
   iterations, χ² and reduced χ², and every parameter that ended on a
   bound (your limit, or the range of the data). MCR-ALS: the purest

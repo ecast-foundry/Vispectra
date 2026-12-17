@@ -18,7 +18,7 @@ export function stepCorrection(s, { at, side = 'left', points = 5 }) {
   }
   const L = left.slice(-points), R = right.slice(0, points);
   if (L.length < 2 || R.length < 2) {
-    throw new ScienceError('SCI_TOO_FEW_POINTS', { op: 'correct.step', left: L.length, right: R.length, required: 2 });
+    throw new ScienceError('SCI_TOO_FEW_POINTS', { op: 'correct.step', n: Math.min(L.length, R.length), left: L.length, right: R.length, required: 2 });
   }
   const fitAt = (idx) => polyfit(idx.map((i) => s.x[i]), idx.map((i) => s.y[i]), 1).evaluate([at])[0];
   const delta = fitAt(R) - fitAt(L);

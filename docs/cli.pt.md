@@ -1,0 +1,67 @@
+# A linha de comando
+
+O mesmo Vispectra, sem navegador: uma receita aplicada a arquivos no
+disco, com os resultados, os avisos e o registro de cada passo gravados
+numa pasta. Para muitos arquivos, para um script, ou para um assistente
+que trabalha no seu computador. Nada sai do computador.
+
+Precisa do [Node.js](https://nodejs.org) 18 ou mais novo e de uma cópia
+do Vispectra (o repositório, ou o `.zip` de uma versão). Nada mais é
+instalado.
+
+```sh
+node bin/vispectra.mjs run receita.yaml dados/*.csv
+node bin/vispectra.mjs run receitas/ dados/ --out resultados
+node bin/vispectra.mjs check receita.yaml
+node bin/vispectra.mjs read dados/amostra_01.txt
+```
+
+`npm link` na cópia o deixa como `vispectra run …` em qualquer lugar.
+
+## run
+
+Os argumentos são receitas (`.yaml`) e arquivos ou pastas de dados, em
+qualquer ordem. Cada arquivo vai para sua receita como no app: a que o
+nomeia em `files:`, senão a que o toma por padrão, senão aquela cujo
+`expect.x_range` serve, senão a única receita dada. Um arquivo que duas
+receitas poderiam tomar **só é lido**, e as duas são nomeadas: passe uma
+só receita, ou nomeie o arquivo em `files:` de uma receita.
+
+Grava, em `--out` (por padrão `vispectra-out/`):
+
+| Arquivo | O que contém |
+| --- | --- |
+| `results.csv` | cada valor, uma linha por arquivo × série × passo × campo, com seu erro padrão e unidade |
+| `run.json` | tudo: como cada arquivo foi lido, as colunas tomadas, as notas, as respostas tomadas por padrão, resultados, avisos e o registro de cada passo |
+| `<arquivo>.md` | o resumo de cada arquivo, como **Resultados → Copiar resumo** no app |
+| `<arquivo>.treated.csv` | os dados tratados: X e cada série |
+
+O que o app perguntaria, a linha de comando responde com a resposta
+proposta, e o diz (**tomado por padrão**): a coluna X quando o padrão da
+receita não acha nenhuma, Y quando nada coincide, uma tabela que precisa
+ser girada. Um arquivo que não parece o que a receita espera
+(`expect:`) **fica sem tratar**; `--force` o trata mesmo assim.
+
+Opções: `--out <pasta>`, `--json` (tudo na saída padrão, para um
+programa), `--force`, `--lang en|es|pt` (por padrão: conforme `LANG`).
+
+O código de saída é 0 quando todos os arquivos foram tratados sem erros,
+1 quando algum não pôde ser lido ou um passo o recusou, 2 diante de um
+comando mal escrito.
+
+## check
+
+Diz o que não entende de uma receita (uma chave mal escrita, uma operação
+desconhecida, um valor fora da faixa), com uma sugestão, como o app.
+
+## read
+
+Diz como cada arquivo é lido: o leitor, o separador e a marca decimal,
+as linhas antes dos dados, as linhas que não puderam ser lidas, as
+linhas que ficaram de fora.
+
+## Ainda não
+
+As figuras (SVG, PDF, PNG) precisam do navegador por enquanto; desenhá-las
+sem ele é o próximo passo. Os YAML de infográfico (`vispectra:
+infographic`) e os arquivos compactados (`.zip`) são abertos pelo app.

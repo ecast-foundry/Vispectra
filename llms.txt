@@ -21,7 +21,7 @@ CSV, TSV, TXT, DAT, ASC, XY, PRN, Excel (.xlsx), JCAMP-DX, Galactic SPC, Thermo 
 
 ### How an assistant helps with Vispectra
 
-There is no API to call and no server: the assistant writes YAML (a recipe), the user drops it on the app together with the data, and Vispectra applies it. To write one:
+There is no API and no server: the assistant writes YAML (a recipe), the user drops it on the app with the data, and Vispectra applies it. With Node.js the same recipe also runs without the app: `node bin/vispectra.mjs run recipe.yaml data/ --json` ([command line](docs/cli.md)). To write one:
 
 1. Ask what the data are (technique, x unit, what y is) and what the user wants (a figure, a number, a batch).
 2. Write only the sections needed (every key is optional). The sections: `frame`, `axis`, `graph`, `columns`, `series`, `view`, `annotations`, `data`, `vispectra`, `recipe`, `labels`, `times`, `layout`, `focus`, `highlight`, `expect`, `export`, `files`, `source`, `pipeline`, `per_file`. Each key with the values it takes: [recipe-keys.md](docs/recipe-keys.md).
@@ -114,6 +114,7 @@ axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
 - [Operations](docs/operations.md): every treatment and analysis with its id, parameters and defaults (generated from the code).
 - [Recipe keys](docs/recipe-keys.md): every key of a recipe and the values it takes (generated from the schema).
 - [Recipe JSON Schema](docs/recipe.schema.json): the whole recipe format, machine-readable, for writing and checking recipes.
+- [Command line](docs/cli.md): recipes on files on disk, results as JSON (no figures yet).
 
 ## Making figures
 

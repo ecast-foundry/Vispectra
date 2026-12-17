@@ -1,0 +1,67 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import '../../src/science/index.js';
+import { compile } from '../../src/main.js';
+import { runRecipes, loadRecipe } from '../../src/services/run.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const fileOf = (rel) => {
+  const buf = fs.readFileSync(path.join(ROOT, rel));
+  return { name: path.basename(rel), path: rel, size: buf.length, arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length), text: async () => buf.toString('utf8') };
+};
+const recipe = (rel) => ({ id: path.basename(rel), text: fs.readFileSync(path.join(ROOT, rel), 'utf8') });
+
+test('a recipe on its file, without the app: columns, times, treatment, results, record', async () => {
+  const r = await runRecipes({ recipes: [recipe('examples/recipes/uvvis_cinetica_fotodegradacion.yaml')], files: [fileOf('examples/uv-vis/synthetic/uvvis_kinetics_MB_photobleaching.csv')], compile });
+  const [f] = r.files;
+  assert.equal(f.status, 'ok');
+  assert.equal(f.routed.by, 'only');
+  assert.equal(f.x.name, 'Wavelength (nm)');
+  assert.equal(f.y.length, 61);
+  assert.ok(f.notes.some((n) => n.key === 'recipe.note.times'));
+  const k = f.results.find((q) => q.op === 'kinetics.pseudo_first_order').result.values.k_app;
+  assert.ok(k.value > 0 && k.stderr > 0 && k.unit);
+  assert.equal(f.record.steps.length, 4, 'the record of each step');
+  assert.equal(f.record.file.reading.reader, 'text');
+  assert.ok(r.tidy.some((row) => row.field === 'k_app' && row.step === 4));
+});
+
+test('nobody to ask: the proposed answers are taken and said; data that is not the recipe\'s is left untreated', async () => {
+  const kin = recipe('examples/recipes/uvvis_cinetica_fotodegradacion.yaml');
+  const xps = fileOf('examples/xps/public/xps_TiO2_300C_Ti2p_O1s.xlsx');
+  const r = await runRecipes({ recipes: [kin], files: [xps], compile });
+  const [f] = r.files;
+  assert.equal(f.status, 'not_its_data');
+  assert.deepEqual(f.by_default.map((d) => d.question), ['x', 'y', 'expect']);
+  assert.equal(f.results.length, 0);
+  const forced = await runRecipes({ recipes: [kin], files: [xps], compile, force: true });
+  assert.equal(forced.files[0].by_default.find((d) => d.question === 'expect').answer, 'apply');
+});
+
+test('two recipes that both could take a file: read only, the candidates said', async () => {
+  const r = await runRecipes({ recipes: [recipe('examples/recipes/xps_ti2p.yaml'), recipe('examples/recipes/xps_ti2p_real.yaml')], files: [fileOf('examples/xps/public/xps_TiO2_300C_Ti2p_O1s.xlsx')], compile });
+  assert.equal(r.files[0].routed.by, 'undecided');
+  assert.equal(r.files[0].results.length, 0);
+  assert.equal(loadRecipe('pipeline: [{type: smooth.savgol, windw: 9}]').problems.length > 0, true, 'a problem in a recipe is reported');
+});
+
+test('the command line: run writes its files; --json for a program; check and read', () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'vispectra-'));
+  const bin = path.join(ROOT, 'bin/vispectra.mjs');
+  execFileSync('node', [bin, 'run', 'examples/recipes/xps_ti2p_real.yaml', 'examples/xps/public/xps_TiO2_300C_Ti2p_O1s.xlsx', '--out', out, '--lang', 'en'], { cwd: ROOT, stdio: 'pipe' });
+  for (const f of ['run.json', 'results.csv', 'xps_TiO2_300C_Ti2p_O1s.md', 'xps_TiO2_300C_Ti2p_O1s.treated.csv']) assert.ok(fs.existsSync(path.join(out, f)), f);
+  const csv = fs.readFileSync(path.join(out, 'results.csv'), 'utf8');
+  assert.match(csv, /components\.1\.center,458\.79/);
+  const json = JSON.parse(execFileSync('node', [bin, 'run', 'examples/recipes/xps_ti2p_real.yaml', 'examples/xps/public/xps_TiO2_300C_Ti2p_O1s.xlsx', '--json'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }));
+  assert.equal(json.format, 1);
+  assert.ok(json.files[0].summary.startsWith('# '));
+  const read = JSON.parse(execFileSync('node', [bin, 'read', 'examples/edge-cases/synthetic/abstract_messy_instrument_export.txt', '--json'], { cwd: ROOT, encoding: 'utf8' }));
+  assert.equal(read.files[0].reading.decimal, 'comma');
+  assert.throws(() => execFileSync('node', [bin, 'check', path.join(ROOT, 'tests/fixtures/none.yaml')], { stdio: 'pipe' }));
+  fs.rmSync(out, { recursive: true, force: true });
+});

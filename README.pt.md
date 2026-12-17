@@ -64,6 +64,8 @@ sistema.
 </tr>
 </table>
 
+Muitos arquivos, um script, ou um assistente no seu computador: a **linha de comando** aplica uma receita sem navegador (`node bin/vispectra.mjs run receita.yaml dados/`, Node.js 18+) e grava os resultados, os avisos e o registro de cada passo ([como](docs/cli.pt.md)).
+
 ## O que ele faz
 
 <table>

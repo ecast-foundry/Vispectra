@@ -64,6 +64,8 @@ The same Vispectra in a window of its own; it saves with your system's
 </tr>
 </table>
 
+Many files, a script, or an assistant on your computer: the **command line** applies a recipe without the browser (`node bin/vispectra.mjs run recipe.yaml data/`, Node.js 18+), and writes the results, the warnings and the record of each step ([how](docs/cli.md)).
+
 ## What it does
 
 <table>

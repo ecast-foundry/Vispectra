@@ -578,11 +578,15 @@ Rules that do not bend:
         header rows, rows left out) and the recipe's decisions (columns
         chosen, notes, what was left out). (`readingOf` in
         `services/audit.js`; shown even before there is a step.)
-  - [ ] The record in batches and in the CLI/MCP output.
+  - [ ] The record in batches and in the CLI/MCP output. (CLI: done,
+        in run.json per file. Batches and MCP: to do.)
 - [ ] English copies of the example recipes (names, comments, axis titles
       are in Spanish; an assistant copying them carries the Spanish over).
-- [ ] A command line, `vispectra run recipe.yaml data/*` (Node), for
-      results and tables.
+- [x] A command line, `vispectra run recipe.yaml data/*` (Node), for
+      results and tables. (`bin/vispectra.mjs`, `services/run.js`:
+      `run`, `check`, `read`; results.csv, run.json, a summary and the
+      treated data per file; what the app would ask is answered with the
+      proposed answer and said; docs/cli.md.)
 - [ ] Drawing the figure without a browser: split `src/plot/renderer.js`
       (about 40 uses of the DOM) into a layer that writes the SVG as text
       and one that puts it on the page; text measured from the bundled
