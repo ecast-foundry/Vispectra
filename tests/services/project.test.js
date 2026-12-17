@@ -102,7 +102,7 @@ test('one bundle: in/ and out/, and a manifest that sha256sum can check', async 
   }
 });
 
-test('the command line: a project, a page for the whole work, and --zip', () => {
+test('the command line: a project, a page for the whole work, and --zip', async () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'vispectra-project-'));
   try {
     const dir = path.join(out, 'res');
@@ -116,7 +116,12 @@ test('the command line: a project, a page for the whole work, and --zip', () => 
     assert.match(fs.readFileSync(path.join(dir, 'report.md'), 'utf8'), /2 files: 2 treated with a recipe/);
     const zip = path.join(out, 'res.zip');
     assert.ok(fs.existsSync(zip));
-    const manifest = execFileSync('unzip', ['-p', zip, 'res/MANIFEST.sha256'], { encoding: 'utf8' });
+    // Read back with Vispectra's own reader (no unzip on every system).
+    const buf = fs.readFileSync(zip);
+    const entries = (await unpack({ name: 'res.zip', arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length) })).files;
+    const m = entries.find((e) => e.path === 'res/MANIFEST.sha256');
+    assert.ok(m, 'the manifest is in the zip');
+    const manifest = new TextDecoder().decode(await m.arrayBuffer());
     assert.match(manifest, /  in\/tio2_drs_xrd\.yaml\n/);
     assert.match(manifest, /  out\/report\.html\n/);
   } finally { fs.rmSync(out, { recursive: true, force: true }); }
