@@ -25,6 +25,14 @@ Un archivo con varios espectros se abre con todos ellos. Un `.zip`,
 `.tar.gz` o `.gz` se abre con los archivos que trae (`.rar` y `.7z` no:
 descomprímelos antes).
 
+**Varios archivos a la vez** (elegidos o soltados juntos): pregunta una
+vez si van **juntos**, como curvas de una figura, o **cada uno** en su
+figura (se propone juntos para hasta 12 archivos de un mismo tipo). Con
+recetas cargadas, cada archivo va a la receta que le queda, por su nombre
+y por lo que trae: el rango y la unidad de X, qué mide Y, los nombres de
+las columnas. La lista de archivos dice qué receta tomó cada uno y por
+qué (deja el puntero encima). Ve [Muchos archivos, pocas recetas](../recipes.es.md#muchos-archivos-pocas-recetas).
+
 Si algo es de verdad ambiguo, **te pregunta** en lugar de adivinar. El caso
 típico es una coma que puede ser decimal o separador:
 

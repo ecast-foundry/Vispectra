@@ -87,6 +87,12 @@ Descomprímela y arrástrala a Vispectra: la infografía se arma y se
 exporta sola. Así se comparte o se automatiza. Los paneles y sus archivos
 se guardan en el navegador entre sesiones.
 
+**Empaquetar para compartir** (junto a exportar) arma el .zip para
+depositar en Zenodo con el póster: el YAML (con el DOI, si lo das), sus
+datos e imágenes, el póster en SVG, un `MANIFEST.sha256` con la suma de
+cada archivo y un LEEME que dice cómo volver a abrirlo. Soltado de nuevo en
+Vispectra, arma la misma infografía.
+
 En los textos vale el formato como en LaTeX: `E_{g}`, `cm^{-1}`, `\textbf{…}`, `\alpha` (ver [Hacer la figura](guide/figure.es.md)).
 
 ## Una página de bloques: carteles, figuras de revista, resúmenes gráficos

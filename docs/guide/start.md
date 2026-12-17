@@ -25,6 +25,14 @@ A file with several spectra opens with all of them. A `.zip`, `.tar.gz`
 or `.gz` opens with the files inside (`.rar` and `.7z` do not: unpack
 them first).
 
+**Several files at once** (chosen or dropped together): it asks once
+whether they go **together**, as curves of one figure, or **each** as its
+own figure (together is proposed for up to 12 files of one kind). With
+recipes loaded, each file goes to the recipe that fits it, by its name
+and by what it holds: the X range and unit, what Y measures, the column
+names. The list of files says which recipe each took and why (rest the
+pointer on it). See [Many files, a few recipes](../recipes.md#many-files-a-few-recipes).
+
 When something is truly ambiguous, it **asks** instead of guessing. The
 usual case is a comma that could be a decimal mark or a separator:
 

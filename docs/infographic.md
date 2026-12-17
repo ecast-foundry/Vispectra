@@ -87,6 +87,12 @@ it and drag it onto Vispectra: the infographic builds and exports itself.
 That is how it is shared or automated. Panels and their files are kept in
 the browser between sessions.
 
+**Package for sharing** (next to export) makes the .zip to deposit on
+Zenodo with the poster: the YAML (with the DOI, if you give it), its data
+and pictures, the poster as SVG, a `MANIFEST.sha256` with the checksum of
+every file and a README that says how to open it again. Dropped back on
+Vispectra, it builds the same infographic.
+
 Texts take LaTeX-style formatting: `E_{g}`, `cm^{-1}`, `\textbf{…}`, `\alpha` (see [Making the figure](guide/figure.md)).
 
 ## A page of blocks: posters, journal figures, graphical abstracts

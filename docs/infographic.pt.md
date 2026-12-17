@@ -84,6 +84,12 @@ Descompacte-a e arraste para o Vispectra: o infográfico se monta e se
 exporta sozinho. Assim se compartilha ou se automatiza. Os painéis e seus
 arquivos ficam guardados no navegador entre sessões.
 
+**Empacotar para compartilhar** (ao lado de exportar) monta o .zip para
+depositar no Zenodo com o pôster: o YAML (com o DOI, se você informar),
+seus dados e imagens, o pôster em SVG, um `MANIFEST.sha256` com a soma de
+cada arquivo e um LEIAME que diz como abri-lo de novo. Solto de volta no
+Vispectra, monta o mesmo infográfico.
+
 Nos textos vale a formatação como no LaTeX: `E_{g}`, `cm^{-1}`,
 `\textbf{…}`, `\alpha` (ver [Fazer a figura](guide/figure.pt.md)).
 

@@ -25,6 +25,14 @@ Um arquivo com vários espectros abre com todos eles. Um `.zip`,
 `.tar.gz` ou `.gz` abre com os arquivos que traz (`.rar` e `.7z` não:
 descompacte-os antes).
 
+**Vários arquivos de uma vez** (escolhidos ou soltos juntos): pergunta
+uma vez se vão **juntos**, como curvas de uma figura, ou **cada um** na sua
+figura (propõe juntos para até 12 arquivos de um mesmo tipo). Com receitas
+carregadas, cada arquivo vai para a receita que lhe serve, pelo nome e pelo
+que traz: a faixa e a unidade de X, o que Y mede, os nomes das colunas. A
+lista de arquivos diz que receita cada um tomou e por quê (deixe o ponteiro
+em cima). Veja [Muitos arquivos, poucas receitas](../recipes.pt.md#muitos-arquivos-poucas-receitas).
+
 Se algo for realmente ambíguo, ele **pergunta** em vez de adivinhar. O caso
 típico é uma vírgula que pode ser decimal ou separador:
 
