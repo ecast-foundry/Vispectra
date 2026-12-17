@@ -39,7 +39,7 @@ import { sampleForText } from '../services/samples.js';
 import { h, downloadBlob, SVG_NS } from '../util/dom.js';
 import { loadQrLib, qrMatrix, qrPath, PUBLIC_URL } from '../services/qr.js';
 import { linkFor, cleanDoi } from '../services/link.js';
-import { renderPage } from '../services/page.js';
+import { renderPage, resolvePage } from '../services/page.js';
 import { initPageEditor } from './pageEditor.js';
 import { zenodoId } from '../services/remote.js';
 
@@ -226,8 +226,13 @@ export function initInfographicPanel(hooks = {}) {
     const measure = makeMeasure(fontStack);
     try {
       const plain = composeMosaic(m, { measure, fontStack, legendSize: sizesPx(state.graphConfig.sizes).legend });
-      const r = renderPage(m.page, {
+      // A page whose height is free (a journal figure): as tall as the mosaic needs.
+      const P = resolvePage(m.page);
+      const contentHeight = P.height ? null : P.margin[0] + P.margin[2] + (P.width - P.margin[1] - P.margin[3]) * (plain.height / Math.max(1, plain.width));
+      const r = renderPage(P, {
+        contentHeight,
         panels: m.panels.map((p) => p.svg),
+        panelResults: m.panels.map((p) => p.results || []),
         mosaic: plain.svg,
         images: m.pictures || {},
         qr: qrLib ? (url) => qrPath(qrMatrix(qrLib, url), 4) : null,
@@ -801,6 +806,10 @@ export function initInfographicPanel(hooks = {}) {
       busy = true;
       try { return await runSheets(opts); } finally { busy = false; }
     },
+    /** Undo or redo on a designed page (true when it did something). */
+    pageHistory: (dir) => (mosaic.posterOn && mosaic.page ? pageEditor.travel(dir) : false),
+    /** A designed page is on screen (Ctrl+Z goes to its history). */
+    pageActive: () => !!(mosaic.posterOn && mosaic.page),
     /** Exports with these settings; poster: with the poster around it or not. */
     exportAs: ({ format, name, transparent, poster = false, dpi, widthCm }) => exportNow({ format, name, transparent, poster: poster && !!mosaic.poster, dpi, widthCm }),
   };

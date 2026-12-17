@@ -29,7 +29,9 @@
 //                   caption, credit, alt
 //         panel     panel: 1 (its number), letter: true
 //         mosaic    the panels laid out as the infographic's mosaic
-//         key       value, unit, label (a result in big type)
+//         key       value, unit, label (a result in big type); or from: { panel, op,
+//                   key, series }: taken from that panel's results, redrawn
+//                   with them (value ± its standard error, rounded to it)
 //         qr        url, caption
 //         shape     shape: box | line | divider, color, width
 //
@@ -220,6 +222,45 @@ function resolveBlock(b, i) {
   return out;
 }
 
+// ── Results on the page ──
+
+/**
+ * The results of a panel, flat: one entry per estimated quantity
+ * ({ op, step, column, series, key, value, stderr, unit }). Tables and
+ * curves are left out: a key number is one value.
+ */
+export function flattenResults(results = [], seriesOf = (c) => (c === null || c === undefined ? '' : `Col ${c}`)) {
+  const out = [];
+  for (const r of results) {
+    const values = r?.result?.values || {};
+    for (const [key, v] of Object.entries(values)) {
+      const est = v && typeof v === 'object' && !Array.isArray(v) && Number.isFinite(v.value) ? v : (Number.isFinite(v) ? { value: v } : null);
+      if (!est) continue;
+      out.push({ op: r.op, step: r.step, column: r.column ?? null, series: seriesOf(r.column), key, value: est.value, stderr: Number.isFinite(est.stderr) ? est.stderr : null, unit: est.unit || null });
+    }
+  }
+  return out;
+}
+
+/** A value with its standard error, both rounded to the error's first significant digits (2 when it starts with 1). */
+export function formatEstimate(value, stderr = null) {
+  if (!Number.isFinite(value)) return '—';
+  if (!(stderr > 0)) return String(Number(value.toPrecision(4)));
+  const mag = Math.floor(Math.log10(stderr));
+  const lead = Math.floor(stderr / 10 ** mag);
+  const dec = Math.max(0, -(mag - (lead === 1 ? 1 : 0)));
+  if (dec > 12 || Math.abs(value) >= 1e6) return `${value.toExponential(2)} ± ${stderr.toExponential(1)}`;
+  return `${value.toFixed(dec)} ± ${stderr.toFixed(dec)}`;
+}
+
+/** The result a key block is bound to (from: { panel, op, key, series }), or null. */
+export function boundResult(from, panelResults = []) {
+  if (!from || typeof from !== 'object' || !from.key) return null;
+  const list = panelResults[Math.max(1, Math.round(Number(from.panel) || 1)) - 1] || [];
+  const hits = list.filter((r) => r.key === from.key && (!from.op || r.op === from.op) && (!from.series || r.series === from.series));
+  return hits[0] || null;
+}
+
 // ── Geometry ──
 
 /** The page's areas, in mm from the trim's top-left corner. */
@@ -316,6 +357,7 @@ const FONTS = {
  *   mosaic    svg string     the panels laid out (a block `mosaic`)
  *   images    { name: { href, width, height } }   pictures of the folder, by file name
  *   qr        (url) => { d, size }   the QR's path (services/qr.js), or null
+ *   panelResults  [[flattenResults…]]   each panel's results, for key blocks bound to them
  *   measure   (text, px) => width
  *   fontStack (font) => CSS font-family
  *   contentHeight  mm, for a page whose height is free (a journal figure)
@@ -466,7 +508,13 @@ export function renderPage(rawPage, ctx = {}) {
     } else if (b.type === 'key') {
       const st = page.theme.styles.key;
       const lab = page.theme.styles.label;
-      const value = `${b.value ?? ''}${b.unit ? ` ${b.unit}` : ''}`;
+      // Bound to a panel's result: its value now, with its error.
+      let shownValue = b.value ?? '', unit = b.unit;
+      if (b.from) {
+        const r = boundResult(b.from, ctx.panelResults);
+        if (r) { shownValue = formatEstimate(r.value, r.stderr); unit = b.unit || r.unit || ''; } else say('PAGE_KEY_UNBOUND', { key: b.from.key || '', panel: b.from.panel || 1 });
+      }
+      const value = `${shownValue}${unit ? ` ${unit}` : ''}`;
       let vPx = ptPx(finite(b.size, st.size));
       const wv = measure(plainText(value), vPx) * 1.06;
       if (wv > L(inner.w)) vPx *= L(inner.w) / wv;

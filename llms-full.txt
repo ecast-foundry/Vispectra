@@ -2135,6 +2135,18 @@ and the QR are kept as they were.
 
   Each check has **Show** and, where it can, **Fix it**.
 
+- **Start from** a ready page: an A0 poster in three columns, an A0
+  landscape poster in four, a poster with one message, the graphical
+  abstract, a journal figure at double-column width, a 16:9 slide. Each
+  block's text says what goes there. Your title, authors, logo and panels
+  are kept, and the key number comes bound to a result.
+- **A key number from the results.** Its **Value** can be any result of a
+  panel (a band gap, a peak position, a fit's parameter). It shows the
+  value ± its standard error, rounded to the error, and it is redrawn
+  whenever the panel is. If the result disappears, the checks say so.
+- **Undo and redo** every change of the page: the panel's buttons, or
+  Ctrl+Z and Ctrl+Shift+Z in the Infographic mode.
+
 The PDF comes out at real size: an A0 page is an A0 PDF. In the YAML, the
 page is a `page:` section with its blocks. Pictures go by their file name,
 and the folder (.zip) carries them:
@@ -2147,7 +2159,7 @@ page:
   blocks:
     - {type: text, style: title, text: "Nitrogen-doped TiO_2", at: {col: 1, row: 1, cols: 3, rows: 2}}
     - {type: mosaic, at: {col: 1, row: 3, cols: 3, rows: 14}}
-    - {type: key, label: "E_g (N-TiO_2)", value: "2.93 ± 0.02", unit: eV, at: {col: 1, row: 17, cols: 1, rows: 3}}
+    - {type: key, label: "E_g (N-TiO_2)", from: {panel: 2, op: bandgap.tauc, key: band_gap, series: N-TiO2}, at: {col: 1, row: 17, cols: 1, rows: 3}}
     - {type: picture, src: logo.png, alt: "Lab logo", at: {col: 3, row: 22, cols: 1, rows: 3}}
 ```
 

@@ -133,6 +133,19 @@ notas, el logo y el QR se conservan como estaban.
 
   Cada aviso tiene **Mostrar** y, donde se puede, **Arreglar**.
 
+- **Empezar con** una página lista: cartel A0 a tres columnas, cartel A0
+  horizontal a cuatro, cartel de un solo mensaje, resumen gráfico, figura
+  de revista a doble columna, diapositiva 16:9. El texto de cada bloque
+  dice qué va ahí. Se conservan tu título, autores, logo y paneles, y el
+  número clave llega enlazado a un resultado.
+- **Un número clave tomado de los resultados.** Su **Valor** puede ser
+  cualquier resultado de un panel (un band gap, la posición de un pico, un
+  parámetro de ajuste). Muestra el valor ± su error estándar, redondeado
+  al error, y se redibuja cada vez que el panel se redibuja. Si el
+  resultado desaparece, la revisión lo avisa.
+- **Deshacer y rehacer** cada cambio de la página: los botones del panel,
+  o Ctrl+Z y Ctrl+Mayús+Z en el modo Infografía.
+
 El PDF sale a tamaño real: una página A0 es un PDF A0. En el YAML, la
 página es una sección `page:` con sus bloques. Las imágenes van por su
 nombre de archivo, y la carpeta (.zip) las lleva. El ejemplo está en la

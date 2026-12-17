@@ -869,14 +869,16 @@ grid, blocks, theme, checks and drawing; pure, tested) and
 `ui/pageEditor.js` (the side panel and the canvas: pick, drag, resize,
 nudge; checks with Show and Fix it). Blocks: text (paragraphs, bullets,
 shrink to fit), picture (contain/cover, caption, alt; dpi checked),
-panel, mosaic, key number (typed; bound to results next), QR, shape. The
-PDF at real size. Still to do from the lists above: a layout grid's
+panel, mosaic, key number (typed, or bound to a panel's result: value ±
+error, redrawn with it), QR, shape. Undo/redo of the page. Six ready
+pages (A0 three columns, A0 landscape, one message, graphical abstract,
+journal double column, 16:9 slide). The PDF at real size. Still to do from the lists above: a layout grid's
 guides and baseline grid, gradients and pictures in the editor (the YAML
 takes them), preview at viewing distance, tables, structures and
 equations, authors with affiliations, references, align/distribute,
-group, lock, undo, flowing sections, master parts, named styles edited
+group, lock, flowing sections, master parts, named styles edited
 in the panel, more fonts, palettes and colour-blind preview, tiles and
-per-panel export, the templates rebuilt on blocks.
+per-panel export, the infographic templates rebuilt on blocks.
 
 **Decided 2026-12-16:**
 - The grid first, free placement (in mm) allowed; both in the YAML.

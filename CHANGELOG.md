@@ -29,6 +29,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (small text, panels' text at print size, overflow, low dpi, off the
   safe area, overlaps, contrast, alt text) with Show and Fix it. The PDF
   at real size; `page:` in the infographic's YAML.
+- **Ready pages, key numbers from the results, undo on the page.** Six
+  pages to start from (A0 posters in three or four columns, one message,
+  graphical abstract, journal double column, 16:9 slide). A key number
+  can be bound to any result of a panel: value ± standard error, rounded
+  to the error, redrawn with the panel. Each panel keeps its results.
+  Undo and redo of every change of the page.
 - **The record: what each function did.** A Record tab beside Treatment
   and Results shows, for every step as it runs, its parameters (written or
   by default), each curve in and out, how much it moved (with a small line

@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = 'e16930d23cbc';
+const VERSION = '52d7206197bd';
 const SHELL = [
   './',
   'index.html',
@@ -106,6 +106,7 @@ const SHELL = [
   'src/ui/phonePanel.js',
   'src/ui/helpCard.js',
   'src/ui/auditPanel.js',
+  'src/services/page.js',
   'src/ui/texToolbar.js',
   'src/chem/structures.js',
   'src/ui/history.js',
@@ -153,7 +154,6 @@ const SHELL = [
   'src/services/safeRegex.js',
   'src/plot/legendLayout.js',
   'src/services/sheets.js',
-  'src/services/page.js',
   'src/ui/pageEditor.js',
   'src/services/tryCases.js',
   'src/plot/annotations.js',
@@ -209,6 +209,7 @@ const SHELL = [
   'src/science/series/titration.js',
   'src/science/core/stats.js',
   'src/science/core/constants.js',
+  'src/services/pageTemplates.js',
   'src/science/core/linalg/qr.js',
   'src/science/core/grid.js',
   'src/science/core/interp.js',

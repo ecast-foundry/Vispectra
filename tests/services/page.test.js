@@ -81,3 +81,38 @@ test("today's poster becomes blocks: title, mosaic, notes, footer, QR", () => {
   assert.match(r.svg, /<svg/);
   assert.ok(!r.problems.some((q) => q.severity === 'error'), JSON.stringify(r.problems.filter((q) => q.severity === 'error')));
 });
+
+test('a key number bound to a panel result: value ± error rounded to the error, redrawn with new results', async () => {
+  const { flattenResults, formatEstimate, boundResult } = await import('../../src/services/page.js');
+  assert.equal(formatEstimate(3.21234, 0.0234), '3.21 ± 0.02');
+  assert.equal(formatEstimate(3.21234, 0.0134), '3.212 ± 0.013');
+  assert.equal(formatEstimate(3.21234, 0.234), '3.2 ± 0.2');
+  assert.equal(formatEstimate(1234.5, 12), '1235 ± 12');
+  assert.equal(formatEstimate(2.5), '2.5');
+  const results = flattenResults([{ op: 'bandgap.tauc', step: 1, column: 2, result: { values: { band_gap: { value: 2.931, stderr: 0.014, unit: 'eV' }, r2: 0.998, points: [1, 2] } } }], (c) => `S${c}`);
+  assert.deepEqual(results.map((r) => r.key), ['band_gap', 'r2']);
+  const from = { panel: 1, op: 'bandgap.tauc', key: 'band_gap', series: 'S2' };
+  assert.equal(boundResult(from, [results]).value, 2.931);
+  const page = { format: 'a4', blocks: [{ type: 'key', from, label: 'E_g', at: { col: 1, row: 1, cols: 3, rows: 3 } }] };
+  assert.match(renderPage(page, { panelResults: [results] }).svg, /2\.931 ± 0\.014 eV/);
+  const moved = flattenResults([{ op: 'bandgap.tauc', column: 2, result: { values: { band_gap: { value: 3.05, stderr: 0.02, unit: 'eV' } } } }], (c) => `S${c}`);
+  assert.match(renderPage(page, { panelResults: [moved] }).svg, /3\.05 ± 0\.02 eV/);
+  assert.ok(renderPage(page, { panelResults: [[]] }).problems.some((q) => q.code === 'PAGE_KEY_UNBOUND'));
+});
+
+test('page templates: each draws without errors, keeps the title, binds its key number, fits its format', async () => {
+  const { pageTemplate, PAGE_TEMPLATE_IDS, firstResultOf } = await import('../../src/services/pageTemplates.js');
+  const panels = [{ results: [] }, { results: [{ op: 'bandgap.tauc', key: 'band_gap', series: 'S', value: 2.9, stderr: 0.01, unit: 'eV' }] }];
+  const from = firstResultOf(panels);
+  assert.deepEqual(from, { panel: 2, op: 'bandgap.tauc', key: 'band_gap', series: 'S' });
+  const svg = '<svg viewBox="0 0 800 500" width="800" height="500"><text font-size="12px">1</text></svg>';
+  const panelResults = [[], [{ op: 'bandgap.tauc', key: 'band_gap', series: 'S', value: 2.9, stderr: 0.01, unit: 'eV' }]];
+  for (const id of PAGE_TEMPLATE_IDS) {
+    const page = pageTemplate(id, { say: (k) => k, panels: 2, firstResult: from, keep: { title: 'My title' } });
+    const r = renderPage(page, { panels: [svg, svg], mosaic: svg, panelResults, contentHeight: 120, qr: () => ({ d: 'M0 0h1v1h-1z', size: 1 }) });
+    assert.ok(!r.problems.some((q) => q.severity === 'error' && q.code !== 'PAGE_QR_MISSING'), `${id}: ${JSON.stringify(r.problems.filter((q) => q.severity === 'error'))}`);
+    assert.ok(!r.problems.some((q) => q.code === 'PAGE_OUTSIDE_PAGE' || q.code === 'PAGE_OVERLAP'), `${id}: ${JSON.stringify(r.problems.filter((q) => ['PAGE_OUTSIDE_PAGE', 'PAGE_OVERLAP'].includes(q.code)))}`);
+    if (page.blocks.some((b) => b.type === 'key')) assert.match(r.svg, /2\.900 ± 0\.010|2\.90 ± 0\.01/, id);
+    if (id.startsWith('poster')) assert.match(r.svg, /My title/, id);
+  }
+});

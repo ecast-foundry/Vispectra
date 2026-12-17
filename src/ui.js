@@ -72,6 +72,7 @@ import { setDirectEditHooks } from './plot/directEdit.js';
 import { initPhonePanel } from './ui/phonePanel.js';
 import { initHelpCard, helpDocShown } from './ui/helpCard.js';
 import { initAuditPanel } from './ui/auditPanel.js';
+import { flattenResults } from './services/page.js';
 import { observeTexFields } from './ui/texToolbar.js';
 import { loadChem } from './chem/structures.js';
 import { createHistory, historySnapshot } from './ui/history.js';
@@ -729,6 +730,11 @@ export function initUI(procesarFn, graficarFn) {
     const k = e.key.toLowerCase();
     if (mod && !e.altKey && k === 'z' && !typing(e.target)) {
       e.preventDefault();
+      // In the Infographic, a designed page has its own history.
+      if (currentMode() === 'infographic' && mosaicPanel?.pageActive?.()) {
+        mosaicPanel.pageHistory(e.shiftKey ? 'redo' : 'undo');
+        return;
+      }
       restoreSnapshot(e.shiftKey ? history.redo() : history.undo());
     } else if (mod && !e.altKey && k === 'y' && !typing(e.target)) {
       e.preventDefault();
@@ -2110,6 +2116,8 @@ export function initUI(procesarFn, graficarFn) {
         })(),
         svg: serialize(svg),
         entries: (state.lastLegendEntries || []).map((e) => ({ ...e })),
+        // Its results (value ± error), for the page's key numbers bound to them.
+        results: lastRun ? flattenResults(lastRun.full.results, (c) => (c === null || c === undefined ? '' : seriesLabel(c))) : [],
         samples: [...new Set(getActiveYIndices().map((i) => state.seriesConfig[i]?.linkedSample).filter(Boolean))],
       };
       panel.svgBare = panel.svg;

@@ -10,23 +10,49 @@
 //     the grid it snaps to cells, free it moves in mm; the arrow keys nudge
 //     it, Delete removes it;
 //   - the checks before printing, each with "show me" and, where it can,
-//     "fix it".
+//     "fix it";
+//   - undo and redo of every change to the page (its own history:
+//     Ctrl+Z / Ctrl+Shift+Z in the Infographic mode, and the panel's buttons).
 // Everything lives in mosaic.page (saved in the infographic's YAML);
 // pictures in mosaic.pictures, by file name (the folder carries them).
 // ============================================================
 import { t, hasTranslation } from '../i18n.js';
 import { h } from '../util/dom.js';
 import {
-  PAGE_FORMATS, PAGE_FORMAT_IDS, TEXT_STYLES, MM_TO_PX, resolvePage, pageAreas, snapToGrid, posterToPage,
+  PAGE_FORMATS, PAGE_FORMAT_IDS, TEXT_STYLES, MM_TO_PX, resolvePage, pageAreas, snapToGrid, posterToPage, formatEstimate,
 } from '../services/page.js';
 import { linkFor } from '../services/link.js';
 import { PUBLIC_URL } from '../services/qr.js';
+import { createHistory } from './history.js';
+import { pageTemplate, PAGE_TEMPLATE_IDS, firstResultOf } from '../services/pageTemplates.js';
 
 const KINDS = ['poster', 'sheet', 'slide', 'journal', 'abstract'];
 const ADDABLE = ['text', 'picture', 'panel', 'mosaic', 'key', 'qr', 'shape'];
 
-export function initPageEditor({ get, changed, typed, redraw, sizeNow, pictureFromFile, needQr, letter }) {
+export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, redraw, sizeNow, pictureFromFile, needQr, letter }) {
   let selected = null;     // id of the selected block
+  // ── History: the page as JSON after every change ──
+  const hist = createHistory({ limit: 200 });
+  let histFor = null;
+  const snap = () => JSON.stringify(get().page);
+  const ensureHist = () => { if (get().page && histFor !== get().page) { histFor = get().page; hist.reset(snap()); } };
+  let typing = null;
+  // A change: drawn, and kept in the history.
+  const changed = () => { ensureHist(); hist.record(snap()); redrawAll(); };
+  // Typing: drawn after a pause, kept as one step.
+  const typed = () => { redrawSoon(); clearTimeout(typing); typing = setTimeout(() => { ensureHist(); hist.record(snap()); }, 700); };
+  function travel(dir) {
+    ensureHist();
+    clearTimeout(typing);
+    hist.record(snap());
+    const s = dir === 'redo' ? hist.redo() : hist.undo();
+    if (!s) return false;
+    get().page = JSON.parse(s);
+    histFor = get().page;
+    if (selected && !(get().page.blocks || []).some((b) => b.id === selected)) selected = null;
+    redrawAll();
+    return true;
+  }
   let problems = [];       // the checks of the last drawing
   let lastResult = null;
 
@@ -80,14 +106,41 @@ export function initPageEditor({ get, changed, typed, redraw, sizeNow, pictureFr
     if (ps.logo) m.pictures = { ...(m.pictures || {}), [ps.logo.name]: { href: ps.logo.href, width: 0, height: 0 } };
     ensureIds();
     selected = null;
+    histFor = null;
+    ensureHist();
+    needQr();
+    redrawAll();
+  }
+  function applyTemplate(id) {
+    const m = get();
+    const titleBlock = blocks().find((b) => b.type === 'text' && b.style === 'title');
+    const logoBlock = blocks().find((b) => b.type === 'picture' && /logo/i.test(`${b.alt || ''} ${b.src || ''}`));
+    const next = pageTemplate(id, {
+      say: (k) => t(k),
+      panels: m.panels.length,
+      firstResult: firstResultOf(m.panels),
+      keep: { title: titleBlock?.text || m.poster?.title || '', authors: m.poster?.authors || '', logo: logoBlock?.src || m.poster?.logo?.name || '' },
+    });
+    const url = m.deposit ? linkFor(PUBLIC_URL, m.deposit) : '';
+    next.blocks.forEach((b, i) => {
+      b.id = `b${i + 1}`;
+      if (b.type === 'qr' && !b.url) b.url = url;
+      // A bound key number says what it is: the result's name, and its series when there are several.
+      if (b.type === 'key' && b.from && !b.label) b.label = `${hasTranslation(`sci.result.${b.from.key}`) ? t(`sci.result.${b.from.key}`) : b.from.key}${b.from.series ? ` (${b.from.series})` : ''}`;
+    });
+    if (!url) next.blocks = next.blocks.filter((b) => b.type !== 'qr');
+    m.page = { ...next };
+    selected = null;
     needQr();
     changed();
   }
+
   function backToPoster() {
     if (!window.confirm(t('page_back_confirm'))) return;
     get().page = null;
     selected = null;
-    changed();
+    histFor = null;
+    redrawAll();
   }
 
   // ── Blocks ──
@@ -132,7 +185,7 @@ export function initPageEditor({ get, changed, typed, redraw, sizeNow, pictureFr
   }
   function select(id) {
     selected = id;
-    changed();
+    redrawAll();
   }
 
   /** "Fix it": what a check suggests, applied to its block. */
@@ -168,7 +221,10 @@ export function initPageEditor({ get, changed, typed, redraw, sizeNow, pictureFr
       else { p.format = fmt.value; delete p.width; delete p.height; delete p.unit; delete p.orientation; }
       changed();
     });
-    const out = [heading('page_title'), row(t('page_format'), fmt)];
+    // A ready page to start from: replaces the blocks (undo brings them back).
+    const tpl = h('select', {}, h('option', { value: '' }, t('page_template_pick')), ...PAGE_TEMPLATE_IDS.map((id) => h('option', { value: id }, t(`page_template_${id}`))));
+    tpl.addEventListener('change', () => { if (tpl.value) applyTemplate(tpl.value); });
+    const out = [heading('page_title'), row(t('page_template'), tpl, t('page_template_help')), row(t('page_format'), fmt)];
     const f = PAGE_FORMATS[p.format];
     if (f && f.size[1] !== null) {
       out.push(row(t('page_orientation'), sel(['portrait', 'landscape'], r.width > (r.height ?? 0) ? 'landscape' : 'portrait', (v) => { p.orientation = v; }, (v) => t(`page_orientation_${v}`))));
@@ -279,9 +335,27 @@ export function initPageEditor({ get, changed, typed, redraw, sizeNow, pictureFr
       out.push(row(t('page_panel'), sel(Array.from({ length: n }, (_, k) => k + 1), b.panel || 1, (v) => { b.panel = Number(v); }, (v) => letter(v - 1))));
     }
     if (b.type === 'key') {
+      // From a panel's results (redrawn with them), or typed.
+      const opts = [];
+      get().panels.forEach((p, k) => (p.results || []).forEach((r) => opts.push({ panel: k + 1, op: r.op, key: r.key, series: r.series, r })));
+      const keyOf = (o) => JSON.stringify([o.panel, o.op, o.key, o.series || '']);
+      const fromSel = h('select', {},
+        h('option', { value: '' }, t('page_key_typed')),
+        ...opts.map((o) => h('option', { value: keyOf(o) }, `${letter(o.panel - 1)} ${hasTranslation(`sci.op.${o.op}`) ? t(`sci.op.${o.op}`) : o.op} · ${hasTranslation(`sci.result.${o.key}`) ? t(`sci.result.${o.key}`) : o.key}${o.series ? ` · ${o.series}` : ''} = ${formatEstimate(o.r.value, o.r.stderr)}${o.r.unit ? ` ${o.r.unit}` : ''}`)));
+      fromSel.value = b.from ? JSON.stringify([b.from.panel || 1, b.from.op || '', b.from.key, b.from.series || '']) : '';
+      fromSel.addEventListener('change', () => {
+        if (!fromSel.value) delete b.from;
+        else {
+          const [panel, op, key, series] = JSON.parse(fromSel.value);
+          b.from = { panel, op, key, ...(series ? { series } : {}) };
+          if (!b.label) b.label = hasTranslation(`sci.result.${key}`) ? t(`sci.result.${key}`) : key;
+        }
+        changed();
+      });
+      out.push(row(t('page_key_from'), fromSel));
       out.push(row(t('page_key_label'), textIn(b.label, (v) => { b.label = v; })),
-        h('div', { class: 'field-pair' }, row(t('page_key_value'), textIn(b.value, (v) => { b.value = v; })), row(t('page_key_unit'), textIn(b.unit, (v) => { b.unit = v; }))),
-        h('div', { class: 'sci-note' }, t('page_key_help')));
+        h('div', { class: 'field-pair' }, b.from ? null : row(t('page_key_value'), textIn(b.value, (v) => { b.value = v; })), row(t('page_key_unit'), textIn(b.unit, (v) => { b.unit = v; }, { placeholder: b.from ? t('page_key_unit_auto') : '' }))),
+        h('div', { class: 'sci-note' }, t(b.from ? 'page_key_bound_help' : (opts.length ? 'page_key_help' : 'page_key_none'))));
     }
     if (b.type === 'qr') {
       out.push(row(t('page_qr_url'), textIn(b.url, (v) => { b.url = v; }, { placeholder: 'https://…' })), row(t('page_caption'), textIn(b.caption, (v) => { b.caption = v; })));
@@ -422,7 +496,15 @@ export function initPageEditor({ get, changed, typed, redraw, sizeNow, pictureFr
   return {
     convert,
     attach,
-    side: () => [...pageSection(), ...blocksSection(), ...checksSection()],
+    side: () => {
+      ensureHist();
+      const undoBar = h('div', { class: 'samples-panel__actions page-undo' },
+        h('button', { type: 'button', class: 'btn-secondary', disabled: !hist.canUndo(), title: 'Ctrl+Z', onclick: () => travel('undo') }, t('page_undo')),
+        h('button', { type: 'button', class: 'btn-secondary', disabled: !hist.canRedo(), title: 'Ctrl+Shift+Z', onclick: () => travel('redo') }, t('page_redo')));
+      return [...pageSection(), undoBar, ...blocksSection(), ...checksSection()];
+    },
+    /** Undo ('undo') or redo ('redo') a change of the page; false when there is none. */
+    travel,
     selected: () => selected,
   };
 }

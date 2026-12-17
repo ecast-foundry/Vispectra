@@ -131,6 +131,19 @@ logo e o QR ficam como estavam.
 
   Cada aviso tem **Mostrar** e, quando dá, **Corrigir**.
 
+- **Começar com** uma página pronta: pôster A0 em três colunas, pôster A0
+  paisagem em quatro, pôster de uma só mensagem, resumo gráfico, figura
+  de revista em coluna dupla, slide 16:9. O texto de cada bloco diz o que
+  vai ali. Seu título, autores, logo e painéis ficam, e o número-chave já
+  vem ligado a um resultado.
+- **Um número-chave tirado dos resultados.** Seu **Valor** pode ser
+  qualquer resultado de um painel (um band gap, a posição de um pico, um
+  parâmetro de ajuste). Mostra o valor ± seu erro padrão, arredondado ao
+  erro, e é redesenhado sempre que o painel é. Se o resultado sumir, a
+  revisão avisa.
+- **Desfazer e refazer** cada mudança da página: os botões do painel, ou
+  Ctrl+Z e Ctrl+Shift+Z no modo Infográfico.
+
 O PDF sai em tamanho real: uma página A0 é um PDF A0. No YAML, a página é
 uma seção `page:` com seus blocos. As imagens vão pelo nome do arquivo, e a
 pasta (.zip) as leva. O exemplo está na versão em inglês desta página.
