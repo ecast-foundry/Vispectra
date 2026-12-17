@@ -9,6 +9,7 @@
 # p = 0.0007; fotólisis 0.0040 y oscuridad 0.0003 min⁻¹, como se hicieron.
 # Cuidado: un colorante bajo luz visible puede decolorarse por sensibilización y no por el
 # catalizador; con illumination: visible Vispectra lo advierte. Confírmalo con una sonda incolora.
+vispectra: 1
 recipe:
   name: Fotocatálisis — comparar catalizadores
   description: k por corrida con réplicas y controles; la diferencia con su prueba.

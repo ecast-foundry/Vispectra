@@ -59,6 +59,20 @@ se aplica nada sin tu clic.
 Las unidades importan: algunas operaciones (band gap, Kubelka–Munk,
 conversiones) solo tienen sentido con las unidades correctas.
 
+Las unidades también dicen la **técnica** (UV-Vis, reflectancia difusa,
+fluorescencia, IR, Raman, DRX, XPS, electroquímica), y con ella Vispectra
+revisa los valores. Avisa cuando:
+
+- X cae más allá de lo que cubre la técnica: números de onda leídos como
+  nm, por ejemplo;
+- la absorbancia pasa de 3, donde la luz parásita aplana las bandas;
+- la absorbancia baja del blanco;
+- el %T o el %R sale de 0–100.
+
+También ofrece los ejes usuales de la técnica: la energía de enlace y el
+número de onda del IR de derecha a izquierda, «Desplazamiento Raman» en vez
+de «Número de onda». **Usar** los aplica; nada cambia sin tu clic.
+
 ## 4. Trata los datos
 
 A la derecha, en **Tratamiento**, las operaciones están ordenadas como una

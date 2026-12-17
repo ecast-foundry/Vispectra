@@ -15,6 +15,7 @@
 // ============================================================
 import { cleanDoi, linkFor, appLinkFor } from './link.js';
 import { zenodoId } from './remote.js';
+import { RECIPE_FORMAT } from './recipe.js';
 
 export const RECIPE_FILE = 'vispectra.yaml';
 
@@ -40,6 +41,7 @@ export function packDoi(text) {
 export function packRecipe(config, { name = '', description = '', files = [], doi = '' } = {}) {
   const { version: _v, ...rest } = config || {};
   return {
+    vispectra: RECIPE_FORMAT,
     recipe: { name: name || 'Vispectra', ...(description ? { description } : {}) },
     ...rest,
     files: files.map((f) => ({ name: f.name, ...(Number.isFinite(f.size) ? { size: f.size } : {}), sha256: f.sha256 })),

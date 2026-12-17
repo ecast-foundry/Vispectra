@@ -1,5 +1,6 @@
 # Sólo formato y exportación: la figura lista para una revista.
 # Sirve con cualquier archivo y cualquier tratamiento.
+vispectra: 1
 recipe:
   name: Figura una columna
 

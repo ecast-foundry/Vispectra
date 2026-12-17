@@ -7,6 +7,7 @@
 # Resultado: apaga fuerte (F₀/F = 11 a 100 mM), pero no en línea recta. Vispectra avisa que la serie se dobla
 # y que las dos soluciones «50» quedan muy arriba de la recta (50 mM: +38 %), mucho más de lo que dispersan sus réplicas.
 # Sin ellas (quítalas de «columns»), la recta da K_SV ≈ 100 M⁻¹ con una curva hacia arriba.
+vispectra: 1
 recipe:
   name: Fluorescencia — Stern–Volmer con una serie real
   description: F₀/F contra [4-etilanisol] de 1 a 100 mM; K_SV, curvatura y qué concentración no cuadra.

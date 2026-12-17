@@ -3,6 +3,7 @@
 # Resultado: de ida, la corriente sigue subiendo hasta el potencial de inversión (0.85 V): no hay pico anódico,
 # y Vispectra lo dice en vez de tomar el extremo como pico. De regreso hay un pico catódico cerca de 0.62 V.
 # Para ver el pico anódico habría que barrer más lejos.
+vispectra: 1
 recipe:
   name: CV — colorante en THF
   description: Picos de una voltametría de un colorante; dice cuál falta y por qué.

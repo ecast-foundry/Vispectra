@@ -245,7 +245,7 @@ test('exportPlan: format, size and a name from the file and the recipe', () => {
 test('stateToRecipe: what is shared (units, treatment, style), not the zoom or column indices', () => {
   const config = { version: 2, data: { x_unit: 'nm' }, pipeline: [{ type: 'normalize.max' }], axis: { x: { label: 'λ' }, y: {} }, graph: { fontFamily: 'cm' }, frame: { width: 400 }, view: { minX: 1 }, columns: { x: 3 } };
   const r = stateToRecipe(config, { name: 'Mine', xName: 'Wavelength (nm)' });
-  assert.deepEqual(Object.keys(r), ['recipe', 'columns', 'data', 'pipeline', 'axis', 'graph', 'frame']);
+  assert.deepEqual(Object.keys(r), ['vispectra', 'recipe', 'columns', 'data', 'pipeline', 'axis', 'graph', 'frame']);
   assert.equal(r.columns.x.match, '^Wavelength \\(nm\\)$');
   assert.ok(matcher(r.columns.x.match)('Wavelength (nm)'));
   assert.equal(isRecipe(r), true);
@@ -302,4 +302,21 @@ test('recipe: layout apply|keep is read, anything else is left to the question',
   assert.equal(parseRecipe('layout: keep\n').layout, 'keep');
   assert.equal(parseRecipe('layout: maybe\nrecipe: {name: x}\n').layout, null);
   assert.ok(parseRecipe('layout: apply\n').contents.includes('layout'));
+});
+
+test('recipe format: written as vispectra: 1, read by its number, a newer one applied and said', async () => {
+  const { parseRecipe, stateToRecipe, RECIPE_FORMAT } = await import('../../src/services/recipe.js');
+  const { validateRecipe } = await import('../../src/services/recipeSchema.js');
+  const { packRecipe } = await import('../../src/services/pack.js');
+  assert.equal(RECIPE_FORMAT, 1);
+  assert.equal(stateToRecipe({ pipeline: [] }).vispectra, 1);
+  assert.equal(Object.keys(packRecipe({ version: 2, axis: {} }, { name: 'x' }))[0], 'vispectra');
+  assert.equal(parseRecipe('recipe: a\npipeline: []').format, 1);
+  assert.equal(parseRecipe('vispectra: 1\nrecipe: a').format, 1);
+  assert.deepEqual(validateRecipe({ vispectra: 1, recipe: 'a' }), []);
+  const newer = validateRecipe({ vispectra: 2, recipe: 'a', glow: true });
+  assert.equal(newer[0].code, 'RECIPE_NEWER_FORMAT');
+  assert.deepEqual(newer[0].params, { got: 2, known: 1 });
+  assert.ok(newer.some((p) => p.code === 'RECIPE_UNKNOWN_KEY'));
+  assert.equal(validateRecipe({ vispectra: 0 })[0].code, 'RECIPE_OUT_OF_RANGE');
 });

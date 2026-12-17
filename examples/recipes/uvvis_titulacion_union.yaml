@@ -7,6 +7,7 @@
 # Resultado: K = (1.23 ± 0.17)×10⁵ M⁻¹; el autor, con su propio análisis global, 1.14×10⁵ M⁻¹.
 # La prueba F contra «proteína + GDP sin complejo» dice que la unión se ve (p ≈ 10⁻⁷⁵).
 # Benesi–Hildebrand no aplica aquí: el GDP absorbe y no está en gran exceso.
+vispectra: 1
 recipe:
   name: Titulación UV-Vis — constante de unión 1:1 (global)
   description: K de asociación 1:1 con todos los espectros a la vez; prueba si la unión se ve.

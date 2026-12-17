@@ -29,7 +29,7 @@ import { PUBLIC_URL } from './services/qr.js';
 import { askLink, openShare, initLinkPanel } from './ui/linkPanel.js';
 import { makeZip } from './services/zip.js';
 import { archiveKind, unpack } from './services/archive.js';
-import { isExpectedName } from './services/expected.js';
+import { isExpectedName, pathOf, cleanPath } from './services/expected.js';
 import { MAX_BYTES } from './services/archive.js';
 import { zenodoId, zenodoApi, zenodoFilesOf, planDownloads, fetchFile, hostOf } from './services/remote.js';
 import { expectedFiles } from './services/recipe.js';
@@ -294,6 +294,16 @@ export function initUI(procesarFn, graficarFn) {
 
   const science = initSciencePanel({
     onChange: onSelectionChange,
+    // The technique's usual axis titles and direction, when accepted.
+    onAxisDefaults: ({ xLabel, yLabel, invertX }) => {
+      const ax = state.axisConfig;
+      applyConfigPatch({ axisConfig: {
+        x: { ...ax.x, ...(xLabel ? { label: xLabel } : {}), ...(invertX ? { invert: true } : {}) },
+        y: { ...ax.y, ...(yLabel ? { label: yLabel } : {}) },
+      } });
+      refreshPanels();
+      actualizarGrafico();
+    },
     onSelect: (i) => onStepSelected(i),
     // A normalization, baseline, derivative or conversion changes the y
     // scale: a zoomed y range would hide the curve, so y goes back to
@@ -329,6 +339,7 @@ export function initUI(procesarFn, graficarFn) {
     if (data && !uses(/^(kinetics|series)\./)) delete data.time_unit;
     if (data && !uses(/^calibration\./)) delete data.conc_unit;
     const redo = {
+      vispectra: recipe.vispectra,
       recipe: recipe.recipe,
       ...(from.columns || recipe.columns ? { columns: from.columns || recipe.columns } : {}),
       ...(from.times ? { times: from.times } : {}),
@@ -1153,8 +1164,10 @@ export function initUI(procesarFn, graficarFn) {
       const infos = [];
       for (const f of files) {
         const bytes = new Uint8Array(await f.arrayBuffer());
-        infos.push({ name: f.name, size: bytes.length, sha256: await sha256Hex(bytes) });
-        entries.push({ name: `${folder}/${f.name}`, bytes });
+        // With its folder, if it came in one (drs/blanco.csv): the recipe names it so.
+        const path = pathOf(f);
+        infos.push({ name: path, size: bytes.length, sha256: await sha256Hex(bytes) });
+        entries.push({ name: `${folder}/${path}`, bytes });
       }
       const recipe = packRecipe(stateToConfig(state), { name, files: infos, doi });
       entries.unshift({ name: `${folder}/${RECIPE_FILE}`, bytes: `# ${t('pack_yaml_header')}\n${stringifyYAML(recipe)}\n` });
@@ -1268,7 +1281,7 @@ export function initUI(procesarFn, graficarFn) {
       const file = files[idx[k]];
       setStatus('infographic.panel', { name, n: k + 1, total: info.panels.length, file: file.name });
       // per_file: the keys of the panel's recipe that change for this file.
-      const panel = await buildPanel(file, configForFile(info.panels[k].recipe, file.name), `${name} · ${panelLetter(k, info.mosaic.letters === 'none' ? '(a)' : info.mosaic.letters)}`);
+      const panel = await buildPanel(file, configForFile(info.panels[k].recipe, file.name, pathOf(file)), `${name} · ${panelLetter(k, info.mosaic.letters === 'none' ? '(a)' : info.mosaic.letters)}`);
       if (!panel) {
         setStatus('infographic.failed', { name, file: file.name }, { kind: 'error' });
         return;
@@ -1326,7 +1339,7 @@ export function initUI(procesarFn, graficarFn) {
     }
     if (!expected.length) expected = activeRecipe?.recipe.files || [];
     if (!expected.length) return out;
-    const kept = out.filter((f) => !unpacked.has(f) || /\.ya?ml$/i.test(f.name) || isExpectedName(expected, f.name));
+    const kept = out.filter((f) => !unpacked.has(f) || /\.ya?ml$/i.test(f.name) || isExpectedName(expected, f.name, pathOf(f)));
     const left = out.length - kept.length;
     if (left) setStatus('archive_left', { n: left });
     return kept;
@@ -1419,10 +1432,10 @@ export function initUI(procesarFn, graficarFn) {
           const f = await fetchFile(d.url, d.name, { limit: budget, viaApp });
           budget -= f.size;
           const got = archiveKind(f.name)
-            ? (await unpack(f, { want: (p, n) => isExpectedName(expected, n) })).files
+            ? (await unpack(f, { want: (p, n) => isExpectedName(expected, n, p) })).files
             : [f];
           for (const g of got) {
-            w.files = w.files.filter((x) => x.name !== g.name);
+            w.files = w.files.filter((x) => pathOf(x) !== pathOf(g));
             w.files.push(g);
           }
         } catch (err) {
@@ -1438,9 +1451,9 @@ export function initUI(procesarFn, graficarFn) {
   }
 
   /** The recipe for one file: its per_file keys merged in (services/route.js). */
-  function recipeEntryForFile(entry, fileName) {
+  function recipeEntryForFile(entry, fileName, filePath = fileName) {
     if (!entry?.config?.per_file) return entry;
-    return { ...entry, recipe: recipeFromConfig(configForFile(entry.config, fileName)), notes: [] };
+    return { ...entry, recipe: recipeFromConfig(configForFile(entry.config, fileName, filePath)), notes: [] };
   }
 
   /**
@@ -1451,7 +1464,7 @@ export function initUI(procesarFn, graficarFn) {
   async function routeAll() {
     const r = routing;
     const xOf = r.x || (r.x = new Map());
-    let routes = routeFiles(r.recipes, r.files.map((f) => ({ name: f.name, x: xOf.get(f.name) || null })));
+    let routes = routeFiles(r.recipes, r.files.map((f) => ({ name: f.name, path: pathOf(f), x: xOf.get(f.name) || null })));
     const unread = routes.filter((x) => !x.recipe && !xOf.has(x.name));
     for (const u of unread) {
       const file = r.files.find((f) => f.name === u.name);
@@ -1462,7 +1475,7 @@ export function initUI(procesarFn, graficarFn) {
         xOf.set(u.name, xs.length ? [Math.min(...xs), Math.max(...xs)] : null);
       } catch { xOf.set(u.name, null); }
     }
-    if (unread.length) routes = routeFiles(r.recipes, r.files.map((f) => ({ name: f.name, x: xOf.get(f.name) || null })));
+    if (unread.length) routes = routeFiles(r.recipes, r.files.map((f) => ({ name: f.name, path: pathOf(f), x: xOf.get(f.name) || null })));
     for (const x of routes) {
       if (r.choices.has(x.name)) { x.recipe = r.choices.get(x.name); x.by = x.recipe ? 'choice' : null; }
     }
@@ -1787,9 +1800,13 @@ export function initUI(procesarFn, graficarFn) {
     const entries = Array.from(dt.items || []).map((it) => it.webkitGetAsEntry?.()).filter(Boolean);
     if (!entries.length || !entries.some((e) => e.isDirectory)) return Array.from(dt.files || []);
     const out = [];
+    // Each file keeps its path inside the drop (drs/blanco.csv): a recipe
+    // may name files by folder. Only a name: never used on disk.
     const walk = async (entry) => {
       if (entry.isFile) {
-        out.push(await new Promise((res, rej) => entry.file(res, rej)));
+        const f = await new Promise((res, rej) => entry.file(res, rej));
+        try { Object.defineProperty(f, 'path', { value: cleanPath(entry.fullPath || f.name) }); } catch { /* frozen */ }
+        out.push(f);
       } else if (entry.isDirectory) {
         const reader = entry.createReader();
         let batch;
@@ -1800,7 +1817,7 @@ export function initUI(procesarFn, graficarFn) {
       }
     };
     for (const e of entries) await walk(e);
-    return out.sort((a, b) => a.name.localeCompare(b.name));
+    return out.sort((a, b) => pathOf(a).localeCompare(pathOf(b)));
   }
 
   // ── Process (automatic when a file arrives; the button re-runs it) ──
@@ -1915,7 +1932,7 @@ export function initUI(procesarFn, graficarFn) {
         resetView();
         // The active recipe picks the columns before the panel is built.
         // per_file: the keys of the recipe that change for this file.
-        const fileRecipe = activeRecipe ? recipeEntryForFile(activeRecipe, name) : null;
+        const fileRecipe = activeRecipe ? recipeEntryForFile(activeRecipe, name, pathOf(archivos[0])) : null;
         const recipeColumns = fileRecipe ? await chooseColumns(fileRecipe.recipe) : null;
 
         setStatus('status_loaded', { name, cols: finalColumns.length, rows: result.totalRows }, {

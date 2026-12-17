@@ -12,6 +12,7 @@
 # valor en su límite.
 layout: keep
 
+vispectra: 1
 recipe:
   name: XPS — Sn 3d desde VAMAS
   description: Archivo .vms de CasaXPS; carga corregida; doblete Sn 3d con anchos acotados.

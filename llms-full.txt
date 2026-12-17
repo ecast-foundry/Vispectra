@@ -4,7 +4,7 @@
 
 Base URL: https://ecast-foundry.github.io/Vispectra/
 
-Version 0.3.1. Open source (AGPL-3.0). Cite this version as DOI 10.5281/zenodo.23177821 (all versions: 10.5281/zenodo.23177821). App: https://ecast-foundry.github.io/Vispectra/ · Code: https://github.com/ecast-foundry/Vispectra
+Version 0.3.1. Open source (AGPL-3.0). Cite this version as DOI 10.5281/zenodo.25312915 (all versions: 10.5281/zenodo.23177821). App: https://ecast-foundry.github.io/Vispectra/ · Code: https://github.com/ecast-foundry/Vispectra
 
 ### What it reads
 
@@ -24,7 +24,7 @@ CSV, TSV, TXT, DAT, ASC, XY, PRN, Excel (.xlsx), JCAMP-DX, Galactic SPC, Thermo 
 There is no API to call and no server: the assistant writes YAML (a recipe), the user drops it on the app together with the data, and Vispectra applies it. To write one:
 
 1. Ask what the data are (technique, x unit, what y is) and what the user wants (a figure, a number, a batch).
-2. Write only the sections needed (every key is optional). The sections: `frame`, `axis`, `graph`, `columns`, `series`, `view`, `annotations`, `data`, `recipe`, `labels`, `times`, `layout`, `focus`, `highlight`, `expect`, `export`, `files`, `source`, `pipeline`, `per_file`. Each key with the values it takes: [recipe-keys.md](docs/recipe-keys.md).
+2. Write only the sections needed (every key is optional). The sections: `frame`, `axis`, `graph`, `columns`, `series`, `view`, `annotations`, `data`, `vispectra`, `recipe`, `labels`, `times`, `layout`, `focus`, `highlight`, `expect`, `export`, `files`, `source`, `pipeline`, `per_file`. Each key with the values it takes: [recipe-keys.md](docs/recipe-keys.md).
 3. Use only operation ids and parameters from [operations.md](docs/operations.md); check the whole recipe against [recipe.schema.json](docs/recipe.schema.json). Vispectra checks it again and lists what it could not follow, with a suggestion ("fontFamly → fontFamily").
 4. Give it as a `.yaml` file. The user drops it on the app with the data files (or a folder, or a .zip); it applies to every file opened after it.
 5. Read the results back: **Results → Copy summary** gives Markdown with the data, the steps in order, every result with its standard error and method, what Vispectra warned about, and the recipe that redoes it. When the user pastes one, explain what the numbers mean and whether the warnings matter, using the methods in [operations.md](docs/operations.md) and the science pages; to change something, return the recipe edited.
@@ -233,6 +233,20 @@ Nothing is applied without your click.
 Units matter: some operations (band gap, Kubelka–Munk, conversions) only
 make sense with the right units.
 
+The units also say the **technique** (UV-Vis, diffuse reflectance,
+fluorescence, IR, Raman, XRD, XPS, electrochemistry), and with it Vispectra
+checks the values. It warns when:
+
+- X lies beyond what the technique covers: wavenumbers read as nm, for
+  instance;
+- absorbance goes above 3, where stray light flattens the bands;
+- absorbance goes below the blank;
+- %T or %R falls outside 0–100.
+
+It also offers the technique's usual axes: binding energy and IR wavenumber
+drawn right to left, "Raman shift" instead of "Wavenumber". **Use** applies
+them; nothing changes without your click.
+
 ## 4. Process the data
 
 On the right, under **Treatment**, the operations are laid out like a
@@ -393,11 +407,17 @@ pipeline:
 ### `recipe`: name and description
 
 ```yaml
+vispectra: 1          # the recipe format; without it, 1
 recipe:
   name: UV-Vis kinetics
   description: Shown in the report of the top-bar chip.
   author: Photocatalysis lab
 ```
+
+`vispectra: 1` says which recipe format the recipe was written in; the
+recipes Vispectra writes carry it. When the format changes, old recipes are
+read by their number. A recipe from a newer Vispectra is still applied:
+what this one does not know is left out and listed in the recipe's check.
 
 ### `data`, `pipeline`, `axis`, `graph`, `frame`, `series`, `view`
 
@@ -540,6 +560,13 @@ all there. Each file is said to be the original ("same SHA-256") or not
 ("its SHA-256 or its size does not match"). They can come in several
 drops, or inside an archive; **Go on with those here** does not wait for
 the rest. A pattern without `count` takes every file that matches it.
+
+**Folders.** A name may carry its folder: `drs/blanco.csv` and
+`xrd/blanco.csv` are two files, and each goes to its own. A dropped folder,
+an archive and a package keep their folders (as names only, never used on
+disk). A file is found by its path, then by its name alone (a file
+downloaded on its own), then by its SHA-256. A pattern with a folder
+(`drs/*.csv`) takes the files of that folder, wherever it sits in the drop.
 
 **Downloading them.** When a missing file has a `url`, or the recipe's
 `source` is a Zenodo DOI, the panel offers **Download what is missing from
@@ -839,6 +866,10 @@ What the data are: units of X and the quantity in Y.
 - `y_quantity` (`absorbance` \| `transmittance_pct` \| `transmittance` \| `reflectance_pct` \| `reflectance` \| `kubelka_munk` \| `alpha` \| `epsilon` \| `intensity` \| `derivative` \| `tauc` \| `current` \| `unknown`): What Y is.
 - `time_unit` (`s` \| `min` \| `h`): Unit of the series' times.
 - `conc_unit` (`mol/L` \| `mmol/L` \| `µmol/L` \| `mg/L`): Unit of the series' concentrations.
+
+## `vispectra`
+
+The recipe format it was written in (1 today; without it, 1). A newer one is still applied, and what is not known is said. (integer (≥ 1))
 
 ## `recipe`
 
@@ -4310,6 +4341,7 @@ and the curve widths at once:
 # Band gap de un semiconductor en polvo por reflectancia difusa (DRS).
 # Ejemplo: examples/reflectance/public/drs_TiO2_300C_no_header_eu.csv
 # (TiO₂ calcinado a 300 °C; Kuzhir, Maltanava y Belko, 2025, CC BY 4.0).
+vispectra: 1
 recipe:
   name: Band gap por Tauc (DRS)
   description: Pasa %R a fracción, calcula Kubelka–Munk F(R) y ajusta Tauc con transición indirecta, cortando contra la línea base de la absorción bajo el gap (Makuła et al., 2018).
@@ -4329,6 +4361,7 @@ pipeline:
 ```yaml
 # Sólo formato y exportación: la figura lista para una revista.
 # Sirve con cualquier archivo y cualquier tratamiento.
+vispectra: 1
 recipe:
   name: Figura una columna
 
@@ -4349,6 +4382,7 @@ export:
 ```yaml
 # FTIR de películas poliméricas: ¿cuánto carbonilo produjo el envejecimiento?
 # Ejemplo: examples/ftir/synthetic/ftir_polymer_films_eu.csv (formato europeo, x decreciente)
+vispectra: 1
 recipe:
   name: FTIR — carbonilo
   description: Pasa %T a absorbancia, corrige la línea base, invierte el eje como es costumbre en IR y enfoca la banda de carbonilo.
@@ -4388,6 +4422,7 @@ highlight:
 # Ejemplo: examples/electrochemistry/synthetic/abstract_impedance_randles.csv
 # Nada de espectroscopía: demuestra que la receta habla de columnas y
 # ejes, no de un formato conocido.
+vispectra: 1
 recipe:
   name: Bode |Z|
 
@@ -4405,6 +4440,7 @@ axis:
 ```yaml
 # Impedancia: diagrama de Nyquist (x = Z', que no es monótona).
 # Ejemplo: examples/electrochemistry/synthetic/abstract_impedance_randles.csv
+vispectra: 1
 recipe:
   name: Nyquist
 
@@ -4426,6 +4462,7 @@ frame:
 ```yaml
 # Automatización: suelta esta receta y luego varios archivos.
 # Cada archivo se trata, se enfoca y se exporta solo como PNG.
+vispectra: 1
 recipe:
   name: Lote PNG
 
@@ -4450,6 +4487,7 @@ export:
 ```yaml
 # Fotoluminiscencia contra temperatura (CCD, malla en nm irregular).
 # Ejemplo: examples/fluorescence/synthetic/pl_temperature_ccd.txt
+vispectra: 1
 recipe:
   name: PL vs temperatura
   description: Mediana contra el píxel caliente, SG (remuestrea la malla sola), normaliza al máximo; enfoca donde hay señal y resalta las tres curvas más intensas.
@@ -4483,6 +4521,7 @@ highlight:
 # Área de una banda Raman, con el fondo restado.
 # Ejemplo: examples/raman/public/NiOH2_raw_with_rayleigh.txt
 # (Ni(OH)₂; Abd El-salam, 2026, CC BY 4.0).
+vispectra: 1
 recipe:
   name: Raman — área de una banda
   description: Recorta 150–1200 cm⁻¹ (fuera la línea Rayleigh), quita picos de un solo punto con un filtro de mediana, resta el fondo con arPLS e integra la banda de 400–520 cm⁻¹.
@@ -4507,6 +4546,7 @@ focus:
 ```yaml
 # Raman de minerales con fluorescencia y rayos cósmicos.
 # Ejemplo: examples/raman/synthetic/raman_minerals_fluorescence.csv (6201 puntos por espectro)
+vispectra: 1
 recipe:
   name: Raman — minerales
   description: Quita picos de rayo cósmico con mediana, resta la fluorescencia con arPLS, normaliza y busca picos; enfoca la región de huellas digitales.
@@ -4563,6 +4603,7 @@ pipeline:
 # producto (520 nm) cuyo espectro es ambiguo, porque nunca está solo.
 # El tercer componente de la SVD es la dispersión que crece: A → B → C ajusta un poco mejor, pero su
 # segunda constante sale con ±450 % y Vispectra lo dice. No es una especie, es la turbidez.
+vispectra: 1
 recipe:
   name: UV-Vis — análisis global
   description: SVD, ajuste cinético global A → B y MCR-ALS sobre toda la serie, en 400–800 nm.
@@ -4596,6 +4637,7 @@ highlight:
 ```yaml
 # Cinética de fotodegradación UV-Vis (p. ej. azul de metileno).
 # Ejemplo: examples/uv-vis/synthetic/uvvis_kinetics_MB_photobleaching.csv
+vispectra: 1
 recipe:
   name: Cinética UV-Vis
   description: Corrige el salto de lámpara, suaviza, resta la línea base en 790 nm, ajusta pseudo-primer orden a la banda principal y resalta el primer y el último espectro.
@@ -4645,6 +4687,7 @@ export:
 ```yaml
 # Difracción de rayos X: fondo, picos y la región de interés.
 # Ejemplo: examples/xrd/synthetic/xrd_nacl_kcl_cuka.xy (sin encabezado: x se adivina)
+vispectra: 1
 recipe:
   name: XRD — patrón
   description: Resta el fondo (halo amorfo incluido) con arPLS y marca los picos; enfoca 25–60°.
@@ -4672,6 +4715,7 @@ focus:
 # DRX de TiO₂ en polvo: fases (anatasa/rutilo), tamaño de cristalito y distancias d.
 # Ejemplo: examples/batch/P25_xrd.csv (sintético: anatasa 21 nm + rutilo 30 nm, Cu Kα1, sin ensanchamiento instrumental).
 # En ese archivo da rutilo 24.3 ± 0.6 % (Zhang y Banfield; el valor con que se hizo: 24.1 %) y anatasa ~21 nm.
+vispectra: 1
 recipe:
   name: DRX — TiO2, fases y tamaño de cristalito
   description: Resta el fondo, calcula anatasa/rutilo (Zhang y Banfield), el tamaño por Scherrer en (101) y (200) de la anatasa, y d de cada reflexión.
@@ -4713,6 +4757,7 @@ focus:
 # Resultado: apaga fuerte (F₀/F = 11 a 100 mM), pero no en línea recta. Vispectra avisa que la serie se dobla
 # y que las dos soluciones «50» quedan muy arriba de la recta (50 mM: +38 %), mucho más de lo que dispersan sus réplicas.
 # Sin ellas (quítalas de «columns»), la recta da K_SV ≈ 100 M⁻¹ con una curva hacia arriba.
+vispectra: 1
 recipe:
   name: Fluorescencia — Stern–Volmer con una serie real
   description: F₀/F contra [4-etilanisol] de 1 a 100 mM; K_SV, curvatura y qué concentración no cuadra.
@@ -4752,6 +4797,7 @@ focus:
 # El artículo (Chem. Commun. 2022, 58, 11454) dice que solo el sustrato apaga al catalizador: aquí, igual.
 # Resultado: el ácido benzoico no apaga; la emisión sube 5.5 % a 0.1 M y Vispectra dice que eso no es apagamiento.
 # La serie con el sustrato, que sí apaga: fluorescence_sv_serie.yaml.
+vispectra: 1
 recipe:
   name: Fluorescencia — apagamiento (Stern–Volmer)
   description: Área de emisión de 480 a 650 nm de cada espectro; F₀ de los blancos; K_SV con su error y qué tipo de apagamiento es.
@@ -4786,6 +4832,7 @@ focus:
 # En ese archivo da Ti³⁺ = 15.0 % del Ti (el valor con que se hizo: 15 %).
 # Ejemplo: examples/xps/synthetic/xps_TiO2_Ti2p.csv (sintético: Ti⁴⁺ 458.8 eV, Ti³⁺ 457.3 eV y 15 % del Ti, carga +0.6 eV).
 # La carga sale de C 1s: abre xps_TiO2_C1s.csv con xps_c1s_carga.yaml; dice cuánto correr (aquí −0.6 eV).
+vispectra: 1
 recipe:
   name: XPS — Ti 2p, Ti⁴⁺ y Ti³⁺
   description: Corre la energía por la carga y ajusta dos dobletes 2p (5.7 eV, áreas 1:2) junto con su fondo Shirley.
@@ -4829,6 +4876,7 @@ focus:
 # Ti 2p1/2 es más ancho que 2p3/2 (decaimiento Coster–Kronig): doublet_width: free le da su propio ancho y fija el área 1:2.
 # Resultado: 458.80 eV, FWHM 1.04 y 1.98 eV, áreas 2:1; los autores: 458.80 eV, 1.0 y 1.8 eV.
 # Con el mismo ancho para los dos (doublet_width: same), R² baja de 0.993 a 0.956: el 2p1/2 no cabe.
+vispectra: 1
 recipe:
   name: XPS — Ti 2p real (TiO₂, 300 °C)
   description: Doblete Ti 2p con anchos propios y áreas 2:1, sobre un Shirley ajustado con las bandas.
@@ -4870,6 +4918,7 @@ axis:
 # Resultado: E½ = 0.586 V, ΔEp = 69–70 mV (57 mV sería reversible ideal; la resistancia sin compensar suma),
 # ipa ≈ 51–54 µA, cociente regreso/ida 0.93–0.99: estable en 100 ciclos. (El cociente de Nicholson,
 # 1.05–1.12, supone que el barrido empezó en corriente cero; aquí no, por eso se dan los dos.)
+vispectra: 1
 recipe:
   name: CV — TEMPO, 100 ciclos
   description: Picos anódico y catódico de cuatro ciclos; E½, ΔEp y el cociente de corrientes, para ver si el par aguanta.
@@ -4904,6 +4953,7 @@ axis:
 # Resultado: de ida, la corriente sigue subiendo hasta el potencial de inversión (0.85 V): no hay pico anódico,
 # y Vispectra lo dice en vez de tomar el extremo como pico. De regreso hay un pico catódico cerca de 0.62 V.
 # Para ver el pico anódico habría que barrer más lejos.
+vispectra: 1
 recipe:
   name: CV — colorante en THF
   description: Picos de una voltametría de un colorante; dice cuál falta y por qué.
@@ -4932,6 +4982,7 @@ axis:
 # examples/tools/generate_cv.mjs: par reversible, D = 1.0×10⁻⁵ cm²/s, disco de 3 mm, 1.0 mM, con capacitancia y ruido).
 # Resultado: b = 0.50 (pendiente de log ip contra log v: difusión), ip contra v^½ recta, D = 1.0×10⁻⁵ cm²/s.
 # Con un material de batería o supercapacitor sin picos, usa signal: at y at: <potencial> (b de la corriente a ese E).
+vispectra: 1
 recipe:
   name: CV — velocidad de barrido (Randles–Ševčík)
   description: ip contra v^½ y log ip contra log v; D con el área y la concentración.
@@ -4967,6 +5018,7 @@ axis:
 # La región de Tafel es corta (0.30–0.40 V, menos de una década) y la pendiente depende de la resistancia:
 # 118 mV/dec sin corregir, 88 con resistance: 1.0 y 63 con 1.5 (Ω). Mide la resistancia (impedancia) y dala aquí.
 # Vispectra avisa que la recta se curva y que cubre menos de una década; las cuatro muestras dan 116–135 sin corregir.
+vispectra: 1
 recipe:
   name: Tafel — OER (CHI760E)
   description: log|i| contra E en la región de Tafel; pendiente, α, y por qué hay que corregir la caída óhmica.
@@ -5004,6 +5056,7 @@ axis:
 # y Eₐ baja a 59.1 meV. Por eso la mediana y Savitzky–Golay van primero. El fondo se toma donde no hay
 # emisión (520–530 nm): en 760–780 nm aún está la cola de la banda de defectos, intensa en frío.
 # Para la banda de defectos: range: [690, 730] da Eₐ = 19.6 meV.
+vispectra: 1
 recipe:
   name: PL — apagamiento térmico (Arrhenius)
   description: Altura de la banda contra temperatura; Eₐ, A y T½ del canal no radiativo.
@@ -5041,6 +5094,7 @@ axis:
 # Resultado: K = (1.23 ± 0.17)×10⁵ M⁻¹; el autor, con su propio análisis global, 1.14×10⁵ M⁻¹.
 # La prueba F contra «proteína + GDP sin complejo» dice que la unión se ve (p ≈ 10⁻⁷⁵).
 # Benesi–Hildebrand no aplica aquí: el GDP absorbe y no está en gran exceso.
+vispectra: 1
 recipe:
   name: Titulación UV-Vis — constante de unión 1:1 (global)
   description: K de asociación 1:1 con todos los espectros a la vez; prueba si la unión se ve.
@@ -5077,6 +5131,7 @@ axis:
 # Resultado: máximo en x = 0.333 → 1:2 (anfitrión:huésped).
 # Cuidado: el máximo de Job solo es confiable con unión fuerte; con unión débil se desplaza
 # (Ulatowski et al. 2016). Confírmalo con titration.binding.
+vispectra: 1
 recipe:
   name: Método de Job — estequiometría
   description: Señal corregida contra fracción molar; el máximo da la estequiometría.
@@ -5114,6 +5169,7 @@ axis:
 # p = 0.0007; fotólisis 0.0040 y oscuridad 0.0003 min⁻¹, como se hicieron.
 # Cuidado: un colorante bajo luz visible puede decolorarse por sensibilización y no por el
 # catalizador; con illumination: visible Vispectra lo advierte. Confírmalo con una sonda incolora.
+vispectra: 1
 recipe:
   name: Fotocatálisis — comparar catalizadores
   description: k por corrida con réplicas y controles; la diferencia con su prueba.
@@ -5156,6 +5212,7 @@ axis:
 # Resultado: 0.2202 ± 0.0003 % (velocidad inicial) y 0.2245 % (k·C₀); hecho con 0.224 %.
 # Cuidado: con la potencia de la lámpara (power_mw y wavelength) el AQY es contra los fotones que
 # llegan, no los que se absorben, y solo vale para luz monocromática.
+vispectra: 1
 recipe:
   name: Fotocatálisis — rendimiento cuántico aparente
   description: Velocidad inicial en mol/s contra el flujo de fotones.
@@ -5202,6 +5259,7 @@ axis:
 # valor en su límite.
 layout: keep
 
+vispectra: 1
 recipe:
   name: XPS — Sn 3d desde VAMAS
   description: Archivo .vms de CasaXPS; carga corregida; doblete Sn 3d con anchos acotados.
@@ -5241,6 +5299,7 @@ axis:
 # La ventana deja fuera esos primeros milisegundos (carga) y los tiempos largos (convección).
 # Resultado: D = 7.2×10⁻⁶ cm²/s; i·√t plano dentro de la ventana. Desde t = 0, Vispectra avisa que
 # i·√t no es plano: la carga de la doble capa no es difusión.
+vispectra: 1
 recipe:
   name: Cronoamperometría — Cottrell
   description: i contra t^-½; D con el área, la concentración y n.
@@ -5278,6 +5337,7 @@ axis:
 # residuo 1.1 % de |Z|. Con un solo arco, R0-p(R1,CPE1), el residuo sube a 4.4 % y el AIC lo
 # confirma: el segundo arco está en los datos. Con elementos que los datos no fijan (un CPE2 en
 # serie, un Warburg), Vispectra lo dice.
+vispectra: 1
 recipe:
   name: EIS — ajuste a un circuito
   description: Z′ y Z″ contra frecuencia ajustados a R0-p(R1,CPE1)-p(R2,CPE2).
@@ -5306,6 +5366,7 @@ axis:
 # Resultado: n = 4.0 en 0.70, 0.75 y 0.80 V; la corriente límite a 1600 rpm es 5.7 mA/cm², el
 # valor de los libros para 4 e⁻.
 # Cuidado: C, D y ν cambian con el electrolito y la temperatura; si no son los tuyos, n tampoco.
+vispectra: 1
 recipe:
   name: RDE — Koutecký–Levich
   description: 1/i contra ω^-½ en varios potenciales; n y la corriente cinética.
@@ -5338,6 +5399,7 @@ axis:
 ```yaml
 # XPS de C 1s: cuánto correr la energía por la carga (C adventicio a 284.8 eV).
 # Ejemplo: examples/xps/synthetic/xps_TiO2_C1s.csv (sintético, cargado +0.6 eV). El corrimiento queda en «Lo que Vispectra notó».
+vispectra: 1
 recipe:
   name: XPS — C 1s, corrección de carga
   description: Mueve el máximo de C 1s a 284.8 eV y dice cuánto se movió; usa ese número en las demás regiones.
@@ -5364,6 +5426,7 @@ axis:
 # XPS general (survey): composición en % atómico.
 # Ejemplo: examples/xps/synthetic/xps_TiO2_survey.csv (sintético, cargado +0.6 eV; hecho con C 20 %, O 54 %, Ti 26 %).
 # Los factores de sensibilidad (rsf) de aquí son ilustrativos: usa los de la biblioteca de tu equipo.
+vispectra: 1
 recipe:
   name: XPS — composición (% atómico)
   description: Corrige la carga y da el % atómico de C 1s, O 1s y Ti 2p, cada área sobre su propio fondo Shirley.
@@ -5390,6 +5453,7 @@ axis:
 # Raman de un carbono: bandas D y G, su cociente y el tamaño de cristalito La.
 # Ejemplo: examples/raman/synthetic/raman_carbon_DG_532nm.csv (sintético, hecho con La = 20 nm a 532 nm).
 # En ese archivo da A_D/A_G = 0.960 ± 0.004 y La = 20.0 ± 0.1 nm.
+vispectra: 1
 recipe:
   name: Raman — carbono, D/G y La
   description: Ajusta D y G juntas (lorentzianas y un fondo recto), da A_D/A_G y La por Cançado (2006).

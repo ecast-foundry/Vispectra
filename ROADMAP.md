@@ -291,17 +291,21 @@ UV-Vis is polished. Other techniques extend the compiler without rewriting
 the core.
 
 **UV-Vis polished:**
-- [ ] UV-Vis validation ranges (190-1100 nm, absorbance 0-4)
+- [x] UV-Vis validation ranges (190–1100 nm usual, to 3300 plausible;
+      absorbance above 3 and below the blank said)
 - [x] Typical operations: baseline, smoothing, peak detection
 - [ ] Validation with real instrument files from different brands
 - [ ] Documentation of UV-Vis-specific limitations
 
 **Multi-technique:**
-- [ ] Technique configuration layer (per-technique ranges, labels, defaults)
-- [ ] XRD: specific ranges (2θ, intensity)
-- [ ] Raman: specific ranges (wavenumber, intensity)
-- [ ] IR: specific ranges
-- [ ] XPS: specific ranges (binding energy)
+- [x] Technique configuration layer (`science/model/technique.js`): the
+      technique from the units, its ranges checked, its usual axis titles
+      and direction offered
+- [x] XRD: specific ranges (2θ)
+- [x] Raman: specific ranges (shift, anti-Stokes included)
+- [x] IR: specific ranges (MIR usual, NIR and FIR plausible), drawn right
+      to left
+- [x] XPS: specific ranges (binding energy), drawn right to left
 
 **Technique recipes and tutorials (v0.3.0):** each one a worked case in
 the guide, on a real file from `examples/`, with the recipe that does it.
@@ -391,7 +395,7 @@ architecture.
 - [x] `v0.2.2` (2026-12-16): SPC and OMNIC SPA read; solved cases on the empty screen; kinetic units per order; series by temperature (version DOI `10.5281/zenodo.25300311`)
 - [x] `v0.2.3` (2026-12-16): OPUS and Shimadzu read; double click and "Open with"; Ctrl+K; recipes checked; finer legend; axis numbers that never touch (version DOI `10.5281/zenodo.25303997`)
 - [x] `v0.3.0` (2026-12-16): recipes as a way to share an analysis (waiting for data, archives, downloads, links and QR, package for Zenodo, many files with a few recipes); stacked panels; safer links (version DOI `10.5281/zenodo.25308578`)
-- [x] `v0.3.1` (2026-12-16): technique analyses with recipes checked on real data (XRD, fluorescence, XPS, electrochemistry, titrations, photocatalysis), whole-series analysis (MCR-ALS, global fits)
+- [x] `v0.3.1` (2026-12-16): technique analyses with recipes checked on real data (XRD, fluorescence, XPS, electrochemistry, titrations, photocatalysis), whole-series analysis (MCR-ALS, global fits) (version DOI `10.5281/zenodo.25312915`)
 - [ ] Update Zenodo description to reflect the parser being operational
       (currently says "does not yet parse files")
 - [ ] Stable version `v1.0.0` published in Zenodo without embargo
@@ -652,12 +656,14 @@ defaults draw what was drawn before.
 
 **8. Keeping doors open (decided now, built later):** what has to be right
 early so that later work is not ad hoc.
-- [ ] **A format version in every recipe** (`vispectra: 1`), so the format
-      can change and old recipes still read.
-- [ ] **Folders:** `files:` names may carry their folder
-      (`drs/blanco.csv`); a dropped folder keeps its relative paths (today
-      they are flattened and sorted by name). Matching by path, then by
-      name, then by SHA-256.
+- [x] **A format version in every recipe** (`vispectra: 1`), so the format
+      can change and old recipes still read. Written by the app and the
+      package, read by its number; a newer one is applied and said.
+- [x] **Folders:** `files:` names may carry their folder
+      (`drs/blanco.csv`); a dropped folder, an archive and a package keep
+      their relative paths (as names only, never used on disk). Matching by
+      path, then by name, then by SHA-256; patterns and `per_file` with a
+      folder (`drs/*.csv`) test the path.
 - [ ] **More than one recipe per work:** a project file (the same
       `vispectra.yaml`, another kind) that says which recipe goes with
       which files (`{use: drs.yaml, files: ["drs/*.csv"]}`), for a deposit

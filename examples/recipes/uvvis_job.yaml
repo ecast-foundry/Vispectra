@@ -5,6 +5,7 @@
 # Resultado: máximo en x = 0.333 → 1:2 (anfitrión:huésped).
 # Cuidado: el máximo de Job solo es confiable con unión fuerte; con unión débil se desplaza
 # (Ulatowski et al. 2016). Confírmalo con titration.binding.
+vispectra: 1
 recipe:
   name: Método de Job — estequiometría
   description: Señal corregida contra fracción molar; el máximo da la estequiometría.

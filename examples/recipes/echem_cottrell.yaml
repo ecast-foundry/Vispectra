@@ -5,6 +5,7 @@
 # La ventana deja fuera esos primeros milisegundos (carga) y los tiempos largos (convección).
 # Resultado: D = 7.2×10⁻⁶ cm²/s; i·√t plano dentro de la ventana. Desde t = 0, Vispectra avisa que
 # i·√t no es plano: la carga de la doble capa no es difusión.
+vispectra: 1
 recipe:
   name: Cronoamperometría — Cottrell
   description: i contra t^-½; D con el área, la concentración y n.

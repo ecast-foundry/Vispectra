@@ -84,3 +84,12 @@ test('a poster panel names its recipe by file: the recipe owns the data, the pos
   assert.equal(p2.recipe.axis.x.label, 'nm');                          // inline recipes as before
   assert.deepEqual(layerRecipe({ a: 1 }, { a: 1 }).notes, []);
 });
+
+test('routing by folder: a recipe named per folder takes that folder\'s files', async () => {
+  const { routeFiles, configForFile } = await import('../../src/services/route.js');
+  const recipes = [{ id: 'drs', files: [{ match: 'drs/*.csv' }] }, { id: 'xrd', files: [{ match: 'xrd/*.csv' }] }];
+  const r = routeFiles(recipes, [{ name: 'a.csv', path: 'w/drs/a.csv' }, { name: 'a.csv', path: 'w/xrd/a.csv' }]);
+  assert.deepEqual(r.map((q) => q.recipe), ['drs', 'xrd']);
+  const c = configForFile({ per_file: { 'xrd/*': { focus: { x: [10, 40] } } } }, 'a.csv', 'w/xrd/a.csv');
+  assert.deepEqual(c.focus, { x: [10, 40] });
+});

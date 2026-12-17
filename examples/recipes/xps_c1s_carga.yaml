@@ -1,5 +1,6 @@
 # XPS de C 1s: cuánto correr la energía por la carga (C adventicio a 284.8 eV).
 # Ejemplo: examples/xps/synthetic/xps_TiO2_C1s.csv (sintético, cargado +0.6 eV). El corrimiento queda en «Lo que Vispectra notó».
+vispectra: 1
 recipe:
   name: XPS — C 1s, corrección de carga
   description: Mueve el máximo de C 1s a 284.8 eV y dice cuánto se movió; usa ese número en las demás regiones.

@@ -6,6 +6,7 @@
 # Resultado: n = 4.0 en 0.70, 0.75 y 0.80 V; la corriente límite a 1600 rpm es 5.7 mA/cm², el
 # valor de los libros para 4 e⁻.
 # Cuidado: C, D y ν cambian con el electrolito y la temperatura; si no son los tuyos, n tampoco.
+vispectra: 1
 recipe:
   name: RDE — Koutecký–Levich
   description: 1/i contra ω^-½ en varios potenciales; n y la corriente cinética.

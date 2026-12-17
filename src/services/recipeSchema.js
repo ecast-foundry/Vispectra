@@ -24,7 +24,7 @@
 import { unsafeReason } from './safeRegex.js';
 import { CONFIG_SECTIONS } from './configSpec.js';
 import { listOperations, getOperation, resolveParams } from '../science/pipeline/registry.js';
-import { METRICS, FORMATS } from './recipe.js';
+import { METRICS, FORMATS, RECIPE_FORMAT } from './recipe.js';
 import { symbolOf } from '../ui/elements.js';
 import scienceEn from '../../locales/science.en.js';
 
@@ -46,6 +46,7 @@ const DOI_PATTERN = '^10\\.\\d{4,9}/\\S+$';
 const HTTPS_PATTERN = '^https://\\S+$';
 
 export const RECIPE_SECTIONS_SPEC = {
+  vispectra: int(`The recipe format it was written in (${RECIPE_FORMAT} today; without it, 1). A newer one is still applied, and what is not known is said.`, { min: 1 }),
   recipe: {
     anyOf: [str('Its name.'), {
       type: 'object', desc: 'What the recipe is: shown, not applied.',
@@ -358,6 +359,9 @@ export function validateRecipe(config) {
   if (typeName(config) !== 'object') {
     out.push({ path: '', code: 'RECIPE_NOT_A_MAPPING', params: { got: typeName(config) } });
     return out;
+  }
+  if (Number.isInteger(config.vispectra) && config.vispectra > RECIPE_FORMAT) {
+    out.push({ path: 'vispectra', code: 'RECIPE_NEWER_FORMAT', params: { got: config.vispectra, known: RECIPE_FORMAT } });
   }
   check({ type: 'object', props: RECIPE_SPEC }, config, '', out);
   checkPatterns(config, '', out);

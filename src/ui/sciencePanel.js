@@ -42,7 +42,7 @@
 // ============================================================
 
 import { t, hasTranslation } from '../i18n.js';
-import { listOperations, getOperation, X_UNITS, Y_QUANTITIES, suggestXUnit, suggestYQuantity, suggest, SUGGESTIONS } from '../science/index.js';
+import { listOperations, getOperation, X_UNITS, Y_QUANTITIES, suggestXUnit, suggestYQuantity, suggest, SUGGESTIONS, detectTechnique, axisDefaults, checkTechnique } from '../science/index.js';
 import { state } from '../plot/state.js';
 import { formatNumber, unitSymbol, miniPlot } from './resultsPanel.js';
 
@@ -260,7 +260,7 @@ export function formatSuggestion(v) {
  * getStepInput(i) (optional): the input of step i for the first active
  * series, as a Spectrum — used by the "suggest" button (ADR-0107).
  */
-export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () => {}, onAdd = () => {}, debounceMs = 200, getStepInput = null } = {}) {
+export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () => {}, onAdd = () => {}, debounceMs = 200, getStepInput = null, onAxisDefaults = null } = {}) {
   const id = { ...SCIENCE_PANEL_IDS, ...ids };
   const el = (k) => document.getElementById(id[k]);
   let diagnostics = [];
@@ -324,6 +324,12 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
     const box = el('unitHint');
     if (!box) return;
     box.innerHTML = '';
+    renderUnitHint(box);
+    renderTechnique(box);
+    box.hidden = !box.childElementCount;
+  }
+
+  function renderUnitHint(box) {
     // Units written in the file come first: they are stated, not guessed.
     const want = declared && {
       xUnit: declared.xUnit && sc().xUnit !== declared.xUnit ? declared.xUnit : null,
@@ -347,15 +353,13 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
         renderHint();
         changed();
       });
-      box.hidden = false;
-      box.append(text, use);
+      box.append(line(text, use));
       return;
     }
     // Guessed from the ranges: x first; y from the x unit (set or guessed).
     const s = sc().xUnit === 'unknown' && xValues ? suggestXUnit(xValues) : null;
     const xUnit = s ? s.xUnit : sc().xUnit;
     const q = sc().yQuantity === 'unknown' && yValues ? suggestYQuantity(yValues, xUnit) : null;
-    box.hidden = !s && !q;
     if (!s && !q) return;
     const text = document.createElement('span');
     const xText = s && t('sci.ui.unit_hint', { min: fmtNum(s.min), max: fmtNum(s.max), unit: t(`sci.unit.${s.xUnit}`) });
@@ -372,7 +376,46 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
       renderHint();
       changed();
     });
-    box.append(text, use);
+    box.append(line(text, use));
+  }
+
+  const line = (...nodes) => { const p = document.createElement('p'); p.className = 'sci-hint__line'; p.append(...nodes); return p; };
+
+  // The technique the units say (science/model/technique.js): checks of
+  // the values, and its usual axis titles and direction, offered.
+  function renderTechnique(box) {
+    const u = sc();
+    const tech = detectTechnique(u.xUnit, u.yQuantity, xValues);
+    if (!tech) return;
+    const checks = checkTechnique(tech, u.xUnit, u.yQuantity, xValues, yValues || []);
+    for (const c of checks) {
+      const p = line(Object.assign(document.createElement('span'), { textContent: t(`sci.tech.check.${c.code}`, { ...c.params, technique: t(`sci.tech.name.${tech}`) }) }));
+      p.classList.add('sci-hint__line--warn');
+      box.append(p);
+    }
+    const d = axisDefaults(tech, u.xUnit, u.yQuantity);
+    const ax = state.axisConfig || {};
+    // A title only where it says more than the one drawn from the units
+    // ("Raman shift" for "Wavenumber", "Binding energy" for "Energy").
+    const title = (key, own, auto) => {
+      if (!key || own) return null;
+      const want = t(`sci.tech.axis.${key}`);
+      return want !== auto ? want : null;
+    };
+    const want = {
+      x: title(d.x, ax.x?.label, t(`sci.unit.${u.xUnit}`)),
+      y: title(d.y, ax.y?.label, u.yQuantity === 'unknown' ? null : t(`sci.qty.${u.yQuantity}`)),
+      invert: d.invertX && !ax.x?.invert,
+    };
+    if (!onAxisDefaults || (!want.x && !want.y && !want.invert)) return;
+    const what = [want.x && `X: ${want.x}`, want.y && `Y: ${want.y}`, want.invert && t('sci.tech.invert')].filter(Boolean).join(' · ');
+    const text = Object.assign(document.createElement('span'), { textContent: t('sci.tech.offer', { technique: t(`sci.tech.name.${tech}`), what }) });
+    const use = document.createElement('button');
+    use.type = 'button';
+    use.className = 'sci-hint__use';
+    use.textContent = t('sci.ui.use');
+    use.addEventListener('click', () => { onAxisDefaults({ xLabel: want.x, yLabel: want.y, invertX: want.invert }); renderHint(); });
+    box.append(line(text, use));
   }
 
   // ── Palette: operations by stage ──────────────────────────

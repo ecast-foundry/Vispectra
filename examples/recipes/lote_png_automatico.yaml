@@ -1,5 +1,6 @@
 # Automatización: suelta esta receta y luego varios archivos.
 # Cada archivo se trata, se enfoca y se exporta solo como PNG.
+vispectra: 1
 recipe:
   name: Lote PNG
 

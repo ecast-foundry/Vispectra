@@ -1,6 +1,7 @@
 # DRX de TiO₂ en polvo: fases (anatasa/rutilo), tamaño de cristalito y distancias d.
 # Ejemplo: examples/batch/P25_xrd.csv (sintético: anatasa 21 nm + rutilo 30 nm, Cu Kα1, sin ensanchamiento instrumental).
 # En ese archivo da rutilo 24.3 ± 0.6 % (Zhang y Banfield; el valor con que se hizo: 24.1 %) y anatasa ~21 nm.
+vispectra: 1
 recipe:
   name: DRX — TiO2, fases y tamaño de cristalito
   description: Resta el fondo, calcula anatasa/rutilo (Zhang y Banfield), el tamaño por Scherrer en (101) y (200) de la anatasa, y d de cada reflexión.

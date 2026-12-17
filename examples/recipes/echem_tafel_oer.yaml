@@ -6,6 +6,7 @@
 # La región de Tafel es corta (0.30–0.40 V, menos de una década) y la pendiente depende de la resistancia:
 # 118 mV/dec sin corregir, 88 con resistance: 1.0 y 63 con 1.5 (Ω). Mide la resistancia (impedancia) y dala aquí.
 # Vispectra avisa que la recta se curva y que cubre menos de una década; las cuatro muestras dan 116–135 sin corregir.
+vispectra: 1
 recipe:
   name: Tafel — OER (CHI760E)
   description: log|i| contra E en la región de Tafel; pendiente, α, y por qué hay que corregir la caída óhmica.

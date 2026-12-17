@@ -1090,6 +1090,11 @@
       },
       "additionalProperties": false
     },
+    "vispectra": {
+      "description": "The recipe format it was written in (1 today; without it, 1). A newer one is still applied, and what is not known is said.",
+      "type": "integer",
+      "minimum": 1
+    },
     "recipe": {
       "description": "The recipe's name, description and author.",
       "anyOf": [

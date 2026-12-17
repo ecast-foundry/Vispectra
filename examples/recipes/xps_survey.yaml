@@ -1,6 +1,7 @@
 # XPS general (survey): composición en % atómico.
 # Ejemplo: examples/xps/synthetic/xps_TiO2_survey.csv (sintético, cargado +0.6 eV; hecho con C 20 %, O 54 %, Ti 26 %).
 # Los factores de sensibilidad (rsf) de aquí son ilustrativos: usa los de la biblioteca de tu equipo.
+vispectra: 1
 recipe:
   name: XPS — composición (% atómico)
   description: Corrige la carga y da el % atómico de C 1s, O 1s y Ti 2p, cada área sobre su propio fondo Shirley.

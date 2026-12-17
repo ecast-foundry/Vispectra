@@ -256,6 +256,7 @@ export default {
   'recipe.deactivate': "Desactivar",
   'recipe.part.files': "datos esperados",
   'recipe.problem.RECIPE_NOT_A_MAPPING': "La receta no es una lista de clave: valor (es {got}).",
+  'recipe.problem.RECIPE_NEWER_FORMAT': "{path}: escrita en el formato de receta {got}; este Vispectra lee el formato {known}. Se aplica; lo que no conoce se omite y se lista aquí. Actualiza Vispectra para aplicarla completa.",
   'recipe.problem.RECIPE_UNKNOWN_KEY': "{path}: Vispectra no conoce «{key}»; se omite.",
   'recipe.problem.RECIPE_BAD_TYPE': "{path}: se esperaba {expected}, no {got}; se omite.",
   'recipe.problem.RECIPE_BAD_VALUE': "{path}: «{value}» no es una de {allowed}; se omite.",

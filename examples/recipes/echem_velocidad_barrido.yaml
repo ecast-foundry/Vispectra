@@ -3,6 +3,7 @@
 # examples/tools/generate_cv.mjs: par reversible, D = 1.0×10⁻⁵ cm²/s, disco de 3 mm, 1.0 mM, con capacitancia y ruido).
 # Resultado: b = 0.50 (pendiente de log ip contra log v: difusión), ip contra v^½ recta, D = 1.0×10⁻⁵ cm²/s.
 # Con un material de batería o supercapacitor sin picos, usa signal: at y at: <potencial> (b de la corriente a ese E).
+vispectra: 1
 recipe:
   name: CV — velocidad de barrido (Randles–Ševčík)
   description: ip contra v^½ y log ip contra log v; D con el área y la concentración.

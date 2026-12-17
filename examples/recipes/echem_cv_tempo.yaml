@@ -6,6 +6,7 @@
 # Resultado: E½ = 0.586 V, ΔEp = 69–70 mV (57 mV sería reversible ideal; la resistancia sin compensar suma),
 # ipa ≈ 51–54 µA, cociente regreso/ida 0.93–0.99: estable en 100 ciclos. (El cociente de Nicholson,
 # 1.05–1.12, supone que el barrido empezó en corriente cero; aquí no, por eso se dan los dos.)
+vispectra: 1
 recipe:
   name: CV — TEMPO, 100 ciclos
   description: Picos anódico y catódico de cuatro ciclos; E½, ΔEp y el cociente de corrientes, para ver si el par aguanta.

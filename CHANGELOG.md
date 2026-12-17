@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Recipes say their format:** `vispectra: 1` at the top. The app, the
+  summary and the package write it; a recipe without it is format 1. A
+  recipe from a newer Vispectra is still applied, and the check says what
+  was left out and why.
+- **Folders in recipes:** `files:` may name `drs/blanco.csv` and
+  `xrd/blanco.csv`, and each file goes to its own. A dropped folder, an
+  archive and a package keep their folders; a file downloaded on its own
+  is still found by its name, then by its SHA-256. Patterns and
+  `per_file` with a folder (`drs/*.csv`) test the path, so one recipe per
+  folder routes a mixed deposit.
+- **The technique from the units:** UV-Vis, diffuse reflectance,
+  fluorescence, IR, Raman, XRD, XPS or electrochemistry. Vispectra checks
+  the values against it: X beyond what it covers (a unit read wrong),
+  absorbance above 3 (stray light) or below the blank, %T and %R outside
+  0–100. It offers the usual axes: binding energy and IR wavenumber right
+  to left, "Raman shift", "Binding energy". Nothing is applied without a
+  click.
+
 ## [0.3.1] - 2026-12-16
 
 ### Added

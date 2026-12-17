@@ -6,6 +6,7 @@
 # El artículo (Chem. Commun. 2022, 58, 11454) dice que solo el sustrato apaga al catalizador: aquí, igual.
 # Resultado: el ácido benzoico no apaga; la emisión sube 5.5 % a 0.1 M y Vispectra dice que eso no es apagamiento.
 # La serie con el sustrato, que sí apaga: fluorescence_sv_serie.yaml.
+vispectra: 1
 recipe:
   name: Fluorescencia — apagamiento (Stern–Volmer)
   description: Área de emisión de 480 a 650 nm de cada espectro; F₀ de los blancos; K_SV con su error y qué tipo de apagamiento es.

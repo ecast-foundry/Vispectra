@@ -7,6 +7,7 @@
 # y Eₐ baja a 59.1 meV. Por eso la mediana y Savitzky–Golay van primero. El fondo se toma donde no hay
 # emisión (520–530 nm): en 760–780 nm aún está la cola de la banda de defectos, intensa en frío.
 # Para la banda de defectos: range: [690, 730] da Eₐ = 19.6 meV.
+vispectra: 1
 recipe:
   name: PL — apagamiento térmico (Arrhenius)
   description: Altura de la banda contra temperatura; Eₐ, A y T½ del canal no radiativo.

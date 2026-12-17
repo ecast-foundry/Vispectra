@@ -2,6 +2,7 @@
 # En ese archivo da Ti³⁺ = 15.0 % del Ti (el valor con que se hizo: 15 %).
 # Ejemplo: examples/xps/synthetic/xps_TiO2_Ti2p.csv (sintético: Ti⁴⁺ 458.8 eV, Ti³⁺ 457.3 eV y 15 % del Ti, carga +0.6 eV).
 # La carga sale de C 1s: abre xps_TiO2_C1s.csv con xps_c1s_carga.yaml; dice cuánto correr (aquí −0.6 eV).
+vispectra: 1
 recipe:
   name: XPS — Ti 2p, Ti⁴⁺ y Ti³⁺
   description: Corre la energía por la carga y ajusta dos dobletes 2p (5.7 eV, áreas 1:2) junto con su fondo Shirley.

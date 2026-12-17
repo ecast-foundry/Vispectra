@@ -5,6 +5,7 @@
 # Ti 2p1/2 es más ancho que 2p3/2 (decaimiento Coster–Kronig): doublet_width: free le da su propio ancho y fija el área 1:2.
 # Resultado: 458.80 eV, FWHM 1.04 y 1.98 eV, áreas 2:1; los autores: 458.80 eV, 1.0 y 1.8 eV.
 # Con el mismo ancho para los dos (doublet_width: same), R² baja de 0.993 a 0.956: el 2p1/2 no cabe.
+vispectra: 1
 recipe:
   name: XPS — Ti 2p real (TiO₂, 300 °C)
   description: Doblete Ti 2p con anchos propios y áreas 2:1, sobre un Shirley ajustado con las bandas.

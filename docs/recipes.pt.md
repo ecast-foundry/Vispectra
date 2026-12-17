@@ -65,11 +65,18 @@ pipeline:
 ### `recipe`: nome e descrição
 
 ```yaml
+vispectra: 1          # o formato da receita; sem isto, 1
 recipe:
   name: Cinética UV-Vis
   description: Aparece no relatório do aviso da barra superior.
   author: Laboratório de fotocatálise
 ```
+
+`vispectra: 1` diz em que formato de receita ela foi escrita; as receitas
+que o Vispectra escreve o trazem. Quando o formato mudar, as receitas antigas
+serão lidas pelo seu número. Uma receita de um Vispectra mais novo é aplicada
+assim mesmo: o que este não conhece é omitido e aparece na verificação da
+receita.
 
 ### `data`, `pipeline`, `axis`, `graph`, `frame`, `series`, `view`
 
@@ -214,6 +221,14 @@ De cada arquivo diz se é o original («mesmo SHA-256») ou não («o SHA-256
 ou o tamanho não coincidem»). Podem chegar em várias vezes ou dentro de
 um arquivo compactado; **Seguir com os que há** não espera o resto. Um
 padrão sem `count` pega todos os arquivos que coincidem.
+
+**Pastas.** Um nome pode levar sua pasta: `drs/blanco.csv` e
+`xrd/blanco.csv` são dois arquivos, e cada um vai para o seu. Uma pasta
+solta, um arquivo compactado e um pacote mantêm suas pastas (só como nomes,
+nunca usados no disco). Um arquivo é procurado pelo caminho, depois só pelo
+nome (um arquivo baixado sozinho) e depois pelo SHA-256. Um padrão com pasta
+(`drs/*.csv`) pega os arquivos dessa pasta, esteja onde estiver dentro do que
+foi solto.
 
 **Baixá-los.** Se um arquivo que falta tem `url`, ou a `source` da
 receita é um DOI do Zenodo, o painel oferece **Baixar o que falta de

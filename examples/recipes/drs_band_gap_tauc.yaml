@@ -1,6 +1,7 @@
 # Band gap de un semiconductor en polvo por reflectancia difusa (DRS).
 # Ejemplo: examples/reflectance/public/drs_TiO2_300C_no_header_eu.csv
 # (TiO₂ calcinado a 300 °C; Kuzhir, Maltanava y Belko, 2025, CC BY 4.0).
+vispectra: 1
 recipe:
   name: Band gap por Tauc (DRS)
   description: Pasa %R a fracción, calcula Kubelka–Munk F(R) y ajusta Tauc con transición indirecta, cortando contra la línea base de la absorción bajo el gap (Makuła et al., 2018).

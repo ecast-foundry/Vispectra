@@ -60,8 +60,16 @@ import { configToStatePatch } from './config.js';
 import { columnProfile, isUninformative, isMonotonic, guessXColumn } from './columns.js';
 
 /** Sections that only a recipe has (a saved config never writes them). */
-const RECIPE_SECTIONS = ['recipe', 'focus', 'highlight', 'expect', 'export', 'labels', 'times', 'layout', 'files', 'source', 'per_file'];
+const RECIPE_SECTIONS = ['vispectra', 'recipe', 'focus', 'highlight', 'expect', 'export', 'labels', 'times', 'layout', 'files', 'source', 'per_file'];
 export const METRICS = ['max', 'range', 'area', 'mean', 'last'];
+/**
+ * The recipe format this Vispectra writes and reads (`vispectra: 1` at the
+ * top of a recipe). A recipe without it is format 1. When the format
+ * changes, old recipes are read by their number; a recipe from a newer
+ * Vispectra is still applied, what this one does not know is left out,
+ * and that is said (recipeSchema.js, RECIPE_NEWER_FORMAT).
+ */
+export const RECIPE_FORMAT = 1;
 const FADE_COLOR = '#b9b9b9';
 
 
@@ -131,6 +139,7 @@ export function recipeFromConfig(config) {
     author: m.author ? String(m.author) : '',
   };
   const recipe = {
+    format: Number.isInteger(config.vispectra) && config.vispectra >= 1 ? config.vispectra : 1,
     meta,
     patch,
     columns,
@@ -694,7 +703,7 @@ export function exportPlan(spec, { file = '', recipe = '', date = new Date() } =
  * Not the file's own columns by index or the zoom.
  */
 export function stateToRecipe(config, { name = '', xName = '' } = {}) {
-  const out = { recipe: { name: name || 'Vispectra recipe' } };
+  const out = { vispectra: RECIPE_FORMAT, recipe: { name: name || 'Vispectra recipe' } };
   if (xName) out.columns = { x: { match: `^${xName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$` } };
   if (config.data) out.data = { ...config.data };
   if (Array.isArray(config.pipeline) && config.pipeline.length) out.pipeline = config.pipeline.map((s) => ({ ...s }));

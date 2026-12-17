@@ -8,6 +8,7 @@
 # residuo 1.1 % de |Z|. Con un solo arco, R0-p(R1,CPE1), el residuo sube a 4.4 % y el AIC lo
 # confirma: el segundo arco está en los datos. Con elementos que los datos no fijan (un CPE2 en
 # serie, un Warburg), Vispectra lo dice.
+vispectra: 1
 recipe:
   name: EIS — ajuste a un circuito
   description: Z′ y Z″ contra frecuencia ajustados a R0-p(R1,CPE1)-p(R2,CPE2).

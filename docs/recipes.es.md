@@ -62,11 +62,17 @@ pipeline:
 ### `recipe`: nombre y descripción
 
 ```yaml
+vispectra: 1          # el formato de la receta; sin esto, 1
 recipe:
   name: Cinética UV-Vis
   description: Aparece en el reporte del aviso de la barra superior.
   author: Laboratorio de fotocatálisis
 ```
+
+`vispectra: 1` dice en qué formato de receta se escribió; las recetas que
+escribe Vispectra lo llevan. Cuando el formato cambie, las recetas viejas se
+leerán por su número. Una receta de un Vispectra más nuevo se aplica igual:
+lo que este no conoce se omite y aparece en la revisión de la receta.
 
 ### `data`, `pipeline`, `axis`, `graph`, `frame`, `series`, `view`
 
@@ -213,6 +219,14 @@ todos. De cada archivo dice si es el original («misma huella SHA-256») o
 no («su huella o su tamaño no coinciden»). Pueden llegar en varias veces o
 dentro de un archivo comprimido; **Seguir con los que hay** no espera al
 resto. Un patrón sin `count` toma todos los archivos que coinciden.
+
+**Carpetas.** Un nombre puede llevar su carpeta: `drs/blanco.csv` y
+`xrd/blanco.csv` son dos archivos, y cada uno va a lo suyo. Una carpeta
+soltada, un archivo comprimido y un paquete conservan sus carpetas (solo como
+nombres, nunca se usan en el disco). Un archivo se busca por su ruta, luego
+por su nombre solo (un archivo descargado por separado) y luego por su
+SHA-256. Un patrón con carpeta (`drs/*.csv`) toma los archivos de esa
+carpeta, esté donde esté dentro de lo soltado.
 
 **Descargarlos.** Si un archivo que falta tiene `url`, o la `source` de la
 receta es un DOI de Zenodo, el panel ofrece **Descargar lo que falta de

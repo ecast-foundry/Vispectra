@@ -17,7 +17,7 @@
 // Also: `per_file`, the few keys of a recipe that change for some files.
 // Pure.
 // ============================================================
-import { globToRegExp } from './expected.js';
+import { globTakes, cleanPath } from './expected.js';
 
 /** How specific a pattern is: its fixed characters. */
 const fixedChars = (glob) => String(glob).replace(/[*?]/g, '').length;
@@ -34,20 +34,24 @@ export function rangeFit(range, x) {
 
 /**
  * @param {Array<{ id, files?: Array, expect?: { x_range } }>} recipes
- * @param {Array<{ name, x?: [lo, hi] }>} files   x: the file's X range, when read
+ * @param {Array<{ name, path?, x?: [lo, hi] }>} files   x: the file's X range, when read; path: with its folder
  * @returns {Array<{ name, recipe: id|null, by: 'name'|'pattern'|'content'|'only'|null, candidates: id[] }>}
  *   candidates: the recipes in question when it was not decided (best first)
  */
 export function routeFiles(recipes, files) {
   return files.map((f) => {
     const lower = f.name.toLowerCase();
-    // 1. Named exactly.
-    const named = recipes.filter((r) => (r.files || []).some((e) => e.name && e.name.toLowerCase() === lower));
+    const path = cleanPath(f.path || f.name).toLowerCase();
+    // 1. Named exactly: by its path when the name has a folder, else by name.
+    const isIt = (e) => (e.name.includes('/')
+      ? path === cleanPath(e.name).toLowerCase() || path.endsWith(`/${cleanPath(e.name).toLowerCase()}`)
+      : e.name.toLowerCase() === lower);
+    const named = recipes.filter((r) => (r.files || []).some((e) => e.name && isIt(e)));
     if (named.length === 1) return { name: f.name, recipe: named[0].id, by: 'name', candidates: [] };
     if (named.length > 1) return { name: f.name, recipe: null, by: null, candidates: named.map((r) => r.id) };
     // 2. By pattern, the most specific.
     const byPattern = recipes
-      .map((r) => ({ id: r.id, score: Math.max(-1, ...(r.files || []).filter((e) => e.match && globToRegExp(e.match).test(f.name)).map((e) => fixedChars(e.match))) }))
+      .map((r) => ({ id: r.id, score: Math.max(-1, ...(r.files || []).filter((e) => e.match && globTakes(e.match, f.name, f.path || f.name)).map((e) => fixedChars(e.match))) }))
       .filter((r) => r.score >= 0)
       .sort((a, b) => b.score - a.score);
     if (byPattern.length === 1 || (byPattern.length > 1 && byPattern[0].score > byPattern[1].score)) {
@@ -87,13 +91,13 @@ function merge(a, b) {
  * is replaced whole). The `per_file` section itself goes.
  *   per_file: {'muestra_07*': {focus: {x: [10, 40]}}}
  */
-export function configForFile(config, fileName) {
+export function configForFile(config, fileName, filePath = fileName) {
   if (!isObj(config)) return config;
   const { per_file: perFile, ...rest } = config;
   if (!isObj(perFile)) return rest;
   let out = rest;
   for (const [glob, part] of Object.entries(perFile)) {
-    if (isObj(part) && globToRegExp(glob).test(String(fileName || ''))) out = merge(out, part);
+    if (isObj(part) && globTakes(glob, String(fileName || ''), String(filePath || fileName || ''))) out = merge(out, part);
   }
   return out;
 }

@@ -8,6 +8,7 @@
 # producto (520 nm) cuyo espectro es ambiguo, porque nunca está solo.
 # El tercer componente de la SVD es la dispersión que crece: A → B → C ajusta un poco mejor, pero su
 # segunda constante sale con ±450 % y Vispectra lo dice. No es una especie, es la turbidez.
+vispectra: 1
 recipe:
   name: UV-Vis — análisis global
   description: SVD, ajuste cinético global A → B y MCR-ALS sobre toda la serie, en 400–800 nm.

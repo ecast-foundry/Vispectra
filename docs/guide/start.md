@@ -59,6 +59,20 @@ Nothing is applied without your click.
 Units matter: some operations (band gap, Kubelka–Munk, conversions) only
 make sense with the right units.
 
+The units also say the **technique** (UV-Vis, diffuse reflectance,
+fluorescence, IR, Raman, XRD, XPS, electrochemistry), and with it Vispectra
+checks the values. It warns when:
+
+- X lies beyond what the technique covers: wavenumbers read as nm, for
+  instance;
+- absorbance goes above 3, where stray light flattens the bands;
+- absorbance goes below the blank;
+- %T or %R falls outside 0–100.
+
+It also offers the technique's usual axes: binding energy and IR wavenumber
+drawn right to left, "Raman shift" instead of "Wavenumber". **Use** applies
+them; nothing changes without your click.
+
 ## 4. Process the data
 
 On the right, under **Treatment**, the operations are laid out like a

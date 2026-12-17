@@ -9,6 +9,7 @@
 # Resultado: 0.2202 ± 0.0003 % (velocidad inicial) y 0.2245 % (k·C₀); hecho con 0.224 %.
 # Cuidado: con la potencia de la lámpara (power_mw y wavelength) el AQY es contra los fotones que
 # llegan, no los que se absorben, y solo vale para luz monocromática.
+vispectra: 1
 recipe:
   name: Fotocatálisis — rendimiento cuántico aparente
   description: Velocidad inicial en mol/s contra el flujo de fotones.

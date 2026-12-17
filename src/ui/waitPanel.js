@@ -12,7 +12,7 @@
 // ============================================================
 import { t } from '../i18n.js';
 import { escapeHtml } from '../util/text.js';
-import { matchExpected, sha256Hex } from '../services/expected.js';
+import { matchExpected, sha256Hex, pathOf } from '../services/expected.js';
 
 const hashes = new WeakMap();
 
@@ -25,15 +25,14 @@ export async function describeFiles(files, expected) {
     if (needHash && !sha256) {
       try { sha256 = await sha256Hex(new Uint8Array(await f.arrayBuffer())); hashes.set(f, sha256); } catch { sha256 = null; }
     }
-    out.push({ name: f.name, size: f.size, sha256: sha256 || null });
+    out.push({ name: f.name, path: pathOf(f), size: f.size, sha256: sha256 || null });
   }
   return out;
 }
 
 /** The received files in the order the recipe lists them (the matched ones). */
 export function orderedFiles(match, files) {
-  const byName = new Map(files.map((f) => [f.name, f]));
-  return match.entries.flatMap((en) => en.files.map((x) => byName.get(x.name)).filter(Boolean));
+  return match.entries.flatMap((en) => en.files.map((x) => files[x.index]).filter(Boolean));
 }
 
 const ICON = { same: '✓', renamed: '✓', unchecked: '✓', differs: '⚠' };

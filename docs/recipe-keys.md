@@ -168,6 +168,10 @@ What the data are: units of X and the quantity in Y.
 - `time_unit` (`s` \| `min` \| `h`): Unit of the series' times.
 - `conc_unit` (`mol/L` \| `mmol/L` \| `µmol/L` \| `mg/L`): Unit of the series' concentrations.
 
+## `vispectra`
+
+The recipe format it was written in (1 today; without it, 1). A newer one is still applied, and what is not known is said. (integer (≥ 1))
+
 ## `recipe`
 
 The recipe's name, description and author. (string · or mapping)

@@ -60,11 +60,17 @@ pipeline:
 ### `recipe`: name and description
 
 ```yaml
+vispectra: 1          # the recipe format; without it, 1
 recipe:
   name: UV-Vis kinetics
   description: Shown in the report of the top-bar chip.
   author: Photocatalysis lab
 ```
+
+`vispectra: 1` says which recipe format the recipe was written in; the
+recipes Vispectra writes carry it. When the format changes, old recipes are
+read by their number. A recipe from a newer Vispectra is still applied:
+what this one does not know is left out and listed in the recipe's check.
 
 ### `data`, `pipeline`, `axis`, `graph`, `frame`, `series`, `view`
 
@@ -207,6 +213,13 @@ all there. Each file is said to be the original ("same SHA-256") or not
 ("its SHA-256 or its size does not match"). They can come in several
 drops, or inside an archive; **Go on with those here** does not wait for
 the rest. A pattern without `count` takes every file that matches it.
+
+**Folders.** A name may carry its folder: `drs/blanco.csv` and
+`xrd/blanco.csv` are two files, and each goes to its own. A dropped folder,
+an archive and a package keep their folders (as names only, never used on
+disk). A file is found by its path, then by its name alone (a file
+downloaded on its own), then by its SHA-256. A pattern with a folder
+(`drs/*.csv`) takes the files of that folder, wherever it sits in the drop.
 
 **Downloading them.** When a missing file has a `url`, or the recipe's
 `source` is a Zenodo DOI, the panel offers **Download what is missing from
