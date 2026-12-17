@@ -140,7 +140,9 @@ export function readDates(text) {
     if (!Number.isFinite(v)) return null;
     if (r.cell.kind === 'datetime' || r.rest.time) kind = form === 'time' ? 'time' : 'datetime';
     const line = lines[r.i];
-    const num = Number.isInteger(v) ? String(v) : String(Math.round(v * 1000) / 1000);
+    // With commas between cells, a whole number gets ".0": "1797501600,25" could
+    // be read as one decimal number; "1797501600.0,25" cannot.
+    const num = Number.isInteger(v) ? (r.rest.sep === ',' ? `${v}.0` : String(v)) : String(Math.round(v * 1000) / 1000);
     // The cell (and a joined time cell) becomes the number; quotes around it go.
     const head = line.slice(0, r.cell.start).replace(/["']$/, '');
     const tail = line.slice(r.rest.restAt).replace(/^["']/, '');

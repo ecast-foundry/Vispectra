@@ -387,9 +387,10 @@ architecture.
 - [x] Automatic browser language detection (and the choice is remembered)
 
 **API and export:**
-- [ ] A documented JavaScript API (`compile`, `applyPipeline`,
-      `figureSVG`) for programs that import Vispectra as a library; today
-      a program uses the command line, its `run.json` or the MCP server
+- [x] A documented JavaScript API (`src/api.js`, docs/api.md, the
+      package's entry point): `read`, `treat`, `figure`, `run`, and
+      `listOperations`, `loadRecipe`, `validateRecipe` (2026-12-17); before,
+      a program used the command line, its `run.json` or the MCP server
 - [x] Export to JSON: `run.json` and `report.json` (command line), the
       record of each step (Record → Copy for an assistant)
 - [x] Use from Node: the command line (`bin/vispectra.mjs`, docs/cli.md),

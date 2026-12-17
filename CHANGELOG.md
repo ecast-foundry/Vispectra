@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A JavaScript API** (`src/api.js`, the package's entry point;
+  docs/api.md in EN/ES/PT): `read` (a file's table, names, X, dates,
+  diagnostics in words), `treat` (a pipeline, with what each step
+  measured), `figure` (the SVG the app exports), `run` (recipes on files,
+  as `vispectra run`, nothing written), plus `listOperations`,
+  `loadRecipe`, `validateRecipe`, `setLanguage`, `version`.
+- With commas between cells, whole seconds read from dates are written
+  with `.0`, so a whole number after them is never taken for a decimal.
+
 - **Dates and times on the X axis.** A file whose first column holds
   dates or times (a data logger, a photoreactor's lamp log, a long
   in-situ run) is read with them: ISO (with `T`, `Z` or a zone), day or

@@ -123,13 +123,15 @@ export function timeTicks({ min, max, length, fontPx = 12, measure = null, kind 
   const span = max - min;
   const steps = [...FIXED.map(([n, s]) => ({ s: n * s })), ...MONTHS.map((months) => ({ months, approx: months * 30.44 * D })), ...YEARS.map((years) => ({ years, approx: years * 365.25 * D }))];
   const yearsIn = date(max).getUTCFullYear() - date(min).getUTCFullYear() + 1;
+  // No more than one label per ~6 em (as many as a numeric axis shows), at least 3.
+  const most = Math.max(3, Math.round(length / (fontPx * 6)));
   let pick = null;
   for (const step of steps) {
     const size = step.s || step.approx;
     // Too many to write, or none to show: on to a larger step.
     if (span / size > 40) continue;
     const ticks = ticksOf(min, max, step);
-    if (ticks.length < 2 && size < span) continue;
+    if ((ticks.length < 2 && size < span) || ticks.length > most) continue;
     const labels = ticks.map((v) => labelAt(v, step, { lang, kind, years: yearsIn }));
     const px = (v) => ((v - min) / span) * length;
     let fits = true;

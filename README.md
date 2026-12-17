@@ -64,7 +64,7 @@ The same Vispectra in a window of its own; it saves with your system's
 </tr>
 </table>
 
-Many files, a script, or an assistant on your computer: the **command line** applies a recipe without the browser (`node bin/vispectra.mjs run recipe.yaml data/`, Node.js 18+), and writes the results, the warnings, the record of each step and the figure ([how](docs/cli.md)). An AI assistant on your computer can use it as a tool, on one folder of yours ([MCP](docs/mcp.md)).
+Many files, a script, or an assistant on your computer: the **command line** applies a recipe without the browser (`node bin/vispectra.mjs run recipe.yaml data/`, Node.js 18+), and writes the results, the warnings, the record of each step and the figure ([how](docs/cli.md)). A program can also import it as a library ([JavaScript API](docs/api.md)). An AI assistant on your computer can use it as a tool, on one folder of yours ([MCP](docs/mcp.md)).
 
 ## What it does
 

@@ -3,6 +3,11 @@
   "version": "0.4.0",
   "description": "A compiler for spectroscopic file formats (UV-Vis, XRD, XPS, Raman, IR)",
   "type": "module",
+  "main": "./src/api.js",
+  "exports": {
+    ".": "./src/api.js",
+    "./package.json": "./package.json"
+  },
   "private": true,
   "license": "AGPL-3.0",
   "author": "Edgar Castillo",

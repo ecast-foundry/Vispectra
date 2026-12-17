@@ -8,6 +8,7 @@ import { compile } from '../../src/main.js';
 
 const S = (y, mo, d, h = 0, mi = 0, s = 0) => Date.UTC(y, mo - 1, d, h, mi, s) / 1000;
 const nums = (text) => text.split('\n').filter((l) => /^\d/.test(l)).map((l) => Number(l.split(/[,;\t ]/)[0]));
+// Whole seconds before a comma are written 1797501600.0 (a comma between whole numbers could be a decimal one).
 const first = (text) => nums(readDates(text).text);
 
 test('ISO, day first, month first, points, two-digit years, AM/PM', () => {
@@ -38,6 +39,14 @@ test('only a column of them: a preamble date, or a comma after the seconds, is n
   assert.deepEqual(first('10:00:00,25\n10:00:01,26\n10:00:02,27\n'), [36000, 36001, 36002]);
   // Plain numbers stay plain.
   assert.equal(readDates('1,2\n3,4\n5,6\n'), null);
+});
+
+test('compile: whole numbers after the time, with commas between cells, are not taken for decimals', async () => {
+  const csv = 'Time,T\n2026-12-17 10:00:00,25\n2026-12-17 10:15:00,26\n2026-12-17 10:30:00,27\n';
+  const bytes = new TextEncoder().encode(csv);
+  const r = await compile({ name: 'log.csv', size: bytes.length, arrayBuffer: async () => bytes.buffer, text: async () => csv }, {});
+  assert.equal(r.status, 'ok');
+  assert.deepEqual(r.columns, [[S(2026, 12, 17, 10), S(2026, 12, 17, 10, 15), S(2026, 12, 17, 10, 30)], [25, 26, 27]]);
 });
 
 test('compile: a logger with the date and time in two cells, semicolons and decimal commas; names kept over their columns', async () => {
