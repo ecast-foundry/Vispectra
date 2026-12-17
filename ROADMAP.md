@@ -578,8 +578,8 @@ Rules that do not bend:
       `/zenodo/N`, `/url/…`): registered by the NSIS hooks and the
       .desktop entry (`x-scheme-handler`, `%U`), no plugin; the AppImage
       does not register it. Not yet tried on an installed Windows.
-- [ ] With the app already open, a link opens a second window (a single
-      instance would hand it to the first).
+- [x] With the app already open, a link or a file goes to its window
+      (tauri-plugin-single-instance, 2026-12-17).
 
 **5. A compact notation (for links, QR and tokens):**
 - [x] The same recipe in a short form, from the operations' symbols:
