@@ -38,6 +38,7 @@ export function initAxesPanel(onUpdate) {
       </div>
       <div data-help="help_minors">${field({ label: t('axis_minors'), forId: `ax-${axis}-minor`, control: `<input type="number" class="cfg-minor" id="ax-${axis}-minor" min="0" max="10">` })}</div>
       <div class="cfg-minor-labels">${switchRow({ id: `ax-${axis}-minor-labels`, label: t('axis_show_minor_labels') })}</div>
+      <div class="cfg-log-only">${switchRow({ id: `ax-${axis}-log-between`, label: t('axis_log_between'), hint: t('axis_log_between_hint') })}</div>
       ${field({ label: t('axis_format'), forId: `ax-${axis}-format`, control: sel('cfg-format', [['auto', 'axis_format_auto'], ['fixed', 'axis_format_fixed'], ['scientific', 'axis_format_scientific'], ['none', 'axis_format_none']]).replace('<select', `<select id="ax-${axis}-format"`) })}
       ${switchRow({ id: `ax-${axis}-invert`, label: t('axis_invert') })}
       ${axis === 'x' ? `<div>${field({ label: t('axis_top'), forId: 'ax-x-top', control: `<select id="ax-x-top">${TOP_UNITS.map((u) => `<option value="${u}">${t(u === 'none' ? 'axis_top_none' : `sci.unit.${u}`)}</option>`).join('')}</select>` })}
@@ -153,6 +154,8 @@ export function initAxesPanel(onUpdate) {
 
     group.querySelector('.cfg-linear-options').hidden = isLog;
     group.querySelector('.cfg-minor-labels').hidden = !(conf.minor > 0);
+    group.querySelector('.cfg-log-only').hidden = !isLog;
+    group.querySelector(`#ax-${axis}-log-between`).checked = conf.logNumbers !== 'decades';
 
     if (!isLog) {
       group.querySelector('.cfg-row-count').hidden = conf.mode !== 'count';
@@ -190,6 +193,7 @@ export function initAxesPanel(onUpdate) {
     group.querySelector('.cfg-mode').onchange = (e) => handleChange('mode', e.target.value);
     group.querySelector('.cfg-minor').onchange = (e) => handleChange('minor', parseInt(e.target.value) || 0);
     group.querySelector(`#ax-${axis}-minor-labels`).onchange = (e) => handleChange('showMinorLabels', e.target.checked);
+    group.querySelector(`#ax-${axis}-log-between`).onchange = (e) => handleChange('logNumbers', e.target.checked ? 'auto' : 'decades');
     group.querySelector('.cfg-format').onchange = (e) => handleChange('format', e.target.value);
     group.querySelector('.cfg-count').onchange = (e) => handleChange('count', parseInt(e.target.value) || 5);
     group.querySelector('.cfg-step').onchange = (e) => handleChange('step', parseFloat(e.target.value) || 1);

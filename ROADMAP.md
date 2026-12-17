@@ -683,8 +683,9 @@ defaults draw what was drawn before.
   (the numbers measured with them); the distance of the numbers from the
   axis; the numbers chosen at the exported size (checked: a 320 px export
   of a 1052 px screen figure labels 100, 1000, 2000, 3200).
-  Still to do: a log axis's minor numbers (2, 5 between decades) when
-  there is room; a date/time axis.
+  Done (2026-12-17): a short log axis numbers 2 and 5 (or 3) between its
+  decades when they fit, the decades then plain (`logNumbers`).
+  Still to do: a date/time axis.
   Sources: Talbot, Lin & Hanrahan, *An Extension of Wilkinson's Algorithm
   for Positioning Tick Labels on Axes* (IEEE TVCG 2010); Nature's figure
   guide (labels must not overlap each other or the data); 3–5 labelled

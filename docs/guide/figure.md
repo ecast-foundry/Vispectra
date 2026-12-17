@@ -87,6 +87,10 @@ out with the fonts embedded.
 Choose the axis with **X | Y** and set its title, scale (linear or log),
 major ticks (automatic, a fixed number, or every so often), minor ticks
 between them, number format and **Reverse** (handy for IR, high to low).
+A short log axis (three decades or less) also numbers 2 and 5 between the
+decades when they fit (10, 20, 50, 100), else 3, and then writes the
+decades plainly; **Numbers between decades** off keeps 10ⁿ only
+(`axis: {y: {logNumbers: decades}}`).
 Below, for both axes: a box around the plot, where ticks point, ticks on all
 four sides, grid, exponents as ×10ⁿ and line widths. Their **More
 options**: which sides are drawn (a box, the two axes, only the left or the

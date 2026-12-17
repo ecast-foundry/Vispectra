@@ -378,11 +378,17 @@ export function axisTicks({ min, max, length, axis = 'x', fontPx = 12, measure, 
  * corner says its value: with automatic limits an end within `snap` of a
  * decade is taken to it; otherwise the end is labelled with its own value
  * (20, 1440) and a decade too close to it keeps its tick, not its number.
+ * On a short axis (three decades or less, every decade labelled) the
+ * numbers between decades are added when they all fit: 2 and 5 (1, 2, 5,
+ * 10, 20, 50…), else 3; under one decade 2, 3 and 5 first. `between`:
+ * 'auto', or 'none' for the decades only. With them, decades from 10⁻³ to
+ * 10⁴ are written as plain numbers (`plain`: 10, 100, 1000), measured so;
+ * measure(t, plain) is asked for that width.
  * @param {object} a  min, max (log10), length (px), axis, fontPx,
- *   measure(t) → width of the number at t (px), auto, limits, gap, snap
- * @returns {{ min, max, ticks, labelled, minorTicks, every }}
+ *   measure(t) → width of the number at t (px), auto, limits, gap, snap, between
+ * @returns {{ min, max, ticks, labelled, minorTicks, every, between }}
  */
-export function logAxisTicks({ min, max, length, axis = 'y', fontPx = 12, measure, auto = true, limits = 'loose', gap = null, snap = 0.35, minor = 0 }) {
+export function logAxisTicks({ min, max, length, axis = 'y', fontPx = 12, measure, auto = true, limits = 'loose', gap = null, snap = 0.35, minor = 0, between = 'auto' }) {
   if (!Number.isFinite(min) || !Number.isFinite(max) || min === max) {
     return { min, max, ticks: [min], labelled: [min], minorTicks: [], every: 1 };
   }
@@ -425,17 +431,38 @@ export function logAxisTicks({ min, max, length, axis = 'y', fontPx = 12, measur
   }
   // Too short for both ends: the corner (the start) keeps its number.
   if (labelled.length === 2 && touch(labelled[0], labelled[1])) labelled = [labelled[0]];
-  const ticks = [...new Set([...decades, lo, hi])].sort((a, b) => a - b);
+  // Numbers between the decades, when every decade is labelled and they
+  // all fit: none may touch another number or the ends.
+  let inBetween = [];
+  if (between !== 'none' && every === 1 && hi - lo <= 3 + 1e-9) {
+    const sets = hi - lo < 1.2 ? [[2, 3, 5], [2, 5], [3], [5], [2]] : [[2, 5], [3]];
+    for (const set of sets) {
+      const cand = [];
+      for (let e = Math.floor(lo); e < Math.ceil(hi); e++) {
+        for (const m of set) { const v = e + Math.log10(m); if (v > lo + 1e-9 && v < hi - 1e-9) cand.push(v); }
+      }
+      if (!cand.length) continue;
+      const all = [...labelled, ...cand].sort((x, y) => x - y);
+      // With numbers between them the decades are written plainly (10,
+      // 100, 1000), so they are measured that way.
+      const plainW = (v) => (measure ? measure(v, true) : width(v));
+      const touchPlain = (x, y) => Math.abs(pos(y) - pos(x)) < (axis === 'x' ? (plainW(x) + plainW(y)) / 2 + space : fontPx + space) - 1e-6;
+      if (all.every((v, i) => i === 0 || !touchPlain(all[i - 1], v))) { inBetween = cand; labelled = all; break; }
+    }
+  }
+  const ticks = [...new Set([...decades, ...inBetween, lo, hi])].sort((a, b) => a - b);
   const minorTicks = [];
   if (Number(minor) > 0) {
     for (let e = Math.floor(lo); e < Math.ceil(hi); e++) {
       for (let j = 2; j <= 9; j++) {
         const v = e + Math.log10(j);
-        if (v > lo && v < hi) minorTicks.push(v);
+        if (v > lo && v < hi && !inBetween.some((u) => Math.abs(u - v) < 1e-9)) minorTicks.push(v);
       }
     }
   }
-  return { min: lo, max: hi, ticks, labelled, minorTicks, every };
+  // Decades as plain numbers beside numbers between them, while short.
+  const plain = inBetween.length > 0 && labelled.every((v) => v >= -3 - 1e-9 && v < 5);
+  return { min: lo, max: hi, ticks, labelled, minorTicks, every, plain, between: inBetween.map((v) => Math.round(10 ** (v - Math.floor(v + 1e-9)))).filter((m, i, a) => a.indexOf(m) === i) };
 }
 
 // ── Round values over a range, for secondary scales (the top X axis, colour bars) ──

@@ -89,7 +89,10 @@ cursiva salen con las fuentes incrustadas.
 Elige el eje con **X | Y** y ajusta su título, escala (lineal o
 logarítmica), marcas principales (automáticas, un número fijo o cada cierto
 paso), marcas pequeñas entre ellas, formato de los números e **Invertir**
-(útil en IR, de mayor a menor). Abajo, para los dos ejes: caja alrededor,
+(útil en IR, de mayor a menor). Un eje logarítmico corto (tres décadas o
+menos) numera también 2 y 5 entre las décadas cuando caben (10, 20, 50,
+100), si no 3, y entonces escribe las décadas como números; **Números entre
+décadas** apagado deja solo 10ⁿ (`axis: {y: {logNumbers: decades}}`). Abajo, para los dos ejes: caja alrededor,
 hacia dónde apuntan las marcas, marcas en los cuatro lados, cuadrícula,
 exponentes como ×10ⁿ y grosor de las líneas. En sus **Más opciones**: qué
 lados se dibujan (caja, los dos ejes, solo el izquierdo o el inferior, o

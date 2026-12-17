@@ -100,6 +100,8 @@ export default {
   axis_count: "Cuántas",
   axis_step: "Cada",
   axis_minors: "Marcas pequeñas entre las principales",
+  axis_log_between: "Números entre décadas (2, 5)",
+  axis_log_between_hint: "En un eje logarítmico corto, 20 y 50 entre 10 y 100 cuando caben; las décadas se escriben entonces 10, 100.",
   axis_show_minor_labels: "Numerar las marcas pequeñas",
   axis_format: "Números",
   axis_format_auto: "Automáticos",

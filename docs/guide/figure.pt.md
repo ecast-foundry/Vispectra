@@ -88,7 +88,10 @@ saem com as fontes incorporadas.
 Escolha o eixo com **X | Y** e ajuste seu título, escala (linear ou
 logarítmica), marcas principais (automáticas, um número fixo ou a cada certo
 passo), marcas pequenas entre elas, formato dos números e **Inverter** (útil
-no IV, de maior a menor). Embaixo, para os dois eixos: caixa ao redor, para
+no IV, de maior a menor). Um eixo logarítmico curto (três décadas ou
+menos) numera também 2 e 5 entre as décadas quando cabem (10, 20, 50, 100),
+senão 3, e então escreve as décadas como números; **Números entre décadas**
+desligado deixa só 10ⁿ (`axis: {y: {logNumbers: decades}}`). Embaixo, para os dois eixos: caixa ao redor, para
 onde apontam as marcas, marcas nos quatro lados, grade, expoentes como ×10ⁿ
 e espessura das linhas. Em **Mais opções**: quais lados são desenhados
 (caixa, os dois eixos, só o esquerdo ou o inferior, ou nenhum: só as

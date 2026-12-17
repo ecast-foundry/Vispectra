@@ -100,6 +100,8 @@ export default {
   axis_count: "How many",
   axis_step: "Every",
   axis_minors: "Small ticks between main ones",
+  axis_log_between: "Numbers between decades (2, 5)",
+  axis_log_between_hint: "On a short log axis, 20 and 50 between 10 and 100 when they fit; the decades are then written as 10, 100.",
   axis_show_minor_labels: "Number the small ticks",
   axis_format: "Numbers",
   axis_format_auto: "Automatic",

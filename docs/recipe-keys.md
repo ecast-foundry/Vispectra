@@ -33,6 +33,7 @@ The two axes.
   - `minor` (integer (≥ 0)): Minor ticks between two major ones.
   - `label` (string): The axis title (TeX-like markup: _{sub}, ^{sup}, \alpha).
   - `showMinorLabels` (boolean): Numbers on the minor ticks too.
+  - `logNumbers` (`auto` \| `decades`): Log scale: auto adds 2 and 5 (or 3) between decades on a short axis when they fit, and then writes the decades as plain numbers (10, 100); decades: only 10ⁿ.
   - `invert` (boolean): Runs right to left (or top to bottom), as wavenumbers are often drawn.
   - `breaks` (list of list of number): X only: ranges left out of the plot, [[from, to], …]; the pieces that stay share the width, with a break mark (//) between them. Linear X.
   - `limits` (`loose` \| `data`): loose: the axis is widened (at most a tenth of its range on each side) to labelled round numbers; data: it keeps the data's limits and labels its ends. Either way the corner says its value.
@@ -53,6 +54,7 @@ The two axes.
   - `minor` (integer (≥ 0)): Minor ticks between two major ones.
   - `label` (string): The axis title (TeX-like markup: _{sub}, ^{sup}, \alpha).
   - `showMinorLabels` (boolean): Numbers on the minor ticks too.
+  - `logNumbers` (`auto` \| `decades`): Log scale: auto adds 2 and 5 (or 3) between decades on a short axis when they fit, and then writes the decades as plain numbers (10, 100); decades: only 10ⁿ.
   - `invert` (boolean): Runs right to left (or top to bottom), as wavenumbers are often drawn.
   - `breaks` (list of list of number): X only: ranges left out of the plot, [[from, to], …]; the pieces that stay share the width, with a break mark (//) between them. Linear X.
   - `limits` (`loose` \| `data`): loose: the axis is widened (at most a tenth of its range on each side) to labelled round numbers; data: it keeps the data's limits and labels its ends. Either way the corner says its value.

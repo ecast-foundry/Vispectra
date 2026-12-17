@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Numbers between the decades of a short log axis**: 2 and 5 (or 3)
+  when they fit, 1, 2, 5, 10, 20, 50…, the decades then written as plain
+  numbers (a Bode |Z| reads 10, 20, 50, 100, 200, 500, 1000); off with
+  `axis.<x|y>.logNumbers: decades` or *Numbers between decades*.
+
 - **Tests of the interface in a real browser** (`npm run test:ui`,
   `tests/browser/`): the app opened in a headless Chromium checks that
   it asks for nothing outside itself, switches language, opens a table,

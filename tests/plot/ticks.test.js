@@ -163,3 +163,39 @@ test('decimals by hand: written with them, measured with them', () => {
     assert.equal(y.factorForm, 'slash');
   } finally { state.axisConfig.y = saved; }
 });
+
+test('log axes: 2 and 5 between the decades of a short axis when they fit, the decades then plain', async () => {
+  const { logAxisTicks } = await import('../../src/plot/ticks.js');
+  const w = (t, plain = false) => {
+    const decade = !plain && Math.abs(t - Math.round(t)) < 1e-9;
+    return (decade ? 3 : String(Number((10 ** t).toPrecision(3))).length) * 6;
+  };
+  const vals = (r) => r.labelled.map((v) => Number((10 ** v).toPrecision(3)));
+  const wide = logAxisTicks({ min: 0, max: 2, length: 300, axis: 'x', fontPx: 10, measure: w });
+  assert.deepEqual(vals(wide), [1, 2, 5, 10, 20, 50, 100]);
+  assert.ok(wide.plain);
+  assert.ok(!wide.minorTicks.some((v) => Math.abs(v - Math.log10(2)) < 1e-9), 'a labelled 2 is no minor tick');
+  // Less room: 3 alone (1, 3, 10, 30, 100), or the decades only.
+  assert.deepEqual(vals(logAxisTicks({ min: 0, max: 2, length: 120, axis: 'x', fontPx: 10, measure: w })), [1, 3, 10, 30, 100]);
+  const tight = logAxisTicks({ min: 0, max: 2, length: 60, axis: 'x', fontPx: 10, measure: w });
+  assert.deepEqual(vals(tight), [1, 10, 100]);
+  assert.ok(!tight.plain);
+  // Under one decade: 2, 3, 5 first.
+  assert.deepEqual(vals(logAxisTicks({ min: Math.log10(15), max: Math.log10(90), length: 300, axis: 'x', fontPx: 10, measure: w, auto: false })), [15, 20, 30, 50, 90]);
+  // Many decades, or asked not to: decades only, written as powers.
+  const many = logAxisTicks({ min: -2, max: 6, length: 700, axis: 'x', fontPx: 10, measure: w });
+  assert.deepEqual(many.between, []);
+  assert.ok(!many.plain);
+  assert.deepEqual(vals(logAxisTicks({ min: 0, max: 2, length: 300, axis: 'x', fontPx: 10, measure: w, between: 'none' })), [1, 10, 100]);
+  // Never touching, on random short axes.
+  for (let k = 0; k < 2000; k++) {
+    const lo = Math.random() * 6 - 3, hi = lo + 0.3 + Math.random() * 2.7, len = 80 + Math.random() * 500, axis = Math.random() < 0.5 ? 'x' : 'y';
+    const r = logAxisTicks({ min: lo, max: hi, length: len, axis, fontPx: 10, measure: w, auto: Math.random() < 0.5 });
+    const pos = (v) => ((v - r.min) / (r.max - r.min)) * len;
+    const s = [...r.labelled].sort((a, b) => a - b);
+    for (let i = 1; i < s.length; i++) {
+      const need = axis === 'x' ? (w(s[i - 1], r.plain) + w(s[i], r.plain)) / 2 + 10 : 10 + 5;
+      assert.ok(pos(s[i]) - pos(s[i - 1]) >= need - 1e-6, `${lo} ${hi} ${len} ${axis}: ${s.join(', ')}`);
+    }
+  }
+});

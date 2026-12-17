@@ -109,6 +109,14 @@
               "description": "Numbers on the minor ticks too.",
               "type": "boolean"
             },
+            "logNumbers": {
+              "description": "Log scale: auto adds 2 and 5 (or 3) between decades on a short axis when they fit, and then writes the decades as plain numbers (10, 100); decades: only 10ⁿ.",
+              "type": "string",
+              "enum": [
+                "auto",
+                "decades"
+              ]
+            },
             "invert": {
               "description": "Runs right to left (or top to bottom), as wavenumbers are often drawn.",
               "type": "boolean"
@@ -271,6 +279,14 @@
             "showMinorLabels": {
               "description": "Numbers on the minor ticks too.",
               "type": "boolean"
+            },
+            "logNumbers": {
+              "description": "Log scale: auto adds 2 and 5 (or 3) between decades on a short axis when they fit, and then writes the decades as plain numbers (10, 100); decades: only 10ⁿ.",
+              "type": "string",
+              "enum": [
+                "auto",
+                "decades"
+              ]
             },
             "invert": {
               "description": "Runs right to left (or top to bottom), as wavenumbers are often drawn.",

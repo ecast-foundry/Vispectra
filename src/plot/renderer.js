@@ -447,8 +447,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   };
   // The width of a log axis's number at t (log10): a decade 10ⁿ, else the
   // value written with three figures (as createLabel draws it).
-  const logWidth = (cfg) => (tv) => {
-    const decade = Math.abs(tv - Math.round(tv)) < 1e-9;
+  const logWidth = (cfg) => (tv, plain = false) => {
+    const decade = !plain && Math.abs(tv - Math.round(tv)) < 1e-9;
     const val = 10 ** tv;
     const parts = decade
       ? formatLabelParts(Math.round(tv), 2, cfg.format, true, useSuper)
@@ -465,6 +465,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
       const t = logAxisTicks({
         min: lo, max: hi, length, axis, fontPx: SZ.tick, auto, limits: cfg.limits === 'data' ? 'data' : 'loose',
         gap: Number.isFinite(cfg.labelGap) ? cfg.labelGap : null, minor: cfg.minor, measure: logWidth(cfg),
+        between: cfg.logNumbers === 'decades' ? 'none' : 'auto',
       });
       return { ...t, decimals: 2, power: 0 };
     }
@@ -659,7 +660,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     // `val` is the data value; on a log axis the label of a decade is
     // written from its exponent (100 → 10²), any other value as a number.
     const exp = isLog ? Math.log10(val) : NaN;
-    const decade = isLog && Math.abs(exp - Math.round(exp)) < 1e-9;
+    // Beside numbers between the decades (1, 2, 5, 10…) a decade is a plain number.
+    const decade = isLog && !ticksData.plain && Math.abs(exp - Math.round(exp)) < 1e-9;
     const parts = isLog
       ? (decade
         ? formatLabelParts(Math.round(exp), ticksData.decimals, activeConfig.format, true, useSuper)
