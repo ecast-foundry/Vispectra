@@ -35,6 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   can be bound to any result of a panel: value ± standard error, rounded
   to the error, redrawn with the panel. Each panel keeps its results.
   Undo and redo of every change of the page.
+- **Panels that read at print size.** On a page, a panel's text may be
+  three quarters of the format's minimum (18 pt on A0). When it is
+  smaller, **Fix it** draws the panels again from their files with all
+  their text larger (sizes, notes, the mosaic's letters), in up to two
+  rounds. The shared legend follows the panels' own legend size.
 - **The record: what each function did.** A Record tab beside Treatment
   and Results shows, for every step as it runs, its parameters (written or
   by default), each curve in and out, how much it moved (with a small line

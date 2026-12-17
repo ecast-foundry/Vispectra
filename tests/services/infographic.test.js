@@ -170,3 +170,12 @@ test('a page of blocks: read from the YAML, a poster export allowed by it, writt
   assert.equal(config.page.blocks[1].href, undefined, 'the folder carries the picture');
   assert.ok(config.export.some((e) => e.poster === true));
 });
+
+test('scaleRecipeText: the figure sizes and the notes with text grow, within the limits', async () => {
+  const { scaleRecipeText } = await import('../../src/services/infographic.js');
+  const r = scaleRecipeText({ graph: { sizes: { tick: 11, label: 40 } }, annotations: [{ type: 'text', text: 'a', size: 10 }, { type: 'vline' }, { type: 'arrow' }] }, 2);
+  assert.equal(r.graph.sizes.tick, 22);
+  assert.equal(r.graph.sizes.label, 48, 'within its limit');
+  assert.equal(r.graph.sizes.legend, 18, 'the default doubled');
+  assert.deepEqual(r.annotations.map((a) => a.size), [20, 22, undefined]);
+});

@@ -416,6 +416,8 @@ export default {
   tplp_ga_message: "El hallazgo en una docena de palabras.",
   tplp_slide_title: "El mensaje de la diapositiva, como su título",
   tplp_slide_points: "- Un punto.\n- Otro.",
+  info_text_scaled: "Texto de {n} panel(es) ×{factor}, redibujados desde sus archivos: ahora se lee al tamaño de impresión.",
+  info_text_scaled_some: "Texto de {n} panel(es) ×{factor}; {skipped} sin su archivo no se pudieron redibujar (ábrelo y usa Actualizar panel).",
   legend_more_options: "Más opciones",
   legend_title_text: "Título de la leyenda",
   legend_title_placeholder: "Ninguno",

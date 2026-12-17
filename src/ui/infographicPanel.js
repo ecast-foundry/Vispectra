@@ -26,7 +26,7 @@ import { getFontStack } from '../plot/renderer.js';
 import { sizesPx } from '../plot/sizes.js';
 import { exportarPlot, safeFileName, exportNotice } from '../services/export.js';
 import { defaultMosaic, composeMosaic, panelLetter, LETTER_STYLES, MOSAIC_LEGENDS } from '../services/mosaic.js';
-import { infographicToConfig } from '../services/infographic.js';
+import { infographicToConfig, scaleRecipeText } from '../services/infographic.js';
 import { INFOGRAPHIC_TEMPLATES, applyTemplateLayout, sketchSvg } from '../services/infographicTemplates.js';
 import { stringifyYAML } from '../services/yaml.js';
 import { makeZip } from '../services/zip.js';
@@ -179,6 +179,7 @@ export function initInfographicPanel(hooks = {}) {
   let busy = false;
   let timer = null;
   const pageEditor = initPageEditor({
+    scalePanelText: (which, factor) => scalePanelText(which, factor),
     get: () => mosaic,
     changed: () => changed(),
     typed: () => typed(),
@@ -225,7 +226,7 @@ export function initInfographicPanel(hooks = {}) {
     const fontStack = getFontStack(state.graphConfig.fontFamily);
     const measure = makeMeasure(fontStack);
     try {
-      const plain = composeMosaic(m, { measure, fontStack, legendSize: sizesPx(state.graphConfig.sizes).legend });
+      const plain = composeMosaic(m, { measure, fontStack, legendSize: legendPx(m) });
       // A page whose height is free (a journal figure): as tall as the mosaic needs.
       const P = resolvePage(m.page);
       const contentHeight = P.height ? null : P.margin[0] + P.margin[2] + (P.width - P.margin[1] - P.margin[3]) * (plain.height / Math.max(1, plain.width));
@@ -254,7 +255,7 @@ export function initInfographicPanel(hooks = {}) {
     if (poster) poster = { ...poster, qr: poster.qr ? qrFor(m.deposit || mosaic.deposit) : null };
     try {
       return composeMosaic(m, {
-        measure, fontStack, legendSize: sizesPx(state.graphConfig.sizes).legend,
+        measure, fontStack, legendSize: legendPx(m),
         poster,
       });
     } finally { measure.done(); }
@@ -283,6 +284,49 @@ export function initInfographicPanel(hooks = {}) {
     if (!ok) { editing = null; render(); return; }
     renderBlock();
     setStatus('info_editing', { letter: letter(k) }, { kind: 'ok' });
+  }
+
+  /** The shared legend's size (px): as its panels' legends (the largest), else the figure on screen's. */
+  const legendPx = (m) => {
+    const own = m.panels.map((p) => p.recipe?.graph?.sizes).filter(Boolean).map((sz) => sizesPx(sz).legend);
+    return own.length ? Math.max(...own) : sizesPx(state.graphConfig.sizes).legend;
+  };
+
+  /**
+   * The panels' text, larger by `factor`, so it reads at the size the page
+   * prints them: each panel drawn again from its file with its recipe's
+   * sizes (pt) multiplied, within their limits. which: 'all' or indices.
+   */
+  async function scalePanelText(which, factor) {
+    if (busy || !(factor > 1)) return 0;
+    busy = true;
+    let n = 0, skipped = 0, total = 1;
+    try {
+      const ks = which === 'all' ? mosaic.panels.map((_, k) => k) : (which || []).filter((k) => mosaic.panels[k]);
+      const still = () => (composePage(mosaic).problems || []).filter((q) => q.code === 'PAGE_PANEL_TEXT_SMALL' && q.fix && JSON.stringify(q.fix.panels) === JSON.stringify(which));
+      // Larger text makes the panels' layout grow, and the page then shrinks
+      // them a little: a second round, when the first falls short.
+      for (let round = 0; round < 2 && factor > 1.01; round++) {
+        n = 0; skipped = 0;
+        for (const k of ks) {
+          const p = mosaic.panels[k];
+          if (!p.file || !p.recipe) { skipped++; continue; }
+          setStatus('info_rebuilding', { n: k + 1, total: mosaic.panels.length });
+          const fresh = await rebuild({ ...p, recipe: scaleRecipeText(p.recipe, factor) });
+          if (fresh) { mosaic.panels[k] = { ...fresh, span: p.span || 1 }; n++; }
+        }
+        // The mosaic's letters, (a) (b)…, with them.
+        if (which === 'all' && n) mosaic.letterSize = Math.min(120, Math.round((mosaic.letterSize || 16) * factor));
+        total *= factor;
+        if (!n) break;
+        factor = still()[0]?.fix?.panelText || 1;
+      }
+      editing = null;
+      changed();
+      goTo('infographic');
+      setStatus(skipped ? 'info_text_scaled_some' : 'info_text_scaled', { n, skipped, factor: Math.round(total * 100) / 100 }, { kind: skipped ? 'warn' : 'ok' });
+    } finally { busy = false; }
+    return n;
   }
 
   async function rebuildAll() {

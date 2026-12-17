@@ -381,6 +381,8 @@ export function renderPage(rawPage, ctx = {}) {
   const out = [];
   const short = Math.min(trim.w, trim.h);
   const minPt = minReadablePt(short);
+  // A figure's labels are read up close, after the title and the text: three quarters of it.
+  const minPanelPt = Math.max(6, Math.round(minPt * 0.75));
 
   // Background, out to the bleed.
   const bg = page.background;
@@ -502,7 +504,8 @@ export function renderPage(rawPage, ctx = {}) {
         const sizes = [...src.matchAll(/font-size="([\d.]+)px"/g)].map((m) => Number(m[1])).filter((v) => v > 0);
         if (sizes.length) {
           const pt = Math.round((Math.min(...sizes) * s * 72) / 96 * 10) / 10;
-          if (pt < minPt) say('PAGE_PANEL_TEXT_SMALL', { size: pt, min: minPt });
+          // Fix: the panel drawn again with its text this much larger.
+          if (pt < minPanelPt) say('PAGE_PANEL_TEXT_SMALL', { size: pt, min: minPanelPt }, 'warn', { panelText: Math.ceil((minPanelPt / pt) * 1.05 * 100) / 100, panels: b.type === 'mosaic' ? 'all' : [Math.max(1, Math.round(finite(b.panel, 1))) - 1] });
         }
       }
     } else if (b.type === 'key') {

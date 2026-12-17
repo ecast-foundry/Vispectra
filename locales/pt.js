@@ -418,6 +418,8 @@ export default {
   tplp_ga_message: "A descoberta numa dúzia de palavras.",
   tplp_slide_title: "A mensagem do slide, como seu título",
   tplp_slide_points: "- Um ponto.\n- Outro.",
+  info_text_scaled: "Texto de {n} painel(is) ×{factor}, redesenhados de seus arquivos: agora se lê no tamanho de impressão.",
+  info_text_scaled_some: "Texto de {n} painel(is) ×{factor}; {skipped} sem seu arquivo não puderam ser redesenhados (abra-o e use Atualizar painel).",
   legend_more_options: "Mais opções",
   legend_title_text: "Título da legenda",
   legend_title_placeholder: "Nenhum",

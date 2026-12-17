@@ -122,8 +122,11 @@ notas, el logo y el QR se conservan como estaban.
     retícula se ajusta a las celdas;
   - las flechas lo empujan (Mayús: tamaño) y Supr lo quita.
 - **Revisión antes de imprimir:**
-  - texto demasiado chico para leerse a ese tamaño (también el de los
-    paneles, al tamaño en que se imprimen);
+  - texto demasiado chico para leerse a ese tamaño; el de los paneles, al
+    tamaño en que se imprimen, puede ser tres cuartos de eso (18 pt en A0).
+    **Arreglar** redibuja esos paneles desde sus archivos con todo su texto
+    más grande (ejes, leyenda, notas, letras del mosaico), y su receta
+    guarda los tamaños nuevos;
   - texto que no cabe en su caja;
   - imágenes de menos de 150 dpi a tamaño de impresión;
   - bloques fuera de la página, pasando la zona segura, o encima de otro;

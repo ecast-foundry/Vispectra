@@ -120,8 +120,11 @@ logo e o QR ficam como estavam.
     se ajusta às células;
   - as setas o empurram (Shift: tamanho) e Delete o remove.
 - **Revisão antes de imprimir:**
-  - texto pequeno demais para ler nesse tamanho (também o dos painéis, no
-    tamanho em que saem impressos);
+  - texto pequeno demais para ler nesse tamanho; o dos painéis, no tamanho
+    em que saem impressos, pode ser três quartos disso (18 pt em A0).
+    **Corrigir** redesenha esses painéis de seus arquivos com todo o texto
+    maior (eixos, legenda, notas, letras do mosaico), e sua receita guarda
+    os tamanhos novos;
   - texto que não cabe na caixa;
   - imagens abaixo de 150 dpi no tamanho de impressão;
   - blocos fora da página, passando da área segura, ou por cima de outro;

@@ -38,6 +38,7 @@
 
 import { MOSAIC_LEGENDS, LETTER_STYLES } from './mosaic.js';
 import { safeRegExp } from './safeRegex.js';
+import { resolveSizes, SIZE_LIMITS } from '../plot/sizes.js';
 
 export const isInfographic = (config) => !!config && typeof config === 'object' && config.vispectra === 'infographic';
 
@@ -215,6 +216,31 @@ export function panelRecipe(config) {
   if (Number.isFinite(v.minY) && Number.isFinite(v.maxY)) focus.y = [round(v.minY), round(v.maxY)];
   if (focus.x || focus.y) r.focus = focus;
   if (config.annotations?.length) r.annotations = config.annotations.map((a) => ({ ...a }));
+  return r;
+}
+
+// The text size of the notes that carry text, when a note gives none (plot/annotations.js).
+const NOTE_TEXT_SIZE = { text: 13, bracket: 12, rect: 12, ellipse: 12, vline: 11, hline: 11 };
+
+/**
+ * A panel's recipe with all its text `factor` times larger: the figure's
+ * sizes (pt, within their limits) and the size of each note that has
+ * text (px). For a panel that prints too small on a page.
+ */
+export function scaleRecipeText(recipe, factor) {
+  if (!(factor > 0)) return recipe;
+  const r = JSON.parse(JSON.stringify(recipe || {}));
+  const sizes = Object.fromEntries(Object.entries(resolveSizes(r.graph?.sizes)).map(([key, v]) => {
+    const [lo, hi] = SIZE_LIMITS[key];
+    return [key, Math.min(hi, Math.max(lo, Math.round(v * factor * 4) / 4))];
+  }));
+  r.graph = { ...(r.graph || {}), sizes };
+  if (Array.isArray(r.annotations)) {
+    r.annotations = r.annotations.map((a) => {
+      const base = Number.isFinite(a?.size) ? a.size : NOTE_TEXT_SIZE[a?.type];
+      return base ? { ...a, size: Math.round(base * factor * 2) / 2 } : a;
+    });
+  }
   return r;
 }
 

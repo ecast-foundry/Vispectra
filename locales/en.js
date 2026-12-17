@@ -417,6 +417,8 @@ export default {
   tplp_ga_message: "The finding in a dozen words.",
   tplp_slide_title: "The message of the slide, as its title",
   tplp_slide_points: "- One point.\n- Another.",
+  info_text_scaled: "Text of {n} panel(s) ×{factor}, drawn again from their files: it now reads at print size.",
+  info_text_scaled_some: "Text of {n} panel(s) ×{factor}; {skipped} without their file could not be drawn again (open it and use Update panel).",
   legend_more_options: "More options",
   legend_title_text: "Legend title",
   legend_title_placeholder: "None",

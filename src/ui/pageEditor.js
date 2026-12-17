@@ -29,7 +29,7 @@ import { pageTemplate, PAGE_TEMPLATE_IDS, firstResultOf } from '../services/page
 const KINDS = ['poster', 'sheet', 'slide', 'journal', 'abstract'];
 const ADDABLE = ['text', 'picture', 'panel', 'mosaic', 'key', 'qr', 'shape'];
 
-export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, redraw, sizeNow, pictureFromFile, needQr, letter }) {
+export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, redraw, sizeNow, pictureFromFile, needQr, letter, scalePanelText = async () => 0 }) {
   let selected = null;     // id of the selected block
   // ── History: the page as JSON after every change ──
   const hist = createHistory({ limit: 200 });
@@ -192,6 +192,8 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
   function fix(pr) {
     const b = blocks()[pr.block];
     if (!b || !pr.fix) return;
+    // The panels' text: they are drawn again from their files (their recipe keeps the new sizes).
+    if (pr.fix.panelText) { scalePanelText(pr.fix.panels, pr.fix.panelText); return; }
     if (pr.fix.fit) b.fit = pr.fix.fit;
     if (pr.fix.size) b.size = pr.fix.size;
     if (pr.fix.inside) {

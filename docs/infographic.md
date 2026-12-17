@@ -121,8 +121,11 @@ and the QR are kept as they were.
     snaps to the cells;
   - the arrows nudge it (Shift: resize), and Delete removes it.
 - **Checks before printing:**
-  - text too small to read at that size (also the panels' own text, at
-    the size they print);
+  - text too small to read at that size; the panels' own text, at the
+    size they print, may be three quarters of it (18 pt on A0). **Fix it**
+    draws those panels again from their files with all their text larger
+    (axes, legend, notes, the mosaic's letters), and their recipe keeps
+    the new sizes;
   - text that does not fit its box;
   - pictures under 150 dpi at print size;
   - blocks off the page, past the safe area, or over another;

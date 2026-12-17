@@ -805,7 +805,7 @@ assistant can write a poster too, Area 6), and it works offline.
 - [ ] **Picture**: PNG, JPEG, WebP, SVG (micrographs, a scheme, a photo
       of the setup, logos): crop, fit (contain/cover), border, caption,
       credit and licence, alt text. A scale bar for micrographs.
-- [ ] **Key number**: one big result bound to the analysis ("E_g =
+- [x] **Key number**: one big result bound to the analysis ("E_g =
       3.21 ± 0.02 eV"), redrawn when the data change (the summary's
       results, Area 6).
 - [ ] **Table**: typed, or from results (peaks, a model comparison).
@@ -842,7 +842,8 @@ assistant can write a poster too, Area 6), and it works offline.
 - [ ] Text too small for the format; pictures below 150 dpi at print
       size; anything outside the safe area or over another block; low
       contrast; a picture without alt text; a panel older than its data.
-- [ ] Each with "show me" and, where it can, "fix it".
+- [x] Each with "show me" and, where it can, "fix it" (text shrunk to
+      fit, a size, moved inside; the panels' text drawn again larger).
 
 **6. Export:**
 - [ ] PDF at real size with fonts embedded, crop marks and bleed when
