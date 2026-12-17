@@ -176,12 +176,14 @@ unidad como `data.time_unit`.
   modelo no aplica, por ejemplo por desactivación del catalizador,
   intermediarios que compiten por los sitios o limitación por luz.
 - **Fase:** S3.
+- **Ref.** Espenson, *Chemical Kinetics and Reaction Mechanisms*, 2nd ed. (McGraw-Hill, 1995); Burnham & Anderson, *Model Selection and Multimodel Inference*, 2nd ed. (Springer, 2002).
 
 ### `kinetics.pseudo_second_order` y `kinetics.zero_order`
 
 - 1/C − 1/C₀ = k·t y C₀ − C = k·t. Se comparan contra el primer orden con AIC,
   y se reporta el modelo mejor respaldado.
 - **Fase:** S3.
+- **Ref.** Espenson (1995); Burnham & Anderson (2002).
 
 ### `kinetics.langmuir_hinshelwood` — Modelo de reacción en superficie
 

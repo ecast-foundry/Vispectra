@@ -34,6 +34,7 @@ valor en una x.
   contra `curve_fit`). Avisa cuando el término cuadrático no hace falta
   (Mandel) y cuando la curva da la vuelta dentro de los patrones. La inversa
   toma la raíz dentro del rango calibrado, con su EE por el método delta.
+  **Ref. (`calibration.quadratic`):** Miller & Miller (2010), ch. 5; Mandel, *The Statistical Analysis of Experimental Data* (1964).
 
 ---
 
@@ -61,6 +62,7 @@ valor en una x.
   algo común en intervalos amplios. Sin pesos, los estándares altos dominan y
   el extremo bajo, que es donde está el LOD, queda mal descrito.
 - **Fase:** S3.
+- **Ref.** Miller & Miller (2010), ch. 5; Almeida, Castel-Branco & Falcão, *J. Chromatogr. B* 774 (2002) 215.
 
 ### `calibration.figures_of_merit` — LOD, LOQ, bandas, intervalo lineal
 
@@ -105,3 +107,4 @@ valor en una x.
   estructura significa que falta alguna.
 - **Fase:** S3. Los métodos inversos (PLS) quedan para después, para cuando no
   se tengan los espectros puros.
+- **Ref.** Haaland & Thomas, *Anal. Chem.* 60 (1988) 1193.

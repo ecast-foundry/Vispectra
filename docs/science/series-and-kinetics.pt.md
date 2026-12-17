@@ -178,12 +178,14 @@ quais. Os tempos são guardados com as séries no YAML e a unidade como
   não se aplica, por exemplo por desativação do catalisador, intermediários
   que competem pelos sítios ou limitação por luz.
 - **Fase:** S3.
+- **Ref.** Espenson, *Chemical Kinetics and Reaction Mechanisms*, 2nd ed. (McGraw-Hill, 1995); Burnham & Anderson, *Model Selection and Multimodel Inference*, 2nd ed. (Springer, 2002).
 
 ### `kinetics.pseudo_second_order` e `kinetics.zero_order`
 
 - 1/C − 1/C₀ = k·t e C₀ − C = k·t. São comparados com a primeira ordem por
   AIC, e é reportado o modelo com mais respaldo.
 - **Fase:** S3.
+- **Ref.** Espenson (1995); Burnham & Anderson (2002).
 
 ### `kinetics.langmuir_hinshelwood` — Modelo de reação em superfície
 

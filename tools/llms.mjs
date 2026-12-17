@@ -406,6 +406,10 @@ export function references() {
       if (!ref) continue;
       for (const id of named) if (!out[id]) out[id] = { text: ref.replace(/\s+/g, ' ').trim().replace(/\.$/, ''), page: `docs/science/${f}` };
     }
+    // A reference for one operation inside another's section: **Ref. (`id`):** text.
+    for (const m of read(`docs/science/${f}`).matchAll(/\*\*Ref\. \(`([a-z_]+\.[a-z0-9_]+)`\):\*\*\s*([\s\S]*?)(?=\n\s*-\s\*\*|\n\n|\n#|$)/g)) {
+      if (ids.has(m[1]) && !out[m[1]]) out[m[1]] = { text: m[2].replace(/\s+/g, ' ').trim().replace(/\.$/, ''), page: `docs/science/${f}` };
+    }
   }
   return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)));
 }

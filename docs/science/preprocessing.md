@@ -95,6 +95,7 @@ Operations that take a spectrum and return a cleaner or re-expressed spectrum
 - **Use it when.** You need to choose a smoothing strength or a peak
   prominence threshold objectively, or to report data quality.
 - **Phase:** S1.
+- **Ref.** Hampel, *J. Am. Stat. Assoc.* 69 (1974) 383; Donoho & Johnstone, *Biometrika* 81 (1994) 425.
 
 ---
 
@@ -183,6 +184,7 @@ the estimated baseline as an overlay.
   and the error grows when extrapolating far into the UV. Report n ± SE. If n varies wildly between aliquots, improve the
   separation step rather than relying on the correction.
 - **Phase:** S1.
+- **Ref.** Bohren & Huffman, *Absorption and Scattering of Light by Small Particles* (Wiley, 1983).
 
 ### `correct.step` — Lamp / detector changeover step
 
@@ -212,7 +214,7 @@ the estimated baseline as an overlay.
 | `normalize.vector` | L2 norm → 1 | Input for PCA and similarity measures |
 | `normalize.snv` | (y − mean) / sd | Remove multiplicative scatter effects (reflectance) |
 
-**Phase:** S1 · **Ref. (SNV):** Barnes, Dhanoa & Lister, *Appl. Spectrosc.* 43
+**Phase:** S1 · **Ref. (`normalize.snv`):** Barnes, Dhanoa & Lister, *Appl. Spectrosc.* 43
 (1989) 772.
 
 ---

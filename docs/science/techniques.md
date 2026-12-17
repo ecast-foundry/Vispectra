@@ -41,6 +41,7 @@ synchrotron).
 - **What to give.** Nothing: the reflections are found by prominence. Or the
   2θ you want, in `peaks`.
 - **Check.** Si (111) at 28.443° with Cu gives 3.1356 Å (a = 5.4310 Å).
+- **Ref.** Bragg & Bragg, *Proc. R. Soc. Lond. A* 88 (1913) 428.
 
 ### `xrd.scherrer` — Crystallite size (Scherrer)
 
@@ -295,6 +296,7 @@ high to low), with `axis: {x: {invert: true}}` to draw it as usual.
 - **Also.** An XRD zero shift, or a Raman spectrum calibrated on a known
   line.
 - **Check.** The example C 1s, charged by +0.60 eV, gives −0.598 eV.
+- **Ref.** Greczynski & Hultman, *Prog. Mater. Sci.* 107 (2020) 100591.
 
 ### `baseline.shirley` — Shirley background
 

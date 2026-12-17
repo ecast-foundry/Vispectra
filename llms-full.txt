@@ -2748,6 +2748,7 @@ them in the step to fix them.
   really are. Also in composites, for example a dye band on a catalyst
   absorption edge.
 - **Phase:** S2.
+- **Ref.** Savitzky & Golay, *Anal. Chem.* 36 (1964) 1627; Talsky, *Derivative Spectrophotometry* (VCH, 1994).
 
 ### `derivative.savgol` — Derivative spectroscopy (orders 1–4)
 
@@ -2835,6 +2836,7 @@ them in the step to fix them.
 - **Watch out.** After it, y is no longer an absorbing quantity: analyses
   that need F(R) or α must come first.
 - **Phase:** S2.
+- **Ref.** Tauc, Grigorovici & Vancu, *Phys. Status Solidi* 15 (1966) 627.
 
 ### `optical.tauc_baseline_corrected` — Tauc with sub-gap baseline
 
@@ -3023,6 +3025,7 @@ synchrotron).
 - **What to give.** Nothing: the reflections are found by prominence. Or the
   2θ you want, in `peaks`.
 - **Check.** Si (111) at 28.443° with Cu gives 3.1356 Å (a = 5.4310 Å).
+- **Ref.** Bragg & Bragg, *Proc. R. Soc. Lond. A* 88 (1913) 428.
 
 ### `xrd.scherrer` — Crystallite size (Scherrer)
 
@@ -3277,6 +3280,7 @@ high to low), with `axis: {x: {invert: true}}` to draw it as usual.
 - **Also.** An XRD zero shift, or a Raman spectrum calibrated on a known
   line.
 - **Check.** The example C 1s, charged by +0.60 eV, gives −0.598 eV.
+- **Ref.** Greczynski & Hultman, *Prog. Mater. Sci.* 107 (2020) 100591.
 
 ### `baseline.shirley` — Shirley background
 
@@ -3648,6 +3652,7 @@ Operations that take a spectrum and return a cleaner or re-expressed spectrum
 - **Use it when.** You need to choose a smoothing strength or a peak
   prominence threshold objectively, or to report data quality.
 - **Phase:** S1.
+- **Ref.** Hampel, *J. Am. Stat. Assoc.* 69 (1974) 383; Donoho & Johnstone, *Biometrika* 81 (1994) 425.
 
 ---
 
@@ -3736,6 +3741,7 @@ the estimated baseline as an overlay.
   and the error grows when extrapolating far into the UV. Report n ± SE. If n varies wildly between aliquots, improve the
   separation step rather than relying on the correction.
 - **Phase:** S1.
+- **Ref.** Bohren & Huffman, *Absorption and Scattering of Light by Small Particles* (Wiley, 1983).
 
 ### `correct.step` — Lamp / detector changeover step
 
@@ -3765,7 +3771,7 @@ the estimated baseline as an overlay.
 | `normalize.vector` | L2 norm → 1 | Input for PCA and similarity measures |
 | `normalize.snv` | (y − mean) / sd | Remove multiplicative scatter effects (reflectance) |
 
-**Phase:** S1 · **Ref. (SNV):** Barnes, Dhanoa & Lister, *Appl. Spectrosc.* 43
+**Phase:** S1 · **Ref. (`normalize.snv`):** Barnes, Dhanoa & Lister, *Appl. Spectrosc.* 43
 (1989) 772.
 
 ---
@@ -4022,12 +4028,14 @@ Times are saved with the series in the YAML, and the unit as `data.time_unit`.
   not apply, for example because of catalyst deactivation, intermediates
   competing for sites, or light limitation.
 - **Phase:** S3.
+- **Ref.** Espenson, *Chemical Kinetics and Reaction Mechanisms*, 2nd ed. (McGraw-Hill, 1995); Burnham & Anderson, *Model Selection and Multimodel Inference*, 2nd ed. (Springer, 2002).
 
 ### `kinetics.pseudo_second_order` and `kinetics.zero_order`
 
 - 1/C − 1/C₀ = k·t and C₀ − C = k·t. They are compared against first order with
   AIC so the best-supported model is reported.
 - **Phase:** S3.
+- **Ref.** Espenson (1995); Burnham & Anderson (2002).
 
 ### `kinetics.langmuir_hinshelwood` — Surface-reaction model
 
@@ -4311,6 +4319,7 @@ maximum in `range` (default), the area, or the value at one x.
   against `curve_fit`). It says when the quadratic term is not needed
   (Mandel) and when the curve turns over inside the standards. The inverse
   takes the root inside the calibrated range, with its SE by the delta method.
+  **Ref. (`calibration.quadratic`):** Miller & Miller (2010), ch. 5; Mandel, *The Statistical Analysis of Experimental Data* (1964).
 
 ---
 
@@ -4337,6 +4346,7 @@ maximum in `range` (default), the area, or the value at one x.
   is common over wide ranges. Without weights, the high standards dominate and
   the low end, where the LOD lives, is poorly described.
 - **Phase:** S3.
+- **Ref.** Miller & Miller (2010), ch. 5; Almeida, Castel-Branco & Falcão, *J. Chromatogr. B* 774 (2002) 215.
 
 ### `calibration.figures_of_merit` — LOD, LOQ, bands, linear range
 
@@ -4378,6 +4388,7 @@ maximum in `range` (default), the area, or the value at one x.
   residual means one is missing.
 - **Phase:** S3. Inverse methods (PLS) are left for later, for when pure spectra
   are not available.
+- **Ref.** Haaland & Thomas, *Anal. Chem.* 60 (1988) 1193.
 
 ---
 

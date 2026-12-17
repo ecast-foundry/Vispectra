@@ -64,6 +64,7 @@ them in the step to fix them.
   really are. Also in composites, for example a dye band on a catalyst
   absorption edge.
 - **Phase:** S2.
+- **Ref.** Savitzky & Golay, *Anal. Chem.* 36 (1964) 1627; Talsky, *Derivative Spectrophotometry* (VCH, 1994).
 
 ### `derivative.savgol` — Derivative spectroscopy (orders 1–4)
 
@@ -151,6 +152,7 @@ them in the step to fix them.
 - **Watch out.** After it, y is no longer an absorbing quantity: analyses
   that need F(R) or α must come first.
 - **Phase:** S2.
+- **Ref.** Tauc, Grigorovici & Vancu, *Phys. Status Solidi* 15 (1966) 627.
 
 ### `optical.tauc_baseline_corrected` — Tauc with sub-gap baseline
 

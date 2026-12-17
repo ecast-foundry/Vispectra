@@ -42,6 +42,7 @@ un sincrotrón).
 - **Qué dar.** Nada: las reflexiones se encuentran por prominencia. O los 2θ
   que quieras, en `peaks`.
 - **Comprobación.** Si (111) en 28.443° con Cu da 3.1356 Å (a = 5.4310 Å).
+- **Ref.** Bragg & Bragg, *Proc. R. Soc. Lond. A* 88 (1913) 428.
 
 ### `xrd.scherrer` — Tamaño de cristalito (Scherrer)
 
@@ -303,6 +304,7 @@ dibujarla como se acostumbra.
 - **También.** Un corrimiento del cero en DRX, o un espectro Raman calibrado
   con una línea conocida.
 - **Comprobación.** El C 1s de ejemplo, cargado +0.60 eV, da −0.598 eV.
+- **Ref.** Greczynski & Hultman, *Prog. Mater. Sci.* 107 (2020) 100591.
 
 ### `baseline.shirley` — Fondo Shirley
 

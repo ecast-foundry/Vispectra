@@ -101,6 +101,7 @@ cualquier análisis.
   suavizado o un umbral de prominencia para los picos, o reportar la calidad
   de los datos.
 - **Fase:** S1.
+- **Ref.** Hampel, *J. Am. Stat. Assoc.* 69 (1974) 383; Donoho & Johnstone, *Biometrika* 81 (1994) 425.
 
 ---
 
@@ -195,6 +196,7 @@ deriva del instrumento. Todos los métodos devuelven el espectro corregido
   Reporta n ± EE. Si n cambia mucho entre alícuotas,
   mejora el paso de separación en vez de depender de la corrección.
 - **Fase:** S1.
+- **Ref.** Bohren & Huffman, *Absorption and Scattering of Light by Small Particles* (Wiley, 1983).
 
 ### `correct.step` — Escalón por cambio de lámpara o detector
 
@@ -227,7 +229,7 @@ deriva del instrumento. Todos los métodos devuelven el espectro corregido
 | `normalize.vector` | Norma L2 → 1 | Entrada para PCA y medidas de similitud |
 | `normalize.snv` | (y − media) / de | Quitar efectos multiplicativos de dispersión (reflectancia) |
 
-**Fase:** S1 · **Ref. (SNV):** Barnes, Dhanoa & Lister, *Appl. Spectrosc.* 43
+**Fase:** S1 · **Ref. (`normalize.snv`):** Barnes, Dhanoa & Lister, *Appl. Spectrosc.* 43
 (1989) 772.
 
 ---

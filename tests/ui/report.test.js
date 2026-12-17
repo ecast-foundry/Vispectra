@@ -83,3 +83,12 @@ test('in Spanish, the same model in Spanish', () => {
     assert.match(html, /De dónde vienen los métodos/);
   } finally { setLanguage('en'); }
 });
+
+test('the methods that come from the literature say where from', () => {
+  for (const id of ['smooth.savgol', 'baseline.arpls', 'baseline.shirley', 'optical.tauc', 'optical.tauc_plot', 'optical.kubelka_munk', 'fit.deconvolve',
+    'kinetics.pseudo_first_order', 'kinetics.zero_order', 'series.svd', 'series.mcr_als', 'xrd.scherrer', 'xrd.d_spacing', 'correct.x_shift',
+    'xps.atomic_percent', 'echem.tafel', 'echem.cv_peaks', 'calibration.linear', 'calibration.quadratic', 'calibration.cls', 'normalize.snv', 'noise.estimate']) {
+    assert.ok(REFERENCES[id]?.text.length > 10, id);
+    assert.match(REFERENCES[id].page, /^docs\/science\/[a-z-]+\.md$/, id);
+  }
+});

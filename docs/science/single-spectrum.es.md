@@ -68,6 +68,7 @@ fijarlas.
   componentes hay en realidad. También en compósitos, por ejemplo una banda de
   colorante sobre el borde de absorción de un catalizador.
 - **Fase:** S2.
+- **Ref.** Savitzky & Golay, *Anal. Chem.* 36 (1964) 1627; Talsky, *Derivative Spectrophotometry* (VCH, 1994).
 
 ### `derivative.savgol` — Espectroscopía derivativa (órdenes 1–4)
 
@@ -158,6 +159,7 @@ fijarlas.
 - **Cuidado.** Después de este paso, y ya no es una cantidad que absorbe: los
   análisis que necesitan F(R) o α van antes.
 - **Fase:** S2.
+- **Ref.** Tauc, Grigorovici & Vancu, *Phys. Status Solidi* 15 (1966) 627.
 
 ### `optical.tauc_baseline_corrected` — Tauc con línea base debajo del gap
 

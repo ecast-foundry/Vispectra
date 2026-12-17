@@ -31,6 +31,7 @@ maximum in `range` (default), the area, or the value at one x.
   against `curve_fit`). It says when the quadratic term is not needed
   (Mandel) and when the curve turns over inside the standards. The inverse
   takes the root inside the calibrated range, with its SE by the delta method.
+  **Ref. (`calibration.quadratic`):** Miller & Miller (2010), ch. 5; Mandel, *The Statistical Analysis of Experimental Data* (1964).
 
 ---
 
@@ -57,6 +58,7 @@ maximum in `range` (default), the area, or the value at one x.
   is common over wide ranges. Without weights, the high standards dominate and
   the low end, where the LOD lives, is poorly described.
 - **Phase:** S3.
+- **Ref.** Miller & Miller (2010), ch. 5; Almeida, Castel-Branco & Falcão, *J. Chromatogr. B* 774 (2002) 215.
 
 ### `calibration.figures_of_merit` — LOD, LOQ, bands, linear range
 
@@ -98,3 +100,4 @@ maximum in `range` (default), the area, or the value at one x.
   residual means one is missing.
 - **Phase:** S3. Inverse methods (PLS) are left for later, for when pure spectra
   are not available.
+- **Ref.** Haaland & Thomas, *Anal. Chem.* 60 (1988) 1193.

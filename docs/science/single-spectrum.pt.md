@@ -64,6 +64,7 @@ passo: escreva-as no passo para fixá-las.
   componentes há de fato. Também em compósitos, por exemplo uma banda de
   corante sobre a borda de absorção de um catalisador.
 - **Fase:** S2.
+- **Ref.** Savitzky & Golay, *Anal. Chem.* 36 (1964) 1627; Talsky, *Derivative Spectrophotometry* (VCH, 1994).
 
 ### `derivative.savgol` — Espectroscopia derivativa (ordens 1–4)
 
@@ -154,6 +155,7 @@ passo: escreva-as no passo para fixá-las.
 - **Cuidado.** Depois deste passo, y já não é uma grandeza que absorve: as
   análises que precisam de F(R) ou α vêm antes.
 - **Fase:** S2.
+- **Ref.** Tauc, Grigorovici & Vancu, *Phys. Status Solidi* 15 (1966) 627.
 
 ### `optical.tauc_baseline_corrected` — Tauc com linha de base abaixo do gap
 

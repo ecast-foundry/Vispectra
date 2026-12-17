@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Where more methods come from.** Thirteen more operations name their
+  literature in the science pages, and so in every report: noise (MAD),
+  scattering correction, shoulders, zero-, first- and second-order
+  kinetics with the AIC comparison, weighted, quadratic and CLS
+  calibration, SNV, d-spacing (Bragg), charge referencing in XPS and the
+  Tauc plot. 58 of 85 operations now have one; the rest are definitions
+  (normalizing, conversions, arithmetic on series).
+
 ## [0.4.0] - 2026-12-17
 
 ### Added

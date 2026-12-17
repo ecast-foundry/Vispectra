@@ -33,6 +33,7 @@ banda dentro de `range` (padrão), a área ou o valor num x.
   referência contra `curve_fit`). Avisa quando o termo quadrático não é
   necessário (Mandel) e quando a curva se volta dentro dos padrões. A inversa
   toma a raiz dentro da faixa calibrada, com seu EP pelo método delta.
+  **Ref. (`calibration.quadratic`):** Miller & Miller (2010), ch. 5; Mandel, *The Statistical Analysis of Experimental Data* (1964).
 
 ---
 
@@ -60,6 +61,7 @@ banda dentro de `range` (padrão), a área ou o valor num x.
   algo comum em faixas amplas. Sem pesos, os padrões altos dominam e o
   extremo baixo, que é onde está o LOD, fica mal descrito.
 - **Fase:** S3.
+- **Ref.** Miller & Miller (2010), ch. 5; Almeida, Castel-Branco & Falcão, *J. Chromatogr. B* 774 (2002) 215.
 
 ### `calibration.figures_of_merit` — LOD, LOQ, bandas, faixa linear
 
@@ -101,3 +103,4 @@ banda dentro de `range` (padrão), a área ou o valor num x.
   com estrutura significa que falta alguma.
 - **Fase:** S3. Os métodos inversos (PLS) ficam para depois, para quando não
   se tiverem os espectros puros.
+- **Ref.** Haaland & Thomas, *Anal. Chem.* 60 (1988) 1193.

@@ -100,6 +100,7 @@ qualquer análise.
   suavização ou um limiar de proeminência para os picos, ou reportar a
   qualidade dos dados.
 - **Fase:** S1.
+- **Ref.** Hampel, *J. Am. Stat. Assoc.* 69 (1974) 383; Donoho & Johnstone, *Biometrika* 81 (1994) 425.
 
 ---
 
@@ -194,6 +195,7 @@ base estimada como sobreposição.
   Reporte n ± EP. Se n mudar muito entre alíquotas, melhore a etapa de
   separação em vez de depender da correção.
 - **Fase:** S1.
+- **Ref.** Bohren & Huffman, *Absorption and Scattering of Light by Small Particles* (Wiley, 1983).
 
 ### `correct.step` — Degrau por troca de lâmpada ou detector
 
@@ -226,7 +228,7 @@ base estimada como sobreposição.
 | `normalize.vector` | Norma L2 → 1 | Entrada para PCA e medidas de similaridade |
 | `normalize.snv` | (y − média) / dp | Remover efeitos multiplicativos de espalhamento (refletância) |
 
-**Fase:** S1 · **Ref. (SNV):** Barnes, Dhanoa & Lister, *Appl. Spectrosc.* 43
+**Fase:** S1 · **Ref. (`normalize.snv`):** Barnes, Dhanoa & Lister, *Appl. Spectrosc.* 43
 (1989) 772.
 
 ---

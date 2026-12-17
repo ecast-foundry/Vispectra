@@ -168,12 +168,14 @@ Times are saved with the series in the YAML, and the unit as `data.time_unit`.
   not apply, for example because of catalyst deactivation, intermediates
   competing for sites, or light limitation.
 - **Phase:** S3.
+- **Ref.** Espenson, *Chemical Kinetics and Reaction Mechanisms*, 2nd ed. (McGraw-Hill, 1995); Burnham & Anderson, *Model Selection and Multimodel Inference*, 2nd ed. (Springer, 2002).
 
 ### `kinetics.pseudo_second_order` and `kinetics.zero_order`
 
 - 1/C − 1/C₀ = k·t and C₀ − C = k·t. They are compared against first order with
   AIC so the best-supported model is reported.
 - **Phase:** S3.
+- **Ref.** Espenson (1995); Burnham & Anderson (2002).
 
 ### `kinetics.langmuir_hinshelwood` — Surface-reaction model
 
