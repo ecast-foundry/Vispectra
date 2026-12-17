@@ -873,8 +873,12 @@ early so that later work is not ad hoc.
 - ~~The format of "Copy summary"~~: Markdown, with tables for many series
   and the recipe as YAML; the report model (8) adds JSON later.
   Decided 2026-12-16.
-- The project file: its keys, and whether a recipe's own `files:` is
-  enough for the simple case (one recipe, one folder).
+- ~~The project file~~: `vispectra: project`, `project:` (its name),
+  `use:` (each `{recipe, files, name}`; a recipe by path, by name or
+  written inline; its `files` replace the recipe's own) and the samples.
+  For the simple case (one recipe, one folder) a recipe's own `files:` is
+  enough, with no project. Settled by v0.4.0 (`docs/recipes.md`),
+  recorded 2026-12-17.
 - ~~How a report is made by default~~: both. Its own button in Results
   (Markdown, HTML, JSON), and **With its report** when the figure is
   exported (the HTML page with the figure inside, named after it;
