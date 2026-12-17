@@ -28,7 +28,19 @@ export { compile, t };
 
 // Text is measured with the fonts Vispectra carries (the same as the PDF's).
 const FONTS = new URL('../../assets/fonts/pdf/', import.meta.url);
-setFontLoader((rel) => { const b = fs.readFileSync(new URL(rel, FONTS)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); });
+// In the single executable (tools/build-exe.mjs) the files are inside it:
+// globalThis.__VISPECTRA_FILES maps their names to paths it can read.
+export const embedded = (name) => globalThis.__VISPECTRA_FILES?.[name] || null;
+/**
+ * A file written whole. By descriptor rather than fs.writeFileSync, which
+ * the Windows executable (Bun) cannot do under Wine, where it is tested.
+ */
+export function writeWhole(file, data) {
+  const buf = typeof data === 'string' ? Buffer.from(data, 'utf8') : Buffer.from(data.buffer ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : data);
+  const fd = fs.openSync(file, 'w');
+  try { for (let at = 0; at < buf.length;) at += fs.writeSync(fd, buf, at, buf.length - at); } finally { fs.closeSync(fd); }
+}
+setFontLoader((rel) => { const b = fs.readFileSync(embedded(`fonts/${rel}`) || new URL(rel, FONTS)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); });
 
 /** The language of the texts: asked, else LANG, else English. */
 export function useLanguage(lang) {
@@ -148,7 +160,7 @@ export async function runAndDescribe({ recipes, files, force = false, figure = t
 export function writeRun(run, dir) {
   fs.mkdirSync(dir, { recursive: true });
   const written = [];
-  const put = (name, data) => { fs.writeFileSync(path.join(dir, name), data); written.push(name); };
+  const put = (name, data) => { writeWhole(path.join(dir, name), data); written.push(name); };
   put('results.csv', toCSV(run.tidy));
   const used = new Set();
   const files = [];
@@ -201,6 +213,6 @@ export async function writeBundle({ inputs, dir, written, zipPath, name }) {
   const outputs = written.map((n) => ({ path: n, bytes: fs.readFileSync(path.join(dir, n)) }));
   const ins = inputs.map((f) => ({ path: f.rel, bytes: fs.readFileSync(f.abs) }));
   const b = await makeBundle({ inputs: ins, outputs, name });
-  fs.writeFileSync(zipPath, b.bytes);
+  writeWhole(zipPath, b.bytes);
   return b;
 }

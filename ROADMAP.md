@@ -619,8 +619,10 @@ Rules that do not bend:
       here, no SDK): read files, check and apply recipes, give results and
       the figure. (`bin/vispectra-mcp.mjs`: list_files, read_file,
       check_recipe, run_recipe, operations, guide; docs/mcp.md.)
-- [ ] One executable for Windows and Linux (Deno or Bun), optionally
-      installed with the desktop app.
+- [x] One executable for Windows and Linux (2026-12-17, Bun:
+      `tools/build-exe.mjs`, `npm run build:exe`; the command line and
+      the MCP server, fonts and references inside; checked on Linux and
+      under Wine). Still open: shipping it with the desktop app.
 
 **7. Finer settings:** each added first to `configSpec.js` (or to an
 operation's parameters), then to the interface under "More options"; the
@@ -823,7 +825,7 @@ early so that later work is not ad hoc.
   enough for the simple case (one recipe, one folder).
 - How a report is made by default: with the figure export, on its own
   button, or both.
-- Deno or Bun for the single executable; shipped with the desktop app or
+- The single executable (Bun, decided): shipped with the desktop app or
   apart.
 - The MCP server written here or on the official SDK (here: no
   dependencies, but its protocol updates are ours to follow).

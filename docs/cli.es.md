@@ -65,6 +65,26 @@ El código de salida es 0 cuando todos los archivos se trataron sin
 errores, 1 cuando alguno no se pudo leer o un paso lo rechazó, 2 ante un
 comando mal escrito.
 
+## Un solo archivo, sin Node
+
+`node tools/build-exe.mjs` (con [Bun](https://bun.sh) en el PATH, o
+`--bun <ruta>`; solo para construir) escribe en `dist/` un ejecutable por
+sistema, con el motor, el código y los archivos que lee (las fuentes que
+miden el texto, la referencia de operaciones, las claves de receta)
+dentro:
+
+```sh
+vispectra-0.4.0-linux-x64 run receta.yaml datos/*.csv
+vispectra-0.4.0-windows-x64.exe run receta.yaml datos\*.csv
+vispectra-mcp-0.4.0-windows-x64.exe C:\datos
+```
+
+Los mismos comandos y opciones que arriba. Figuras, reportes y resúmenes
+salen idénticos byte a byte a los de Node; los números pueden diferir en
+las últimas cifras (del orden de 10⁻¹⁰ relativo tras muchas
+iteraciones), porque Bun calcula `exp` y `pow` con otro motor.
+Comprobado en Linux, y el ejecutable de Windows bajo Wine.
+
 ## check
 
 Dice qué no entiende de una receta (una clave mal escrita, una operación

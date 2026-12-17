@@ -28,7 +28,8 @@
   ],
   "scripts": {
     "dev": "npx serve .",
-    "test": "node --test"
+    "test": "node --test",
+    "build:exe": "node tools/build-exe.mjs"
   },
   "engines": {
     "node": ">=18.0.0"

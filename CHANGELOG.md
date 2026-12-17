@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The command line and the MCP server as one executable** for Linux
+  and Windows (`npm run build:exe`, with Bun; written to `dist/`): no
+  Node, the fonts and references inside. Figures and reports are byte
+  for byte those of Node; numbers can differ in the last digits.
+
 - **Designed experiments** (`design:` in a recipe; *Design of experiments*
   in the app, More tab). A table of runs with factors (numeric or words)
   or mixture components (bounds, L-pseudo-components) and responses:

@@ -27,7 +27,7 @@ import { globTakes } from '../src/services/expected.js';
 import { columnProfile } from '../src/services/columns.js';
 import { guessColumnNames } from '../src/services/seriesTimes.js';
 import { CITATION } from '../src/citation.js';
-import { compile, t, useLanguage, expand, fileFor, DATA_SKIP, isRecipeFile, runAndDescribe, writeRun, writeBundle } from '../src/cli/common.js';
+import { compile, t, useLanguage, expand, fileFor, DATA_SKIP, isRecipeFile, runAndDescribe, writeRun, writeBundle, embedded } from '../src/cli/common.js';
 import { isWorkProject } from '../src/services/project.js';
 import { parseYAML } from '../src/services/yaml.js';
 
@@ -219,7 +219,7 @@ async function runRecipe(args) {
 }
 
 function operations({ id, search } = {}) {
-  const md = fs.readFileSync(new URL('operations.md', DOCS), 'utf8');
+  const md = fs.readFileSync(embedded('docs/operations.md') || new URL('operations.md', DOCS), 'utf8');
   const sections = md.split(/\n(?=### `)/).slice(1).map((s) => ({ id: /^### `([^`]+)`/.exec(s)?.[1], text: s.trim() }));
   if (id) {
     const s = sections.find((q) => q.id === id);
@@ -234,8 +234,8 @@ function operations({ id, search } = {}) {
 }
 
 function guide({ topic = 'recipes' } = {}) {
-  if (topic === 'keys') return { text: fs.readFileSync(new URL('recipe-keys.md', DOCS), 'utf8') };
-  return { text: fs.readFileSync(new URL('../llms.txt', DOCS), 'utf8') };
+  if (topic === 'keys') return { text: fs.readFileSync(embedded('docs/recipe-keys.md') || new URL('recipe-keys.md', DOCS), 'utf8') };
+  return { text: fs.readFileSync(embedded('llms.txt') || new URL('../llms.txt', DOCS), 'utf8') };
 }
 
 const HANDLERS = { list_files: listFiles, read_file: readFile, check_recipe: checkRecipe, run_recipe: runRecipe, operations, guide };

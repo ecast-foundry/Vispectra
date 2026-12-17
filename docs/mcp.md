@@ -32,6 +32,10 @@ Edit config):
 }
 ```
 
+Without Node: the executable `vispectra-mcp-<version>-<system>` (see
+[the command line](cli.md#one-file-no-node)) takes the place of
+`node …/bin/vispectra-mcp.mjs`, with the same arguments.
+
 Then ask, for instance: *"Read the DRS files in my folder, find the band
 gap of each sample with a Tauc plot (indirect), and tell me which
 differ beyond their errors."*

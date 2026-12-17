@@ -32,6 +32,10 @@ Desarrollador → Editar configuración):
 }
 ```
 
+Sin Node: el ejecutable `vispectra-mcp-<versión>-<sistema>` (ver
+[la línea de comandos](cli.es.md#un-solo-archivo-sin-node)) sustituye a
+`node …/bin/vispectra-mcp.mjs`, con los mismos argumentos.
+
 Luego pide, por ejemplo: *«Lee los archivos de DRS de mi carpeta, saca
 el band gap de cada muestra con Tauc (indirecta) y dime cuáles difieren
 más allá de sus errores.»*

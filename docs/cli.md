@@ -63,6 +63,25 @@ for a program), `--force`, `--lang en|es|pt` (default: from `LANG`).
 The exit code is 0 when every file was treated without errors, 1 when
 some file could not be read or a step refused it, 2 for a wrong command.
 
+## One file, no Node
+
+`node tools/build-exe.mjs` (with [Bun](https://bun.sh) on the PATH, or
+`--bun <path>`; only to build) writes to `dist/` one executable per
+system, with the runtime, the code and the files it reads (the fonts that
+measure text, the operations reference, the recipe keys) inside it:
+
+```sh
+vispectra-0.4.0-linux-x64 run recipe.yaml data/*.csv
+vispectra-0.4.0-windows-x64.exe run recipe.yaml data\*.csv
+vispectra-mcp-0.4.0-windows-x64.exe C:\data
+```
+
+The same commands and options as above. Figures, reports and summaries
+come out byte for byte as with Node; numbers can differ in the last
+digits (around 10⁻¹⁰ relative after many iterations), because Bun computes
+`exp` and `pow` with another engine. Checked on Linux, and the Windows
+executable under Wine.
+
 ## check
 
 Says what in a recipe is not understood (a misspelt key, an unknown
