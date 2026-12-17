@@ -1,6 +1,6 @@
 {
   "name": "vispectra",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "A compiler for spectroscopic file formats (UV-Vis, XRD, XPS, Raman, IR)",
   "type": "module",
   "main": "./src/api.js",

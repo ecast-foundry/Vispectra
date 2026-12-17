@@ -71,9 +71,9 @@ system, with the runtime, the code and the files it reads (the fonts that
 measure text, the operations reference, the recipe keys) inside it:
 
 ```sh
-vispectra-0.4.0-linux-x64 run recipe.yaml data/*.csv
-vispectra-0.4.0-windows-x64.exe run recipe.yaml data\*.csv
-vispectra-mcp-0.4.0-windows-x64.exe C:\data
+vispectra-0.4.1-linux-x64 run recipe.yaml data/*.csv
+vispectra-0.4.1-windows-x64.exe run recipe.yaml data\*.csv
+vispectra-mcp-0.4.1-windows-x64.exe C:\data
 ```
 
 The same commands and options as above. Figures, reports and summaries

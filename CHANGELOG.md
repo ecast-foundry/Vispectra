@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-17
+
 ### Added
 
 - **Taguchi's orthogonal arrays and S/N, with the better way.** The

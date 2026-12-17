@@ -21,7 +21,7 @@ assistant decides what to do; the numbers are always Vispectra's.
 
 Last updated: 2026-12-17.
 
-- **Current release:** `v0.4.0` (2026-12-17).
+- **Current release:** `v0.4.1` (2026-12-17).
 - **Where it runs:** on the web (<https://ecast-foundry.github.io/Vispectra/>),
   installed as an app on phones and computers (offline), and as a desktop
   app for Windows and Linux (Tauri).
@@ -46,15 +46,23 @@ Last updated: 2026-12-17.
   Markdown; the report, the same as an HTML page or JSON.
 - **Design workbench:** posters, journal figures and graphical abstracts
   as blocks on a real page, with preflight and print-ready PDF.
-- **Without the browser:** a command line (`bin/vispectra.mjs`) and a
-  local MCP server for AI assistants (`bin/vispectra-mcp.mjs`) run
-  recipes on files, draw the figure as SVG, follow a project with
-  several recipes and pack in and out in one `.zip`.
+- **Without the browser:** a command line (`bin/vispectra.mjs`), a
+  local MCP server for AI assistants (`bin/vispectra-mcp.mjs`) and a
+  JavaScript API (`src/api.js`) run recipes on files, draw the figure as
+  SVG, follow a project with several recipes and pack in and out in one
+  `.zip`.
+- **Designed experiments:** tables of runs with process, mixture and
+  crossed models, their ANOVA, desirability, ternary, contour and 3D
+  figures; designs written (factorials, composites, Box–Behnken,
+  D-optimal, mixtures, Taguchi arrays with S/N); and what each design
+  cannot tell, with the better way.
+- **Data in time and many files:** dates and times on the X axis; each
+  file sent to its recipe by what it holds; packages for Zenodo.
 - **Figures and posters:** editing on the figure, notes, chemical
   structures (SMILES, InChI), pictures from other programs as vectors,
   mosaic, infographic and posters of up to 30 panels, batches per sample.
 - **Languages:** English, Spanish, Portuguese (interface and guide).
-- **Tests:** 900 (`npm test`), the app in a browser (`npm run test:ui`)
+- **Tests:** 920+ (`npm test`), the app in a browser (`npm run test:ui`)
   and the desktop side's (`cargo test`).
 
 **Next:** the rest of the app. The technique tutorials
@@ -437,6 +445,7 @@ architecture.
 - [x] `v0.3.0` (2026-12-16): recipes as a way to share an analysis (waiting for data, archives, downloads, links and QR, package for Zenodo, many files with a few recipes); stacked panels; safer links (version DOI `10.5281/zenodo.25308578`)
 - [x] `v0.3.1` (2026-12-16): technique analyses with recipes checked on real data (XRD, fluorescence, XPS, electrochemistry, titrations, photocatalysis), whole-series analysis (MCR-ALS, global fits) (version DOI `10.5281/zenodo.25312915`)
 - [x] `v0.4.0` (2026-12-17): the design workbench (posters, journal figures, graphical abstracts); the record of each step; the report (HTML, Markdown, JSON); the command line, the figure without a browser and an MCP server; projects with several recipes and one bundle (version DOI `10.5281/zenodo.25320730`)
+- [x] `v0.4.1` (2026-12-17): designed experiments (mixtures, process, crossed models, D-optimal, Taguchi with the better way); dates on the X axis; routing by content; packages; JavaScript API; sharing to the installed app; the desktop app's one window, serving to phones and editing pictures elsewhere
 - [ ] Update Zenodo description to reflect the parser being operational
       (currently says "does not yet parse files")
 - [ ] Stable version `v1.0.0` published in Zenodo without embargo
@@ -1056,6 +1065,7 @@ follows [SemVer](https://semver.org/).
 | `v0.3.0` | Recipes as a language: a recipe waits for its data, opens archives and downloads them (Zenodo; Drive and OneDrive in the desktop app); many files with a few recipes; links and QR (`#doi=`, `vispectra://`), the QR on posters; package for Zenodo; stacked panels, common factor ×10ⁿ, log axes; safer links (pattern checks, a web CSP) | **Released** 2026-12-16 |
 | `v0.3.1` | Technique analyses: XRD (d-spacing, Scherrer, Williamson–Hall, anatase/rutile, Kα₂, Caglioti), Raman band ratios, fluorescence (Stern–Volmer, quantum yield, thermal quenching), XPS (charge, Shirley and Tougaard, doublets, atomic %, VAMAS), electrochemistry (CV peaks, scan rate, Tafel, Cottrell, Koutecký–Levich, EIS fitting), UV-Vis titrations, photocatalyst comparison and AQY, whole-series analysis (common grid, MCR-ALS, global kinetic fits); interactive baseline anchors, copy summary | **Released** 2026-12-16 |
 | `v0.4.0` | Design workbench: posters, figures and graphical abstracts made of blocks (text, pictures, key numbers, tables) on real formats, with preflight and print-ready PDF (Area 7); the record of each step; the report (HTML, Markdown, JSON); command line, figure without a browser, MCP server; projects with several recipes, one bundle | **Released** 2026-12-17 |
+| `v0.4.1` | Designed experiments (process, mixture and crossed models, desirability, ternary/contour/3D figures, written designs incl. D-optimal and Taguchi with S/N, and what each design cannot tell); dates and times on X; each file to its recipe by content; packages for Zenodo; JavaScript API; Share to Vispectra and Open with; desktop: one window, serving to phones, editing pictures in another program | **Released** 2026-12-17 |
 | `v0.5.0` | Multi-technique validation (XRD, Raman, IR, XPS) | planned |
 | `v1.0.0` | Stable, public API, full docs, DOI per release | planned |
 

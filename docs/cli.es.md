@@ -74,9 +74,9 @@ miden el texto, la referencia de operaciones, las claves de receta)
 dentro:
 
 ```sh
-vispectra-0.4.0-linux-x64 run receta.yaml datos/*.csv
-vispectra-0.4.0-windows-x64.exe run receta.yaml datos\*.csv
-vispectra-mcp-0.4.0-windows-x64.exe C:\datos
+vispectra-0.4.1-linux-x64 run receta.yaml datos/*.csv
+vispectra-0.4.1-windows-x64.exe run receta.yaml datos\*.csv
+vispectra-mcp-0.4.1-windows-x64.exe C:\datos
 ```
 
 Los mismos comandos y opciones que arriba. Figuras, reportes y resúmenes
