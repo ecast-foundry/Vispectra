@@ -88,6 +88,10 @@ function checkType(spec, v) {
       return Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) ? null : '[from, to]';
     case 'numbers':
       return Array.isArray(v) && v.length > 0 && v.every(Number.isFinite) ? null : 'list of numbers';
+    case 'string':
+      return typeof v === 'string' && v.length <= 200 ? null : 'text';
+    case 'strings':
+      return Array.isArray(v) && v.length > 0 && v.every((q) => typeof q === 'string' || Number.isFinite(q)) ? null : 'list of names';
     default:
       return `unknown spec type ${spec.type}`;
   }

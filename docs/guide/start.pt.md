@@ -13,7 +13,7 @@ Clique em **Abrir arquivo** (ou `Ctrl` + `O`), ou arraste o arquivo para a
 página. Servem `.csv`, `.txt`, `.tsv`, `.dat`, `.asc`, `.xy`, JCAMP-DX
 (`.jdx`, `.dx`), SPC da Galactic/GRAMS (`.spc`, o que OMNIC, WiRE, LabSpec,
 WITec e muitos outros programas escrevem), o `.spa` do OMNIC (Thermo Nicolet), o OPUS da
-Bruker (`.0`, `.1`…), o UVProbe da Shimadzu (`.spc`, `.kin`) e Excel (`.xlsx`). Não é preciso dizer o formato: o
+Bruker (`.0`, `.1`…), o UVProbe da Shimadzu (`.spc`, `.kin`), VAMAS (`.vms`, XPS) e Excel (`.xlsx`). Não é preciso dizer o formato: o
 Vispectra deduz separadores, decimais e cabeçalhos. Acima do gráfico você vê
 o que ele leu, por exemplo «62 colunas · 1201 linhas · arquivo.csv».
 

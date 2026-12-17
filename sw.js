@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = '698aff4ddd93';
+const VERSION = '6890f7734d95';
 const SHELL = [
   './',
   'index.html',
@@ -41,6 +41,7 @@ const SHELL = [
   'src/compiler/09_diagnostics.js',
   'src/compiler/tokenizer.js',
   'src/formats/jcamp.js',
+  'src/formats/vamas.js',
   'src/formats/xlsx.js',
   'src/desktop.js',
   'src/ui.js',
@@ -188,11 +189,14 @@ const SHELL = [
   'src/science/series/svd.js',
   'src/science/series/arithmetic.js',
   'src/science/series/kinetics.js',
+  'src/science/series/photocatalysis.js',
   'src/science/series/calibration.js',
   'src/science/xrd/xrd.js',
   'src/science/features/ratio.js',
   'src/science/series/photophysics.js',
   'src/science/xps/xps.js',
+  'src/science/electrochem/hydro.js',
+  'src/science/electrochem/eis.js',
   'src/science/electrochem/cv.js',
   'src/science/series/titration.js',
   'src/science/core/stats.js',

@@ -1,0 +1,37 @@
+# Fotocatálisis: ¿qué catalizador es mejor, y la diferencia es real?
+# Ejemplo: examples/uv-vis/synthetic/uvvis_photocatalysis_compare.csv (sintético,
+# examples/tools/generate_photocatalysis.mjs): azul de metileno, P25 y N-TiO2 por triplicado
+# (hechos con k = 0.030 y 0.045 min⁻¹), fotólisis (0.004) y oscuridad (0.0003); luz a los 30 min.
+# Cada columna se llama {corrida}_r{réplica}_{tiempo}min: de ahí salen corrida, réplica y tiempo.
+# Cada réplica se ajusta a pseudo-primer orden; k es su media y su EE la DE/√n (la dispersión
+# entre corridas, que un solo ajuste no ve). La fotólisis se resta: k_cat = k − k(fotólisis).
+# Resultado: N-TiO2 0.041 ± 0.001 contra P25 0.026 ± 0.001 min⁻¹ (ya sin fotólisis), 1.58 veces (hechos con 0.041 y 0.026),
+# p = 0.0007; fotólisis 0.0040 y oscuridad 0.0003 min⁻¹, como se hicieron.
+# Cuidado: un colorante bajo luz visible puede decolorarse por sensibilización y no por el
+# catalizador; con illumination: visible Vispectra lo advierte. Confírmalo con una sonda incolora.
+recipe:
+  name: Fotocatálisis — comparar catalizadores
+  description: k por corrida con réplicas y controles; la diferencia con su prueba.
+
+data:
+  x_unit: nm
+  y_quantity: absorbance
+
+columns:
+  x: 'wavelength|nm'
+  y: {match: 'min$'}
+times: header
+
+pipeline:
+  - type: kinetics.compare
+    signal: at_x
+    at: 664
+    light_on: 30
+    reference: P25
+    photolysis: photolysis
+    dark: dark
+    illumination: visible
+
+axis:
+  x: {label: 'λ (nm)'}
+  y: {label: 'A'}

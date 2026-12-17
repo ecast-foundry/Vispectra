@@ -13,6 +13,7 @@ import { isosbestic } from '../series/isosbestic.js';
 import { seriesSvd } from '../series/svd.js';
 import { seriesSubtract, seriesMean, seriesStack } from '../series/arithmetic.js';
 import { conversion, kineticsFit, langmuirHinshelwood } from '../series/kinetics.js';
+import { compareRuns, apparentQuantumYield } from '../series/photocatalysis.js';
 import { calibrationLine, calibrationQuadratic, figuresOfMerit, calibrationInverse, cls } from '../series/calibration.js';
 
 const S = 'series';
@@ -54,6 +55,29 @@ for (const [id, model] of [
 register({ id: 'kinetics.langmuir_hinshelwood', kind: S, version: 1, missing: 'propagate',
   params: { c0: { type: 'numbers', required: true }, r0: { type: 'numbers', required: true } },
   run: (_s, p) => langmuirHinshelwood(p) });
+
+register({ id: 'kinetics.compare', kind: S, version: 1, missing: 'propagate',
+  params: {
+    ...signalParams,
+    groups: { type: 'strings' },
+    reference: { type: 'string' },
+    photolysis: { type: 'string' },
+    dark: { type: 'string' },
+    illumination: { type: 'enum', values: ['unknown', 'uv', 'visible', 'solar'], default: 'unknown' },
+  },
+  run: (s, p) => compareRuns(s, p) });
+register({ id: 'kinetics.apparent_quantum_yield', kind: S, version: 1, missing: 'propagate',
+  params: {
+    ...signalParams,
+    volume_ml: { type: 'number', required: true, exclusiveMin: 0 },
+    photon_flux: { type: 'number', exclusiveMin: 0 },
+    power_mw: { type: 'number', exclusiveMin: 0 },
+    wavelength: { type: 'number', exclusiveMin: 0 },
+    molar_mass: { type: 'number', exclusiveMin: 0 },
+    photons_per_molecule: { type: 'number', default: 1, exclusiveMin: 0 },
+    initial_conversion: { type: 'number', default: 0.2, exclusiveMin: 0, max: 1 },
+  },
+  run: (s, p) => apparentQuantumYield(s, p) });
 
 // ── Calibration (docs/science/calibration.md): standards are the spectra
 // with a concentration (row meta `conc`), unknowns those without one. ──

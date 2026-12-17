@@ -166,7 +166,7 @@ function runAsSeries(loaded, { pipeline, units, concUnit, out }) {
   const gridRows = first.table[first.pick.x].map(num).map((v, r) => [v, r]).filter(([v]) => Number.isFinite(v)).sort((a, b) => a[0] - b[0]);
   const grid = gridRows.map(([v]) => v);
   const columns = [grid];
-  const times = {}, conc = {}, temps = {}, labels = {};
+  const times = {}, conc = {}, temps = {}, labels = {}, samples = {}, replicates = {};
   const diagnostics = [];
   // Time unit: the one written in the pattern ({time:min}); others converted.
   const timeUnit = loaded.map((l) => l.entry.units.time).find(Boolean) || 'min';
@@ -195,6 +195,8 @@ function runAsSeries(loaded, { pipeline, units, concUnit, out }) {
       if (Number.isFinite(entry.meta.time)) times[c] = convertTime(entry.meta.time, entry.units.time || timeUnit, timeUnit);
       if (Number.isFinite(entry.meta.conc)) conc[c] = entry.meta.conc;
       if (Number.isFinite(entry.meta.temp)) temps[c] = entry.meta.temp;
+      if (entry.meta.sample !== undefined && entry.meta.sample !== null && entry.meta.sample !== '') samples[c] = String(entry.meta.sample);
+      if (entry.meta.replicate !== undefined && entry.meta.replicate !== null && entry.meta.replicate !== '') replicates[c] = entry.meta.replicate;
       entry.seriesColumns = [...(entry.seriesColumns || []), c];
     }
   }
@@ -209,7 +211,7 @@ function runAsSeries(loaded, { pipeline, units, concUnit, out }) {
     || ((a, b) => String(labels[a]).localeCompare(String(labels[b]), undefined, { numeric: true }));
   yIdx.sort(order);
   const r = applyPipelineDetailed(columns, 0, yIdx, pipeline, {
-    ...units, series: { times, conc, temps, labels, timeUnit, concUnit, tempUnit },
+    ...units, series: { times, conc, temps, labels, samples, replicates, timeUnit, concUnit, tempUnit },
   });
   diagnostics.push(...r.diagnostics);
   for (const res of r.results) {

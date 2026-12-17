@@ -50,10 +50,7 @@ Last updated: 2026-12-17.
 - **Languages:** English, Spanish, Portuguese (interface and guide).
 - **Tests:** 760+ (`npm test`) and the desktop side's (`cargo test`).
 
-**Next:** what is left of the technique list in Area 4 (photocatalysis
-comparison and apparent quantum yield, XPS Tougaard and VAMAS files,
-Cottrell and Koutecký–Levich, EIS fitting), then the tutorials, then
-`v0.3.1`. After it, the design workbench (Area 7, `v0.4.0`).
+**Next:** the tutorials, then `v0.3.1`. After it, the design workbench (Area 7, `v0.4.0`).
 
 ## How to read this roadmap
 
@@ -321,18 +318,22 @@ the guide, on a real file from `examples/`, with the recipe that does it.
       (`echem.cv_peaks`), b and Randles–Ševčík over scan rates
       (`echem.scan_rate`), Tafel slope with iR correction (`echem.tafel`);
       checked on real CVs (TEMPO, 100 cycles) and OER curves
-- [ ] Electrochemistry: EIS fitting (equivalent circuits; Nyquist and Bode
-      are drawn already), chronoamperometry (Cottrell), Koutecký–Levich
+- [x] Electrochemistry: chronoamperometry (`echem.cottrell`),
+      Koutecký–Levich (`echem.koutecky_levich`)
+- [x] Electrochemistry: EIS fitting to equivalent circuits written as text
+      (`echem.eis_fit`; R, C, L, CPE, Warburg), checked on a real Ni(OH)₂
+      spectrum
 - [x] XPS: Shirley background (also active, fitted with the bands),
       spin–orbit doublets with constraints, C 1s calibration
       (`correct.x_shift`), atomic % (`xps.atomic_percent`); three recipes
 - [x] XPS on a real file with the authors' fit (`xps_ti2p_real.yaml`);
       doublet partners with their own width added from it
-- [ ] XPS: Tougaard background, VAMAS (.vms) files, bounds on widths and
+- [x] XPS: Tougaard background, VAMAS (.vms) files, bounds on widths and
       heights in the deconvolution
 - [x] UV-Vis titrations: Job plot, Benesi–Hildebrand (and the exact 1:1 isotherm, global over the spectrum, with a test of whether binding is shown at all)
-- [ ] Photocatalysis: k compared between catalysts (bars with errors),
-      apparent quantum yield
+- [x] Photocatalysis: k compared between catalysts (bars with errors,
+      replicates, photolysis and dark controls, Welch's t), apparent
+      quantum yield
 
 **Area closure criteria:** Vispectra handles UV-Vis completely and reliably,
 and at least two other techniques are parsed and visualized with the same
@@ -852,7 +853,7 @@ follows [SemVer](https://semver.org/).
 | `v0.2.2` | SPC (Galactic/GRAMS) and OMNIC SPA read; solved cases on the empty screen; kinetic k units per order; batch series by temperature | **Released** 2026-12-16 |
 | `v0.2.3` | Bruker OPUS and Shimadzu read; double click / "Open with" in the desktop app; Ctrl+K; recipes checked against a schema; finer legend; axis numbers that never touch | **Released** 2026-12-16 |
 | `v0.3.0` | Recipes as a language: a recipe waits for its data, opens archives and downloads them (Zenodo; Drive and OneDrive in the desktop app); many files with a few recipes; links and QR (`#doi=`, `vispectra://`), the QR on posters; package for Zenodo; stacked panels, common factor ×10ⁿ, log axes; safer links (pattern checks, a web CSP) | **Released** 2026-12-16 |
-| `v0.3.1` | Technique recipes and tutorials (XRD and Raman first: d-spacing, Scherrer, Williamson–Hall, anatase/rutile, Kα₂, band ratios — done; fluorescence: Stern–Volmer, quantum yield — done; XPS: charge, Shirley, doublets, atomic % — done; electrochemistry: CV peaks, scan rate, Tafel — done; Caglioti, PL Arrhenius, UV-Vis titrations — done; then what is left of Area 4's technique list: photocatalysis comparison and AQY, Tougaard and VAMAS, Cottrell and Koutecký–Levich, EIS fitting; tutorials last), interactive baseline anchors, copy summary | in progress |
+| `v0.3.1` | Technique recipes and tutorials (XRD and Raman first: d-spacing, Scherrer, Williamson–Hall, anatase/rutile, Kα₂, band ratios — done; fluorescence: Stern–Volmer, quantum yield — done; XPS: charge, Shirley, doublets, atomic % — done; electrochemistry: CV peaks, scan rate, Tafel — done; Caglioti, PL Arrhenius, UV-Vis titrations, photocatalysis comparison and AQY, Tougaard and VAMAS, Cottrell and Koutecký–Levich, EIS fitting — done; tutorials last), interactive baseline anchors, copy summary | in progress |
 | `v0.4.0` | Design workbench: posters, figures and graphical abstracts made of blocks (text, pictures, key numbers, tables) on real formats, with preflight and print-ready PDF (Area 7) | planned |
 | `v0.5.0` | Multi-technique validation (XRD, Raman, IR, XPS) | planned |
 | `v1.0.0` | Stable, public API, full docs, DOI per release | planned |

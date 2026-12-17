@@ -139,3 +139,20 @@ test('fit.sticks: absolute ε integrates back to f; fitted scale recovers the fa
   assert.ok(Math.abs(fit.values.scale.value - 2e-4) < 1e-12);
   assert.ok(fit.values.r2 > 0.999999);
 });
+
+test('fit.deconvolve: fwhm_range, height_range and eta_range bound the fit, and a limit reached is said', () => {
+  const s = twoBands();
+  const seeds = [{ center: 535 }, { center: 470 }];
+  const free = deconvolve(s, { profile: 'gaussian', seeds });
+  assert.ok(!free.diagnostics.some((d) => d.code === 'SCI_FIT_AT_LIMIT'));
+  // Widths held under the true 0.28–0.30 eV: they sit on the limit, and it is said.
+  const tight = deconvolve(s, { profile: 'gaussian', seeds, fwhm_range: [0.1, 0.2] });
+  tight.values.components.forEach((c) => assert.ok(c.fwhm.value <= 0.2 + 1e-9, String(c.fwhm.value)));
+  assert.ok(tight.diagnostics.some((d) => d.code === 'SCI_FIT_AT_LIMIT' && /fwhm/.test(d.params.params)));
+  // A range that holds the truth changes nothing.
+  const loose = deconvolve(s, { profile: 'gaussian', seeds, fwhm_range: [0.1, 0.5], height_range: [0, 2] });
+  loose.values.components.forEach((c, i) => assert.ok(Math.abs(c.fwhm.value - free.values.components[i].fwhm.value) < 1e-4));
+  const pv = deconvolve(s, { profile: 'pseudo_voigt', seeds, eta_range: [0.2, 0.4] });
+  pv.values.components.forEach((c) => assert.ok(c.eta.value >= 0.2 - 1e-9 && c.eta.value <= 0.4 + 1e-9));
+  assert.throws(() => deconvolve(s, { profile: 'gaussian', seeds, fwhm_range: [50, 60] }), /SCI_BAD_PARAM/);
+});

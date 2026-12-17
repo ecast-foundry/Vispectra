@@ -17,6 +17,7 @@ import { createColumns, inject } from './compiler/08_codegen.js';
 import { createLog } from './compiler/09_diagnostics.js';
 import { tokenize } from './compiler/tokenizer.js';
 import { isJcamp, parseJcamp, toTable } from './formats/jcamp.js';
+import { isVamas, parseVamas } from './formats/vamas.js';
 import { sheetToTable } from './formats/xlsx.js';
 import { initDesktop } from './desktop.js';
 
@@ -59,6 +60,11 @@ export async function compile(file, options = {}) {
 
   // JCAMP-DX is a published standard: decoded by it, not inferred.
   if (isJcamp(text)) return compileJcamp(text, collect, file, log, diagnostics);
+  // So is VAMAS (ISO 14976, XPS and other surface analyses).
+  if (isVamas(text)) {
+    const { series, diagnostics: dv } = parseVamas(text);
+    return compileSeries(series, dv, 'vamas', collect, file, log, diagnostics);
+  }
 
   // --- Phase 01 ---
   const { lines: rawLines, centralBlock, sample: sampleIndices, diagnostics: d01 } = sample(text);
@@ -293,7 +299,7 @@ function compileJcamp(text, collect, file, log, diagnostics) {
 }
 
 /**
- * Spectra decoded by a format (JCAMP-DX, SPC, SPA, OPUS, Shimadzu) as a compile result: in
+ * Spectra decoded by a format (JCAMP-DX, VAMAS, SPC, SPA, OPUS, Shimadzu) as a compile result: in
  * columns (toTable), with the units they declare. xUnit/yQuantity come
  * already mapped (SPC) or from the file's XUNITS/YUNITS (JCAMP-DX).
  */

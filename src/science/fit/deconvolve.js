@@ -9,7 +9,9 @@
 // fits on the file's axis and is reported as a diagnostic when the
 // axis could have been converted.
 //
-// Constraints: fix_centers keeps every center at its seed;
+// Constraints: fwhm_range, height_range and eta_range bound every main
+// component's FWHM (fit axis), height and Lorentzian fraction (XPS:
+// 0.8–2.0 eV, GL 0.2–0.4); fix_centers keeps every center at its seed;
 // center_tolerance keeps each center within ± that of its seed;
 // share_width makes all components use the first one's width(s);
 // doublet_split adds to each component a partner (spin–orbit: XPS 2p,
@@ -109,6 +111,20 @@ export function deconvolve(s, p) {
   const order = Array.from(u.keys()).sort((a, b) => u[a] - u[b]);
   const us = Float64Array.from(order, (i) => u[i]), ys = Float64Array.from(order, (i) => y[i]);
 
+  // The user's limits (main components; partners follow them): the FWHM
+  // on the fit axis (a Gaussian σ = FWHM/2.3548, a Voigt's Lorentzian γ at
+  // most FWHM/2), the height in y units, the Lorentzian fraction η.
+  const sorted = (r) => (Array.isArray(r) && r.length === 2 ? [Math.min(r[0], r[1]), Math.max(r[0], r[1])] : null);
+  const fr = sorted(p.fwhm_range), hr = sorted(p.height_range), er = sorted(p.eta_range);
+  const userBounds = (name) => {
+    if (fr && name === 'fwhm') return fr;
+    if (fr && name === 'sigma') return [fr[0] / 2.3548, fr[1] / 2.3548];
+    if (fr && name === 'gamma') return [0, fr[1] / 2];
+    if (hr && name === 'height') return hr;
+    if (er && name === 'eta') return er;
+    return null;
+  };
+  const bounded = [];
   const comps = seeds.map((seed, i) => {
     const c = toU(seed.center);
     if (!(c >= umin && c <= umax)) {
@@ -127,7 +143,11 @@ export function deconvolve(s, p) {
       if (p.share_width && i > 0 && profile.widths.includes(name)) { slots[name] = { link: 0 }; continue; }
       let bounds = paramBounds(name, span, [umin, umax]);
       if (name === 'center' && p.center_tolerance > 0) bounds = [Math.max(umin, c - p.center_tolerance), Math.min(umax, c + p.center_tolerance)];
+      const limit = userBounds(name);
+      if (limit) bounds = [Math.max(bounds[0], limit[0]), Math.min(bounds[1], limit[1])];
+      if (!(bounds[0] <= bounds[1])) throw new ScienceError('SCI_BAD_PARAM', { op, param: name === 'height' ? 'height_range' : name === 'eta' ? 'eta_range' : 'fwhm_range', value: limit, expected: `inside ${paramBounds(name, span, [umin, umax]).map((v) => Number(v.toPrecision(3))).join('–')}` });
       slots[name] = { index: addFree(`${i + 1}.${name}`, guess[name], bounds) };
+      if (limit) bounded.push({ index: slots[name].index, name, component: i + 1, lo: bounds[0], hi: bounds[1] });
     }
     return slots;
   });
@@ -241,6 +261,9 @@ export function deconvolve(s, p) {
   if (!fit.converged) diagnostics.push({ severity: 'warn', code: 'SCI_NOT_CONVERGED', params: { maxIter: p.max_iter ?? 200 } });
   const vec = fit.p;
   const cov = fit.cov;
+  // A parameter that ends on the user's limit was set by the limit, not by the data.
+  const atLimit = bounded.filter((q) => { const v = vec[q.index], tol = 1e-4 * Math.max(Math.abs(q.hi - q.lo), 1e-12); return Math.abs(v - q.lo) <= tol || Math.abs(v - q.hi) <= tol; });
+  if (atLimit.length) diagnostics.push({ severity: 'warn', code: 'SCI_FIT_AT_LIMIT', params: { params: atLimit.map((q) => `${q.component}.${q.name}`).join(', ') } });
   const se = (j) => (cov && cov[j * k + j] >= 0 ? Math.sqrt(cov[j * k + j]) : null);
 
   // ── Components ──

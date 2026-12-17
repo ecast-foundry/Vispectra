@@ -1,0 +1,41 @@
+# XPS real de Sn 3d leído de un archivo VAMAS (.vms) de CasaXPS: corrección de carga y un doblete
+# con anchos acotados.
+# Ejemplo: examples/xps/public/casaxps_SnS_300C_sample03.vms (Bronusiene & Plšek, Zenodo 17791762;
+# CC BY 4.0): películas de sulfuro de estaño recocidas a 300 °C; survey, S 2p, C 1s, Sn 3d y O 1s.
+# Cada región trae su propia X: layout: keep deja los pares x/y como vienen, y el Sn 3d es el par
+# 6–7 (columna 7, asta03_04sn3d).
+# Carga: el C 1s del mismo archivo está en 285.31 eV; −0.51 eV lo lleva a 284.8.
+# Doblete: 3d3/2 a +8.41 eV con 2/3 del área (4:6), mismo ancho. fwhm_range y eta_range acotan
+# el ancho (0.8–2.2 eV) y la fracción lorentziana (0.1–0.5); si un valor queda en el límite,
+# Vispectra lo dice: entonces lo fijó el límite, no los datos.
+# Resultado: Sn 3d5/2 en 486.78 ± 0.004 eV, FWHM 1.71 eV, η 0.23, sobre un Shirley activo; ningún
+# valor en su límite.
+layout: keep
+
+recipe:
+  name: XPS — Sn 3d desde VAMAS
+  description: Archivo .vms de CasaXPS; carga corregida; doblete Sn 3d con anchos acotados.
+
+data:
+  x_unit: eV
+  y_quantity: intensity
+
+columns:
+  x: 6
+  y: [7]
+
+pipeline:
+  - {type: correct.x_shift, by: -0.51}
+  - type: fit.deconvolve
+    profile: pseudo_voigt
+    centers: [486.5]
+    doublet_split: 8.41
+    doublet_ratio: 0.667
+    fwhm_range: [0.8, 2.2]
+    eta_range: [0.1, 0.5]
+    baseline: shirley
+    domain: native
+
+axis:
+  x: {label: 'Energía de enlace (eV)', invert: true}
+  y: {label: 'Cuentas'}

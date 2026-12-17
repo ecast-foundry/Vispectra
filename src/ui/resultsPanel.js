@@ -90,7 +90,11 @@ export function formatNumber(value, se = null) {
 
 export const resultLabel = (key) => (hasTranslation(`sci.result.${key}`) ? t(`sci.result.${key}`) : key);
 
-export function formatValue(v) {
+/** Fields that hold the user's own names (runs, samples, curves): shown as written, never translated. */
+const NAME_KEYS = new Set(['run', 'reference', 'best', 'label', 'spectrum', 'sample', 'element', 'with', 'circuit']);
+
+export function formatValue(v, key = null) {
+  if (typeof v === 'string' && NAME_KEYS.has(key)) return v;
   if (isEstimate(v)) {
     const u = unitSymbol(v.unit);
     return `${formatNumber(v.value, v.stderr)}${u ? ` ${u}` : ''}`;
@@ -122,7 +126,7 @@ function keyValues(values) {
   const dl = el('dl', 'sci-kv');
   for (const [k, v] of Object.entries(values)) {
     if (SKIP.has(k)) continue;
-    const text = formatValue(v);
+    const text = formatValue(v, k);
     if (text === null) continue;
     const dd = el('dd', null, text);
     if (k === 'equation') setHtmlRichText(dd, text);
@@ -146,7 +150,7 @@ function table(rows) {
     cols.forEach((c) => {
       let v = r[c];
       if (typeof v === 'number' && typeof r[`${c}_se`] === 'number') v = { value: v, stderr: r[`${c}_se`], unit: null };
-      tr.append(el('td', null, formatValue(v) ?? ''));
+      tr.append(el('td', null, formatValue(v, c) ?? ''));
     });
     tbl.append(tr);
   });
@@ -156,8 +160,52 @@ function table(rows) {
 }
 
 
-/** Small line plot: data as a polyline, `lines` as dashed segments. */
-export function miniPlot({ x, y, lines = [], region = null, xLabel = '', yLabel = '', points = false }) {
+/** Small bar chart: one bar per run, its SE as a whisker, the name below. */
+function miniBars(bars, yLabel) {
+  const W = 300, H = 150, m = { l: 46, r: 8, t: 8, b: 30 };
+  const ok = bars.filter((b) => Number.isFinite(b.value));
+  if (!ok.length) return null;
+  const tops = ok.map((b) => b.value + (Number.isFinite(b.err) ? b.err : 0));
+  const y0 = Math.min(0, ...ok.map((b) => b.value - (Number.isFinite(b.err) ? b.err : 0))), y1 = Math.max(...tops, 0) || 1;
+  const sy = (v) => H - m.b - ((v - y0) / (y1 - y0 || 1)) * (H - m.t - m.b);
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('class', 'sci-mini');
+  const add = (tag, attrs) => {
+    const n = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    svg.append(n);
+    return n;
+  };
+  add('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, class: 'sci-mini__frame' });
+  add('line', { x1: m.l, y1: sy(0), x2: W - m.r, y2: sy(0), class: 'sci-mini__zero' });
+  const slot = (W - m.l - m.r) / bars.length;
+  bars.forEach((b, i) => {
+    const cx = m.l + slot * (i + 0.5), w = Math.min(36, slot * 0.6);
+    if (Number.isFinite(b.value)) {
+      const top = sy(Math.max(b.value, 0)), base = sy(Math.min(b.value, 0));
+      const bar = add('rect', { x: (cx - w / 2).toFixed(1), y: top.toFixed(1), width: w.toFixed(1), height: Math.max(1, base - top).toFixed(1), class: `sci-mini__bar${b.role && b.role !== 'sample' ? ' sci-mini__bar--control' : ''}` });
+      const tip = document.createElementNS(SVG_NS, 'title');
+      tip.textContent = `${b.label}: ${formatNumber(b.value, b.err)}`;
+      bar.append(tip);
+      if (Number.isFinite(b.err) && b.err > 0) {
+        add('line', { x1: cx, x2: cx, y1: sy(b.value - b.err).toFixed(1), y2: sy(b.value + b.err).toFixed(1), class: 'sci-mini__err' });
+        [-1, 1].forEach((s) => add('line', { x1: cx - 4, x2: cx + 4, y1: sy(b.value + s * b.err).toFixed(1), y2: sy(b.value + s * b.err).toFixed(1), class: 'sci-mini__err' }));
+      }
+    }
+    const lab = add('text', { x: cx.toFixed(1), y: H - 16, 'text-anchor': 'middle', class: 'sci-mini__tick' });
+    const name = String(b.label);
+    lab.textContent = name.length > 12 ? `${name.slice(0, 11)}…` : name;
+  });
+  const tx = (v, x, y, anchor) => { const n = add('text', { x, y, 'text-anchor': anchor, class: 'sci-mini__tick' }); n.textContent = v; };
+  tx(String(Number(y1.toPrecision(3))), m.l - 3, m.t + 8, 'end');
+  tx(yLabel, m.l + 4, m.t + 12, 'start');
+  return svg;
+}
+
+/** Small line plot: data as a polyline, `lines` as dashed segments; `bars` for a bar chart. */
+export function miniPlot({ x, y, lines = [], region = null, xLabel = '', yLabel = '', points = false, bars = null }) {
+  if (Array.isArray(bars)) return miniBars(bars, yLabel);
   const W = 300, H = 150, m = { l: 46, r: 8, t: 8, b: 26 };
   const pts = x.map((v, i) => [v, y[i]]).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b));
   if (pts.length < 2) return null;

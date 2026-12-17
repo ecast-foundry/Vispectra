@@ -18,7 +18,7 @@ test('llms.txt follows the format, links only to files the site serves, and stay
   assert.match(txt, /^# Vispectra\n\n> /);
   assert.match(txt, /^Base URL: https:\/\/ecast-foundry\.github\.io\/Vispectra\/$/m);
   // An index, read whole by an assistant: a few thousand tokens at most.
-  assert.ok(txt.length < 17_000, `llms.txt is ${txt.length} bytes`);
+  assert.ok(txt.length < 18_000, `llms.txt is ${txt.length} bytes`);
   // H1 once; the rest H2 lists or H3 details.
   assert.equal((txt.match(/^# /gm) || []).length, 1);
   const served = read('.github/workflows/pages.yml');

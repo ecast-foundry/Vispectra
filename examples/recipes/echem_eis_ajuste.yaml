@@ -1,0 +1,25 @@
+# Impedancia real ajustada a un circuito equivalente.
+# Ejemplo: examples/electrochemistry/public/chi660e_eis_NiOH2.txt (CHI660E, Ni(OH)₂; Abd El-salam,
+# Zenodo 24040977, CC BY 4.0): 0.1 Hz – 10 kHz, Z′ y Z″ en las columnas 1 y 2.
+# Circuito: R0-p(R1,CPE1)-p(R2,CPE2): la resistencia de la solución y dos arcos (cada uno una
+# resistencia con un elemento de fase constante). Vispectra ajusta Z′ y Z″ a la vez, pesando cada
+# punto por |Z|, y lee el signo de Z″ solo (aquí viene negativo, como lo escribe CHI).
+# Resultado: R0 = 51.3 ± 0.2 Ω, R1 = 1.21 ± 0.08 kΩ (α 0.92), R2 = 558 ± 10 kΩ (α 0.92);
+# residuo 1.1 % de |Z|. Con un solo arco, R0-p(R1,CPE1), el residuo sube a 4.4 % y el AIC lo
+# confirma: el segundo arco está en los datos. Con elementos que los datos no fijan (un CPE2 en
+# serie, un Warburg), Vispectra lo dice.
+recipe:
+  name: EIS — ajuste a un circuito
+  description: Z′ y Z″ contra frecuencia ajustados a R0-p(R1,CPE1)-p(R2,CPE2).
+
+columns:
+  x: 0
+  y: [1, 2]
+
+pipeline:
+  - type: echem.eis_fit
+    circuit: R0-p(R1,CPE1)-p(R2,CPE2)
+
+axis:
+  x: {label: 'f (Hz)', scale: log10}
+  y: {label: 'Z (Ω)'}

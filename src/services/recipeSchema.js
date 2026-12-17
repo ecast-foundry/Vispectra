@@ -439,6 +439,8 @@ function paramJson(spec) {
     case 'enum': s.enum = [...spec.values]; break;
     case 'range': Object.assign(s, { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2 }); break;
     case 'numbers': Object.assign(s, { type: 'array', items: { type: 'number' }, minItems: 1 }); break;
+    case 'string': Object.assign(s, { type: 'string', maxLength: 200 }); break;
+    case 'strings': Object.assign(s, { type: 'array', items: { type: ['string', 'number'] }, minItems: 1 }); break;
     default:
   }
   if (spec.default !== undefined) s.default = spec.default;

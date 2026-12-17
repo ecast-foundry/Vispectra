@@ -117,6 +117,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   such; GDP on a G protein (a new example, `titration_Gprotein_GDP.csv`),
   (1.23 ± 0.17)×10⁵ M⁻¹ against his 1.14×10⁵. Recipes
   `uvvis_titulacion_union.yaml` and `uvvis_job.yaml`.
+- **Photocatalysis: catalysts compared, and the apparent quantum yield**
+  (on the *Series and kinetics* page). `kinetics.compare`: several runs in
+  one series, each fitted to pseudo-first order; replicates fitted one by
+  one (k as mean ± SD/√n); the photolysis control subtracted and the dark
+  control checked; each catalyst against a reference by Welch's t; a bar
+  chart with error bars. Runs and replicates come from `groups`, from a
+  batch's file names, or from column names (`P25_r2_30min`), and the
+  time is now read from such names too. Warns about dye sensitization
+  under visible light, about runs that are not first order, and about
+  different C₀. `kinetics.apparent_quantum_yield`: initial rate in mol/s
+  (slope at t = 0 of a parabola, not the chord, which is ~10 % low at
+  20 % conversion) and k·C₀·V, against a photon flux given or from a
+  monochromatic power. Checked on a synthetic set made with known
+  constants (`uvvis_photocatalysis_compare.csv`): k back within 1 %, AQY
+  0.2202 and 0.2245 % against 0.224 %. Recipes
+  `uvvis_fotocatalisis_comparacion.yaml` and `uvvis_rendimiento_cuantico.yaml`.
+- **XPS: Tougaard background, VAMAS files, limits in the fit.**
+  `baseline.tougaard`: the inelastic background through the universal
+  (or polymer) loss cross-section, B fitted to meet the data past the
+  peaks or given; warns when the region ends less than 20 eV past the
+  last peak. Checked on Tougaard's own model (B and the area within 1 %)
+  and on a real survey (B 4650 eV², stable when the window moves).
+  VAMAS (`.vms`, ISO 14976) files open as they are: one curve per block,
+  named by species or block, binding energy from kinetic energy when need
+  be; checked on a published CasaXPS file (new example
+  `casaxps_SnS_300C_sample03.vms`, recipe `xps_sn3d_vamas.yaml`).
+  `fit.deconvolve` takes `fwhm_range`, `height_range` and `eta_range`, and
+  says when a value ends on the limit set for it.
+- **Impedance fitted to an equivalent circuit.** `echem.eis_fit`: Z′ and
+  Z″ against frequency, a circuit written as text (`R0-p(R1,CPE1)-W1`;
+  R, C, L, CPE, Warburg semi-infinite and finite), complex least squares
+  weighted by |Z| from sixteen starts. Each parameter ± SE, the residual as
+  a % of |Z|, AIC to compare circuits, the effective capacitance of a CPE
+  (Hsu–Mansfeld), and the parameters the data do not fix, named. The
+  synthetic Randles cell comes back within 1 %; a real Ni(OH)₂ spectrum
+  needs two arcs (1.1 % against 4.4 %). Recipe `echem_eis_ajuste.yaml`.
+- **Electrochemistry: chronoamperometry and the rotating disk.**
+  `echem.cottrell`: a potential step, i against t^-½ over a window, D
+  with the area, concentration and n; says when i·√t is not flat (charging,
+  convection) or the line misses zero. `echem.koutecky_levich`: sweeps at
+  several rotation rates, 1/i against ω^-½ at each potential: kinetic
+  current, Levich's B and, with C, D and ν, the electrons per molecule.
+  Checked on synthetic data made with known constants (D back to 0.01 %,
+  n = 3.99–4.01) and on the textbook limiting current for oxygen (5.7
+  mA/cm² at 1600 rpm). Recipes `echem_cottrell.yaml` and
+  `echem_koutecky_levich.yaml`.
+- **Names stay as written.** A run, sample or spectrum named like one of
+  Vispectra's options (`dark`, `area`) was shown translated in results;
+  it now shows as written.
 - **Electrochemistry** (on the *By technique* page). A voltammogram goes
   in as recorded: potential in V (Vispectra recognises a potential that
   goes and comes back and proposes V), current as a new quantity, each

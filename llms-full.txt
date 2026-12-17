@@ -8,7 +8,7 @@ Version 0.3.0. Open source (AGPL-3.0). Cite this version as DOI 10.5281/zenodo.2
 
 ### What it reads
 
-CSV, TSV, TXT, DAT, ASC, XY, PRN, Excel (.xlsx), JCAMP-DX, Galactic SPC, Thermo OMNIC SPA, Bruker OPUS (.0, .1…), Shimadzu UVProbe (.spc, .kin), and archives (.zip, .tar, .tar.gz). It infers the layout itself (decimal commas, preambles, spectra in rows, x/y pairs) and asks the user, showing a real line, when a file is truly ambiguous. Techniques: UV-Vis, diffuse reflectance, fluorescence and photoluminescence, IR/FTIR, Raman, XRD, XPS, electrochemistry (CV, EIS), and any numbers in columns.
+CSV, TSV, TXT, DAT, ASC, XY, PRN, Excel (.xlsx), JCAMP-DX, Galactic SPC, Thermo OMNIC SPA, Bruker OPUS (.0, .1…), Shimadzu UVProbe (.spc, .kin), VAMAS (.vms, XPS), and archives (.zip, .tar, .tar.gz). It infers the layout itself (decimal commas, preambles, spectra in rows, x/y pairs) and asks the user, showing a real line, when a file is truly ambiguous. Techniques: UV-Vis, diffuse reflectance, fluorescence and photoluminescence, IR/FTIR, Raman, XRD, XPS, electrochemistry (CV, EIS), and any numbers in columns.
 
 ### What it does
 
@@ -57,10 +57,9 @@ export: {format: pdf}
 
 ### Not available (say so instead of inventing)
 
-- Recipe steps named in the science pages but not built yet: `fit.fsd`, `kinetics.apparent_quantum_yield`, `kinetics.compare`, `series.align`, `series.divide`, `series.global_fit`, `series.mcr_als`, `smooth.fourier`.
+- Recipe steps named in the science pages but not built yet: `fit.fsd`, `series.align`, `series.divide`, `series.global_fit`, `series.mcr_als`, `smooth.fourier`.
 - `batch.*`, `figure.*` and `suggest.*` in those pages are app features (the Batch dialog, figure templates, "suggest" buttons), not recipe steps.
-- No Tougaard background; in deconvolution no bounds on widths or heights and no fixed Gaussian/Lorentzian mix (centers can be held within a tolerance, and doublets are linked).
-- It does not read .xls (old Excel), .rar, .7z, or XPS VAMAS files: export to CSV first.
+- It does not read .xls (old Excel), .rar or .7z: export to CSV first. A VAMAS file with its regions on different grids opens as x/y pairs (`layout: keep`).
 
 ### Two worked recipes
 
@@ -158,6 +157,12 @@ axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
 - [pl_apagamiento_termico.yaml](examples/recipes/pl_apagamiento_termico.yaml): PL against temperature: activation energy of thermal quenching (Arrhenius), temperatures read from the column names or the file names.
 - [uvvis_titulacion_union.yaml](examples/recipes/uvvis_titulacion_union.yaml): Real UV-Vis titration (GDP on a G protein): 1:1 binding constant, global over all spectra, the guest absorbing and the host diluted, with a test of whether binding is shown at all.
 - [uvvis_job.yaml](examples/recipes/uvvis_job.yaml): Job plot: stoichiometry from the maximum of the corrected signal against the host mole fraction.
+- [uvvis_fotocatalisis_comparacion.yaml](examples/recipes/uvvis_fotocatalisis_comparacion.yaml): Photocatalysis: two catalysts in triplicate with photolysis and dark controls; k per run, photolysis subtracted, and whether the difference is real (Welch).
+- [uvvis_rendimiento_cuantico.yaml](examples/recipes/uvvis_rendimiento_cuantico.yaml): Apparent quantum yield: initial rate in mol/s from a calibration, the volume and the molar mass, against a photon flux.
+- [xps_sn3d_vamas.yaml](examples/recipes/xps_sn3d_vamas.yaml): Real XPS from a CasaXPS VAMAS file: regions as x/y pairs, charge from the C 1s, a Sn 3d doublet with bounded widths on an active Shirley.
+- [echem_cottrell.yaml](examples/recipes/echem_cottrell.yaml): Chronoamperometry: Cottrell fit of i against t^-½ over a window, the diffusion coefficient.
+- [echem_eis_ajuste.yaml](examples/recipes/echem_eis_ajuste.yaml): Real impedance (Ni(OH)₂, CHI660E) fitted to R0-p(R1,CPE1)-p(R2,CPE2): parameters ± SE, AIC against one arc, parameters the data do not fix.
+- [echem_koutecky_levich.yaml](examples/recipes/echem_koutecky_levich.yaml): Rotating disk, oxygen reduction at four rotation rates: Koutecký–Levich, kinetic current and electrons per molecule.
 - [xps_c1s_carga.yaml](examples/recipes/xps_c1s_carga.yaml): XPS C 1s: how much to shift for charge (adventitious carbon to 284.8 eV).
 - [xps_survey.yaml](examples/recipes/xps_survey.yaml): XPS survey: atomic % of C, O and Ti from areas over their own Shirley backgrounds and sensitivity factors.
 - [raman_carbon.yaml](examples/recipes/raman_carbon.yaml): Raman of a carbon: D and G fitted together, A_D/A_G and the crystallite size La (Cançado).
@@ -182,7 +187,7 @@ never leave it, and it works without internet.
 Press **Open file** (or `Ctrl` + `O`), or drag the file onto the page.
 `.csv`, `.txt`, `.tsv`, `.dat`, `.asc`, `.xy`, JCAMP-DX (`.jdx`, `.dx`), Galactic/GRAMS
 SPC (`.spc`, written by OMNIC, WiRE, LabSpec, WITec and many other programs),
-OMNIC `.spa` (Thermo Nicolet), Bruker OPUS (`.0`, `.1`…), Shimadzu UVProbe (`.spc`, `.kin`) and Excel
+OMNIC `.spa` (Thermo Nicolet), Bruker OPUS (`.0`, `.1`…), Shimadzu UVProbe (`.spc`, `.kin`), VAMAS (`.vms`, XPS) and Excel
 (`.xlsx`) all work. There is no need to name the format: Vispectra
 works out separators, decimals and headers. Above the plot you see what it
 read, for example "62 columns · 1201 rows · file.csv".
@@ -1160,6 +1165,15 @@ The background of inelastically scattered electrons under XPS peaks: at each ene
 - `average` (integer, default `3`, ≥ 1, ≤ 50): End points averaged
 - `max_iter` (integer, default `50`, ≥ 1): Max. iterations
 
+### `baseline.tougaard`: Tougaard background (Tg)
+
+The inelastic background through an energy-loss cross-section (universal, or for polymers): B fitted so it meets the data at the high-binding-energy end. Needs 20 eV or more past the last peak.
+
+- `range` (range): Range
+- `average` (integer, default `3`, ≥ 1, ≤ 50): End points averaged
+- `cross_section` (`universal` \| `polymer`, default `"universal"`): universal: most solids (C = 1643 eV²); polymer: the three-parameter one (C = 551, D = 436 eV²).
+- `b` (number): Leave empty to fit it; 2866 eV² is Tougaard's value for metals.
+
 ### `correct.x_shift`: Shift x (charge, zero) (Xs)
 
 Moves the axis by an amount, or so that the maximum in a range lands on a value: XPS charge correction (C 1s to 284.8 eV), an XRD zero shift, a Raman calibration line.
@@ -1267,6 +1281,9 @@ Sum of bands + baseline by Levenberg–Marquardt, in eV. Each parameter ± error
 - `fix_centers` (boolean, default `false`): Fix centers
 - `share_width` (boolean, default `false`): Same width for all
 - `center_tolerance` (number): Each centre may move at most this far from its starting value (in the fit’s axis).
+- `fwhm_range` (range): Every main component's FWHM stays inside, on the fit axis (eV for XPS).
+- `height_range` (range): Height limits
+- `eta_range` (range): Lorentzian fraction limits (η)
 - `doublet_split` (number): Spin–orbit splitting: each band gets a partner this far away (Ti 2p 5.7 eV, Fe 2p 13.6, Au 4f 3.67), same width and shape.
 - `doublet_ratio` (number, default `0.5`, ≤ 1): 2p: 0.5; 3d: 0.667; 4f: 0.75.
 - `doublet_width` (`same` \| `free`, default `"same"`): same: the partner has the main band's width. free: its own, 0.5–3 times it, keeping the area ratio (Ti 2p1/2 is broader than 2p3/2).
@@ -1387,13 +1404,25 @@ From a survey: the area of each core level above its own Shirley background, div
 - `rsf` (numbers, required): One per core level, in the same order, from your instrument’s library (they depend on the analyser and the source).
 - `window` (number, default `6`): Odd number of points. Keep it below the narrowest band width.
 
+### `echem.cottrell`: Chronoamperometry (Cottrell) (Ct)
+
+A potential step: current against t^-½ over a window (skip the charging at the start and convection at the end); with the area, the concentration and n, the diffusion coefficient. Says when i·√t is not flat or something else flows.
+
+- `range` (range): Range
+- `step_time` (number, default `0`): When the potential stepped, in the file's time (t counts from it).
+- `time_unit` (`s` \| `ms` \| `min`, default `"s"`): Time unit
+- `current_unit` (`A` \| `mA` \| `µA` \| `nA`, default `"A"`): The unit of the file's current (for D, i0 and iR).
+- `area_cm2` (number): Electrode area (cm²)
+- `conc_mm` (number): Of the electroactive species, for D.
+- `n_electrons` (integer, default `1`, ≥ 1, ≤ 6): Electrons (n)
+
 ## Series (they work across several curves: kinetics, calibration, SVD…)
 
 ### `series.subtract`: Difference spectra (Su)
 
 Each spectrum minus a reference (the first by default): shows only what changes.
 
-- `reference` (`first` \| `last` \| `index`, default `"first"`): Reference
+- `reference` (`first` \| `last` \| `index`, default `"first"`): The catalyst the others are compared with (the first run if empty).
 - `index` (integer, default `1`, ≥ 1): Spectrum number
 
 ### `series.stack`: Stack (offset in y) (Sa)
@@ -1476,6 +1505,40 @@ r₀ = k_r·K·C₀/(1 + K·C₀) from initial rates at several initial concentr
 
 - `c0` (numbers, required): Initial concentrations C₀
 - `r0` (numbers, required): Initial rates r₀
+
+### `kinetics.compare`: Compare catalysts and controls (Cp)
+
+Several runs in one series (from groups, file names or column names): pseudo-first-order k of each, replicates as mean ± SD/√n, the photolysis control subtracted, the dark control checked, and each catalyst against the reference (Welch's t).
+
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
+- `at` (number): At x
+- `range` (range): Range
+- `light_on` (number, default `0`): Spectra before this time are the dark (adsorption) phase.
+- `calibration_slope` (number): From signal = slope·C + intercept. Without it, C ∝ signal.
+- `calibration_intercept` (number, default `0`): Calibration intercept
+- `groups` (strings): One name per spectrum, separated by ;. Without it: the batch's sample, or the column name without its time.
+- `reference` (string): The catalyst the others are compared with (the first run if empty).
+- `photolysis` (string): The run with light and no catalyst: its k is subtracted.
+- `dark` (string): The run with catalyst and no light: is adsorption still going on?
+- `illumination` (`unknown` \| `uv` \| `visible` \| `solar`, default `"unknown"`): Light
+
+### `kinetics.apparent_quantum_yield`: Apparent quantum yield (AQY) (Aq)
+
+Initial rate in mol/s (calibration, volume, molar mass) against the photon flux: given in µmol/s, or from a monochromatic power and wavelength.
+
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
+- `at` (number): At x
+- `range` (range): Range
+- `light_on` (number, default `0`): Spectra before this time are the dark (adsorption) phase.
+- `calibration_slope` (number): From signal = slope·C + intercept. Without it, C ∝ signal.
+- `calibration_intercept` (number, default `0`): Calibration intercept
+- `volume_ml` (number, required): Volume (mL)
+- `photon_flux` (number): Photons per second reaching the sample, from actinometry or a calibrated radiometer.
+- `power_mw` (number): Instead of the photon flux, for a monochromatic source (with its wavelength).
+- `wavelength` (number): Only for a source not in the list (a synchrotron): λ in ångström.
+- `molar_mass` (number): Molar mass (g/mol)
+- `photons_per_molecule` (number, default `1`): Photons per molecule
+- `initial_conversion` (number, default `0.2`, ≤ 1): Initial-rate window (fraction converted)
 
 ### `calibration.linear`: Calibration line (Cl)
 
@@ -1586,12 +1649,88 @@ Continuous variation at constant total concentration: the signal minus the line 
 
 Φ of each spectrum against a reference of known Φ, with the absorbance at the excitation of each and the solvents’ refractive indices.
 
-- `reference` (integer, default `1`, ≥ 1): Reference
+- `reference` (integer, default `1`, ≥ 1): The catalyst the others are compared with (the first run if empty).
 - `reference_qy` (number, required, ≤ 1): From the literature, in its solvent: quinine sulfate 0.546 (0.5 M H₂SO₄), fluorescein 0.925 (0.1 M NaOH), rhodamine 6G 0.95 (ethanol).
 - `reference_qy_se` (number, ≥ 0): Its uncertainty
 - `absorbance` (numbers, required): One per spectrum, in order, the reference included; below 0.1 to avoid inner filter.
 - `n_sample` (number, default `1.333`, ≥ 1, ≤ 3): Refractive index (samples)
 - `n_reference` (number, ≥ 1, ≤ 3): Refractive index (reference)
+- `range` (range): Range
+
+## Curves in file order (one curve whose x may go and come back, as in a voltammogram)
+
+### `echem.cv_peaks`: CV peaks (Ec)
+
+A cyclic voltammogram as recorded (the potential goes and comes back): its sweeps and cycles, the anodic and cathodic peaks above their baselines, E½, ΔEp against the reversible value, and the reverse/forward ratio.
+
+- `cycle` (integer, ≥ 1): Which cycle (a forward and a reverse sweep); empty: the last one.
+- `range` (range): Range
+- `baseline_anodic` (range): Where the line under the anodic peak is fitted; empty: the flattest stretch before the wave.
+- `baseline_cathodic` (range): The same for the cathodic peak.
+- `n_electrons` (integer, default `1`, ≥ 1, ≤ 6): Electrons (n)
+- `temperature_c` (number, default `25`): Temperature (°C)
+- `current_unit` (`A` \| `mA` \| `µA` \| `nA`, default `"A"`): The unit of the file's current (for D, i0 and iR).
+
+Needs x in V (set under `data:`).
+
+### `echem.tafel`: Tafel slope (Tf)
+
+log|i| against E over a range of a polarization curve: the Tafel slope (mV/decade), α, the exchange current with the equilibrium potential; iR-corrected with the resistance.
+
+- `range` (range, required): Range
+- `e_eq` (number): In the file's scale; gives the exchange current.
+- `resistance` (number, ≥ 0): E − i·R before the fit (from impedance).
+- `current_unit` (`A` \| `mA` \| `µA` \| `nA`, default `"A"`): The unit of the file's current (for D, i0 and iR).
+- `area_cm2` (number): Electrode area (cm²)
+- `temperature_c` (number, default `25`): Temperature (°C)
+
+Needs x in V (set under `data:`).
+
+## Several curves in file order (scan rates, rotation rates; Z′ and Z″ against frequency)
+
+### `echem.scan_rate`: Scan rate (Randles–Ševčík, b) (Vr)
+
+Several CVs at known scan rates: log|ip| against log v (b = 0.5 diffusion, 1 adsorbed or capacitive), ip against v^½, Ep against log v; the diffusion coefficient with the area and the concentration.
+
+- `scan_rates` (numbers, required): One per CV, in the order of the columns.
+- `peak` (`anodic` \| `cathodic`, default `"anodic"`): Peak
+- `signal` (`peak` \| `at`, default `"peak"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
+- `at` (number): The current at this potential, on the chosen sweep.
+- `current_unit` (`A` \| `mA` \| `µA` \| `nA`, default `"A"`): The unit of the file's current (for D, i0 and iR).
+- `area_cm2` (number): Electrode area (cm²)
+- `conc_mm` (number): Of the electroactive species, for D.
+- `cycle` (integer, ≥ 1): Which cycle (a forward and a reverse sweep); empty: the last one.
+- `range` (range): Range
+- `baseline_anodic` (range): Where the line under the anodic peak is fitted; empty: the flattest stretch before the wave.
+- `baseline_cathodic` (range): The same for the cathodic peak.
+- `n_electrons` (integer, default `1`, ≥ 1, ≤ 6): Electrons (n)
+- `temperature_c` (number, default `25`): Temperature (°C)
+
+Needs x in V (set under `data:`).
+
+### `echem.koutecky_levich`: Rotating disk (Koutecký–Levich) (Kl)
+
+Sweeps at several rotation rates: at each potential, 1/i against ω^-½; the kinetic current from the intercept, Levich's B from the slope, and with C, D and ν the electrons per molecule (4 for oxygen to water).
+
+- `rotation_rpm` (numbers, required): One per curve, in the order of the columns.
+- `potentials` (numbers, required): Potentials (V)
+- `sweep` (`cathodic` \| `anodic`, default `"cathodic"`): Sweep
+- `current_unit` (`A` \| `mA` \| `µA` \| `nA`, default `"A"`): The unit of the file's current (for D, i0 and iR).
+- `area_cm2` (number): Electrode area (cm²)
+- `conc_mm` (number): Of the electroactive species, for D.
+- `diffusion_cm2s` (number): Diffusion coefficient of the reactant; with it, n from Levich's B (without it and with n, D).
+- `viscosity_cm2s` (number, default `0.01`): Kinematic viscosity ν (cm²/s)
+- `n_electrons` (integer, ≥ 1, ≤ 6): Electrons (n)
+
+Needs x in V (set under `data:`).
+
+### `echem.eis_fit`: Impedance: equivalent circuit (Eq)
+
+Z′ and Z″ against frequency (x the frequency, the first two curves Z′ and Z″ or −Z″) fitted to a circuit written as text: R0-p(R1,CPE1)-W1. Elements R, C, L, CPE, W, Wo, Ws; '-' in series, p(…,…) in parallel. Says which parameters the data do not fix.
+
+- `circuit` (string, required): e.g. R0-p(R1,CPE1) (a resistance and one arc) or R0-p(R1-W1,CPE1) (Randles with diffusion). A number after each element names it.
+- `initial` (numbers): One per parameter, in the order of the circuit (CPE: Q then α). Empty: taken from the data.
+- `imaginary` (`auto` \| `minus_z` \| `z`, default `"auto"`): Second curve
 - `range` (range): Range
 
 ---
@@ -2884,6 +3023,27 @@ high to low), with `axis: {x: {invert: true}}` to draw it as usual.
 - **Ref.** Shirley, *Phys. Rev. B* 5 (1972) 4709; Proctor & Sherwood,
   *Anal. Chem.* 54 (1982) 13.
 
+### `baseline.tougaard` — Tougaard background
+
+- **What it is.** The same lost electrons, through an energy-loss
+  cross-section: B(E) = J₀ + B·∫K(E − E′)(J(E′) − J₀)dE′ over lower
+  binding energies, with the universal K(T) = T/(C + T²)² (C = 1643 eV²,
+  most solids) or the three-parameter one for polymers
+  (`cross_section: polymer`). B is fitted so the background meets the data
+  at the high-binding-energy end (or given: `b`, 2866 eV² for metals).
+- **Use it when.** The region is wide: Tougaard needs the loss tail, 20 eV
+  or more past the last peak (a survey has it; a 30 eV high-resolution
+  window usually does not, and Vispectra says so).
+- **Checked.** Made with Tougaard's own model (every order of loss, B =
+  2866 eV²): B back within 1 %, the peak area within 1 %. On a real survey
+  (Bronusiene & Plšek, CC BY 4.0, Sn 3d of tin sulfide at 300 °C, below):
+  470–525 eV gives B = 4650 eV²; moving the low end to 400 eV leaves B at
+  4645 and the area within 3 %; a window that stops 19 eV past the peak is
+  flagged and pushes B to 6270. The Tougaard area is 1.5 times the
+  Shirley's there: they count different electrons, so say which one you
+  used.
+- **Ref.** Tougaard, *Surf. Interface Anal.* 25 (1997) 137.
+
 ### Fitting a region: doublets and an active Shirley
 
 `fit.deconvolve` with:
@@ -2902,6 +3062,10 @@ high to low), with `axis: {x: {invert: true}}` to draw it as usual.
   2p3/2 (Coster–Kronig decay); on real Ti 2p the same width for both does
   not fit.
 - `center_tolerance`: each centre within ± that of where it starts.
+- `fwhm_range`, `eta_range`, `height_range`: limits on every main
+  component's FWHM (eV), Lorentzian fraction and height (XPS: 0.8–2.2 eV,
+  η 0.1–0.5 for a GL mix). When a value ends on its limit, Vispectra says
+  so: the limit decided it, not the data.
 - `domain: native`: fit on the binding-energy axis as it is.
 
 On [`xps_TiO2_Ti2p.csv`](../../examples/xps/synthetic/xps_TiO2_Ti2p.csv)
@@ -2936,8 +3100,17 @@ is 15 % of the Ti with an active Shirley, 28 % with a linear background,
 and 21 % in the authors' fit: for a minor shoulder, the background decides
 more than the fit, so say which one you used.
 
-Not yet: Tougaard background, reading VAMAS (`.vms`) files (export the
-regions as text), bounds on widths.
+**VAMAS files.** A `.vms` (ISO 14976; CasaXPS, Kratos, Thermo, PHI
+write it) opens as it is: each block (the survey, each region) a curve,
+named by its species or by the block's name, binding energy from kinetic
+energy when the file gives kinetic. The regions come on different grids:
+`layout: keep` keeps them as x/y pairs. With
+[`casaxps_SnS_300C_sample03.vms`](../../examples/xps/public/casaxps_SnS_300C_sample03.vms)
+(Bronusiene & Plšek, Zenodo, CC BY 4.0) and
+[`xps_sn3d_vamas.yaml`](../../examples/recipes/xps_sn3d_vamas.yaml): the C 1s
+of the same file at 285.31 eV gives the charge (−0.51 eV), and the Sn 3d
+doublet (8.41 eV, 2:3) with bounded widths on an active Shirley puts Sn
+3d5/2 at 486.78 eV, FWHM 1.71 eV.
 
 ## Electrochemistry
 
@@ -3027,9 +3200,80 @@ positive, the IUPAC convention); `current_unit` says what unit it is.
   116–135 uncorrected. The slope you report depends on the resistance more
   than on the fit: give both.
 
-Not yet: EIS fitting (Nyquist and Bode plots are already drawn; see the
-impedance recipes), chronoamperometry (Cottrell), Koutecký–Levich, and
-reading BioLogic `.mpr` binaries (export as text: `.mpt` opens).
+### `echem.cottrell` — Chronoamperometry (Cottrell)
+
+- **What it is.** After a potential step, on a planar electrode with
+  semi-infinite diffusion, i = nFAC·√D/√(πt). Fitted as i = a + b·t^-½
+  over `range` (in the file's time, `time_unit`; `step_time` when the
+  step was not at t = 0). With the area, the concentration and n:
+  D = π·(b/nFAC)².
+- **Watch out.** The first milliseconds are double-layer charging and the
+  long times convection: leave both out of the window. Vispectra says when
+  i·√t changes by more than 10 % inside the window (not Cottrell
+  throughout) and when the line does not go through zero (a background or
+  a second process).
+- **Checked.** A synthetic step (`chrono_ferricyanide_step.csv`, made
+  with D = 7.2×10⁻⁶ cm²/s, 5 mM, a 3 mm disk, charging at the start;
+  [`echem_cottrell.yaml`](../../examples/recipes/echem_cottrell.yaml)):
+  D = 7.200×10⁻⁶ cm²/s over 0.05–10 s; from t = 0 the charging is flagged.
+- **Ref.** Bard & Faulkner, *Electrochemical Methods*, 2nd ed. (2001),
+  §5.2.
+
+### `echem.koutecky_levich` — Rotating disk (Koutecký–Levich)
+
+- **What it is.** Sweeps at several rotation rates (`rotation_rpm`, one
+  per column). At each of `potentials`: 1/i = 1/i_k + 1/(B·ω^½), ω in
+  rad/s, B = 0.62·nFAC·D^⅔·ν^-⅙. The intercept gives the kinetic current
+  i_k (j_k with the area), the slope Levich's B; with C, D and ν, the
+  electrons per molecule n (or, with n, D). Currents are read on the
+  cathodic sweep (`sweep`).
+- **Watch out.** C, D and ν change with the electrolyte and the
+  temperature: n is only as good as they are (O₂ in 0.1 M KOH: 1.2 mM,
+  1.9×10⁻⁵ cm²/s, 0.01 cm²/s). Where the current is diffusion-limited, i_k
+  is poorly determined and Vispectra says so; take potentials in the
+  mixed region.
+- **Checked.** Synthetic ORR (`rde_orr_rpm.csv`, made with n = 4 at 400–
+  2500 rpm; [`echem_koutecky_levich.yaml`](../../examples/recipes/echem_koutecky_levich.yaml)):
+  n = 3.99–4.01 at 0.70–0.80 V; i_k back within 1 % in the test. With
+  these constants the 4 e⁻ limiting current at 1600 rpm is 5.7 mA/cm², the
+  textbook value.
+- **Ref.** Bard & Faulkner (2001), §9.3; Treimer, Tang & Johnson,
+  *Electroanalysis* 14 (2002) 165.
+
+### `echem.eis_fit` — Impedance: equivalent circuit
+
+- **What it is.** Z′ and Z″ against frequency (the frequency as x, the
+  first two curves Z′ and Z″, or −Z″: the sign is read from the data,
+  `imaginary`) fitted to a circuit written as text: `R0-p(R1,CPE1)` (a
+  resistance and one arc), `R0-p(R1-W1,CPE1)` (Randles with diffusion).
+  Elements: R, C, L, CPE (Q, α), W (semi-infinite Warburg, σ), Wo and Ws
+  (finite Warburg, R and τ); `-` in series, `p(…,…)` in parallel, a number
+  after each to name it.
+- **What it does to your data.** Complex nonlinear least squares with
+  every point weighted by |Z| (each decade of frequency counts), the
+  positive parameters fitted as logarithms (20 Ω and 2 µF on the same
+  scale, none negative), α held to 0.3–1, sixteen starts from the data
+  (high-frequency intercept, arc width, arc top) or from `initial`.
+  Reports each parameter ± SE, the residual as a % of |Z|, AIC (to compare
+  circuits on the same data), and for a CPE in parallel with a resistance
+  the effective capacitance (Hsu–Mansfeld).
+- **Watch out.** A circuit with more than the spectrum shows fits as well
+  and fixes nothing: Vispectra names the parameters whose error is larger
+  than their value. Prefer the simplest circuit that fits, and compare by
+  AIC (lower by more than ~10 is clear).
+- **Checked.** The synthetic Randles cell (`abstract_impedance_randles.csv`,
+  made with Rs 20 Ω, Rct 850 Ω, σ 120, Q 2.2 µS·s^α, α 0.9, 0.3 % noise)
+  comes back within 1 % with `R0-p(R1-W1,CPE1)`; without the Warburg it is
+  flagged. **Real case:** Ni(OH)₂ on a CHI660E (Abd El-salam, Zenodo, CC BY
+  4.0; [`echem_eis_ajuste.yaml`](../../examples/recipes/echem_eis_ajuste.yaml)),
+  0.1 Hz – 10 kHz: one arc leaves 4.4 % of |Z|; two arcs,
+  `R0-p(R1,CPE1)-p(R2,CPE2)`, 1.1 % (AIC lower by more than 100): R0 = 51.3
+  ± 0.2 Ω, R1 = 1.21 ± 0.08 kΩ, R2 = 558 ± 10 kΩ, both α 0.92. A CPE added
+  in series instead is flagged as not fixed by the data.
+- **Ref.** Orazem & Tribollet, *Electrochemical Impedance Spectroscopy*,
+  2nd ed. (2017); Hsu & Mansfeld, *Corrosion* 57 (2001) 747.
+
+Not yet: reading BioLogic `.mpr` binaries (export as text: `.mpt` opens).
 
 ---
 
@@ -3363,7 +3607,8 @@ replicate, light on/off). That metadata drives the analyses below.
 `series.subtract`, `series.mean`, `series.track_maximum`,
 `series.isosbestic`, `series.svd`, `kinetics.conversion`,
 `kinetics.pseudo_first_order`, `kinetics.pseudo_second_order`,
-`kinetics.zero_order` and `kinetics.langmuir_hinshelwood`. How they work:
+`kinetics.zero_order`, `kinetics.langmuir_hinshelwood`, `kinetics.compare`
+and `kinetics.apparent_quantum_yield`. How they work:
 
 - **Signal for kinetics.** `signal: max` (band maximum inside `range`,
   the default), `area` (area inside `range`) or `at_x` (value at `at`).
@@ -3385,8 +3630,7 @@ replicate, light on/off). That metadata drives the analyses below.
   the larger of two estimates, from the spectra and from the smallest
   singular value. When they disagree (smoothed data), Vispectra warns that the
   number of species may be overestimated: run the SVD on unsmoothed data.
-- `series.align`, `kinetics.compare` and the dye-sensitization check are
-  still to come.
+- `series.align` is still to come.
 
 ### In the app
 
@@ -3514,31 +3758,69 @@ Times are saved with the series in the YAML, and the unit as `data.time_unit`.
   kinetics.
 - **Phase:** S3 · **Ref.** Ollis, *J. Phys. Chem. B* 109 (2005) 2439.
 
-### `kinetics.compare` — Controls and comparison (planned)
+### `kinetics.compare` — Catalysts and controls compared
 
-- **What it is.** Places sample, **photolysis** (light, no catalyst) and
-  **adsorption** (catalyst, dark) controls together, subtracts the controls'
-  contribution, and compares k between catalysts with a statistical test on
-  the difference.
-- **Watch out — a known reviewer concern.** Dyes absorb visible light. Their
+- **What it is.** Several runs in one series (catalysts, controls), each
+  fitted to pseudo-first order on its light phase, and the differences
+  tested. Each spectrum's run comes from `groups` (one name per
+  spectrum), from the batch's file names (`{sample}_{time:min}min`, with
+  `_r{replicate}`), or from the column name without its time
+  (`P25_r2_30min` → run P25, replicate 2, 30 min).
+- **Replicates.** Each one is fitted on its own; k is their mean and its
+  SE the SD/√n, which holds the run-to-run scatter that a single fit
+  cannot see. Without replicates the SE is the fit's, which is too
+  optimistic for comparing catalysts.
+- **Controls.** `photolysis` (light, no catalyst) is a parallel path, so
+  it is subtracted: k_cat = k − k_photolysis. `dark` (catalyst, no light)
+  says whether adsorption was still going on after the light came on.
+  Warns when photolysis is more than 30 % of the best k, or the dark loss
+  more than 10 %.
+- **The comparison.** Each catalyst against `reference` (the first run by
+  default): the ratio of k and Welch's t on the difference (with the
+  Welch–Satterthwaite degrees of freedom). Says when the best two are not
+  different (p > 0.05). Warns when a run is not first order (R² < 0.95)
+  or when C₀ differs by more than 20 % between runs (under
+  Langmuir–Hinshelwood, k_app falls as C₀ rises).
+- **Watch out — dye sensitization.** Dyes absorb visible light. Their
   disappearance under visible illumination can come from **dye
-  sensitization**, not from photocatalysis by the semiconductor. Vispectra
-  flags visible-light dye experiments and recommends confirming with a
-  colourless probe (phenol, a drug, a pesticide) or with action spectra.
-- **Phase:** S3 · **Ref.** Barbero & Vione, *Environ. Sci. Technol.* 50
-  (2016) 2130; Ohtani, *Chem. Lett.* 37 (2008) 216.
+  sensitization**, not from photocatalysis by the semiconductor. With
+  `illumination: visible` or `solar` and a band followed in the visible,
+  Vispectra warns and recommends confirming with a colourless probe
+  (phenol, a drug, a pesticide) or with action spectra.
+- **Checked.** Synthetic set (`uvvis_photocatalysis_compare.csv`, made
+  with P25 0.030 and N-TiO₂ 0.045 min⁻¹ in triplicate, photolysis 0.004,
+  dark 0.0003): P25 0.0300 ± 0.0007, N-TiO₂ 0.0450 ± 0.0011, after
+  photolysis 0.0260 and 0.0410 (×1.58, p = 0.0007); photolysis 0.0040,
+  dark 0.0003.
+- **Example.** `uvvis_fotocatalisis_comparacion.yaml`.
+- **Ref.** Barbero & Vione, *Environ. Sci. Technol.* 50 (2016) 2130;
+  Ohtani, *Chem. Lett.* 37 (2008) 216.
 
-### `kinetics.apparent_quantum_yield` — AQY (planned)
+### `kinetics.apparent_quantum_yield` — Apparent quantum yield (AQY)
 
-- **What it is.** AQY = (molecules reacted per second) / (photons per second
-  incident or absorbed) × 100 %.
-- **What it does to your data.** Combines the initial rate with a photon flux
-  that you provide, measured by chemical actinometry (for example potassium
-  ferrioxalate) or a calibrated radiometer.
-- **Use it when.** Comparing your efficiency with other labs. Rate constants
-  depend on lamp, geometry and reactor, but AQY corrects for the light.
-- **Phase:** S4 · **Ref.** Braslavsky et al., *Pure Appl. Chem.* 83 (2011)
-  931 (IUPAC glossary).
+- **What it is.** AQY = n · (molecules reacted per second) / (photons per
+  second) × 100 %, n photons per molecule (`photons_per_molecule`, 1 by
+  default).
+- **What it does to your data.** The calibration (`calibration_slope`,
+  in the series' concentration unit; with mg/L, `molar_mass`) turns the
+  signal into mol/L, `volume_ml` into mol/s. The initial rate is the slope
+  at t = 0 of a parabola through the first points (up to
+  `initial_conversion`, 20 % by default, at least four): the chord of a
+  decaying curve is too shallow by about half the conversion. It also
+  gives k·C₀·V from first order. The photon flux is `photon_flux`
+  (µmol/s, from chemical actinometry such as potassium ferrioxalate, or a
+  calibrated radiometer), or `power_mw` and `wavelength` for a
+  monochromatic source: q = P·λ / (h·c·N_A).
+- **Watch out.** From the lamp's power it is the yield against the
+  photons that arrive, not those absorbed, and only for monochromatic
+  light. Warns when the first points are already far converted (sample
+  faster at the start) and when the yield passes 100 %.
+- **Checked.** By hand (10 mW at 365 nm, 50 mL, 10 µmol/L, k = 0.02
+  min⁻¹: 0.546 %) and on the synthetic set (made with 0.224 %): 0.2202 %
+  from the initial rate, 0.2245 % from k·C₀.
+- **Example.** `uvvis_rendimiento_cuantico.yaml`.
+- **Ref.** Braslavsky et al., *Pure Appl. Chem.* 83 (2011) 931 (IUPAC
+  glossary).
 
 ---
 
@@ -4699,6 +4981,239 @@ pipeline:
 axis:
   x: {label: 'λ (nm)'}
   y: {label: 'A'}
+```
+
+## uvvis_fotocatalisis_comparacion.yaml
+
+```yaml
+# Fotocatálisis: ¿qué catalizador es mejor, y la diferencia es real?
+# Ejemplo: examples/uv-vis/synthetic/uvvis_photocatalysis_compare.csv (sintético,
+# examples/tools/generate_photocatalysis.mjs): azul de metileno, P25 y N-TiO2 por triplicado
+# (hechos con k = 0.030 y 0.045 min⁻¹), fotólisis (0.004) y oscuridad (0.0003); luz a los 30 min.
+# Cada columna se llama {corrida}_r{réplica}_{tiempo}min: de ahí salen corrida, réplica y tiempo.
+# Cada réplica se ajusta a pseudo-primer orden; k es su media y su EE la DE/√n (la dispersión
+# entre corridas, que un solo ajuste no ve). La fotólisis se resta: k_cat = k − k(fotólisis).
+# Resultado: N-TiO2 0.041 ± 0.001 contra P25 0.026 ± 0.001 min⁻¹ (ya sin fotólisis), 1.58 veces (hechos con 0.041 y 0.026),
+# p = 0.0007; fotólisis 0.0040 y oscuridad 0.0003 min⁻¹, como se hicieron.
+# Cuidado: un colorante bajo luz visible puede decolorarse por sensibilización y no por el
+# catalizador; con illumination: visible Vispectra lo advierte. Confírmalo con una sonda incolora.
+recipe:
+  name: Fotocatálisis — comparar catalizadores
+  description: k por corrida con réplicas y controles; la diferencia con su prueba.
+
+data:
+  x_unit: nm
+  y_quantity: absorbance
+
+columns:
+  x: 'wavelength|nm'
+  y: {match: 'min$'}
+times: header
+
+pipeline:
+  - type: kinetics.compare
+    signal: at_x
+    at: 664
+    light_on: 30
+    reference: P25
+    photolysis: photolysis
+    dark: dark
+    illumination: visible
+
+axis:
+  x: {label: 'λ (nm)'}
+  y: {label: 'A'}
+```
+
+## uvvis_rendimiento_cuantico.yaml
+
+```yaml
+# Rendimiento cuántico aparente (AQY) de una corrida fotocatalítica.
+# Ejemplo: examples/uv-vis/synthetic/uvvis_photocatalysis_compare.csv, solo la corrida N-TiO2_r1
+# (sintética: hecha con k = 0.0468 min⁻¹, azul de metileno 10 mg/L (9.2 al encender la luz), 50 mL, M = 319.85 g/mol, y un
+# flujo de fotones de 0.50 µmol/s; AQY esperado 0.224 %).
+# La calibración (0.12 A por mg/L) pasa la absorbancia a concentración; el volumen y M la pasan a
+# mol/s; el flujo de fotones viene de actinometría (ferrioxalato) o de un radiómetro: aquí se da.
+# AQY = velocidad inicial / flujo de fotones × 100 %. La velocidad inicial es la pendiente en t = 0
+# (una parábola sobre los primeros puntos, hasta ~20 % de conversión) y también k·C₀ de primer orden.
+# Resultado: 0.2202 ± 0.0003 % (velocidad inicial) y 0.2245 % (k·C₀); hecho con 0.224 %.
+# Cuidado: con la potencia de la lámpara (power_mw y wavelength) el AQY es contra los fotones que
+# llegan, no los que se absorben, y solo vale para luz monocromática.
+recipe:
+  name: Fotocatálisis — rendimiento cuántico aparente
+  description: Velocidad inicial en mol/s contra el flujo de fotones.
+
+data:
+  x_unit: nm
+  y_quantity: absorbance
+  conc_unit: mg/L
+
+columns:
+  x: 'wavelength|nm'
+  y: {match: '^N-TiO2_r1_'}
+times: header
+
+pipeline:
+  - type: kinetics.apparent_quantum_yield
+    signal: at_x
+    at: 664
+    light_on: 30
+    calibration_slope: 0.12     # A por mg/L
+    molar_mass: 319.85          # azul de metileno, g/mol
+    volume_ml: 50
+    photon_flux: 0.5            # µmol de fotones por segundo
+
+axis:
+  x: {label: 'λ (nm)'}
+  y: {label: 'A'}
+```
+
+## xps_sn3d_vamas.yaml
+
+```yaml
+# XPS real de Sn 3d leído de un archivo VAMAS (.vms) de CasaXPS: corrección de carga y un doblete
+# con anchos acotados.
+# Ejemplo: examples/xps/public/casaxps_SnS_300C_sample03.vms (Bronusiene & Plšek, Zenodo 17791762;
+# CC BY 4.0): películas de sulfuro de estaño recocidas a 300 °C; survey, S 2p, C 1s, Sn 3d y O 1s.
+# Cada región trae su propia X: layout: keep deja los pares x/y como vienen, y el Sn 3d es el par
+# 6–7 (columna 7, asta03_04sn3d).
+# Carga: el C 1s del mismo archivo está en 285.31 eV; −0.51 eV lo lleva a 284.8.
+# Doblete: 3d3/2 a +8.41 eV con 2/3 del área (4:6), mismo ancho. fwhm_range y eta_range acotan
+# el ancho (0.8–2.2 eV) y la fracción lorentziana (0.1–0.5); si un valor queda en el límite,
+# Vispectra lo dice: entonces lo fijó el límite, no los datos.
+# Resultado: Sn 3d5/2 en 486.78 ± 0.004 eV, FWHM 1.71 eV, η 0.23, sobre un Shirley activo; ningún
+# valor en su límite.
+layout: keep
+
+recipe:
+  name: XPS — Sn 3d desde VAMAS
+  description: Archivo .vms de CasaXPS; carga corregida; doblete Sn 3d con anchos acotados.
+
+data:
+  x_unit: eV
+  y_quantity: intensity
+
+columns:
+  x: 6
+  y: [7]
+
+pipeline:
+  - {type: correct.x_shift, by: -0.51}
+  - type: fit.deconvolve
+    profile: pseudo_voigt
+    centers: [486.5]
+    doublet_split: 8.41
+    doublet_ratio: 0.667
+    fwhm_range: [0.8, 2.2]
+    eta_range: [0.1, 0.5]
+    baseline: shirley
+    domain: native
+
+axis:
+  x: {label: 'Energía de enlace (eV)', invert: true}
+  y: {label: 'Cuentas'}
+```
+
+## echem_cottrell.yaml
+
+```yaml
+# Cronoamperometría: un escalón de potencial y la ecuación de Cottrell, i = nFAC·√D/√(πt).
+# Ejemplo: examples/electrochemistry/synthetic/chrono_ferricyanide_step.csv (sintético,
+# examples/tools/generate_hydro.mjs: ferricianuro 5.0 mM, D = 7.2×10⁻⁶ cm²/s, disco de 3 mm, n = 1,
+# con la carga de la doble capa en los primeros milisegundos).
+# La ventana deja fuera esos primeros milisegundos (carga) y los tiempos largos (convección).
+# Resultado: D = 7.2×10⁻⁶ cm²/s; i·√t plano dentro de la ventana. Desde t = 0, Vispectra avisa que
+# i·√t no es plano: la carga de la doble capa no es difusión.
+recipe:
+  name: Cronoamperometría — Cottrell
+  description: i contra t^-½; D con el área, la concentración y n.
+
+data:
+  y_quantity: current
+
+columns:
+  x: 0
+  y: [1]
+
+pipeline:
+  - type: echem.cottrell
+    range: [0.05, 10]      # s
+    current_unit: µA
+    area_cm2: 0.0707
+    conc_mm: 5.0
+    n_electrons: 1
+
+axis:
+  x: {label: 't (s)'}
+  y: {label: 'i (µA)'}
+```
+
+## echem_eis_ajuste.yaml
+
+```yaml
+# Impedancia real ajustada a un circuito equivalente.
+# Ejemplo: examples/electrochemistry/public/chi660e_eis_NiOH2.txt (CHI660E, Ni(OH)₂; Abd El-salam,
+# Zenodo 24040977, CC BY 4.0): 0.1 Hz – 10 kHz, Z′ y Z″ en las columnas 1 y 2.
+# Circuito: R0-p(R1,CPE1)-p(R2,CPE2): la resistencia de la solución y dos arcos (cada uno una
+# resistencia con un elemento de fase constante). Vispectra ajusta Z′ y Z″ a la vez, pesando cada
+# punto por |Z|, y lee el signo de Z″ solo (aquí viene negativo, como lo escribe CHI).
+# Resultado: R0 = 51.3 ± 0.2 Ω, R1 = 1.21 ± 0.08 kΩ (α 0.92), R2 = 558 ± 10 kΩ (α 0.92);
+# residuo 1.1 % de |Z|. Con un solo arco, R0-p(R1,CPE1), el residuo sube a 4.4 % y el AIC lo
+# confirma: el segundo arco está en los datos. Con elementos que los datos no fijan (un CPE2 en
+# serie, un Warburg), Vispectra lo dice.
+recipe:
+  name: EIS — ajuste a un circuito
+  description: Z′ y Z″ contra frecuencia ajustados a R0-p(R1,CPE1)-p(R2,CPE2).
+
+columns:
+  x: 0
+  y: [1, 2]
+
+pipeline:
+  - type: echem.eis_fit
+    circuit: R0-p(R1,CPE1)-p(R2,CPE2)
+
+axis:
+  x: {label: 'f (Hz)', scale: log10}
+  y: {label: 'Z (Ω)'}
+```
+
+## echem_koutecky_levich.yaml
+
+```yaml
+# Electrodo de disco rotatorio: Koutecký–Levich para la reducción de oxígeno.
+# Ejemplo: examples/electrochemistry/synthetic/rde_orr_rpm.csv (sintético,
+# examples/tools/generate_hydro.mjs: O₂ en KOH 0.1 M, n = 4, disco de 5 mm, 400–2500 rpm).
+# En cada potencial: 1/i contra ω^-½ (ω en rad/s). La pendiente da B = 0.62·nFAC·D^⅔·ν^-⅙; con
+# C, D y ν del O₂ (1.2 mM, 1.9×10⁻⁵ cm²/s, 0.01 cm²/s), n. La ordenada da la corriente cinética.
+# Resultado: n = 4.0 en 0.70, 0.75 y 0.80 V; la corriente límite a 1600 rpm es 5.7 mA/cm², el
+# valor de los libros para 4 e⁻.
+# Cuidado: C, D y ν cambian con el electrolito y la temperatura; si no son los tuyos, n tampoco.
+recipe:
+  name: RDE — Koutecký–Levich
+  description: 1/i contra ω^-½ en varios potenciales; n y la corriente cinética.
+
+data:
+  x_unit: V
+  y_quantity: current
+
+columns:
+  x: 0
+  y: [1, 2, 3, 4]
+
+pipeline:
+  - type: echem.koutecky_levich
+    rotation_rpm: [400, 900, 1600, 2500]   # en el orden de las columnas
+    potentials: [0.70, 0.75, 0.80]          # V
+    current_unit: mA
+    area_cm2: 0.196
+    conc_mm: 1.2
+    diffusion_cm2s: 1.9e-5
+    viscosity_cm2s: 0.01
+
+axis:
+  x: {label: 'E (V vs RHE)'}
+  y: {label: 'i (mA)'}
 ```
 
 ## xps_c1s_carga.yaml

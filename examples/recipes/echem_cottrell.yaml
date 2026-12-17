@@ -1,0 +1,29 @@
+# Cronoamperometría: un escalón de potencial y la ecuación de Cottrell, i = nFAC·√D/√(πt).
+# Ejemplo: examples/electrochemistry/synthetic/chrono_ferricyanide_step.csv (sintético,
+# examples/tools/generate_hydro.mjs: ferricianuro 5.0 mM, D = 7.2×10⁻⁶ cm²/s, disco de 3 mm, n = 1,
+# con la carga de la doble capa en los primeros milisegundos).
+# La ventana deja fuera esos primeros milisegundos (carga) y los tiempos largos (convección).
+# Resultado: D = 7.2×10⁻⁶ cm²/s; i·√t plano dentro de la ventana. Desde t = 0, Vispectra avisa que
+# i·√t no es plano: la carga de la doble capa no es difusión.
+recipe:
+  name: Cronoamperometría — Cottrell
+  description: i contra t^-½; D con el área, la concentración y n.
+
+data:
+  y_quantity: current
+
+columns:
+  x: 0
+  y: [1]
+
+pipeline:
+  - type: echem.cottrell
+    range: [0.05, 10]      # s
+    current_unit: µA
+    area_cm2: 0.0707
+    conc_mm: 5.0
+    n_electrons: 1
+
+axis:
+  x: {label: 't (s)'}
+  y: {label: 'i (µA)'}

@@ -1,0 +1,33 @@
+# Electrodo de disco rotatorio: Koutecký–Levich para la reducción de oxígeno.
+# Ejemplo: examples/electrochemistry/synthetic/rde_orr_rpm.csv (sintético,
+# examples/tools/generate_hydro.mjs: O₂ en KOH 0.1 M, n = 4, disco de 5 mm, 400–2500 rpm).
+# En cada potencial: 1/i contra ω^-½ (ω en rad/s). La pendiente da B = 0.62·nFAC·D^⅔·ν^-⅙; con
+# C, D y ν del O₂ (1.2 mM, 1.9×10⁻⁵ cm²/s, 0.01 cm²/s), n. La ordenada da la corriente cinética.
+# Resultado: n = 4.0 en 0.70, 0.75 y 0.80 V; la corriente límite a 1600 rpm es 5.7 mA/cm², el
+# valor de los libros para 4 e⁻.
+# Cuidado: C, D y ν cambian con el electrolito y la temperatura; si no son los tuyos, n tampoco.
+recipe:
+  name: RDE — Koutecký–Levich
+  description: 1/i contra ω^-½ en varios potenciales; n y la corriente cinética.
+
+data:
+  x_unit: V
+  y_quantity: current
+
+columns:
+  x: 0
+  y: [1, 2, 3, 4]
+
+pipeline:
+  - type: echem.koutecky_levich
+    rotation_rpm: [400, 900, 1600, 2500]   # en el orden de las columnas
+    potentials: [0.70, 0.75, 0.80]          # V
+    current_unit: mA
+    area_cm2: 0.196
+    conc_mm: 1.2
+    diffusion_cm2s: 1.9e-5
+    viscosity_cm2s: 0.01
+
+axis:
+  x: {label: 'E (V vs RHE)'}
+  y: {label: 'i (mA)'}

@@ -313,6 +313,28 @@ desenhá-la como de costume.
 - **Ref.** Shirley, *Phys. Rev. B* 5 (1972) 4709; Proctor e Sherwood,
   *Anal. Chem.* 54 (1982) 13.
 
+### `baseline.tougaard` — Fundo de Tougaard
+
+- **O que é.** Os mesmos elétrons que perderam energia, com uma seção de
+  choque de perda: B(E) = J₀ + B·∫K(E − E′)(J(E′) − J₀)dE′ sobre as
+  energias de ligação menores, com a universal K(T) = T/(C + T²)²
+  (C = 1643 eV², a maioria dos sólidos) ou a de três parâmetros para
+  polímeros (`cross_section: polymer`). B é ajustado para que o fundo
+  encoste nos dados na ponta de maior energia de ligação (ou é dado: `b`,
+  2866 eV² para metais).
+- **Use quando.** A região é larga: Tougaard precisa da cauda de perdas,
+  20 eV ou mais depois do último pico (um survey a tem; uma janela de alta
+  resolução de 30 eV quase nunca, e o Vispectra avisa).
+- **Testado.** Feito com o próprio modelo de Tougaard (todas as ordens de
+  perda, B = 2866 eV²): B volta com menos de 1 % de erro, a área do pico
+  também. Num survey real (Bronusiene & Plšek, CC BY 4.0, Sn 3d de
+  sulfeto de estanho a 300 °C, abaixo): 470–525 eV dá B = 4650 eV²; mover
+  a ponta baixa para 400 eV deixa B em 4645 e a área dentro de 3 %; uma
+  janela que termina 19 eV depois do pico é marcada e sobe B para 6270.
+  Ali a área de Tougaard é 1,5 vez a de Shirley: contam elétrons
+  diferentes, então diga qual usou.
+- **Ref.** Tougaard, *Surf. Interface Anal.* 25 (1997) 137.
+
 ### Ajustar uma região: dubletos e um Shirley ativo
 
 `fit.deconvolve` com:
@@ -331,6 +353,10 @@ desenhá-la como de costume.
   2p3/2 (decaimento Coster–Kronig); num Ti 2p real, a mesma largura para os
   dois não ajusta.
 - `center_tolerance`: cada centro dentro de ± isso de onde começa.
+- `fwhm_range`, `eta_range`, `height_range`: limites ao FWHM (eV), à
+  fração lorentziana e à altura de cada componente principal (XPS:
+  0,8–2,2 eV, η 0,1–0,5 para uma mistura GL). Quando um valor fica no seu
+  limite, o Vispectra avisa: quem decidiu foi o limite, não os dados.
 - `domain: native`: ajusta no eixo de energia de ligação como está.
 
 Em [`xps_TiO2_Ti2p.csv`](../../examples/xps/synthetic/xps_TiO2_Ti2p.csv)
@@ -366,8 +392,17 @@ compósito TiO₂/C₃N₄ do mesmo conjunto, a segunda espécie de Ti (460,8 eV
 dos autores: num ombro menor, o fundo decide mais que o ajuste, então diga
 qual você usou.
 
-Ainda não: fundo Tougaard, ler arquivos VAMAS (`.vms`; exporte as regiões
-como texto), limites para larguras.
+**Arquivos VAMAS.** Um `.vms` (ISO 14976; escrito por CasaXPS, Kratos,
+Thermo e PHI) abre como está: cada bloco (o survey, cada região) é uma
+curva, nomeada pela espécie ou pelo nome do bloco, com energia de ligação a
+partir da cinética quando o arquivo traz cinética. As regiões vêm em grades
+diferentes: `layout: keep` as mantém como pares x/y. Com
+[`casaxps_SnS_300C_sample03.vms`](../../examples/xps/public/casaxps_SnS_300C_sample03.vms)
+(Bronusiene & Plšek, Zenodo, CC BY 4.0) e
+[`xps_sn3d_vamas.yaml`](../../examples/recipes/xps_sn3d_vamas.yaml): o C 1s
+do mesmo arquivo em 285,31 eV dá a carga (−0,51 eV), e o dubleto Sn 3d
+(8,41 eV, 2:3) com larguras limitadas sobre um Shirley ativo põe o Sn 3d5/2
+em 486,78 eV, FWHM 1,71 eV.
 
 ## Eletroquímica
 
@@ -457,7 +492,78 @@ ela vem.
   sem corrigir. A inclinação que você reportar depende mais da resistência
   que do ajuste: dê as duas.
 
-Ainda não: ajuste de impedância (os diagramas de Nyquist e Bode já são
-desenhados; veja as receitas de impedância), cronoamperometria
-(Cottrell), Koutecký–Levich, e ler binários `.mpr` da BioLogic (exporte
-como texto: `.mpt` abre).
+### `echem.cottrell` — Cronoamperometria (Cottrell)
+
+- **O que é.** Depois de um degrau de potencial, num eletrodo plano com
+  difusão semi-infinita, i = nFAC·√D/√(πt). Ajusta-se i = a + b·t^-½ em
+  `range` (no tempo do arquivo, `time_unit`; `step_time` se o degrau não
+  foi em t = 0). Com a área, a concentração e n: D = π·(b/nFAC)².
+- **Cuidado.** Os primeiros milissegundos são carga da dupla camada e os
+  tempos longos convecção: deixe ambos fora da janela. O Vispectra avisa
+  quando i·√t muda mais de 10 % dentro da janela (não é Cottrell em todo
+  o trecho) e quando a reta não passa pelo zero (um fundo ou um segundo
+  processo).
+- **Testado.** Um degrau sintético (`chrono_ferricyanide_step.csv`, feito
+  com D = 7,2×10⁻⁶ cm²/s, 5 mM, disco de 3 mm, carga no início;
+  [`echem_cottrell.yaml`](../../examples/recipes/echem_cottrell.yaml)):
+  D = 7,200×10⁻⁶ cm²/s em 0,05–10 s; desde t = 0 a carga é marcada.
+- **Ref.** Bard & Faulkner, *Electrochemical Methods*, 2.ª ed. (2001),
+  §5.2.
+
+### `echem.koutecky_levich` — Disco rotatório (Koutecký–Levich)
+
+- **O que é.** Varreduras em várias velocidades de rotação
+  (`rotation_rpm`, uma por coluna). Em cada um de `potentials`:
+  1/i = 1/i_k + 1/(B·ω^½), ω em rad/s, B = 0,62·nFAC·D^⅔·ν^-⅙. O
+  intercepto dá a corrente cinética i_k (j_k com a área), a inclinação o B
+  de Levich; com C, D e ν, os elétrons por molécula n (ou, com n, D). As
+  correntes são lidas na varredura catódica (`sweep`).
+- **Cuidado.** C, D e ν mudam com o eletrólito e a temperatura: n é tão
+  bom quanto eles (O₂ em KOH 0,1 M: 1,2 mM, 1,9×10⁻⁵ cm²/s, 0,01 cm²/s).
+  Onde a corrente é limitada por difusão, i_k fica mal determinada e o
+  Vispectra avisa; tome potenciais na região mista.
+- **Testado.** ORR sintética (`rde_orr_rpm.csv`, feita com n = 4 a
+  400–2500 rpm; [`echem_koutecky_levich.yaml`](../../examples/recipes/echem_koutecky_levich.yaml)):
+  n = 3,99–4,01 em 0,70–0,80 V; i_k volta com menos de 1 % de erro no
+  teste. Com essas constantes a corrente limite de 4 e⁻ a 1600 rpm é
+  5,7 mA/cm², o valor dos livros.
+- **Ref.** Bard & Faulkner (2001), §9.3; Treimer, Tang & Johnson,
+  *Electroanalysis* 14 (2002) 165.
+
+### `echem.eis_fit` — Impedância: circuito equivalente
+
+- **O que é.** Z′ e Z″ contra frequência (a frequência como x, as duas
+  primeiras curvas Z′ e Z″, ou −Z″: o sinal é lido dos dados,
+  `imaginary`) ajustadas a um circuito escrito como texto:
+  `R0-p(R1,CPE1)` (uma resistência e um arco), `R0-p(R1-W1,CPE1)`
+  (Randles com difusão). Elementos: R, C, L, CPE (Q, α), W (Warburg
+  semi-infinito, σ), Wo e Ws (Warburg finito, R e τ); `-` em série,
+  `p(…,…)` em paralelo, um número depois de cada um para nomeá-lo.
+- **O que faz com seus dados.** Mínimos quadrados não lineares complexos
+  com cada ponto pesado por |Z| (cada década de frequência conta), os
+  parâmetros positivos ajustados como logaritmos (20 Ω e 2 µF na mesma
+  escala, nenhum negativo), α entre 0,3 e 1, dezesseis partidas a partir
+  dos dados (intercepto de alta frequência, largura e topo do arco) ou de
+  `initial`. Reporta cada parâmetro ± EP, o resíduo como % de |Z|, o AIC
+  (para comparar circuitos com os mesmos dados) e, para um CPE em paralelo
+  com uma resistência, a capacitância efetiva (Hsu–Mansfeld).
+- **Cuidado.** Um circuito com mais do que o espectro mostra ajusta igual
+  e não fixa nada: o Vispectra nomeia os parâmetros cujo erro é maior que
+  o valor. Prefira o circuito mais simples que ajuste, e compare pelo AIC
+  (mais baixo por mais de ~10 é claro).
+- **Testado.** A célula de Randles sintética
+  (`abstract_impedance_randles.csv`, feita com Rs 20 Ω, Rct 850 Ω, σ 120,
+  Q 2,2 µS·s^α, α 0,9, ruído 0,3 %) volta com menos de 1 % de erro com
+  `R0-p(R1-W1,CPE1)`; sem o Warburg é marcada. **Caso real:** Ni(OH)₂ num
+  CHI660E (Abd El-salam, Zenodo, CC BY 4.0;
+  [`echem_eis_ajuste.yaml`](../../examples/recipes/echem_eis_ajuste.yaml)),
+  0,1 Hz – 10 kHz: um arco deixa 4,4 % de |Z|; dois arcos,
+  `R0-p(R1,CPE1)-p(R2,CPE2)`, 1,1 % (AIC mais baixo por mais de 100):
+  R0 = 51,3 ± 0,2 Ω, R1 = 1,21 ± 0,08 kΩ, R2 = 558 ± 10 kΩ, ambos α 0,92.
+  Um CPE acrescentado em série no lugar é marcado como não fixado pelos
+  dados.
+- **Ref.** Orazem & Tribollet, *Electrochemical Impedance Spectroscopy*,
+  2.ª ed. (2017); Hsu & Mansfeld, *Corrosion* 57 (2001) 747.
+
+Ainda não: ler binários `.mpr` da BioLogic (exporte como texto: `.mpt`
+abre).

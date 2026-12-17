@@ -1073,6 +1073,29 @@ export function initSciencePanel({ ids = {}, onChange = () => {}, onSelect = () 
         wrap.append(row);
         break;
       }
+      case 'string': {
+        const input = textInput(step[name] ?? '', '');
+        input.inputMode = 'text';
+        input.addEventListener('input', () => {
+          const v = input.value.trim();
+          if (!v) { delete step[name]; invalid(!!spec.required); } else { step[name] = v; invalid(false); }
+          changedSoon();
+        });
+        wrap.append(input);
+        break;
+      }
+      case 'strings': {
+        // One name per spectrum, separated by semicolons.
+        const input = textInput(Array.isArray(step[name]) ? step[name].join('; ') : '', t('sci.ui.names_placeholder'));
+        input.inputMode = 'text';
+        input.addEventListener('input', () => {
+          const v = input.value.split(';').map((q) => q.trim()).filter(Boolean);
+          if (!v.length) { delete step[name]; invalid(!!spec.required); } else { step[name] = v; invalid(false); }
+          changedSoon();
+        });
+        wrap.append(input);
+        break;
+      }
       default:
         wrap.append(document.createTextNode(String(step[name] ?? '')));
     }

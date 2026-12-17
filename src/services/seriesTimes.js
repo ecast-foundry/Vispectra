@@ -2,7 +2,7 @@
 // SERVICES — TIMES OF A SERIES FROM COLUMN HEADERS
 // ============================================================
 // Instruments label each scan in the header: "t_0", "t_5s", "t_2min",
-// "15 min", "t=30", "3h". This reads those labels into times so the
+// "15 min", "t=30", "3h", or after a run name ("P25_r1_30min"). This reads those labels into times so the
 // user does not type them. It is only a suggestion (ADR-0107): the UI
 // shows it and the user accepts it.
 // ============================================================
@@ -26,6 +26,12 @@ export function parseTimeLabel(label) {
   if (!s) return null;
   let m = s.match(/^t\s*[_=:\s-]?\s*(\d+(?:\.\d+)?)\s*([a-z]*)$/);
   if (!m) m = s.match(/^(\d+(?:\.\d+)?)\s*([a-z]+)$/);
+  // A run name first ("P25_r1_30min", "N-TiO2 t=45 min"): the unit is then
+  // required, so "sample_2" is not a time.
+  if (!m) {
+    const r = s.match(/^\S.*?[\s_-]+t?\s*[=:]?\s*(\d+(?:\.\d+)?)\s*([a-z]+)$/);
+    if (r && UNIT_ALIASES[r[2]]) m = r;
+  }
   if (!m) return null;
   const unit = m[2] ? UNIT_ALIASES[m[2]] : null;
   if (m[2] && !unit) return null;

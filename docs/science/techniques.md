@@ -310,6 +310,27 @@ high to low), with `axis: {x: {invert: true}}` to draw it as usual.
 - **Ref.** Shirley, *Phys. Rev. B* 5 (1972) 4709; Proctor & Sherwood,
   *Anal. Chem.* 54 (1982) 13.
 
+### `baseline.tougaard` — Tougaard background
+
+- **What it is.** The same lost electrons, through an energy-loss
+  cross-section: B(E) = J₀ + B·∫K(E − E′)(J(E′) − J₀)dE′ over lower
+  binding energies, with the universal K(T) = T/(C + T²)² (C = 1643 eV²,
+  most solids) or the three-parameter one for polymers
+  (`cross_section: polymer`). B is fitted so the background meets the data
+  at the high-binding-energy end (or given: `b`, 2866 eV² for metals).
+- **Use it when.** The region is wide: Tougaard needs the loss tail, 20 eV
+  or more past the last peak (a survey has it; a 30 eV high-resolution
+  window usually does not, and Vispectra says so).
+- **Checked.** Made with Tougaard's own model (every order of loss, B =
+  2866 eV²): B back within 1 %, the peak area within 1 %. On a real survey
+  (Bronusiene & Plšek, CC BY 4.0, Sn 3d of tin sulfide at 300 °C, below):
+  470–525 eV gives B = 4650 eV²; moving the low end to 400 eV leaves B at
+  4645 and the area within 3 %; a window that stops 19 eV past the peak is
+  flagged and pushes B to 6270. The Tougaard area is 1.5 times the
+  Shirley's there: they count different electrons, so say which one you
+  used.
+- **Ref.** Tougaard, *Surf. Interface Anal.* 25 (1997) 137.
+
 ### Fitting a region: doublets and an active Shirley
 
 `fit.deconvolve` with:
@@ -328,6 +349,10 @@ high to low), with `axis: {x: {invert: true}}` to draw it as usual.
   2p3/2 (Coster–Kronig decay); on real Ti 2p the same width for both does
   not fit.
 - `center_tolerance`: each centre within ± that of where it starts.
+- `fwhm_range`, `eta_range`, `height_range`: limits on every main
+  component's FWHM (eV), Lorentzian fraction and height (XPS: 0.8–2.2 eV,
+  η 0.1–0.5 for a GL mix). When a value ends on its limit, Vispectra says
+  so: the limit decided it, not the data.
 - `domain: native`: fit on the binding-energy axis as it is.
 
 On [`xps_TiO2_Ti2p.csv`](../../examples/xps/synthetic/xps_TiO2_Ti2p.csv)
@@ -362,8 +387,17 @@ is 15 % of the Ti with an active Shirley, 28 % with a linear background,
 and 21 % in the authors' fit: for a minor shoulder, the background decides
 more than the fit, so say which one you used.
 
-Not yet: Tougaard background, reading VAMAS (`.vms`) files (export the
-regions as text), bounds on widths.
+**VAMAS files.** A `.vms` (ISO 14976; CasaXPS, Kratos, Thermo, PHI
+write it) opens as it is: each block (the survey, each region) a curve,
+named by its species or by the block's name, binding energy from kinetic
+energy when the file gives kinetic. The regions come on different grids:
+`layout: keep` keeps them as x/y pairs. With
+[`casaxps_SnS_300C_sample03.vms`](../../examples/xps/public/casaxps_SnS_300C_sample03.vms)
+(Bronusiene & Plšek, Zenodo, CC BY 4.0) and
+[`xps_sn3d_vamas.yaml`](../../examples/recipes/xps_sn3d_vamas.yaml): the C 1s
+of the same file at 285.31 eV gives the charge (−0.51 eV), and the Sn 3d
+doublet (8.41 eV, 2:3) with bounded widths on an active Shirley puts Sn
+3d5/2 at 486.78 eV, FWHM 1.71 eV.
 
 ## Electrochemistry
 
@@ -453,6 +487,77 @@ positive, the IUPAC convention); `current_unit` says what unit it is.
   116–135 uncorrected. The slope you report depends on the resistance more
   than on the fit: give both.
 
-Not yet: EIS fitting (Nyquist and Bode plots are already drawn; see the
-impedance recipes), chronoamperometry (Cottrell), Koutecký–Levich, and
-reading BioLogic `.mpr` binaries (export as text: `.mpt` opens).
+### `echem.cottrell` — Chronoamperometry (Cottrell)
+
+- **What it is.** After a potential step, on a planar electrode with
+  semi-infinite diffusion, i = nFAC·√D/√(πt). Fitted as i = a + b·t^-½
+  over `range` (in the file's time, `time_unit`; `step_time` when the
+  step was not at t = 0). With the area, the concentration and n:
+  D = π·(b/nFAC)².
+- **Watch out.** The first milliseconds are double-layer charging and the
+  long times convection: leave both out of the window. Vispectra says when
+  i·√t changes by more than 10 % inside the window (not Cottrell
+  throughout) and when the line does not go through zero (a background or
+  a second process).
+- **Checked.** A synthetic step (`chrono_ferricyanide_step.csv`, made
+  with D = 7.2×10⁻⁶ cm²/s, 5 mM, a 3 mm disk, charging at the start;
+  [`echem_cottrell.yaml`](../../examples/recipes/echem_cottrell.yaml)):
+  D = 7.200×10⁻⁶ cm²/s over 0.05–10 s; from t = 0 the charging is flagged.
+- **Ref.** Bard & Faulkner, *Electrochemical Methods*, 2nd ed. (2001),
+  §5.2.
+
+### `echem.koutecky_levich` — Rotating disk (Koutecký–Levich)
+
+- **What it is.** Sweeps at several rotation rates (`rotation_rpm`, one
+  per column). At each of `potentials`: 1/i = 1/i_k + 1/(B·ω^½), ω in
+  rad/s, B = 0.62·nFAC·D^⅔·ν^-⅙. The intercept gives the kinetic current
+  i_k (j_k with the area), the slope Levich's B; with C, D and ν, the
+  electrons per molecule n (or, with n, D). Currents are read on the
+  cathodic sweep (`sweep`).
+- **Watch out.** C, D and ν change with the electrolyte and the
+  temperature: n is only as good as they are (O₂ in 0.1 M KOH: 1.2 mM,
+  1.9×10⁻⁵ cm²/s, 0.01 cm²/s). Where the current is diffusion-limited, i_k
+  is poorly determined and Vispectra says so; take potentials in the
+  mixed region.
+- **Checked.** Synthetic ORR (`rde_orr_rpm.csv`, made with n = 4 at 400–
+  2500 rpm; [`echem_koutecky_levich.yaml`](../../examples/recipes/echem_koutecky_levich.yaml)):
+  n = 3.99–4.01 at 0.70–0.80 V; i_k back within 1 % in the test. With
+  these constants the 4 e⁻ limiting current at 1600 rpm is 5.7 mA/cm², the
+  textbook value.
+- **Ref.** Bard & Faulkner (2001), §9.3; Treimer, Tang & Johnson,
+  *Electroanalysis* 14 (2002) 165.
+
+### `echem.eis_fit` — Impedance: equivalent circuit
+
+- **What it is.** Z′ and Z″ against frequency (the frequency as x, the
+  first two curves Z′ and Z″, or −Z″: the sign is read from the data,
+  `imaginary`) fitted to a circuit written as text: `R0-p(R1,CPE1)` (a
+  resistance and one arc), `R0-p(R1-W1,CPE1)` (Randles with diffusion).
+  Elements: R, C, L, CPE (Q, α), W (semi-infinite Warburg, σ), Wo and Ws
+  (finite Warburg, R and τ); `-` in series, `p(…,…)` in parallel, a number
+  after each to name it.
+- **What it does to your data.** Complex nonlinear least squares with
+  every point weighted by |Z| (each decade of frequency counts), the
+  positive parameters fitted as logarithms (20 Ω and 2 µF on the same
+  scale, none negative), α held to 0.3–1, sixteen starts from the data
+  (high-frequency intercept, arc width, arc top) or from `initial`.
+  Reports each parameter ± SE, the residual as a % of |Z|, AIC (to compare
+  circuits on the same data), and for a CPE in parallel with a resistance
+  the effective capacitance (Hsu–Mansfeld).
+- **Watch out.** A circuit with more than the spectrum shows fits as well
+  and fixes nothing: Vispectra names the parameters whose error is larger
+  than their value. Prefer the simplest circuit that fits, and compare by
+  AIC (lower by more than ~10 is clear).
+- **Checked.** The synthetic Randles cell (`abstract_impedance_randles.csv`,
+  made with Rs 20 Ω, Rct 850 Ω, σ 120, Q 2.2 µS·s^α, α 0.9, 0.3 % noise)
+  comes back within 1 % with `R0-p(R1-W1,CPE1)`; without the Warburg it is
+  flagged. **Real case:** Ni(OH)₂ on a CHI660E (Abd El-salam, Zenodo, CC BY
+  4.0; [`echem_eis_ajuste.yaml`](../../examples/recipes/echem_eis_ajuste.yaml)),
+  0.1 Hz – 10 kHz: one arc leaves 4.4 % of |Z|; two arcs,
+  `R0-p(R1,CPE1)-p(R2,CPE2)`, 1.1 % (AIC lower by more than 100): R0 = 51.3
+  ± 0.2 Ω, R1 = 1.21 ± 0.08 kΩ, R2 = 558 ± 10 kΩ, both α 0.92. A CPE added
+  in series instead is flagged as not fixed by the data.
+- **Ref.** Orazem & Tribollet, *Electrochemical Impedance Spectroscopy*,
+  2nd ed. (2017); Hsu & Mansfeld, *Corrosion* 57 (2001) 747.
+
+Not yet: reading BioLogic `.mpr` binaries (export as text: `.mpt` opens).

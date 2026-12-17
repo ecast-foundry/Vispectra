@@ -24,6 +24,8 @@ export default {
   'read_error.OPUS_UNREADABLE': "{name}: looks like a Bruker OPUS file, but it is damaged or incomplete and could not be read. Save it again in OPUS, or export it as CSV (Save As → Data Point Table)",
   'read_error.OPUS_NO_SPECTRUM': "{name}: a Bruker OPUS file with no spectrum to plot (only an interferogram, a phase or a series). In OPUS, compute the absorbance or transmittance and save it, or export it as CSV (Save As → Data Point Table)",
   'read_error.SPA_UNREADABLE': "{name}: looks like an OMNIC file (.spa), but it is damaged or incomplete and could not be read. Export it again from OMNIC, or as CSV",
+  'read_error.VAMAS_UNREADABLE': "{name}: looks like a VAMAS file (.vms), but it could not be read (damaged, or a part of the standard Vispectra does not read yet). Export it again, or as text columns",
+  'read_error.VAMAS_UNSUPPORTED': "{name}: looks like a VAMAS file (.vms), but it could not be read (damaged, or a part of the standard Vispectra does not read yet). Export it again, or as text columns",
   'read_error.SHIMADZU_UNREADABLE': "{name}: looks like a Shimadzu UVProbe file (.spc, .kin), but it is damaged or holds no spectrum Vispectra can read. In UVProbe, save it as text (.txt) or export it as CSV",
   'read_error.SPC_UNREADABLE': "{name}: looks like an SPC file, but it is damaged or incomplete and could not be read. Export it again from the instrument's program",
   xlsx_other_sheets: "{name}: sheet \"{sheet}\" was read. These have numbers too: {others}. To read another one, move it first in the workbook or save it as CSV",

@@ -45,6 +45,7 @@
     <link rel="modulepreload" href="src/compiler/09_diagnostics.js">
     <link rel="modulepreload" href="src/compiler/tokenizer.js">
     <link rel="modulepreload" href="src/formats/jcamp.js">
+    <link rel="modulepreload" href="src/formats/vamas.js">
     <link rel="modulepreload" href="src/formats/xlsx.js">
     <link rel="modulepreload" href="src/desktop.js">
     <link rel="modulepreload" href="src/ui.js">
@@ -192,11 +193,14 @@
     <link rel="modulepreload" href="src/science/series/svd.js">
     <link rel="modulepreload" href="src/science/series/arithmetic.js">
     <link rel="modulepreload" href="src/science/series/kinetics.js">
+    <link rel="modulepreload" href="src/science/series/photocatalysis.js">
     <link rel="modulepreload" href="src/science/series/calibration.js">
     <link rel="modulepreload" href="src/science/xrd/xrd.js">
     <link rel="modulepreload" href="src/science/features/ratio.js">
     <link rel="modulepreload" href="src/science/series/photophysics.js">
     <link rel="modulepreload" href="src/science/xps/xps.js">
+    <link rel="modulepreload" href="src/science/electrochem/hydro.js">
+    <link rel="modulepreload" href="src/science/electrochem/eis.js">
     <link rel="modulepreload" href="src/science/electrochem/cv.js">
     <link rel="modulepreload" href="src/science/series/titration.js">
     <link rel="modulepreload" href="src/science/core/stats.js">
@@ -272,7 +276,7 @@
       <p id="batchContext" class="sci-note"></p>
       <label class="batch-field">
         <span data-i18n="sci.batch.files">Files</span>
-        <input id="batchFiles" type="file" multiple accept=".csv,.txt,.tsv,.dat,.asc,.prn,.xy,.jdx,.dx,.jcm,.jcamp,.spc,.kin,.spa,.spg,.0,.1,.2,.3,.4,.5,.6,.7,.8,.9,.000,.001,.002,.003,.004,.005,.006,.007,.008,.009,.0000,.xlsx">
+        <input id="batchFiles" type="file" multiple accept=".csv,.txt,.tsv,.dat,.asc,.prn,.xy,.jdx,.dx,.jcm,.jcamp,.spc,.kin,.spa,.spg,.vms,.0,.1,.2,.3,.4,.5,.6,.7,.8,.9,.000,.001,.002,.003,.004,.005,.006,.007,.008,.009,.0000,.xlsx">
         <span id="batchFileCount" class="sci-note"></span>
       </label>
       <label class="batch-field">
@@ -295,7 +299,7 @@
     </div>
   </div>
 </dialog>
-<input type="file" id="entradaArchivos" multiple accept=".txt,.csv,.tsv,.dat,.asc,.xy,.jdx,.dx,.jcm,.jcamp,.spc,.kin,.spa,.spg,.0,.1,.2,.3,.4,.5,.6,.7,.8,.9,.000,.001,.002,.003,.004,.005,.006,.007,.008,.009,.0000,.xlsx,.yaml,.yml,text/plain,text/csv" style="display: none;">
+<input type="file" id="entradaArchivos" multiple accept=".txt,.csv,.tsv,.dat,.asc,.xy,.jdx,.dx,.jcm,.jcamp,.spc,.kin,.spa,.spg,.vms,.0,.1,.2,.3,.4,.5,.6,.7,.8,.9,.000,.001,.002,.003,.004,.005,.006,.007,.008,.009,.0000,.xlsx,.yaml,.yml,text/plain,text/csv" style="display: none;">
 
 <div class="container app-layout workbench">
 

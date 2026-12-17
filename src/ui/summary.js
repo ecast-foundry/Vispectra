@@ -46,7 +46,7 @@ function split(values) {
     if (Array.isArray(v) && v.length && typeof v[0] === 'object') tables.push([k, v]);
     else if (v && typeof v === 'object' && !isEstimate(v) && !Array.isArray(v)) tables.push([k, [v]]);
     else {
-      const text = formatValue(v);
+      const text = formatValue(v, k);
       if (text !== null) scalars.push([k, text]);
     }
   }
@@ -67,7 +67,7 @@ function rowsTable(rows) {
   const used = cols.filter((c) => rows.some((r) => r[c] !== null && r[c] !== undefined && r[c] !== ''));
   return mdTable(used.map(resultLabel), rows.map((r) => used.map((c) => {
     const v = typeof r[c] === 'number' && typeof r[`${c}_se`] === 'number' ? { value: r[c], stderr: r[`${c}_se`], unit: null } : r[c];
-    return formatValue(v) ?? '';
+    return formatValue(v, c) ?? '';
   })));
 }
 

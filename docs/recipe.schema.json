@@ -2739,6 +2739,30 @@
               "type": "number",
               "exclusiveMinimum": 0
             },
+            "fwhm_range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "height_range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "eta_range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
             "doublet_split": {
               "type": "number"
             },
@@ -3253,6 +3277,165 @@
             "type",
             "c0",
             "r0"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Cp — Compare catalysts and controls",
+          "description": "Several runs in one series (from groups, file names or column names): pseudo-first-order k of each, replicates as mean ± SD/√n, the photolysis control subtracted, the dark control checked, and each catalyst against the reference (Welch's t).",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "kinetics.compare"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "signal": {
+              "enum": [
+                "at_x",
+                "max",
+                "area"
+              ],
+              "default": "max"
+            },
+            "at": {
+              "type": "number"
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "light_on": {
+              "type": "number",
+              "default": 0
+            },
+            "calibration_slope": {
+              "type": "number"
+            },
+            "calibration_intercept": {
+              "type": "number",
+              "default": 0
+            },
+            "groups": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              },
+              "minItems": 1
+            },
+            "reference": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "photolysis": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "dark": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "illumination": {
+              "enum": [
+                "unknown",
+                "uv",
+                "visible",
+                "solar"
+              ],
+              "default": "unknown"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Aq — Apparent quantum yield (AQY)",
+          "description": "Initial rate in mol/s (calibration, volume, molar mass) against the photon flux: given in µmol/s, or from a monochromatic power and wavelength.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "kinetics.apparent_quantum_yield"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "signal": {
+              "enum": [
+                "at_x",
+                "max",
+                "area"
+              ],
+              "default": "max"
+            },
+            "at": {
+              "type": "number"
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "light_on": {
+              "type": "number",
+              "default": 0
+            },
+            "calibration_slope": {
+              "type": "number"
+            },
+            "calibration_intercept": {
+              "type": "number",
+              "default": 0
+            },
+            "volume_ml": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "photon_flux": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "power_mw": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "wavelength": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "molar_mass": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "photons_per_molecule": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 1
+            },
+            "initial_conversion": {
+              "type": "number",
+              "maximum": 1,
+              "exclusiveMinimum": 0,
+              "default": 0.2
+            }
+          },
+          "required": [
+            "type",
+            "volume_ml"
           ],
           "additionalProperties": false
         },
@@ -4348,6 +4531,49 @@
           "additionalProperties": false
         },
         {
+          "title": "Tg — Tougaard background",
+          "description": "The inelastic background through an energy-loss cross-section (universal, or for polymers): B fitted so it meets the data at the high-binding-energy end. Needs 20 eV or more past the last peak.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "baseline.tougaard"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "average": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 3
+            },
+            "cross_section": {
+              "enum": [
+                "universal",
+                "polymer"
+              ],
+              "default": "universal"
+            },
+            "b": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
           "title": "Xs — Shift x (charge, zero)",
           "description": "Moves the axis by an amount, or so that the maximum in a range lands on a value: XPS charge correction (C 1s to 284.8 eV), an XRD zero shift, a Raman calibration line.",
           "type": "object",
@@ -4629,6 +4855,185 @@
           "required": [
             "type",
             "range"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Ct — Chronoamperometry (Cottrell)",
+          "description": "A potential step: current against t^-½ over a window (skip the charging at the start and convection at the end); with the area, the concentration and n, the diffusion coefficient. Says when i·√t is not flat or something else flows.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "echem.cottrell"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "step_time": {
+              "type": "number",
+              "default": 0
+            },
+            "time_unit": {
+              "enum": [
+                "s",
+                "ms",
+                "min"
+              ],
+              "default": "s"
+            },
+            "current_unit": {
+              "enum": [
+                "A",
+                "mA",
+                "µA",
+                "nA"
+              ],
+              "default": "A"
+            },
+            "area_cm2": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "conc_mm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "n_electrons": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6,
+              "default": 1
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Kl — Rotating disk (Koutecký–Levich)",
+          "description": "Sweeps at several rotation rates: at each potential, 1/i against ω^-½; the kinetic current from the intercept, Levich's B from the slope, and with C, D and ν the electrons per molecule (4 for oxygen to water).",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "echem.koutecky_levich"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "rotation_rpm": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "potentials": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "sweep": {
+              "enum": [
+                "cathodic",
+                "anodic"
+              ],
+              "default": "cathodic"
+            },
+            "current_unit": {
+              "enum": [
+                "A",
+                "mA",
+                "µA",
+                "nA"
+              ],
+              "default": "A"
+            },
+            "area_cm2": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "conc_mm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "diffusion_cm2s": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "viscosity_cm2s": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 0.01
+            },
+            "n_electrons": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6
+            }
+          },
+          "required": [
+            "type",
+            "rotation_rpm",
+            "potentials"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Eq — Impedance: equivalent circuit",
+          "description": "Z′ and Z″ against frequency (x the frequency, the first two curves Z′ and Z″ or −Z″) fitted to a circuit written as text: R0-p(R1,CPE1)-W1. Elements R, C, L, CPE, W, Wo, Ws; '-' in series, p(…,…) in parallel. Says which parameters the data do not fix.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "echem.eis_fit"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "circuit": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "initial": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "imaginary": {
+              "enum": [
+                "auto",
+                "minus_z",
+                "z"
+              ],
+              "default": "auto"
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "circuit"
           ],
           "additionalProperties": false
         }

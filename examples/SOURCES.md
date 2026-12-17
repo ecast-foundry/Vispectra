@@ -25,6 +25,7 @@ downloads them into `examples/<technique>/public/_large/` (ignored by git).
 | `fluorescence/public/cary_eclipse_stern_volmer_series.csv` | `220809 PKS SVQuench.csv` | [5] | CC BY 4.0 |
 | `xps/public/xps_TiO2_300C_Ti2p_O1s.xlsx` | `XPS_TiO2-300_figS3.xlsx` | [22] | CC BY 4.0 |
 | `xps/public/xps_TiO2_C3N4_300C_Ti2p_O1s_C1s_N1s.xlsx` | `XPS_TiO2-C3N4-300_figS3.xlsx` | [22] | CC BY 4.0 |
+| `xps/public/casaxps_SnS_300C_sample03.vms` | `sample03.vms` | [26] | CC BY 4.0 |
 | `uv-vis/public/quenchers_uv_xy_pairs.csv` | `PKS-SVQuench UV.csv` | [5] | CC BY 4.0 |
 | `uv-vis/public/titration_Gprotein_GDP.csv` | `TBONTBdatasets.xlsx`, set A | [25] | CC BY 4.0 |
 | `fluorescence/public/pl_vs_temperature_Cs2NaCrF6/Cs2NaCrF6_VTPL_{4…300}K.csv` | same | [6] | CC BY 4.0 |
@@ -134,3 +135,4 @@ were changed.
 23. Willimetz, D.; Šinkovec, Ž. R.; Hamaekers, J.; Lapkin, A.; Khetan, A. (2026). *Supplementary files to "Finding the Right TEMPO: Multi-Objective Virtual Screening and Experimental Validation of TEMPO Derivatives for Aqueous Redox Flow Battery Catholytes"*. Zenodo. [doi:10.5281/zenodo.22938928](https://doi.org/10.5281/zenodo.22938928)
 24. Qian, J. (2026). *Linear sweep voltammetry curves for the OER of samples synthesized via four repeated experiments*. Zenodo. [doi:10.5281/zenodo.18616779](https://doi.org/10.5281/zenodo.18616779) — CHI760E exports; the authors' E vs RHE, j and log j in the columns on the right.
 25. Vander Griend, D. (2024). *Spectrophotometric Titration Datasets*. Zenodo. [doi:10.5281/zenodo.13972431](https://doi.org/10.5281/zenodo.13972431) — set A (GDP on a G protein, 43 spectra, 240–330 nm) written as CSV, one column per addition; the concentrations, from the same sheet, are in `uvvis_titulacion_union.yaml`.
+26. Bronusiene, A.; Plšek, J. (2024). *Dataset for The impact of thermal treatment on the structural, optical and electrochemical characteristics of tin sulfide films*. Zenodo. [doi:10.5281/zenodo.17791762](https://doi.org/10.5281/zenodo.17791762) — CasaXPS VAMAS file as published: survey, S 2p, C 1s, Sn 3d and O 1s of the film annealed at 300 °C.

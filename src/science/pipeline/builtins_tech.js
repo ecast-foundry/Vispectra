@@ -9,7 +9,9 @@ import { register } from './registry.js';
 import { ANODES, dSpacing, scherrer, williamsonHall, anataseRutile, kalpha2Strip, instrumentProfile } from '../xrd/xrd.js';
 import { bandRatio } from '../features/ratio.js';
 import { sternVolmer, relativeQuantumYield, thermalQuenching } from '../series/photophysics.js';
-import { shirley, xShift, atomicPercent } from '../xps/xps.js';
+import { shirley, tougaard, xShift, atomicPercent } from '../xps/xps.js';
+import { cottrell, kouteckyLevich } from '../electrochem/hydro.js';
+import { eisFit } from '../electrochem/eis.js';
 import { cvPeaks, scanRate, tafel } from '../electrochem/cv.js';
 import { bindingTitration, jobPlot } from '../series/titration.js';
 
@@ -148,6 +150,16 @@ register({
   run: shirley,
 });
 register({
+  id: 'baseline.tougaard', kind: 'transform', version: 1, missing: 'require-complete', overlays: ['baseline'],
+  params: {
+    range: { type: 'range' },
+    average: { type: 'integer', default: 3, min: 1, max: 50 },
+    cross_section: { type: 'enum', values: ['universal', 'polymer'], default: 'universal' },
+    b: { type: 'number', exclusiveMin: 0 },
+  },
+  run: tougaard,
+});
+register({
   id: 'correct.x_shift', kind: 'transform', version: 1, missing: 'propagate', changesX: 'map',
   params: {
     by: { type: 'number' },
@@ -207,4 +219,42 @@ register({
     temperature_c: { type: 'number', default: 25 },
   },
   run: tafel,
+});
+register({
+  id: 'echem.cottrell', kind: 'analyze', version: 1, missing: 'propagate',
+  params: {
+    range: { type: 'range' },
+    step_time: { type: 'number', default: 0 },
+    time_unit: { type: 'enum', values: ['s', 'ms', 'min'], default: 's' },
+    current_unit: currentUnit,
+    area_cm2: { type: 'number', exclusiveMin: 0 },
+    conc_mm: { type: 'number', exclusiveMin: 0 },
+    n_electrons: { type: 'integer', default: 1, min: 1, max: 6 },
+  },
+  run: cottrell,
+});
+register({
+  id: 'echem.koutecky_levich', kind: 'traces', version: 1, missing: 'propagate', requires: POTENTIAL,
+  params: {
+    rotation_rpm: { type: 'numbers', required: true },
+    potentials: { type: 'numbers', required: true },
+    sweep: { type: 'enum', values: ['cathodic', 'anodic'], default: 'cathodic' },
+    current_unit: currentUnit,
+    area_cm2: { type: 'number', exclusiveMin: 0 },
+    conc_mm: { type: 'number', exclusiveMin: 0 },
+    diffusion_cm2s: { type: 'number', exclusiveMin: 0 },
+    viscosity_cm2s: { type: 'number', default: 0.01, exclusiveMin: 0 },
+    n_electrons: { type: 'integer', min: 1, max: 6 },
+  },
+  run: kouteckyLevich,
+});
+register({
+  id: 'echem.eis_fit', kind: 'traces', version: 1, missing: 'propagate',
+  params: {
+    circuit: { type: 'string', required: true },
+    initial: { type: 'numbers' },
+    imaginary: { type: 'enum', values: ['auto', 'minus_z', 'z'], default: 'auto' },
+    range: { type: 'range' },
+  },
+  run: eisFit,
 });

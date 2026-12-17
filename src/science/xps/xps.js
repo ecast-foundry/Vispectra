@@ -11,6 +11,8 @@
 //                      (1982)). B(E) = I₁ + (I₂ − I₁)·Q(E)/(Q(E) + P(E)),
 //                      Q the area above B between E₁ and E, P between E
 //                      and E₂; E₁ < E₂, the ends averaged over a few points.
+//   baseline.tougaard  the same electrons through an energy-loss
+//                      cross-section (Tougaard): see tougaardBackground.
 //   correct.x_shift    moves the x axis: by a given amount, or so that the
 //                      maximum inside a range lands on a value (charge
 //                      correction: adventitious C 1s to 284.8 eV; also an
@@ -95,6 +97,75 @@ export function shirley(s, p = {}) {
   const diagnostics = r.converged ? [] : [{ severity: 'warn', code: 'SCI_NOT_CONVERGED', params: { maxIter: p.max_iter ?? 50 } }];
   if (r.I2 < r.I1) diagnostics.push({ severity: 'info', code: 'SCI_XPS_SHIRLEY_DIRECTION', params: {} });
   return { y, overlays: [{ name: 'baseline', y: Array.from(back) }], report: { iterations: r.iterations, converged: r.converged }, diagnostics };
+}
+
+/**
+ * Tougaard background over X[i0..i1] (X ascending binding energy): the
+ * electrons that left at lower binding energy E′ and lost T = E − E′ on
+ * the way out, B(E) = J₀ + B·∫ K(E − E′)·(J(E′) − J₀) dE′ from the low
+ * end to E, with the universal cross-section K(T) = T/(C + T²)² (C =
+ * 1643 eV², metals and most solids) or the three-parameter one
+ * T/((C − T²)² + D·T²) (C = 551, D = 436 eV², polymers) (Tougaard, Surf.
+ * Interface Anal. 25, 137 (1997)). J₀ is the level at the low end. B is
+ * fitted so the background meets the data at the high end, unless given
+ * (2866 eV² with the universal K for metals).
+ */
+export function tougaardBackground(X, Y, i0, i1, { average = 3, crossSection = 'universal', b = null } = {}) {
+  const C = crossSection === 'polymer' ? 551 : 1643, D = 436;
+  const K = crossSection === 'polymer' ? (T) => T / ((C - T * T) ** 2 + D * T * T) : (T) => T / (C + T * T) ** 2;
+  const k = Math.max(1, Math.min(average, Math.floor((i1 - i0 + 1) / 4)));
+  let J0 = 0, J2 = 0;
+  for (let j = 0; j < k; j++) { J0 += Y[i0 + j]; J2 += Y[i1 - j]; }
+  J0 /= k; J2 /= k;
+  const m = i1 - i0 + 1;
+  // I(E) = ∫ K(E − E′)·(J(E′) − J₀) dE′ over E′ < E (trapezoid on the data).
+  const I = new Float64Array(m);
+  for (let j = 1; j < m; j++) {
+    const E = X[i0 + j];
+    let acc = 0;
+    for (let q = 1; q <= j; q++) {
+      const a = X[i0 + q - 1], bq = X[i0 + q];
+      const fa = K(E - a) * (Y[i0 + q - 1] - J0), fb = K(E - bq) * (Y[i0 + q] - J0);
+      acc += 0.5 * (bq - a) * (fa + fb);
+    }
+    I[j] = acc;
+  }
+  // Fit B at the high end: the mean of I over the same end points.
+  let Iend = 0;
+  for (let j = 0; j < k; j++) Iend += I[m - 1 - j];
+  Iend /= k;
+  const Bcoef = b > 0 ? b : Iend > 0 ? (J2 - J0) / Iend : 0;
+  const B = Float64Array.from(I, (v) => J0 + Bcoef * v);
+  return { B, J0, J2, b: Bcoef, fitted: !(b > 0) };
+}
+
+export function tougaard(s, p = {}) {
+  const op = 'baseline.tougaard';
+  requireComplete(s.y, op);
+  const { X, Y, order } = ascending(s.x, s.y);
+  let i0 = 0, i1 = X.length - 1;
+  if (p.range) [i0, i1] = rangeIndices(X, p.range[0], p.range[1]);
+  if (i1 - i0 < 5) throw new ScienceError('SCI_TOO_FEW_POINTS', { op, n: i1 - i0 + 1, required: 6 });
+  const r = tougaardBackground(X, Y, i0, i1, { average: p.average ?? 3, crossSection: p.cross_section ?? 'universal', b: p.b ?? null });
+  // Above the range the background keeps rising with the data it is fitted
+  // to; outside, it stays at the level of its nearer end.
+  const Bfull = Float64Array.from(X, (_, j) => (j < i0 ? r.J0 : j > i1 ? r.B[r.B.length - 1] : r.B[j - i0]));
+  const back = new Float64Array(X.length), y = new Float64Array(X.length);
+  order.forEach((orig, j) => { back[orig] = Bfull[j]; y[orig] = Y[j] - Bfull[j]; });
+  const diagnostics = [];
+  // The loss tail needs room: 20 eV or more past the last strong peak
+  // (half the highest), or B is fitted to a tail not yet grown.
+  let top = -Infinity, last = i0;
+  for (let j = i0; j <= i1; j++) top = Math.max(top, Y[j] - r.J0);
+  for (let j = i0; j <= i1; j++) if (Y[j] - r.J0 > 0.5 * top) last = j;
+  const after = X[i1] - X[last];
+  if (after < 20) diagnostics.push({ severity: 'warn', code: 'SCI_XPS_TOUGAARD_SHORT', params: { after: Math.round(after), at: Number(X[last].toFixed(1)) } });
+  if (!(r.b > 0)) diagnostics.push({ severity: 'warn', code: 'SCI_XPS_TOUGAARD_NO_STEP', params: {} });
+  return {
+    y, overlays: [{ name: 'baseline', y: Array.from(back) }],
+    report: { b: Number(r.b.toPrecision(4)), b_fitted: r.fitted, cross_section: p.cross_section ?? 'universal' },
+    diagnostics,
+  };
 }
 
 export function xShift(s, p = {}) {

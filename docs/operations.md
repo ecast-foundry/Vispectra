@@ -246,6 +246,15 @@ The background of inelastically scattered electrons under XPS peaks: at each ene
 - `average` (integer, default `3`, ≥ 1, ≤ 50): End points averaged
 - `max_iter` (integer, default `50`, ≥ 1): Max. iterations
 
+### `baseline.tougaard`: Tougaard background (Tg)
+
+The inelastic background through an energy-loss cross-section (universal, or for polymers): B fitted so it meets the data at the high-binding-energy end. Needs 20 eV or more past the last peak.
+
+- `range` (range): Range
+- `average` (integer, default `3`, ≥ 1, ≤ 50): End points averaged
+- `cross_section` (`universal` \| `polymer`, default `"universal"`): universal: most solids (C = 1643 eV²); polymer: the three-parameter one (C = 551, D = 436 eV²).
+- `b` (number): Leave empty to fit it; 2866 eV² is Tougaard's value for metals.
+
 ### `correct.x_shift`: Shift x (charge, zero) (Xs)
 
 Moves the axis by an amount, or so that the maximum in a range lands on a value: XPS charge correction (C 1s to 284.8 eV), an XRD zero shift, a Raman calibration line.
@@ -353,6 +362,9 @@ Sum of bands + baseline by Levenberg–Marquardt, in eV. Each parameter ± error
 - `fix_centers` (boolean, default `false`): Fix centers
 - `share_width` (boolean, default `false`): Same width for all
 - `center_tolerance` (number): Each centre may move at most this far from its starting value (in the fit’s axis).
+- `fwhm_range` (range): Every main component's FWHM stays inside, on the fit axis (eV for XPS).
+- `height_range` (range): Height limits
+- `eta_range` (range): Lorentzian fraction limits (η)
 - `doublet_split` (number): Spin–orbit splitting: each band gets a partner this far away (Ti 2p 5.7 eV, Fe 2p 13.6, Au 4f 3.67), same width and shape.
 - `doublet_ratio` (number, default `0.5`, ≤ 1): 2p: 0.5; 3d: 0.667; 4f: 0.75.
 - `doublet_width` (`same` \| `free`, default `"same"`): same: the partner has the main band's width. free: its own, 0.5–3 times it, keeping the area ratio (Ti 2p1/2 is broader than 2p3/2).
@@ -473,13 +485,25 @@ From a survey: the area of each core level above its own Shirley background, div
 - `rsf` (numbers, required): One per core level, in the same order, from your instrument’s library (they depend on the analyser and the source).
 - `window` (number, default `6`): Odd number of points. Keep it below the narrowest band width.
 
+### `echem.cottrell`: Chronoamperometry (Cottrell) (Ct)
+
+A potential step: current against t^-½ over a window (skip the charging at the start and convection at the end); with the area, the concentration and n, the diffusion coefficient. Says when i·√t is not flat or something else flows.
+
+- `range` (range): Range
+- `step_time` (number, default `0`): When the potential stepped, in the file's time (t counts from it).
+- `time_unit` (`s` \| `ms` \| `min`, default `"s"`): Time unit
+- `current_unit` (`A` \| `mA` \| `µA` \| `nA`, default `"A"`): The unit of the file's current (for D, i0 and iR).
+- `area_cm2` (number): Electrode area (cm²)
+- `conc_mm` (number): Of the electroactive species, for D.
+- `n_electrons` (integer, default `1`, ≥ 1, ≤ 6): Electrons (n)
+
 ## Series (they work across several curves: kinetics, calibration, SVD…)
 
 ### `series.subtract`: Difference spectra (Su)
 
 Each spectrum minus a reference (the first by default): shows only what changes.
 
-- `reference` (`first` \| `last` \| `index`, default `"first"`): Reference
+- `reference` (`first` \| `last` \| `index`, default `"first"`): The catalyst the others are compared with (the first run if empty).
 - `index` (integer, default `1`, ≥ 1): Spectrum number
 
 ### `series.stack`: Stack (offset in y) (Sa)
@@ -562,6 +586,40 @@ r₀ = k_r·K·C₀/(1 + K·C₀) from initial rates at several initial concentr
 
 - `c0` (numbers, required): Initial concentrations C₀
 - `r0` (numbers, required): Initial rates r₀
+
+### `kinetics.compare`: Compare catalysts and controls (Cp)
+
+Several runs in one series (from groups, file names or column names): pseudo-first-order k of each, replicates as mean ± SD/√n, the photolysis control subtracted, the dark control checked, and each catalyst against the reference (Welch's t).
+
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
+- `at` (number): At x
+- `range` (range): Range
+- `light_on` (number, default `0`): Spectra before this time are the dark (adsorption) phase.
+- `calibration_slope` (number): From signal = slope·C + intercept. Without it, C ∝ signal.
+- `calibration_intercept` (number, default `0`): Calibration intercept
+- `groups` (strings): One name per spectrum, separated by ;. Without it: the batch's sample, or the column name without its time.
+- `reference` (string): The catalyst the others are compared with (the first run if empty).
+- `photolysis` (string): The run with light and no catalyst: its k is subtracted.
+- `dark` (string): The run with catalyst and no light: is adsorption still going on?
+- `illumination` (`unknown` \| `uv` \| `visible` \| `solar`, default `"unknown"`): Light
+
+### `kinetics.apparent_quantum_yield`: Apparent quantum yield (AQY) (Aq)
+
+Initial rate in mol/s (calibration, volume, molar mass) against the photon flux: given in µmol/s, or from a monochromatic power and wavelength.
+
+- `signal` (`at_x` \| `max` \| `area`, default `"max"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
+- `at` (number): At x
+- `range` (range): Range
+- `light_on` (number, default `0`): Spectra before this time are the dark (adsorption) phase.
+- `calibration_slope` (number): From signal = slope·C + intercept. Without it, C ∝ signal.
+- `calibration_intercept` (number, default `0`): Calibration intercept
+- `volume_ml` (number, required): Volume (mL)
+- `photon_flux` (number): Photons per second reaching the sample, from actinometry or a calibrated radiometer.
+- `power_mw` (number): Instead of the photon flux, for a monochromatic source (with its wavelength).
+- `wavelength` (number): Only for a source not in the list (a synchrotron): λ in ångström.
+- `molar_mass` (number): Molar mass (g/mol)
+- `photons_per_molecule` (number, default `1`): Photons per molecule
+- `initial_conversion` (number, default `0.2`, ≤ 1): Initial-rate window (fraction converted)
 
 ### `calibration.linear`: Calibration line (Cl)
 
@@ -672,10 +730,86 @@ Continuous variation at constant total concentration: the signal minus the line 
 
 Φ of each spectrum against a reference of known Φ, with the absorbance at the excitation of each and the solvents’ refractive indices.
 
-- `reference` (integer, default `1`, ≥ 1): Reference
+- `reference` (integer, default `1`, ≥ 1): The catalyst the others are compared with (the first run if empty).
 - `reference_qy` (number, required, ≤ 1): From the literature, in its solvent: quinine sulfate 0.546 (0.5 M H₂SO₄), fluorescein 0.925 (0.1 M NaOH), rhodamine 6G 0.95 (ethanol).
 - `reference_qy_se` (number, ≥ 0): Its uncertainty
 - `absorbance` (numbers, required): One per spectrum, in order, the reference included; below 0.1 to avoid inner filter.
 - `n_sample` (number, default `1.333`, ≥ 1, ≤ 3): Refractive index (samples)
 - `n_reference` (number, ≥ 1, ≤ 3): Refractive index (reference)
+- `range` (range): Range
+
+## Curves in file order (one curve whose x may go and come back, as in a voltammogram)
+
+### `echem.cv_peaks`: CV peaks (Ec)
+
+A cyclic voltammogram as recorded (the potential goes and comes back): its sweeps and cycles, the anodic and cathodic peaks above their baselines, E½, ΔEp against the reversible value, and the reverse/forward ratio.
+
+- `cycle` (integer, ≥ 1): Which cycle (a forward and a reverse sweep); empty: the last one.
+- `range` (range): Range
+- `baseline_anodic` (range): Where the line under the anodic peak is fitted; empty: the flattest stretch before the wave.
+- `baseline_cathodic` (range): The same for the cathodic peak.
+- `n_electrons` (integer, default `1`, ≥ 1, ≤ 6): Electrons (n)
+- `temperature_c` (number, default `25`): Temperature (°C)
+- `current_unit` (`A` \| `mA` \| `µA` \| `nA`, default `"A"`): The unit of the file's current (for D, i0 and iR).
+
+Needs x in V (set under `data:`).
+
+### `echem.tafel`: Tafel slope (Tf)
+
+log|i| against E over a range of a polarization curve: the Tafel slope (mV/decade), α, the exchange current with the equilibrium potential; iR-corrected with the resistance.
+
+- `range` (range, required): Range
+- `e_eq` (number): In the file's scale; gives the exchange current.
+- `resistance` (number, ≥ 0): E − i·R before the fit (from impedance).
+- `current_unit` (`A` \| `mA` \| `µA` \| `nA`, default `"A"`): The unit of the file's current (for D, i0 and iR).
+- `area_cm2` (number): Electrode area (cm²)
+- `temperature_c` (number, default `25`): Temperature (°C)
+
+Needs x in V (set under `data:`).
+
+## Several curves in file order (scan rates, rotation rates; Z′ and Z″ against frequency)
+
+### `echem.scan_rate`: Scan rate (Randles–Ševčík, b) (Vr)
+
+Several CVs at known scan rates: log|ip| against log v (b = 0.5 diffusion, 1 adsorbed or capacitive), ip against v^½, Ep against log v; the diffusion coefficient with the area and the concentration.
+
+- `scan_rates` (numbers, required): One per CV, in the order of the columns.
+- `peak` (`anodic` \| `cathodic`, default `"anodic"`): Peak
+- `signal` (`peak` \| `at`, default `"peak"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
+- `at` (number): The current at this potential, on the chosen sweep.
+- `current_unit` (`A` \| `mA` \| `µA` \| `nA`, default `"A"`): The unit of the file's current (for D, i0 and iR).
+- `area_cm2` (number): Electrode area (cm²)
+- `conc_mm` (number): Of the electroactive species, for D.
+- `cycle` (integer, ≥ 1): Which cycle (a forward and a reverse sweep); empty: the last one.
+- `range` (range): Range
+- `baseline_anodic` (range): Where the line under the anodic peak is fitted; empty: the flattest stretch before the wave.
+- `baseline_cathodic` (range): The same for the cathodic peak.
+- `n_electrons` (integer, default `1`, ≥ 1, ≤ 6): Electrons (n)
+- `temperature_c` (number, default `25`): Temperature (°C)
+
+Needs x in V (set under `data:`).
+
+### `echem.koutecky_levich`: Rotating disk (Koutecký–Levich) (Kl)
+
+Sweeps at several rotation rates: at each potential, 1/i against ω^-½; the kinetic current from the intercept, Levich's B from the slope, and with C, D and ν the electrons per molecule (4 for oxygen to water).
+
+- `rotation_rpm` (numbers, required): One per curve, in the order of the columns.
+- `potentials` (numbers, required): Potentials (V)
+- `sweep` (`cathodic` \| `anodic`, default `"cathodic"`): Sweep
+- `current_unit` (`A` \| `mA` \| `µA` \| `nA`, default `"A"`): The unit of the file's current (for D, i0 and iR).
+- `area_cm2` (number): Electrode area (cm²)
+- `conc_mm` (number): Of the electroactive species, for D.
+- `diffusion_cm2s` (number): Diffusion coefficient of the reactant; with it, n from Levich's B (without it and with n, D).
+- `viscosity_cm2s` (number, default `0.01`): Kinematic viscosity ν (cm²/s)
+- `n_electrons` (integer, ≥ 1, ≤ 6): Electrons (n)
+
+Needs x in V (set under `data:`).
+
+### `echem.eis_fit`: Impedance: equivalent circuit (Eq)
+
+Z′ and Z″ against frequency (x the frequency, the first two curves Z′ and Z″ or −Z″) fitted to a circuit written as text: R0-p(R1,CPE1)-W1. Elements R, C, L, CPE, W, Wo, Ws; '-' in series, p(…,…) in parallel. Says which parameters the data do not fix.
+
+- `circuit` (string, required): e.g. R0-p(R1,CPE1) (a resistance and one arc) or R0-p(R1-W1,CPE1) (Randles with diffusion). A number after each element names it.
+- `initial` (numbers): One per parameter, in the order of the circuit (CPE: Q then α). Empty: taken from the data.
+- `imaginary` (`auto` \| `minus_z` \| `z`, default `"auto"`): Second curve
 - `range` (range): Range

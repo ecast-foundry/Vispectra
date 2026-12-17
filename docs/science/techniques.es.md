@@ -318,6 +318,28 @@ dibujarla como se acostumbra.
 - **Ref.** Shirley, *Phys. Rev. B* 5 (1972) 4709; Proctor y Sherwood,
   *Anal. Chem.* 54 (1982) 13.
 
+### `baseline.tougaard` — Fondo de Tougaard
+
+- **Qué es.** Los mismos electrones que perdieron energía, con una sección
+  eficaz de pérdida: B(E) = J₀ + B·∫K(E − E′)(J(E′) − J₀)dE′ sobre las
+  energías de enlace menores, con la universal K(T) = T/(C + T²)²
+  (C = 1643 eV², la mayoría de los sólidos) o la de tres parámetros para
+  polímeros (`cross_section: polymer`). B se ajusta para que el fondo
+  toque los datos en el extremo de mayor energía de enlace (o se da: `b`,
+  2866 eV² para metales).
+- **Úsalo cuando.** La región es ancha: Tougaard necesita la cola de
+  pérdidas, 20 eV o más después del último pico (un survey la tiene; una
+  ventana de alta resolución de 30 eV casi nunca, y Vispectra lo dice).
+- **Probado.** Hecho con el propio modelo de Tougaard (todos los órdenes
+  de pérdida, B = 2866 eV²): B vuelve con menos de 1 % de error, el área
+  del pico también. En un survey real (Bronusiene & Plšek, CC BY 4.0, Sn
+  3d de sulfuro de estaño a 300 °C, abajo): 470–525 eV da B = 4650 eV²;
+  mover el extremo bajo a 400 eV deja B en 4645 y el área dentro de 3 %;
+  una ventana que termina 19 eV después del pico se marca y sube B a
+  6270. Ahí el área de Tougaard es 1.5 veces la de Shirley: cuentan
+  electrones distintos, así que di cuál usaste.
+- **Ref.** Tougaard, *Surf. Interface Anal.* 25 (1997) 137.
+
 ### Ajustar una región: dobletes y un Shirley activo
 
 `fit.deconvolve` con:
@@ -336,6 +358,10 @@ dibujarla como se acostumbra.
   ancho que 2p3/2 (decaimiento Coster–Kronig); en un Ti 2p real, el mismo
   ancho para los dos no ajusta.
 - `center_tolerance`: cada centro dentro de ± eso de donde empieza.
+- `fwhm_range`, `eta_range`, `height_range`: límites al FWHM (eV), a la
+  fracción lorentziana y a la altura de cada componente principal (XPS:
+  0.8–2.2 eV, η 0.1–0.5 para una mezcla GL). Cuando un valor queda en su
+  límite, Vispectra lo dice: lo decidió el límite, no los datos.
 - `domain: native`: ajusta sobre el eje de energía de enlace tal cual.
 
 En [`xps_TiO2_Ti2p.csv`](../../examples/xps/synthetic/xps_TiO2_Ti2p.csv)
@@ -371,8 +397,17 @@ es 15 % del Ti con un Shirley activo, 28 % con un fondo lineal y 21 % en el
 ajuste de los autores: en un hombro menor, el fondo decide más que el
 ajuste, así que di cuál usaste.
 
-Todavía no: fondo Tougaard, leer archivos VAMAS (`.vms`; exporta las
-regiones como texto), límites a los anchos.
+**Archivos VAMAS.** Un `.vms` (ISO 14976; lo escriben CasaXPS, Kratos,
+Thermo y PHI) se abre tal cual: cada bloque (el survey, cada región) es una
+curva, nombrada por su especie o por el nombre del bloque, con energía de
+enlace a partir de la cinética cuando el archivo trae cinética. Las regiones
+vienen en rejillas distintas: `layout: keep` las deja como pares x/y. Con
+[`casaxps_SnS_300C_sample03.vms`](../../examples/xps/public/casaxps_SnS_300C_sample03.vms)
+(Bronusiene & Plšek, Zenodo, CC BY 4.0) y
+[`xps_sn3d_vamas.yaml`](../../examples/recipes/xps_sn3d_vamas.yaml): el C 1s
+del mismo archivo en 285.31 eV da la carga (−0.51 eV), y el doblete Sn 3d
+(8.41 eV, 2:3) con anchos acotados sobre un Shirley activo pone el Sn 3d5/2
+en 486.78 eV, FWHM 1.71 eV.
 
 ## Electroquímica
 
@@ -464,7 +499,78 @@ dice en qué unidad viene.
   corregir. La pendiente que reportes depende más de la resistencia que
   del ajuste: da las dos.
 
-Todavía no: ajuste de impedancia (los diagramas de Nyquist y Bode ya se
-dibujan; ve las recetas de impedancia), cronoamperometría (Cottrell),
-Koutecký–Levich, y leer binarios `.mpr` de BioLogic (exporta como texto:
-`.mpt` abre).
+### `echem.cottrell` — Cronoamperometría (Cottrell)
+
+- **Qué es.** Después de un escalón de potencial, en un electrodo plano
+  con difusión semiinfinita, i = nFAC·√D/√(πt). Se ajusta i = a + b·t^-½
+  en `range` (en el tiempo del archivo, `time_unit`; `step_time` si el
+  escalón no fue en t = 0). Con el área, la concentración y n:
+  D = π·(b/nFAC)².
+- **Cuidado.** Los primeros milisegundos son carga de la doble capa y los
+  tiempos largos convección: deja ambos fuera de la ventana. Vispectra
+  avisa cuando i·√t cambia más de 10 % dentro de la ventana (no es
+  Cottrell en todo el tramo) y cuando la recta no pasa por cero (un fondo
+  o un segundo proceso).
+- **Probado.** Un escalón sintético (`chrono_ferricyanide_step.csv`,
+  hecho con D = 7.2×10⁻⁶ cm²/s, 5 mM, disco de 3 mm, carga al inicio;
+  [`echem_cottrell.yaml`](../../examples/recipes/echem_cottrell.yaml)):
+  D = 7.200×10⁻⁶ cm²/s en 0.05–10 s; desde t = 0 la carga se marca.
+- **Ref.** Bard & Faulkner, *Electrochemical Methods*, 2.ª ed. (2001),
+  §5.2.
+
+### `echem.koutecky_levich` — Disco rotatorio (Koutecký–Levich)
+
+- **Qué es.** Barridos a varias velocidades de rotación (`rotation_rpm`,
+  una por columna). En cada uno de `potentials`: 1/i = 1/i_k + 1/(B·ω^½),
+  ω en rad/s, B = 0.62·nFAC·D^⅔·ν^-⅙. La ordenada da la corriente
+  cinética i_k (j_k con el área), la pendiente la B de Levich; con C, D y
+  ν, los electrones por molécula n (o, con n, D). Las corrientes se leen
+  en el barrido catódico (`sweep`).
+- **Cuidado.** C, D y ν cambian con el electrolito y la temperatura: n es
+  tan bueno como ellos (O₂ en KOH 0.1 M: 1.2 mM, 1.9×10⁻⁵ cm²/s,
+  0.01 cm²/s). Donde la corriente está limitada por difusión, i_k queda
+  mal determinada y Vispectra lo dice; toma potenciales en la zona mixta.
+- **Probado.** ORR sintética (`rde_orr_rpm.csv`, hecha con n = 4 a
+  400–2500 rpm; [`echem_koutecky_levich.yaml`](../../examples/recipes/echem_koutecky_levich.yaml)):
+  n = 3.99–4.01 en 0.70–0.80 V; i_k vuelve con menos de 1 % de error en la
+  prueba. Con estas constantes la corriente límite de 4 e⁻ a 1600 rpm es
+  5.7 mA/cm², el valor de los libros.
+- **Ref.** Bard & Faulkner (2001), §9.3; Treimer, Tang & Johnson,
+  *Electroanalysis* 14 (2002) 165.
+
+### `echem.eis_fit` — Impedancia: circuito equivalente
+
+- **Qué es.** Z′ y Z″ contra frecuencia (la frecuencia como x, las dos
+  primeras curvas Z′ y Z″, o −Z″: el signo se lee de los datos,
+  `imaginary`) ajustadas a un circuito escrito como texto: `R0-p(R1,CPE1)`
+  (una resistencia y un arco), `R0-p(R1-W1,CPE1)` (Randles con difusión).
+  Elementos: R, C, L, CPE (Q, α), W (Warburg semiinfinito, σ), Wo y Ws
+  (Warburg finito, R y τ); `-` en serie, `p(…,…)` en paralelo, un número
+  después de cada uno para nombrarlo.
+- **Qué le hace a tus datos.** Mínimos cuadrados no lineales complejos con
+  cada punto pesado por |Z| (cuenta cada década de frecuencia), los
+  parámetros positivos ajustados como logaritmos (20 Ω y 2 µF en la misma
+  escala, ninguno negativo), α entre 0.3 y 1, dieciséis arranques a partir
+  de los datos (ordenada de alta frecuencia, ancho y cima del arco) o de
+  `initial`. Reporta cada parámetro ± EE, el residuo como % de |Z|, el AIC
+  (para comparar circuitos con los mismos datos) y, para un CPE en
+  paralelo con una resistencia, la capacitancia efectiva (Hsu–Mansfeld).
+- **Cuidado.** Un circuito con más de lo que muestra el espectro ajusta
+  igual y no fija nada: Vispectra nombra los parámetros cuyo error es
+  mayor que su valor. Prefiere el circuito más simple que ajuste, y compara
+  por AIC (más bajo por más de ~10 es claro).
+- **Probado.** La celda de Randles sintética
+  (`abstract_impedance_randles.csv`, hecha con Rs 20 Ω, Rct 850 Ω, σ 120,
+  Q 2.2 µS·s^α, α 0.9, ruido 0.3 %) vuelve con menos de 1 % de error con
+  `R0-p(R1-W1,CPE1)`; sin el Warburg se marca. **Caso real:** Ni(OH)₂ en un
+  CHI660E (Abd El-salam, Zenodo, CC BY 4.0;
+  [`echem_eis_ajuste.yaml`](../../examples/recipes/echem_eis_ajuste.yaml)),
+  0.1 Hz – 10 kHz: un arco deja 4.4 % de |Z|; dos arcos,
+  `R0-p(R1,CPE1)-p(R2,CPE2)`, 1.1 % (AIC más bajo por más de 100): R0 =
+  51.3 ± 0.2 Ω, R1 = 1.21 ± 0.08 kΩ, R2 = 558 ± 10 kΩ, ambos α 0.92. Un CPE
+  añadido en serie en su lugar se marca como no fijado por los datos.
+- **Ref.** Orazem & Tribollet, *Electrochemical Impedance Spectroscopy*,
+  2.ª ed. (2017); Hsu & Mansfeld, *Corrosion* 57 (2001) 747.
+
+Todavía no: leer binarios `.mpr` de BioLogic (exporta como texto: `.mpt`
+abre).

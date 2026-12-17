@@ -94,3 +94,36 @@ test('doublets with their own width: a broader 2p1/2 at 10⁵ counts, the area r
   assert.equal(same.values.converged, true);
   assert.ok(same.values.metrics.r2 < free.values.metrics.r2);
 });
+
+test('Tougaard: a spectrum made with the universal cross-section gives back B and the peak area', async () => {
+  const { tougaard, tougaardBackground } = await import('../../src/science/xps/xps.js');
+  // Primary peak F and every order of loss: J = F + B·∫K(E − E′)J(E′)dE′
+  // (Tougaard's model; K(0) = 0, so J builds up from the low end), plus 50.
+  const x = Array.from({ length: 801 }, (_, i) => 440 + i * 0.1); // 440–520 eV
+  const peak = (E) => 1000 * Math.exp(-4 * Math.LN2 * ((E - 458.8) / 1.2) ** 2);
+  const K = (T) => T / (1643 + T * T) ** 2;
+  const Btrue = 2866;
+  const F = x.map(peak);
+  const J = [];
+  x.forEach((E, j) => {
+    let acc = 0;
+    for (let q = 1; q < j; q++) acc += 0.5 * 0.1 * (K(E - x[q - 1]) * J[q - 1] + K(E - x[q]) * J[q]);
+    if (j > 0) acc += 0.5 * 0.1 * K(E - x[j - 1]) * J[j - 1];
+    J.push(F[j] + Btrue * acc);
+  });
+  const y = J.map((v) => v + 50);
+  const s = createSpectrum({ x, y, xUnit: 'eV', yQuantity: 'intensity' });
+  const r = tougaard(s, {});
+  // Fitted from the data's own loss tail, not given.
+  assert.ok(Math.abs(r.report.b / Btrue - 1) < 0.01, String(r.report.b));
+  const areaF = F.reduce((a, v) => a + v, 0) * 0.1;
+  const areaY = r.y.reduce((a, v) => a + v, 0) * 0.1;
+  assert.ok(Math.abs(areaY / areaF - 1) < 0.01, `${areaY} vs ${areaF}`);
+  // A short window says it is short.
+  const short = tougaard(s, { range: [450, 470] });
+  assert.ok(short.diagnostics.some((d) => d.code === 'SCI_XPS_TOUGAARD_SHORT'));
+  // B given: used as is.
+  const fixed = tougaardBackground(Float64Array.from(x), Float64Array.from(y), 0, x.length - 1, { b: 1000 });
+  assert.equal(fixed.b, 1000);
+  assert.equal(fixed.fitted, false);
+});

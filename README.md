@@ -73,7 +73,7 @@ The same Vispectra in a window of its own; it saves with your system's
 
 ### Reads the file as the instrument wrote it
 
-CSV, TXT, DAT, ASC, XY, JCAMP-DX, SPC, OMNIC SPA, Bruker OPUS, Shimadzu UVProbe, Excel: decimal commas, preambles,
+CSV, TXT, DAT, ASC, XY, JCAMP-DX, SPC, OMNIC SPA, Bruker OPUS, Shimadzu UVProbe, VAMAS, Excel: decimal commas, preambles,
 metadata, spectra in rows, x/y pairs on different grids. Vispectra infers
 the structure from the file itself, and when something is truly ambiguous
 it **asks**, showing a real line. It never guesses in silence.
@@ -208,7 +208,7 @@ the vendored libraries in `assets/vendor/`.
 | Layer | Folder | What it does |
 |---|---|---|
 | Compiler | `src/compiler/` | Pure phases 00–09: sampling, lexer, canon, disambiguation, parser, diagnostics |
-| Formats | `src/formats/` | Published standards decoded as such (JCAMP-DX, SPC, SPA, OPUS, Shimadzu; ADR-0113) |
+| Formats | `src/formats/` | Published standards decoded as such (JCAMP-DX, SPC, SPA, OPUS, Shimadzu, VAMAS; ADR-0113) |
 | Science | `src/science/` | Typed pipeline, numerical core without dependencies, every operation (ADR-0101–0113) |
 | Plot | `src/plot/` | Hybrid SVG/Canvas renderer, MinMaxLTTB downsampling, annotations, rich text |
 | Services | `src/services/` | Pure logic: recipes, YAML, export, mosaic, infographic, samples |

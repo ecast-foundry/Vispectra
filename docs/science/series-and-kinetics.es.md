@@ -24,7 +24,8 @@ réplica, luz encendida/apagada). Esos metadatos guían los análisis de abajo.
 `series.subtract`, `series.mean`, `series.track_maximum`,
 `series.isosbestic`, `series.svd`, `kinetics.conversion`,
 `kinetics.pseudo_first_order`, `kinetics.pseudo_second_order`,
-`kinetics.zero_order` y `kinetics.langmuir_hinshelwood`. Cómo funcionan:
+`kinetics.zero_order`, `kinetics.langmuir_hinshelwood`, `kinetics.compare` y
+`kinetics.apparent_quantum_yield`. Cómo funcionan:
 
 - **Señal para la cinética.** `signal: max` (máximo de la banda dentro de
   `range`, por defecto), `area` (área dentro de `range`) o `at_x` (valor en
@@ -49,8 +50,7 @@ réplica, luz encendida/apagada). Esos metadatos guían los análisis de abajo.
   singular más pequeño. Si no coinciden (datos suavizados), Vispectra avisa que
   el número de especies puede estar sobreestimado: haz el SVD con datos sin
   suavizar.
-- Faltan `series.align`, `kinetics.compare` y la comprobación de
-  fotosensibilización por colorante.
+- Falta `series.align`.
 
 ### En la aplicación
 
@@ -186,33 +186,71 @@ unidad como `data.time_unit`.
   controlada por la adsorción.
 - **Fase:** S3 · **Ref.** Ollis, *J. Phys. Chem. B* 109 (2005) 2439.
 
-### `kinetics.compare` — Controles y comparación (previsto)
+### `kinetics.compare` — Catalizadores y controles comparados
 
-- **Qué es.** Pone juntos la muestra y los controles de **fotólisis** (luz, sin
-  catalizador) y de **adsorción** (catalizador, en oscuridad), resta la
-  contribución de los controles y compara k entre catalizadores con una
-  prueba estadística sobre la diferencia.
-- **Cuidado — algo que los revisores ya conocen.** Los colorantes absorben luz
+- **Qué es.** Varias corridas en una serie (catalizadores, controles),
+  cada una ajustada a pseudo-primer orden en su fase con luz, y las
+  diferencias probadas. La corrida de cada espectro sale de `groups` (un
+  nombre por espectro), de los nombres de archivo del lote
+  (`{sample}_{time:min}min`, con `_r{replicate}`), o del nombre de la
+  columna sin su tiempo (`P25_r2_30min` → corrida P25, réplica 2,
+  30 min).
+- **Réplicas.** Cada una se ajusta por separado; k es su media y su EE la
+  DE/√n, que contiene la dispersión entre corridas que un solo ajuste no
+  ve. Sin réplicas el EE es el del ajuste, demasiado optimista para
+  comparar catalizadores.
+- **Controles.** `photolysis` (luz, sin catalizador) es una vía en
+  paralelo, así que se resta: k_cat = k − k_fotólisis. `dark`
+  (catalizador, sin luz) dice si la adsorción seguía después de encender
+  la luz. Avisa cuando la fotólisis es más del 30 % de la mejor k, o la
+  pérdida en oscuridad más del 10 %.
+- **La comparación.** Cada catalizador contra `reference` (la primera
+  corrida por defecto): la razón de k y la t de Welch sobre la diferencia
+  (con los grados de libertad de Welch–Satterthwaite). Dice cuándo los
+  dos mejores no son distintos (p > 0.05). Avisa cuando una corrida no es
+  de primer orden (R² < 0.95) o cuando C₀ difiere más de 20 % entre
+  corridas (con Langmuir–Hinshelwood, k_app baja cuando C₀ sube).
+- **Cuidado — sensibilización por colorante.** Los colorantes absorben luz
   visible. Su desaparición bajo iluminación visible puede venir de la
   **fotosensibilización del colorante** y no de la fotocatálisis del
-  semiconductor. Vispectra marca los experimentos con colorante bajo luz
-  visible y recomienda confirmar con una molécula sonda incolora (fenol, un
-  fármaco, un plaguicida) o con espectros de acción.
-- **Fase:** S3 · **Ref.** Barbero & Vione, *Environ. Sci. Technol.* 50
-  (2016) 2130; Ohtani, *Chem. Lett.* 37 (2008) 216.
+  semiconductor. Con `illumination: visible` o `solar` y una banda en el
+  visible, Vispectra lo advierte y recomienda confirmar con una molécula
+  sonda incolora (fenol, un fármaco, un plaguicida) o con espectros de
+  acción.
+- **Probado.** Conjunto sintético (`uvvis_photocatalysis_compare.csv`,
+  hecho con P25 0.030 y N-TiO₂ 0.045 min⁻¹ por triplicado, fotólisis
+  0.004, oscuridad 0.0003): P25 0.0300 ± 0.0007, N-TiO₂ 0.0450 ± 0.0011,
+  sin fotólisis 0.0260 y 0.0410 (×1.58, p = 0.0007); fotólisis 0.0040,
+  oscuridad 0.0003.
+- **Ejemplo.** `uvvis_fotocatalisis_comparacion.yaml`.
+- **Ref.** Barbero & Vione, *Environ. Sci. Technol.* 50 (2016) 2130;
+  Ohtani, *Chem. Lett.* 37 (2008) 216.
 
-### `kinetics.apparent_quantum_yield` — Rendimiento cuántico aparente (AQY) (previsto)
+### `kinetics.apparent_quantum_yield` — Rendimiento cuántico aparente (AQY)
 
-- **Qué es.** AQY = (moléculas que reaccionan por segundo) / (fotones
-  incidentes o absorbidos por segundo) × 100 %.
-- **Qué le hace a tus datos.** Combina la velocidad inicial con un flujo de
-  fotones que tú proporcionas, medido por actinometría química (por ejemplo
-  ferrioxalato de potasio) o con un radiómetro calibrado.
-- **Úsalo cuando.** Quieres comparar tu eficiencia con la de otros
-  laboratorios. Las constantes de velocidad dependen de la lámpara, la
-  geometría y el reactor, pero el AQY corrige por la luz.
-- **Fase:** S4 · **Ref.** Braslavsky et al., *Pure Appl. Chem.* 83 (2011)
-  931 (glosario de la IUPAC).
+- **Qué es.** AQY = n · (moléculas que reaccionan por segundo) / (fotones
+  por segundo) × 100 %, con n fotones por molécula
+  (`photons_per_molecule`, 1 por defecto).
+- **Qué le hace a tus datos.** La calibración (`calibration_slope`, en la
+  unidad de concentración de la serie; con mg/L, `molar_mass`) pasa la
+  señal a mol/L, `volume_ml` a mol/s. La velocidad inicial es la pendiente
+  en t = 0 de una parábola por los primeros puntos (hasta
+  `initial_conversion`, 20 % por defecto, al menos cuatro): la cuerda de
+  una curva que decae queda baja por más o menos la mitad de la
+  conversión. También da k·C₀·V de primer orden. El flujo de fotones es
+  `photon_flux` (µmol/s, de actinometría química como el ferrioxalato de
+  potasio, o de un radiómetro calibrado), o `power_mw` y `wavelength` para
+  una fuente monocromática: q = P·λ / (h·c·N_A).
+- **Cuidado.** Con la potencia de la lámpara es el rendimiento contra los
+  fotones que llegan, no los absorbidos, y solo para luz monocromática.
+  Avisa cuando los primeros puntos ya están muy convertidos (muestrea más
+  seguido al inicio) y cuando el rendimiento pasa de 100 %.
+- **Probado.** A mano (10 mW a 365 nm, 50 mL, 10 µmol/L, k = 0.02 min⁻¹:
+  0.546 %) y en el conjunto sintético (hecho con 0.224 %): 0.2202 % con
+  la velocidad inicial, 0.2245 % con k·C₀.
+- **Ejemplo.** `uvvis_rendimiento_cuantico.yaml`.
+- **Ref.** Braslavsky et al., *Pure Appl. Chem.* 83 (2011) 931 (glosario
+  de la IUPAC).
 
 ---
 

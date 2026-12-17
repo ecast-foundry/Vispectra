@@ -37,6 +37,8 @@ const KIND = {
   transform: 'Treatments (they change the curve; applied in order)',
   analyze: 'Analyses (they measure; the curve stays as it is)',
   series: 'Series (they work across several curves: kinetics, calibration, SVD…)',
+  trace: 'Curves in file order (one curve whose x may go and come back, as in a voltammogram)',
+  traces: 'Several curves in file order (scan rates, rotation rates; Z′ and Z″ against frequency)',
 };
 
 function paramText(name, p, id) {
@@ -70,7 +72,7 @@ export function operationsMd() {
     'Analyses give numbers with their standard error (a band gap ± its error, a rate constant ± its error); they appear in the Results panel and in the exported table.',
     '',
   ];
-  for (const kind of ['transform', 'analyze', 'series']) {
+  for (const kind of ['transform', 'analyze', 'series', 'trace', 'traces']) {
     out.push(`## ${KIND[kind]}`, '');
     for (const op of ops.filter((o) => o.kind === kind)) {
       const name = sci[`sci.op.${op.id}`] || op.id;
@@ -171,6 +173,12 @@ export const EXAMPLES = {
   'pl_apagamiento_termico.yaml': 'PL against temperature: activation energy of thermal quenching (Arrhenius), temperatures read from the column names or the file names.',
   'uvvis_titulacion_union.yaml': 'Real UV-Vis titration (GDP on a G protein): 1:1 binding constant, global over all spectra, the guest absorbing and the host diluted, with a test of whether binding is shown at all.',
   'uvvis_job.yaml': 'Job plot: stoichiometry from the maximum of the corrected signal against the host mole fraction.',
+  'uvvis_fotocatalisis_comparacion.yaml': 'Photocatalysis: two catalysts in triplicate with photolysis and dark controls; k per run, photolysis subtracted, and whether the difference is real (Welch).',
+  'uvvis_rendimiento_cuantico.yaml': 'Apparent quantum yield: initial rate in mol/s from a calibration, the volume and the molar mass, against a photon flux.',
+  'xps_sn3d_vamas.yaml': 'Real XPS from a CasaXPS VAMAS file: regions as x/y pairs, charge from the C 1s, a Sn 3d doublet with bounded widths on an active Shirley.',
+  'echem_cottrell.yaml': 'Chronoamperometry: Cottrell fit of i against t^-½ over a window, the diffusion coefficient.',
+  'echem_eis_ajuste.yaml': 'Real impedance (Ni(OH)₂, CHI660E) fitted to R0-p(R1,CPE1)-p(R2,CPE2): parameters ± SE, AIC against one arc, parameters the data do not fix.',
+  'echem_koutecky_levich.yaml': 'Rotating disk, oxygen reduction at four rotation rates: Koutecký–Levich, kinetic current and electrons per molecule.',
   'xps_c1s_carga.yaml': 'XPS C 1s: how much to shift for charge (adventitious carbon to 284.8 eV).',
   'xps_survey.yaml': 'XPS survey: atomic % of C, O and Ti from areas over their own Shirley backgrounds and sensitivity factors.',
   'raman_carbon.yaml': 'Raman of a carbon: D and G fitted together, A_D/A_G and the crystallite size La (Cançado).',
@@ -212,7 +220,7 @@ Version ${version}. Open source (AGPL-3.0). Cite this version as DOI ${CITATION.
 
 ### What it reads
 
-CSV, TSV, TXT, DAT, ASC, XY, PRN, Excel (.xlsx), JCAMP-DX, Galactic SPC, Thermo OMNIC SPA, Bruker OPUS (.0, .1…), Shimadzu UVProbe (.spc, .kin), and archives (.zip, .tar, .tar.gz). It infers the layout itself (decimal commas, preambles, spectra in rows, x/y pairs) and asks the user, showing a real line, when a file is truly ambiguous. Techniques: UV-Vis, diffuse reflectance, fluorescence and photoluminescence, IR/FTIR, Raman, XRD, XPS, electrochemistry (CV, EIS), and any numbers in columns.
+CSV, TSV, TXT, DAT, ASC, XY, PRN, Excel (.xlsx), JCAMP-DX, Galactic SPC, Thermo OMNIC SPA, Bruker OPUS (.0, .1…), Shimadzu UVProbe (.spc, .kin), VAMAS (.vms, XPS), and archives (.zip, .tar, .tar.gz). It infers the layout itself (decimal commas, preambles, spectra in rows, x/y pairs) and asks the user, showing a real line, when a file is truly ambiguous. Techniques: UV-Vis, diffuse reflectance, fluorescence and photoluminescence, IR/FTIR, Raman, XRD, XPS, electrochemistry (CV, EIS), and any numbers in columns.
 
 ### What it does
 
@@ -263,8 +271,7 @@ export: {format: pdf}
 
 - Recipe steps named in the science pages but not built yet: ${plannedOperations().map((i) => `\`${i}\``).join(', ')}.
 - \`batch.*\`, \`figure.*\` and \`suggest.*\` in those pages are app features (the Batch dialog, figure templates, "suggest" buttons), not recipe steps.
-- No Tougaard background; in deconvolution no bounds on widths or heights and no fixed Gaussian/Lorentzian mix (centers can be held within a tolerance, and doublets are linked).
-- It does not read .xls (old Excel), .rar, .7z, or XPS VAMAS files: export to CSV first.
+- It does not read .xls (old Excel), .rar or .7z: export to CSV first. A VAMAS file with its regions on different grids opens as x/y pairs (\`layout: keep\`).
 
 ### Two worked recipes
 

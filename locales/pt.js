@@ -25,6 +25,8 @@ export default {
   'read_error.OPUS_UNREADABLE': "{name}: parece um arquivo OPUS da Bruker, mas está danificado ou incompleto e não pôde ser lido. Salve-o de novo no OPUS, ou exporte-o como CSV (Save As → Data Point Table)",
   'read_error.OPUS_NO_SPECTRUM': "{name}: um arquivo OPUS da Bruker sem um espectro para plotar (só um interferograma, uma fase ou uma série). No OPUS, calcule a absorbância ou a transmitância e salve-a, ou exporte-a como CSV (Save As → Data Point Table)",
   'read_error.SPA_UNREADABLE': "{name}: parece um arquivo do OMNIC (.spa), mas está danificado ou incompleto e não pôde ser lido. Exporte-o de novo pelo OMNIC, ou como CSV",
+  'read_error.VAMAS_UNREADABLE': "{name}: parece um arquivo VAMAS (.vms), mas não pôde ser lido (danificado, ou uma parte da norma que o Vispectra ainda não lê). Exporte-o de novo, ou como colunas de texto",
+  'read_error.VAMAS_UNSUPPORTED': "{name}: parece um arquivo VAMAS (.vms), mas não pôde ser lido (danificado, ou uma parte da norma que o Vispectra ainda não lê). Exporte-o de novo, ou como colunas de texto",
   'read_error.SHIMADZU_UNREADABLE': "{name}: parece um arquivo do Shimadzu UVProbe (.spc, .kin), mas está danificado ou não contém um espectro que o Vispectra possa ler. No UVProbe, salve-o como texto (.txt) ou exporte-o como CSV",
   'read_error.SPC_UNREADABLE': "{name}: parece um arquivo SPC, mas está danificado ou incompleto e não pôde ser lido. Exporte-o de novo pelo programa do equipamento",
   xlsx_other_sheets: "{name}: foi lida a planilha \"{sheet}\". Também têm números: {others}. Para ler outra, coloque-a primeiro na pasta ou salve como CSV",

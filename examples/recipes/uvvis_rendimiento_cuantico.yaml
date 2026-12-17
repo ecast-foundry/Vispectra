@@ -1,0 +1,38 @@
+# Rendimiento cuántico aparente (AQY) de una corrida fotocatalítica.
+# Ejemplo: examples/uv-vis/synthetic/uvvis_photocatalysis_compare.csv, solo la corrida N-TiO2_r1
+# (sintética: hecha con k = 0.0468 min⁻¹, azul de metileno 10 mg/L (9.2 al encender la luz), 50 mL, M = 319.85 g/mol, y un
+# flujo de fotones de 0.50 µmol/s; AQY esperado 0.224 %).
+# La calibración (0.12 A por mg/L) pasa la absorbancia a concentración; el volumen y M la pasan a
+# mol/s; el flujo de fotones viene de actinometría (ferrioxalato) o de un radiómetro: aquí se da.
+# AQY = velocidad inicial / flujo de fotones × 100 %. La velocidad inicial es la pendiente en t = 0
+# (una parábola sobre los primeros puntos, hasta ~20 % de conversión) y también k·C₀ de primer orden.
+# Resultado: 0.2202 ± 0.0003 % (velocidad inicial) y 0.2245 % (k·C₀); hecho con 0.224 %.
+# Cuidado: con la potencia de la lámpara (power_mw y wavelength) el AQY es contra los fotones que
+# llegan, no los que se absorben, y solo vale para luz monocromática.
+recipe:
+  name: Fotocatálisis — rendimiento cuántico aparente
+  description: Velocidad inicial en mol/s contra el flujo de fotones.
+
+data:
+  x_unit: nm
+  y_quantity: absorbance
+  conc_unit: mg/L
+
+columns:
+  x: 'wavelength|nm'
+  y: {match: '^N-TiO2_r1_'}
+times: header
+
+pipeline:
+  - type: kinetics.apparent_quantum_yield
+    signal: at_x
+    at: 664
+    light_on: 30
+    calibration_slope: 0.12     # A por mg/L
+    molar_mass: 319.85          # azul de metileno, g/mol
+    volume_ml: 50
+    photon_flux: 0.5            # µmol de fotones por segundo
+
+axis:
+  x: {label: 'λ (nm)'}
+  y: {label: 'A'}

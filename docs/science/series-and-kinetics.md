@@ -24,7 +24,8 @@ replicate, light on/off). That metadata drives the analyses below.
 `series.subtract`, `series.mean`, `series.track_maximum`,
 `series.isosbestic`, `series.svd`, `kinetics.conversion`,
 `kinetics.pseudo_first_order`, `kinetics.pseudo_second_order`,
-`kinetics.zero_order` and `kinetics.langmuir_hinshelwood`. How they work:
+`kinetics.zero_order`, `kinetics.langmuir_hinshelwood`, `kinetics.compare`
+and `kinetics.apparent_quantum_yield`. How they work:
 
 - **Signal for kinetics.** `signal: max` (band maximum inside `range`,
   the default), `area` (area inside `range`) or `at_x` (value at `at`).
@@ -46,8 +47,7 @@ replicate, light on/off). That metadata drives the analyses below.
   the larger of two estimates, from the spectra and from the smallest
   singular value. When they disagree (smoothed data), Vispectra warns that the
   number of species may be overestimated: run the SVD on unsmoothed data.
-- `series.align`, `kinetics.compare` and the dye-sensitization check are
-  still to come.
+- `series.align` is still to come.
 
 ### In the app
 
@@ -177,31 +177,69 @@ Times are saved with the series in the YAML, and the unit as `data.time_unit`.
   kinetics.
 - **Phase:** S3 · **Ref.** Ollis, *J. Phys. Chem. B* 109 (2005) 2439.
 
-### `kinetics.compare` — Controls and comparison (planned)
+### `kinetics.compare` — Catalysts and controls compared
 
-- **What it is.** Places sample, **photolysis** (light, no catalyst) and
-  **adsorption** (catalyst, dark) controls together, subtracts the controls'
-  contribution, and compares k between catalysts with a statistical test on
-  the difference.
-- **Watch out — a known reviewer concern.** Dyes absorb visible light. Their
+- **What it is.** Several runs in one series (catalysts, controls), each
+  fitted to pseudo-first order on its light phase, and the differences
+  tested. Each spectrum's run comes from `groups` (one name per
+  spectrum), from the batch's file names (`{sample}_{time:min}min`, with
+  `_r{replicate}`), or from the column name without its time
+  (`P25_r2_30min` → run P25, replicate 2, 30 min).
+- **Replicates.** Each one is fitted on its own; k is their mean and its
+  SE the SD/√n, which holds the run-to-run scatter that a single fit
+  cannot see. Without replicates the SE is the fit's, which is too
+  optimistic for comparing catalysts.
+- **Controls.** `photolysis` (light, no catalyst) is a parallel path, so
+  it is subtracted: k_cat = k − k_photolysis. `dark` (catalyst, no light)
+  says whether adsorption was still going on after the light came on.
+  Warns when photolysis is more than 30 % of the best k, or the dark loss
+  more than 10 %.
+- **The comparison.** Each catalyst against `reference` (the first run by
+  default): the ratio of k and Welch's t on the difference (with the
+  Welch–Satterthwaite degrees of freedom). Says when the best two are not
+  different (p > 0.05). Warns when a run is not first order (R² < 0.95)
+  or when C₀ differs by more than 20 % between runs (under
+  Langmuir–Hinshelwood, k_app falls as C₀ rises).
+- **Watch out — dye sensitization.** Dyes absorb visible light. Their
   disappearance under visible illumination can come from **dye
-  sensitization**, not from photocatalysis by the semiconductor. Vispectra
-  flags visible-light dye experiments and recommends confirming with a
-  colourless probe (phenol, a drug, a pesticide) or with action spectra.
-- **Phase:** S3 · **Ref.** Barbero & Vione, *Environ. Sci. Technol.* 50
-  (2016) 2130; Ohtani, *Chem. Lett.* 37 (2008) 216.
+  sensitization**, not from photocatalysis by the semiconductor. With
+  `illumination: visible` or `solar` and a band followed in the visible,
+  Vispectra warns and recommends confirming with a colourless probe
+  (phenol, a drug, a pesticide) or with action spectra.
+- **Checked.** Synthetic set (`uvvis_photocatalysis_compare.csv`, made
+  with P25 0.030 and N-TiO₂ 0.045 min⁻¹ in triplicate, photolysis 0.004,
+  dark 0.0003): P25 0.0300 ± 0.0007, N-TiO₂ 0.0450 ± 0.0011, after
+  photolysis 0.0260 and 0.0410 (×1.58, p = 0.0007); photolysis 0.0040,
+  dark 0.0003.
+- **Example.** `uvvis_fotocatalisis_comparacion.yaml`.
+- **Ref.** Barbero & Vione, *Environ. Sci. Technol.* 50 (2016) 2130;
+  Ohtani, *Chem. Lett.* 37 (2008) 216.
 
-### `kinetics.apparent_quantum_yield` — AQY (planned)
+### `kinetics.apparent_quantum_yield` — Apparent quantum yield (AQY)
 
-- **What it is.** AQY = (molecules reacted per second) / (photons per second
-  incident or absorbed) × 100 %.
-- **What it does to your data.** Combines the initial rate with a photon flux
-  that you provide, measured by chemical actinometry (for example potassium
-  ferrioxalate) or a calibrated radiometer.
-- **Use it when.** Comparing your efficiency with other labs. Rate constants
-  depend on lamp, geometry and reactor, but AQY corrects for the light.
-- **Phase:** S4 · **Ref.** Braslavsky et al., *Pure Appl. Chem.* 83 (2011)
-  931 (IUPAC glossary).
+- **What it is.** AQY = n · (molecules reacted per second) / (photons per
+  second) × 100 %, n photons per molecule (`photons_per_molecule`, 1 by
+  default).
+- **What it does to your data.** The calibration (`calibration_slope`,
+  in the series' concentration unit; with mg/L, `molar_mass`) turns the
+  signal into mol/L, `volume_ml` into mol/s. The initial rate is the slope
+  at t = 0 of a parabola through the first points (up to
+  `initial_conversion`, 20 % by default, at least four): the chord of a
+  decaying curve is too shallow by about half the conversion. It also
+  gives k·C₀·V from first order. The photon flux is `photon_flux`
+  (µmol/s, from chemical actinometry such as potassium ferrioxalate, or a
+  calibrated radiometer), or `power_mw` and `wavelength` for a
+  monochromatic source: q = P·λ / (h·c·N_A).
+- **Watch out.** From the lamp's power it is the yield against the
+  photons that arrive, not those absorbed, and only for monochromatic
+  light. Warns when the first points are already far converted (sample
+  faster at the start) and when the yield passes 100 %.
+- **Checked.** By hand (10 mW at 365 nm, 50 mL, 10 µmol/L, k = 0.02
+  min⁻¹: 0.546 %) and on the synthetic set (made with 0.224 %): 0.2202 %
+  from the initial rate, 0.2245 % from k·C₀.
+- **Example.** `uvvis_rendimiento_cuantico.yaml`.
+- **Ref.** Braslavsky et al., *Pure Appl. Chem.* 83 (2011) 931 (IUPAC
+  glossary).
 
 ---
 
