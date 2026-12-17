@@ -893,6 +893,10 @@ The look of the figure.
 - `markers` (`none` \| `auto`): Markers on the curves.
 - `markerFill` (`filled` \| `open`): Filled or open markers.
 - `markerCount` (integer (≥ 1, ≤ 200)): Markers per curve.
+- `colorBy` (mapping): Colour each curve by its own value (time, concentration, temperature) on a sequential scale, with one bar in the legend.
+  - `by` (`none` \| `time` \| `conc` \| `temp`): Which value: time, conc, temp, or none (the palette).
+  - `map` (`viridis` \| `cividis` \| `grey`): The scale: viridis (default), cividis, grey.
+  - `reverse` (boolean): The largest value darkest instead of the smallest.
 - `seriesWidthLocked` (boolean): Every curve takes the master line width.
 - `masterWidth` (number): Line width of every curve (pt) when locked.
 
@@ -2036,6 +2040,17 @@ error bars alone), a line **by runs of X** (it breaks where X turns back,
 so repeated measurements 1…5, 1…5 are not joined end to start) and the
 line's opacity. In a recipe: `series: {2: {style: sticks}, 1: {join: runs,
 markerSize: 8, opacity: 0.6}}`.
+
+**Colour by** a value: when the spectra are a series in time,
+concentration or temperature (their values in **Data of each spectrum**,
+or read from the column names), each curve takes the colour of its own
+value on a sequential scale, darkest for the smallest (viridis, cividis or
+grey; **Largest value darkest** turns it round). The order shows at a
+glance, where repeating colours and dashes only separate the curves, and
+the legend gives one bar ("Time: 0 – 30 min") instead of one entry per
+spectrum. A highlight still works: the curves it brings out take their
+scale's colour, the rest stay grey. In a recipe:
+`graph: {colorBy: {by: time, map: viridis}}`.
 
 
 , entries in a column or a row, and the frame.")

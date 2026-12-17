@@ -10,6 +10,7 @@ import { resolveLegend, layoutLegend, isOutside } from './legendLayout.js';
 import { drawAnnotations } from './annotations.js';
 import { markerFor, markerIndices, markerPath, LINE_SHAPES, MARKER_SHAPES } from './markers.js';
 import { SVG_NS } from '../util/dom.js';
+import { colorScale, scaleSwatch } from './colormap.js';
 
 
 export const getFontStack = (family) => {
@@ -31,7 +32,29 @@ export const getFontStack = (family) => {
  * "undefined" in the drawing (a PDF refuses a line width that is not a
  * number).
  */
+// The colour scale of this drawing (graph.colorBy, plot/colormap.js), set
+// at the start of render(); null when off.
+let activeScale = null;
+// The grey of the series a highlight fades (services/recipe.js FADE_COLOR):
+// they stay grey under a colour scale.
+const FADED = '#b9b9b9';
+/** The colour a data series takes from the scale, or null. */
+function scaledColor(index) {
+  const own = state.seriesConfig[index];
+  if (!activeScale || !own || own.color === FADED) return null;
+  return activeScale.color(own[activeScale.by]);
+}
+
 function seriesConf(index) {
+  const base = baseConf(index);
+  const c = base && scaledColor(index);
+  if (!c) return base;
+  // Ordered by their colour: one solid line each (the dashes that follow
+  // the palette's end would say nothing here).
+  return { ...base, color: c, style: ['dashed', 'dotted', 'dashdot'].includes(base.style) ? 'solid' : base.style };
+}
+
+function baseConf(index) {
   const conf = state.seriesConfig[index] || state.overlayConfig?.[index];
   if (!conf) return conf;
   const okColor = typeof conf.color === 'string' && conf.color !== '';
@@ -46,6 +69,13 @@ function seriesConf(index) {
     width: okWidth ? width : 1.5,
     style: conf.style || state.defaultStyles[Math.floor(i / n) % state.defaultStyles.length],
   };
+}
+
+/** The legend's line for a colour scale: "Time: 0 – 30 min". */
+function scaleLabel(scale) {
+  const unit = { time: state.science?.timeUnit, conc: state.science?.concUnit, temp: state.science?.tempUnit || 'K' }[scale.by] || '';
+  const f = (v) => String(Number(v.toPrecision(4)));
+  return `${t(`colorby_${scale.by}`)}: ${f(scale.min)} – ${f(scale.max)}${unit ? ` ${unit}` : ''}`;
 }
 
 // Width of a label as drawn (its marks left out); an estimate without a canvas.
@@ -77,15 +107,22 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
 
   const legendCfg = resolveLegend(state.graphConfig.legend);
   const showLegend = legendCfg.show && ySeries.length > 0;
+  // Colour by a value: its range over the data series drawn.
+  activeScale = colorScale(state.graphConfig.colorBy, yIndices.map((i) => state.seriesConfig[i]).filter(Boolean));
 
   // Legend entries: one per series, except curves that share a
-  // `legendGroup` (e.g. the bands of one fit), which share one entry.
+  // `legendGroup` (e.g. the bands of one fit), which share one entry, and
+  // the curves coloured by a value, which share the scale's bar.
   const legendEntries = [];
   {
     const seen = new Set();
     ySeries.forEach((_, j) => {
       const conf = seriesConf(yIndices[j]);
-      if (conf?.legendGroup) {
+      if (scaledColor(yIndices[j])) {
+        if (seen.has('colorBy')) return;
+        seen.add('colorBy');
+        legendEntries.push({ j, label: scaleLabel(activeScale), grouped: true, scale: true });
+      } else if (conf?.legendGroup) {
         if (seen.has(conf.legendGroup)) return;
         seen.add(conf.legendGroup);
         legendEntries.push({ j, label: conf.legendGroupLabel || conf.label, grouped: true });
@@ -1055,7 +1092,19 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
       if (conf.style === 'dotted') dashArray = '2 4';
       if (conf.style === 'dashdot') dashArray = '6 4 2 4';
 
-      if (conf.style === 'markers') {
+      if (legendEntries[k].scale) {
+        // The scale as a bar, smallest value on the left: small rectangles,
+        // so every export (SVG, PDF, PNG) draws it the same.
+        const cells = scaleSwatch(activeScale, 12);
+        const w = L.symbol / cells.length, hgt = 6 * kG;
+        cells.forEach((color, q) => {
+          const r = document.createElementNS(SVG_NS, 'rect');
+          r.setAttribute('x', x + q * w); r.setAttribute('y', y - hgt / 2);
+          r.setAttribute('width', w + 0.3); r.setAttribute('height', hgt);
+          r.setAttribute('fill', color);
+          group.appendChild(r);
+        });
+      } else if (conf.style === 'markers') {
         const c = document.createElementNS(SVG_NS, 'circle');
         c.setAttribute('cx', x + symMid); c.setAttribute('cy', y);
         c.setAttribute('r', markerR(conf.width));

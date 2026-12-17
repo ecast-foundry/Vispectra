@@ -614,7 +614,9 @@ export function highlightStyles(h, seriesConfig, masterWidth = 1.5, { othersLabe
   });
   for (const i of h.fade) {
     const c = seriesConfig[i] || {};
-    out[i] = { ...c, color: FADE_COLOR, width: Math.max(0.5, (c.width ?? masterWidth) * 0.6) };
+    // Background: grey, thin and solid (the dashes the palette gives past
+    // its end would only add noise behind the curves that matter).
+    out[i] = { ...c, color: FADE_COLOR, width: Math.max(0.5, (c.width ?? masterWidth) * 0.6), ...(['dashed', 'dotted', 'dashdot'].includes(c.style) ? { style: 'solid' } : {}) };
     if (othersLabel && h.fade.length > 1) { out[i].legendGroup = 'recipe:others'; out[i].legendGroupLabel = othersLabel; }
   }
   return out;

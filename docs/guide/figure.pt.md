@@ -165,6 +165,17 @@ trechos de X** (interrompe-se onde X volta, assim medições repetidas 1…5,
 `series: {2: {style: sticks}, 1: {join: runs, markerSize: 8, opacity:
 0.6}}`.
 
+**Colorir por** um valor: quando os espectros são uma série no tempo,
+concentração ou temperatura (seus valores em **Dados de cada espectro**,
+ou lidos dos nomes das colunas), cada curva toma a cor do próprio valor
+numa escala sequencial, a mais escura para o menor (viridis, cividis ou
+cinza; **O maior valor mais escuro** a inverte). A ordem aparece num
+relance, onde cores que se repetem e linhas tracejadas só separam as
+curvas, e a legenda dá uma só barra («Tempo: 0 – 30 min») em vez de uma
+entrada por espectro. O destaque continua funcionando: as curvas que ele
+realça tomam a cor da escala, as demais ficam em cinza. Numa receita:
+`graph: {colorBy: {by: time, map: viridis}}`.
+
 ![A aba Séries](../img/pt/tab-series.webp "Séries: cada série com sua caixinha, cor e estilo; embaixo, os marcadores.")
 
 ![A aba Legenda](../img/pt/tab-legend.webp "Legenda: onde fica (um clique no desenhinho), as entradas em coluna ou em linha e a moldura.")

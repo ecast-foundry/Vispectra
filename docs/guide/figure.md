@@ -166,6 +166,17 @@ so repeated measurements 1…5, 1…5 are not joined end to start) and the
 line's opacity. In a recipe: `series: {2: {style: sticks}, 1: {join: runs,
 markerSize: 8, opacity: 0.6}}`.
 
+**Colour by** a value: when the spectra are a series in time,
+concentration or temperature (their values in **Data of each spectrum**,
+or read from the column names), each curve takes the colour of its own
+value on a sequential scale, darkest for the smallest (viridis, cividis or
+grey; **Largest value darkest** turns it round). The order shows at a
+glance, where repeating colours and dashes only separate the curves, and
+the legend gives one bar ("Time: 0 – 30 min") instead of one entry per
+spectrum. A highlight still works: the curves it brings out take their
+scale's colour, the rest stay grey. In a recipe:
+`graph: {colorBy: {by: time, map: viridis}}`.
+
 ![The Series tab](../img/en/tab-series.webp "Series: each series with its box, colour and style; below, the markers.")
 
 ![The Legend tab](../img/en/tab-legend.webp "Legend: where it goes (a click on the sketch), entries in a column or a row, and the frame.")

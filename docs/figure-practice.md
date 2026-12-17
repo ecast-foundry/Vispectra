@@ -87,8 +87,8 @@ white, invisible as a thin line, so the candidate leaves it out:
 | Check | Source | Vispectra | To do |
 |---|---|---|---|
 | A qualitative palette that survives colour-vision deficiency | [OI08], [W19] | ✓ Since 2026-12-17: Okabe–Ito without yellow (was ✗, see above) | — |
-| Ordered series (time, concentration, temperature) in a sequential scale, not in cycling hues | [W19], [CSH20] | ✗ A kinetic series of 12 spectra gets black, red, blue… and repeats dashed | **Colour by a value**: `series` time / conc / temp already exist; a perceptually uniform sequential map (viridis-like, or one hue light → dark) |
-| A colour bar for a sequential scale instead of 12 legend entries | [W19] | ✗ | With the item above: a small bar with its ticks and title |
+| Ordered series (time, concentration, temperature) in a sequential scale, not in cycling hues | [W19], [CSH20] | ✓ Since 2026-12-17: **Colour by** time, concentration or temperature (viridis, cividis, grey; `graph.colorBy`) | — |
+| A colour bar for a sequential scale instead of 12 legend entries | [W19] | ~ One legend entry with the scale as a bar and its range ("Time: 0 – 1800 s"); no ticks along it | A bar with ticks, beside the plot, if a figure needs to read values off it |
 | No rainbow / jet maps | [CSH20] | ✓ None offered | Keep it so when the sequential maps come |
 | Redundant coding: colour plus line style or marker, so it prints in grey | [W19], [R14] | ~ Styles change only after 8 colours; markers by hand | An option "vary the line style too" |
 | A preview as seen with colour-vision deficiency and in grey | [W19] | ~ The poster has it (`page_vision_*`); the single figure does not | The same filters on the figure |

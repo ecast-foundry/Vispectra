@@ -123,6 +123,10 @@ The look of the figure.
 - `markers` (`none` \| `auto`): Markers on the curves.
 - `markerFill` (`filled` \| `open`): Filled or open markers.
 - `markerCount` (integer (≥ 1, ≤ 200)): Markers per curve.
+- `colorBy` (mapping): Colour each curve by its own value (time, concentration, temperature) on a sequential scale, with one bar in the legend.
+  - `by` (`none` \| `time` \| `conc` \| `temp`): Which value: time, conc, temp, or none (the palette).
+  - `map` (`viridis` \| `cividis` \| `grey`): The scale: viridis (default), cividis, grey.
+  - `reverse` (boolean): The largest value darkest instead of the smallest.
 - `seriesWidthLocked` (boolean): Every curve takes the master line width.
 - `masterWidth` (number): Line width of every curve (pt) when locked.
 

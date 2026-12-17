@@ -42,7 +42,7 @@ function resetState() {
  *   transparent  no white background
  * @returns {{ svg: string, width: number, height: number, notes: object[] } | null}
  */
-export function figureSVG({ columns, xIndex, yIndices, patch = {}, labels = {}, units = {}, overlays = [], results = [], steps = [], focus = null, highlight = null, t = (k) => k, unitSymbol = (u) => u, transparent = false }) {
+export function figureSVG({ columns, xIndex, yIndices, patch = {}, labels = {}, units = {}, values = null, overlays = [], results = [], steps = [], focus = null, highlight = null, t = (k) => k, unitSymbol = (u) => u, transparent = false }) {
   const doc = installDocument();
   resetState();
   const notes = [];
@@ -61,6 +61,11 @@ export function figureSVG({ columns, xIndex, yIndices, patch = {}, labels = {}, 
   const own = state.seriesConfig || {};
   state.seriesConfig = {};
   for (const i of ys) state.seriesConfig[i] = { label: labels[i] ?? `Col ${i}`, ...(own[i] || {}) };
+  // Times, concentrations, temperatures found by the run (graph.colorBy).
+  if (values) {
+    for (const i of ys) for (const k of ['time', 'conc', 'temp']) if (Number.isFinite(values[k]?.[i])) state.seriesConfig[i][k] = values[k][i];
+    state.science = { ...state.science, timeUnit: values.timeUnit || state.science.timeUnit, concUnit: values.concUnit || state.science.concUnit, tempUnit: values.tempUnit || 'K' };
+  }
   recompactSeriesConfig(columns, ys);
   const seriesLabel = (i) => state.seriesConfig[i]?.label || `Col ${i}`;
 

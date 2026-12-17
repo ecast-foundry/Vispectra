@@ -2,6 +2,7 @@ import { parseYAML, stringifyYAML } from './yaml.js';
 import { resolveSizes } from '../plot/sizes.js';
 import { legendDiff } from '../plot/legendLayout.js';
 import { resolveStack } from '../plot/stack.js';
+import { resolveColorBy } from '../plot/colormap.js';
 import {
   X_UNITS, Y_QUANTITIES, FRAME_SIDES, GRID_DASHES, TITLE_ALIGNS, FRAME_MODES, AXIS_SCALES, AXIS_MODES, AXIS_FORMATS, AXIS_LIMITS, AXIS_FACTORS, AXIS_FACTOR_AT, AXIS_FACTOR_FORMS, FONT_FAMILIES, TICK_DIRECTIONS,
   GRIDS, LEGEND_FRAMES, LEGEND_POSITIONS, LEGEND_LAYOUTS, TEMPLATES, MARKERS, MARKER_FILLS, MARKER_COUNT,
@@ -56,6 +57,8 @@ export function stateToConfig(state) {
       markers:           state.graphConfig.markers ?? 'none',
       markerFill:        state.graphConfig.markerFill ?? 'filled',
       markerCount:       state.graphConfig.markerCount ?? 10,
+      // Colour by a value: written only when it is on.
+      ...(resolveColorBy(state.graphConfig.colorBy) ? { colorBy: resolveColorBy(state.graphConfig.colorBy) } : {}),
       seriesWidthLocked: state.seriesWidthLocked === true,
       masterWidth:       state.masterWidth,
     },
@@ -172,6 +175,7 @@ export function configToStatePatch(config) {
     if (MARKERS.includes(g.markers))                             gc.markers          = g.markers;
     if (MARKER_FILLS.includes(g.markerFill))                     gc.markerFill       = g.markerFill;
     if (Number.isInteger(g.markerCount) && g.markerCount >= MARKER_COUNT.min && g.markerCount <= MARKER_COUNT.max) gc.markerCount = g.markerCount;
+    if (g.colorBy !== undefined)                                 gc.colorBy          = resolveColorBy(g.colorBy) || { by: 'none' };
 
     // These two live on state root, not on graphConfig
     if (typeof g.seriesWidthLocked === 'boolean') patch.seriesWidthLocked = g.seriesWidthLocked;

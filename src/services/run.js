@@ -167,6 +167,8 @@ export async function runOne(file, config, { compile, force = false, recipeName 
     try {
       const f = figure({
         columns: r.columns, xIndex: x, yIndices: y, patch, labels, units: r.units,
+        // Each series' time, concentration, temperature: for graph.colorBy.
+        values: { time: times, conc, temp: temps, timeUnit, concUnit: sc.concUnit || 'mg/L', tempUnit: 'K' },
         overlays: r.figureOverlays || [], results: r.results, steps: pipeline,
         focus: treat ? recipe?.focus : null, highlight: treat ? recipe?.highlight : null,
         transparent: recipe?.export?.transparent === true,

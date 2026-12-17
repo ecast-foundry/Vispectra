@@ -5,6 +5,22 @@ import { MARKER_SHAPES, MARKER_GLYPHS, markerPath, LINE_SHAPES } from '../plot/m
 import { freePalette, newSample } from '../services/samples.js';
 import { escapeHtml } from '../util/text.js';
 import { SVG_NS } from '../util/dom.js';
+import { colorScale } from '../plot/colormap.js';
+
+// Colour by a value (graph.colorBy): the scale over the series drawn, as
+// the plot computes it (plot/renderer.js), so the list shows their colour.
+function listScale() {
+  const on = Array.from(document.querySelectorAll('.checkbox-y:checked')).map((cb) => parseInt(cb.value));
+  const ids = on.length ? on : Object.keys(state.seriesConfig || {}).map(Number);
+  return colorScale(state.graphConfig.colorBy, ids.map((i) => state.seriesConfig[i]).filter(Boolean));
+}
+const FADED = '#b9b9b9';
+function shownColor(i, scale = listScale()) {
+  const conf = state.seriesConfig[i];
+  if (!conf) return '#888888';
+  const c = scale && conf.color !== FADED ? scale.color(conf[scale.by]) : null;
+  return c || conf.color || '#888888';
+}
 
 /** The palette without the colours the samples of the project have taken. */
 const palette = () => freePalette(state.project, state.defaultColors);
@@ -60,7 +76,7 @@ function updateSwatch(colIdx) {
   if (!svg) return;
   const line = svg.querySelector('line');
   if (!line) return;
-  line.setAttribute('stroke', conf.color || '#888888');
+  line.setAttribute('stroke', shownColor(colIdx));
   line.setAttribute('stroke-width', String(conf.width || state.masterWidth || DEFAULT_WIDTH));
   line.setAttribute('stroke-dasharray', dashArrayFor(conf.style));
   // A shape chosen for this series shows on its swatch.
@@ -143,10 +159,17 @@ function showSampleLink(i) {
 export function refreshRolePanelFromState() {
   document.querySelectorAll('.y-sample-select').forEach((sel) => fillSampleSelect(sel, parseInt(sel.dataset.col)));
   document.querySelectorAll('#checkboxesY .y-row').forEach((row) => showSampleLink(parseInt(row.dataset.col)));
+  const scale = listScale();
   document.querySelectorAll('.y-color-input').forEach((input) => {
     const idx = parseInt(input.dataset.col);
-    if (state.seriesConfig[idx]?.color) input.value = state.seriesConfig[idx].color;
+    // Coloured by a value: its colour comes from the scale, not chosen here.
+    const scaled = !!(scale && state.seriesConfig[idx] && state.seriesConfig[idx].color !== FADED && scale.color(state.seriesConfig[idx][scale.by]));
+    input.disabled = scaled;
+    input.title = scaled ? t('colorby_series_help', { by: t(`colorby_${scale.by}`) }) : '';
+    if (scaled) input.value = shownColor(idx, scale);
+    else if (state.seriesConfig[idx]?.color) input.value = state.seriesConfig[idx].color;
   });
+  document.querySelectorAll('.y-swatch-svg').forEach((svg) => updateSwatch(parseInt(svg.dataset.col)));
   document.querySelectorAll('.y-style-select').forEach((sel) => {
     const idx = parseInt(sel.dataset.col);
     if (state.seriesConfig[idx]?.style) sel.value = state.seriesConfig[idx].style;

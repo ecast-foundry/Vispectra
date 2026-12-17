@@ -14,6 +14,7 @@
 import { X_UNITS, Y_QUANTITIES } from '../science/index.js';
 import { TEMPLATE_IDS, DEFAULT_SIZES, SIZE_LIMITS } from '../plot/sizes.js';
 import { LEGEND_ALIGNS } from '../plot/legendLayout.js';
+import { COLOR_BY, COLOR_MAPS } from '../plot/colormap.js';
 
 export const FRAME_MODES = ['stretch', 'extend', 'crop'];
 export const AXIS_SCALES = ['linear', 'log10'];
@@ -156,6 +157,14 @@ export const CONFIG_SECTIONS = {
       markers: oneOf(MARKERS, 'Markers on the curves.'),
       markerFill: oneOf(MARKER_FILLS, 'Filled or open markers.'),
       markerCount: int('Markers per curve.', MARKER_COUNT),
+      colorBy: {
+        type: 'object', desc: 'Colour each curve by its own value (time, concentration, temperature) on a sequential scale, with one bar in the legend.',
+        props: {
+          by: oneOf(COLOR_BY, 'Which value: time, conc, temp, or none (the palette).'),
+          map: oneOf(COLOR_MAPS, 'The scale: viridis (default), cividis, grey.'),
+          reverse: bool('The largest value darkest instead of the smallest.'),
+        },
+      },
       seriesWidthLocked: bool('Every curve takes the master line width.'),
       masterWidth: num('Line width of every curve (pt) when locked.', { exclusiveMin: 0 }),
     },

@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Colour by a value.** Series → Colour by time, concentration or
+  temperature (`graph: {colorBy: {by: time, map: viridis}}`): each curve
+  takes its own value's colour on a sequential scale (viridis, cividis or
+  grey, stopping before it is too pale on white), and the legend gives one
+  bar with the range instead of an entry per spectrum. A kinetic series
+  of 60 spectra no longer cycles through seven colours and then dashes.
+  The command line draws it too (each series' time, from the column
+  names, reaches the figure). With a highlight, the curves it brings out
+  take their scale's colour; faded curves are now always solid.
+
 - **A recipe waiting for its data says so where you look.** Opened from a
   link (or a YAML alone), the drop zone says the recipe is ready and what
   data it expects ("Reflectance (%) against Wavelength (nm)").

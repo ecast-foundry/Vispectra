@@ -78,6 +78,12 @@ export function initAppearancePanel(onUpdate) {
       ${field({ label: t('markers_count'), forId: 'ap-marker-count', control: '<input type="number" id="ap-marker-count" min="1" max="200" step="1">' })}
     </div>
     ${switchRow({ id: 'ap-point-labels', label: t('style_point_labels') })}
+    ${segmented({ name: 'ap-colorby', label: t('colorby_title'), options: [['none', t('colorby_none')], ['time', t('colorby_time')], ['conc', t('colorby_conc')], ['temp', t('colorby_temp')]] })}
+    <div id="ap-colorby-opts" class="fig-sub">
+      ${segmented({ name: 'ap-colorby-map', label: t('colorby_map'), options: [['viridis', 'viridis'], ['cividis', 'cividis'], ['grey', t('colorby_grey')]] })}
+      ${switchRow({ id: 'ap-colorby-reverse', label: t('colorby_reverse') })}
+      <p class="field__hint">${t('colorby_help')}</p>
+    </div>
   `);
 
   // ── Legend: a sketch of the figure, a place to click ──
@@ -156,6 +162,11 @@ export function initAppearancePanel(onUpdate) {
     $('ap-marker-count').value = String(c.markerCount || 10);
     $('ap-marker-opts').hidden = (c.markers || 'none') === 'none';
     $('ap-point-labels').checked = c.pointLabels !== false;
+    const cb = c.colorBy && c.colorBy.by && c.colorBy.by !== 'none' ? c.colorBy : null;
+    setSeg(boxSeries, 'ap-colorby', cb ? cb.by : 'none');
+    setSeg(boxSeries, 'ap-colorby-map', cb?.map || 'viridis');
+    $('ap-colorby-reverse').checked = cb?.reverse === true;
+    $('ap-colorby-opts').hidden = !cb;
 
     $('ap-legend-show').checked = c.legend.show === true;
     setSeg(boxLegend, 'ap-legend-pos', c.legend.position);
@@ -213,6 +224,9 @@ export function initAppearancePanel(onUpdate) {
     g().markerCount = clamp(Math.round(Number(e.target.value)) || 10, 1, 200);
   }));
   $('ap-point-labels').addEventListener('change', update((e) => { g().pointLabels = e.target.checked; }));
+  onSeg(boxSeries, 'ap-colorby', update((v) => { g().colorBy = { ...(g().colorBy || {}), by: v }; }));
+  onSeg(boxSeries, 'ap-colorby-map', update((v) => { g().colorBy = { ...(g().colorBy || {}), map: v }; }));
+  $('ap-colorby-reverse').addEventListener('change', update((e) => { g().colorBy = { ...(g().colorBy || {}), reverse: e.target.checked }; }));
   $('ap-legend-show').addEventListener('change', update((e) => { g().legend.show = e.target.checked; }));
   // Choosing a place also shows the legend.
   onSeg(boxLegend, 'ap-legend-pos', update((v) => { g().legend.position = v; g().legend.show = true; }));

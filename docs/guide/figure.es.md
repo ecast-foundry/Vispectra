@@ -167,6 +167,18 @@ mediciones repetidas 1…5, 1…5 no se unen del final al inicio) y la
 opacidad de la línea. En una receta: `series: {2: {style: sticks}, 1:
 {join: runs, markerSize: 8, opacity: 0.6}}`.
 
+**Colorear por** un valor: cuando los espectros son una serie en tiempo,
+concentración o temperatura (sus valores en **Datos de cada espectro**, o
+leídos de los nombres de columna), cada curva toma el color de su propio
+valor en una escala secuencial, la más oscura para el menor (viridis,
+cividis o gris; **El valor mayor, más oscuro** la invierte). El orden se
+ve de un vistazo, donde los colores que se repiten y las líneas
+discontinuas solo separan las curvas, y la leyenda da una sola barra
+(«Tiempo: 0 – 30 min») en lugar de una entrada por espectro. El resaltado
+sigue funcionando: las curvas que destaca toman el color de su escala y
+las demás quedan en gris. En una receta:
+`graph: {colorBy: {by: time, map: viridis}}`.
+
 ![La pestaña Series](../img/es/tab-series.webp "Series: cada serie con su casilla, color y estilo; abajo, los marcadores.")
 
 ![La pestaña Leyenda](../img/es/tab-legend.webp "Leyenda: dónde va (un clic en el dibujito), las entradas en columna o en fila y el marco.")

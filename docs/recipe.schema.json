@@ -757,6 +757,36 @@
           "minimum": 1,
           "maximum": 200
         },
+        "colorBy": {
+          "description": "Colour each curve by its own value (time, concentration, temperature) on a sequential scale, with one bar in the legend.",
+          "type": "object",
+          "properties": {
+            "by": {
+              "description": "Which value: time, conc, temp, or none (the palette).",
+              "type": "string",
+              "enum": [
+                "none",
+                "time",
+                "conc",
+                "temp"
+              ]
+            },
+            "map": {
+              "description": "The scale: viridis (default), cividis, grey.",
+              "type": "string",
+              "enum": [
+                "viridis",
+                "cividis",
+                "grey"
+              ]
+            },
+            "reverse": {
+              "description": "The largest value darkest instead of the smallest.",
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
         "seriesWidthLocked": {
           "description": "Every curve takes the master line width.",
           "type": "boolean"

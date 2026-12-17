@@ -2283,7 +2283,8 @@ export function initUI(procesarFn, graficarFn) {
       palette: state.defaultColors,
       locked: state.seriesConfigLocked,
     });
-    const linkSig = yIndices.map((i) => `${i}:${state.seriesConfig[i]?.linkedSample || ''}:${state.seriesConfig[i]?.color || ''}`).join('|');
+    // (Colour by a value changes the colours the list shows too.)
+    const linkSig = yIndices.map((i) => `${i}:${state.seriesConfig[i]?.linkedSample || ''}:${state.seriesConfig[i]?.color || ''}`).join('|') + JSON.stringify(state.graphConfig.colorBy || null);
     if (linkSig !== lastLinkSig) {
       lastLinkSig = linkSig;
       refreshRolePanelFromState();

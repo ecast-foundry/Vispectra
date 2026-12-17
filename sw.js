@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = 'a7ecd6ae31ef';
+const VERSION = '588d8992fa8a';
 const SHELL = [
   './',
   'index.html',
@@ -137,6 +137,7 @@ const SHELL = [
   'src/services/pdfFonts.js',
   'src/services/raster.js',
   'src/plot/markers.js',
+  'src/plot/colormap.js',
   'src/science/pipeline/builtins.js',
   'src/science/pipeline/builtins_s2.js',
   'src/science/pipeline/builtins_s3.js',
