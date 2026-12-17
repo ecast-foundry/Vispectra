@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **ACS templates**, from ACS's own guide: one column 8.46 cm, two
+  17.78 cm, text at least 4.5 pt and lines at least 0.5 pt. The checks use
+  each journal's thinnest line, and the figure draws nothing thinner (the
+  grid and thin frames included).
+- **Line patterns with each colour** (`graph: {styleCycle: with}`): every
+  curve its own dash pattern too, so they differ printed in grey.
+- **The error as a band** (`errorStyle: band`): a shaded y ± error around
+  the curve, in its colour, also in the legend. Error bars and bands are
+  now drawn by the command line too.
+- **A colour bar with ticks** beside the plot (`colorBy: {bar: side}`),
+  round values and its title, to read a value off the scale.
+- **A broken X axis** (`axis: {x: {breaks: [[480, 640]]}}`, or typed in
+  the Axes panel): pieces in proportion, // at each break, no curve across
+  a gap, numbers for each piece.
+
 - **The figure checked before export.** Under Export, the figure says
   the size it prints at and the sizes it has there ("Printed at 8.9 ×
   6.7 cm: text 6–7 pt, thinnest line 0.3 pt ✓"), measured on what is

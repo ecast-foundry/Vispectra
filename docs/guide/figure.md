@@ -34,9 +34,12 @@ Everything is undone with `Ctrl` + `Z`.
 | Slide (16:9) | 25.4 × 14.29 cm | 16–18 pt | 2.5 pt |
 
 **A journal's own** lists the sizes of a given publisher: Nature (one
-column 8.9 cm, two 18.3 cm; text 6–7 pt, curves 0.75 pt) and Elsevier (9,
-14 and 19 cm). With one of them, the export section checks the figure
-against that journal's range (Nature: text 5–7 pt).
+column 8.9 cm, two 18.3 cm; text 6–7 pt, curves 0.75 pt), Elsevier (9, 14
+and 19 cm) and ACS (8.46 and 17.78 cm; text at least 4.5 pt, lines at least
+0.5 pt). With one of them, the export section checks the figure against
+that journal's range, and no line is drawn thinner than it accepts (the
+grid included). A recipe can name the template alone (`graph: {template:
+acs_single}`): its size, text and lines come with it.
 
 Width and height are typed in **cm**, **in** or **px** (the unit you choose
 is remembered), with the equivalent in the others and in pixels at the
@@ -101,6 +104,12 @@ are round values of that unit placed where they fall, so they are not
 evenly spaced (E = hc/λ). It needs the X unit in Data units (nm, eV or
 cm⁻¹); without it the panel says why nothing is drawn. In a recipe:
 `graph: {topAxis: {unit: eV}}` (and `label:` for another title).
+
+**Breaks** (X only) leave ranges of X out of the plot: type them as
+from–to separated by semicolons ("480–640; 900–1000"). What stays shares
+the width in proportion to its span, with // at each break on the axes; a
+curve does not cross a break, and each piece gets numbers of its own. In
+a recipe: `axis: {x: {breaks: [[480, 640]]}}`.
 
 ![The Axes tab](../img/en/tab-axes.webp "Axes: on top, the axis being edited (X or Y) with its title, scale and ticks; below, the frame, ticks and grid of both.")
 
@@ -178,6 +187,16 @@ so repeated measurements 1…5, 1…5 are not joined end to start) and the
 line's opacity. In a recipe: `series: {2: {style: sticks}, 1: {join: runs,
 markerSize: 8, opacity: 0.6}}`.
 
+**Line patterns**: by default every curve is solid until the colours run
+out, then dashed. **With each colour** gives each curve its own pattern
+too (solid, dashed, dotted, dash-dot), so the curves can still be told
+apart printed in grey (`graph: {styleCycle: with}`).
+
+An error column (**±** in the series' **More**) can be drawn as **bars**
+at each sample or as a **band**, a shaded y ± error around the curve, in
+its colour (`series: {1: {errorColumn: 2, errorStyle: band}}`). The
+legend shows the band too.
+
 **Colour by** a value: when the spectra are a series in time,
 concentration or temperature (their values in **Data of each spectrum**,
 or read from the column names), each curve takes the colour of its own
@@ -188,6 +207,11 @@ the legend gives one bar ("Time: 0 – 30 min") instead of one entry per
 spectrum. A highlight still works: the curves it brings out take their
 scale's colour, the rest stay grey. In a recipe:
 `graph: {colorBy: {by: time, map: viridis}}`.
+
+With **a bar with ticks beside the plot**, the scale is drawn right of the
+figure as a colour bar with round values and its title ("Time (s)"),
+instead of the legend's entry, to read a value off it (`colorBy: {by:
+time, bar: side}`).
 
 **Next to each curve** (a place of the legend) writes each series' name at
 the end of its curve, in its colour, instead of a box: nothing to match by

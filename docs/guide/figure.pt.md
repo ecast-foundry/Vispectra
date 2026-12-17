@@ -34,9 +34,12 @@ Tudo se desfaz com `Ctrl` + `Z`.
 | Apresentação (16:9) | 25,4 × 14,29 cm | 16–18 pt | 2,5 pt |
 
 **De uma revista** lista os tamanhos de uma editora: Nature (uma coluna
-8,9 cm, duas 18,3 cm; texto 6–7 pt, curvas 0,75 pt) e Elsevier (9, 14 e
-19 cm). Com uma delas, a seção de exportar confere a figura com o que essa
-revista pede (Nature: texto de 5 a 7 pt).
+8,9 cm, duas 18,3 cm; texto 6–7 pt, curvas 0,75 pt), Elsevier (9, 14 e
+19 cm) e ACS (8,46 e 17,78 cm; texto de pelo menos 4,5 pt, linhas de pelo
+menos 0,5 pt). Com uma delas, a seção de exportar confere a figura com o
+que essa revista pede, e nenhuma linha é desenhada mais fina do que ela
+aceita (a grade incluída). Uma receita pode nomear só o modelo (`graph:
+{template: acs_single}`): seu tamanho, texto e linhas vêm com ele.
 
 A largura e a altura são escritas em **cm**, **in** ou **px** (a unidade
 escolhida é lembrada), com a equivalência nas outras e em pixels na
@@ -103,6 +106,12 @@ então não ficam igualmente espaçados (E = hc/λ). Precisa da unidade de X em
 Unidades dos dados (nm, eV ou cm⁻¹); sem ela, o painel diz por que não é
 desenhada. Numa receita: `graph: {topAxis: {unit: eV}}` (e `label:` para
 outro título).
+
+**Cortes** (só X) omitem faixas de X: escreva-as como de–até separadas
+por ponto e vírgula («480–640; 900–1000»). O que fica divide a largura em
+proporção à sua faixa, com // em cada corte nos eixos; uma curva não
+cruza um corte, e cada trecho ganha seus próprios números. Numa receita:
+`axis: {x: {breaks: [[480, 640]]}}`.
 
 ![A aba Eixos](../img/pt/tab-axes.webp "Eixos: em cima, o eixo que está sendo editado (X ou Y) com seu título, escala e marcas; embaixo, a moldura, as marcas e a grade dos dois.")
 
@@ -178,6 +187,16 @@ trechos de X** (interrompe-se onde X volta, assim medições repetidas 1…5,
 `series: {2: {style: sticks}, 1: {join: runs, markerSize: 8, opacity:
 0.6}}`.
 
+**Padrões de linha**: por padrão todas as curvas são contínuas até acabarem
+as cores, e depois tracejadas. **Com cada cor** dá a cada curva também seu
+padrão (contínua, tracejada, pontilhada, traço-ponto), assim elas ainda se
+distinguem impressas em cinza (`graph: {styleCycle: with}`).
+
+Uma coluna de erro (**±** em **Mais** da série) pode ser desenhada como
+**barras** em cada amostra ou como **faixa**, um sombreado y ± erro em
+volta da curva, na sua cor (`series: {1: {errorColumn: 2, errorStyle:
+band}}`). A legenda também mostra a faixa.
+
 **Colorir por** um valor: quando os espectros são uma série no tempo,
 concentração ou temperatura (seus valores em **Dados de cada espectro**,
 ou lidos dos nomes das colunas), cada curva toma a cor do próprio valor
@@ -188,6 +207,11 @@ curvas, e a legenda dá uma só barra («Tempo: 0 – 30 min») em vez de uma
 entrada por espectro. O destaque continua funcionando: as curvas que ele
 realça tomam a cor da escala, as demais ficam em cinza. Numa receita:
 `graph: {colorBy: {by: time, map: viridis}}`.
+
+Com **uma barra com marcas ao lado do gráfico**, a escala é desenhada à
+direita da figura como uma barra de cor com valores redondos e seu título
+(«Tempo (s)»), em vez da entrada da legenda, para ler um valor nela
+(`colorBy: {by: time, bar: side}`).
 
 **Junto a cada curva** (um lugar da legenda) escreve o nome de cada série
 no fim da sua curva, na sua cor, em vez de um quadro: não é preciso

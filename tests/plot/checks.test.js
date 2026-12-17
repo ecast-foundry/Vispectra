@@ -65,3 +65,16 @@ test('checks: a template named alone in a recipe brings its frame and sizes', ()
   assert.equal(own.frame.width, 500);
   assert.equal(own.graphConfig.sizes.tick, 7);
 });
+
+test('checks: a journal template draws no line thinner than it accepts (ACS 0.5 pt, grid and frames included)', async () => {
+  await import('../../src/science/index.js');
+  const { figureSVG } = await import('../../src/plot/headless.js');
+  const x = Array.from({ length: 40 }, (_, i) => 400 + i * 5);
+  const { svg } = figureSVG({
+    columns: [x, x.map((v) => Math.sin(v / 20)), x.map((v) => Math.cos(v / 20))], xIndex: 0, yIndices: [1, 2], labels: { 1: 'a', 2: 'b' },
+    patch: configToStatePatch({ graph: { template: 'acs_single', grid: 'both', legend: { show: true } } }),
+  });
+  const r = figureChecks(measureSvg(svg), figureLimits('acs_single'));
+  assert.deepEqual(r.problems, []);
+  assert.ok(r.line >= 0.5 - 0.005, String(r.line));
+});

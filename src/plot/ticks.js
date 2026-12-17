@@ -437,3 +437,20 @@ export function logAxisTicks({ min, max, length, axis = 'y', fontPx = 12, measur
   }
   return { min: lo, max: hi, ticks, labelled, minorTicks, every };
 }
+
+// ── Round values over a range, for secondary scales (the top X axis, colour bars) ──
+/**
+ * Round values between lo and hi, about m of them (steps of 1, 2, 2.5, 5
+ * × 10ⁿ): { values, decimals }. Only values inside [lo, hi].
+ */
+export function niceTicks(lo, hi, m = 5) {
+  if (!(hi > lo) || !Number.isFinite(lo) || !Number.isFinite(hi)) return { values: [], decimals: 0 };
+  const raw = (hi - lo) / Math.max(1, m);
+  const p = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((k) => k * p).find((s) => s >= raw * 0.999) || 10 * p;
+  const decimals = Math.max(0, -Math.floor(Math.log10(step) + 1e-9) + (String(step / p).includes('.') ? 1 : 0));
+  const values = [];
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-9; v += step) values.push(Number(v.toFixed(decimals + 2)));
+  return { values, decimals };
+}
+

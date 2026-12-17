@@ -33,10 +33,14 @@ Todo se deshace con `Ctrl` + `Z`.
 | Revista: doble columna | 17.8 × 10 cm | 8–9 pt | 1 pt |
 | Presentación (16:9) | 25.4 × 14.29 cm | 16–18 pt | 2.5 pt |
 
-**De una revista** lista los tamaños de una editorial concreta: Nature (una
-columna 8.9 cm, dos 18.3 cm; texto 6–7 pt, curvas 0.75 pt) y Elsevier (9, 14
-y 19 cm). Con una de ellas, la sección de exportar revisa la figura contra
-lo que pide esa revista (Nature: texto de 5 a 7 pt).
+**De una revista** lista los tamaños de una editorial concreta: Nature
+(una columna 8.9 cm, dos 18.3 cm; texto 6–7 pt, curvas 0.75 pt), Elsevier
+(9, 14 y 19 cm) y ACS (8.46 y 17.78 cm; texto de al menos 4.5 pt, líneas
+de al menos 0.5 pt). Con una de ellas, la sección de exportar revisa la
+figura contra lo que pide esa revista, y ninguna línea se dibuja más fina
+de lo que admite (la cuadrícula incluida). Una receta puede nombrar solo
+la plantilla (`graph: {template: acs_single}`): su tamaño, texto y líneas
+vienen con ella.
 
 El ancho y el alto se escriben en **cm**, **in** o **px** (la unidad elegida
 se recuerda), con su equivalencia en las otras y en píxeles a la resolución
@@ -105,6 +109,12 @@ así que no quedan igual de espaciados (E = hc/λ). Necesita la unidad de X
 en Unidades de los datos (nm, eV o cm⁻¹); sin ella, el panel dice por qué
 no se dibuja. En una receta: `graph: {topAxis: {unit: eV}}` (y `label:`
 para otro título).
+
+**Cortes** (solo X) omiten rangos de X: escríbelos como desde–hasta
+separados por punto y coma («480–640; 900–1000»). Lo que queda se reparte
+el ancho en proporción a su rango, con // en cada corte sobre los ejes;
+una curva no cruza un corte, y cada tramo lleva sus propios números. En
+una receta: `axis: {x: {breaks: [[480, 640]]}}`.
 
 ![La pestaña Ejes](../img/es/tab-axes.webp "Ejes: arriba, el eje que se edita (X o Y) con su título, escala y marcas; abajo, el marco, las marcas y la cuadrícula de los dos.")
 
@@ -180,6 +190,17 @@ mediciones repetidas 1…5, 1…5 no se unen del final al inicio) y la
 opacidad de la línea. En una receta: `series: {2: {style: sticks}, 1:
 {join: runs, markerSize: 8, opacity: 0.6}}`.
 
+**Patrones de línea**: por defecto todas las curvas son continuas hasta que
+se acaban los colores, y luego discontinuas. **Con cada color** le da a
+cada curva también su patrón (continua, discontinua, punteada, raya-punto),
+así se siguen distinguiendo impresas en gris (`graph: {styleCycle:
+with}`).
+
+Una columna de error (**±** en **Más** de la serie) puede dibujarse como
+**barras** en cada muestra o como **banda**, un sombreado y ± error
+alrededor de la curva, en su color (`series: {1: {errorColumn: 2,
+errorStyle: band}}`). La leyenda también muestra la banda.
+
 **Colorear por** un valor: cuando los espectros son una serie en tiempo,
 concentración o temperatura (sus valores en **Datos de cada espectro**, o
 leídos de los nombres de columna), cada curva toma el color de su propio
@@ -191,6 +212,11 @@ discontinuas solo separan las curvas, y la leyenda da una sola barra
 sigue funcionando: las curvas que destaca toman el color de su escala y
 las demás quedan en gris. En una receta:
 `graph: {colorBy: {by: time, map: viridis}}`.
+
+Con **una barra con marcas junto a la gráfica**, la escala se dibuja a la
+derecha de la figura como una barra de color con valores redondos y su
+título («Tiempo (s)»), en vez de la entrada de la leyenda, para leer un
+valor en ella (`colorBy: {by: time, bar: side}`).
 
 **Junto a cada curva** (un lugar de la leyenda) escribe el nombre de cada
 serie al final de su curva, en su color, en lugar de un recuadro: no hay

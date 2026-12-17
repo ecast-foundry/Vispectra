@@ -85,7 +85,7 @@ import { observeTexFields } from './ui/texToolbar.js';
 import { loadChem } from './chem/structures.js';
 import { createHistory, historySnapshot } from './ui/history.js';
 import { applyConfigPatch } from './plot/state.js';
-import { plotTable } from './plot/plotTable.js';
+import { plotTable, errorColumns } from './plot/plotTable.js';
 import { stateToConfig, configToStatePatch } from './services/config.js';
 import { parseYAML, stringifyYAML } from './services/yaml.js';
 import { validateRecipe } from './services/recipeSchema.js';
@@ -2340,14 +2340,9 @@ export function initUI(procesarFn, graficarFn) {
 
     // Error bars (± another column) are drawn only on values no step
     // has changed: a normalized or smoothed curve is not what they measured.
-    state.errorValues = {};
-    const errorsOff = [];
-    for (const i of yIndices) {
-      const e = state.seriesConfig[i]?.errorColumn;
-      if (!Number.isInteger(e) || !columns[e]) continue;
-      if ((full.changed || []).includes(i)) errorsOff.push(seriesLabel(i));
-      else state.errorValues[i] = columns[e];
-    }
+    const errs = errorColumns(columns, yIndices, state.seriesConfig, full.changed || []);
+    state.errorValues = errs.values;
+    const errorsOff = errs.off.map(seriesLabel);
     if (errorsOff.length) {
       if (status.key !== 'errorbars_off') statusBeforeErrors = status;
       setStatus('errorbars_off', { series: errorsOff.join(', ') }, { kind: 'warn' });

@@ -34,6 +34,7 @@ The two axes.
   - `label` (string): The axis title (TeX-like markup: _{sub}, ^{sup}, \alpha).
   - `showMinorLabels` (boolean): Numbers on the minor ticks too.
   - `invert` (boolean): Runs right to left (or top to bottom), as wavenumbers are often drawn.
+  - `breaks` (list of list of number): X only: ranges left out of the plot, [[from, to], …]; the pieces that stay share the width, with a break mark (//) between them. Linear X.
   - `limits` (`loose` \| `data`): loose: the axis is widened (at most a tenth of its range on each side) to labelled round numbers; data: it keeps the data's limits and labels its ends. Either way the corner says its value.
   - `maxTicks` (integer (≥ 0, ≤ 20)): At most this many numbers (0: as many as fit without touching).
   - `labelGap` (number (≥ 0, ≤ 100)): Minimum space between two numbers (px; null: one em on X, half on Y).
@@ -53,6 +54,7 @@ The two axes.
   - `label` (string): The axis title (TeX-like markup: _{sub}, ^{sup}, \alpha).
   - `showMinorLabels` (boolean): Numbers on the minor ticks too.
   - `invert` (boolean): Runs right to left (or top to bottom), as wavenumbers are often drawn.
+  - `breaks` (list of list of number): X only: ranges left out of the plot, [[from, to], …]; the pieces that stay share the width, with a break mark (//) between them. Linear X.
   - `limits` (`loose` \| `data`): loose: the axis is widened (at most a tenth of its range on each side) to labelled round numbers; data: it keeps the data's limits and labels its ends. Either way the corner says its value.
   - `maxTicks` (integer (≥ 0, ≤ 20)): At most this many numbers (0: as many as fit without touching).
   - `labelGap` (number (≥ 0, ≤ 100)): Minimum space between two numbers (px; null: one em on X, half on Y).
@@ -110,7 +112,7 @@ The look of the figure.
   - `titles` (`auto` \| `side` \| `inside`): Where each Y title goes: auto (beside its axis; inside the plot, at its top, when the segment is too short for it), side or inside.
   - `legends` (`auto` \| `all`): auto: a legend only in segments with two or more curves (one curve is named by its segment's title); all: in every segment.
   - `alternate` (boolean): The Y axes left and right in turn (the first on the left): more room for each title.
-- `template` (`screen` \| `single_column` \| `double_column` \| `presentation` \| `nature_single` \| `nature_double` \| `elsevier_single` \| `elsevier_mid` \| `elsevier_double` \| `custom`): A publication template (sizes for a journal column, a slide…).
+- `template` (`screen` \| `single_column` \| `double_column` \| `presentation` \| `nature_single` \| `nature_double` \| `elsevier_single` \| `elsevier_mid` \| `elsevier_double` \| `acs_single` \| `acs_double` \| `custom`): A publication template (sizes for a journal column, a slide…).
 - `sizes` (mapping): Sizes in points; out-of-range values are brought within the limits.
   - `tick` (number (≥ 4, ≤ 48)): Size of tick (pt), 4–48.
   - `label` (number (≥ 4, ≤ 48)): Size of label (pt), 4–48.
@@ -123,10 +125,12 @@ The look of the figure.
 - `markers` (`none` \| `auto`): Markers on the curves.
 - `markerFill` (`filled` \| `open`): Filled or open markers.
 - `markerCount` (integer (≥ 1, ≤ 200)): Markers per curve.
+- `styleCycle` (`after` \| `with`): Line patterns: after (solid until the colours run out, then dashed…) or with (each curve its own pattern along with its colour, so they differ printed in grey).
 - `colorBy` (mapping): Colour each curve by its own value (time, concentration, temperature) on a sequential scale, with one bar in the legend.
   - `by` (`none` \| `time` \| `conc` \| `temp`): Which value: time, conc, temp, or none (the palette).
   - `map` (`viridis` \| `cividis` \| `grey`): The scale: viridis (default), cividis, grey.
   - `reverse` (boolean): The largest value darkest instead of the smallest.
+  - `bar` (`legend` \| `side`): Where the scale shows: legend (one entry with its range) or side (a bar with ticks beside the plot).
 - `topAxis` (mapping): A second X scale on the top axis: the same X in another unit (nm below, eV above). Needs data.x_unit nm, eV or cm-1.
   - `unit` (`none` \| `nm` \| `eV` \| `cm-1`): The unit of the top scale: eV, nm, cm-1, or none.
   - `label` (string): Its title (default: from the unit).

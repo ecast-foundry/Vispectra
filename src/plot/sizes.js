@@ -127,6 +127,19 @@ export const TEMPLATES = Object.freeze({
     sizes: { tick: 8, label: 9, title: 10, legend: 8, minor: 6, axis: 0.75, tickLength: 3 },
     line: 1,
   },
+  acs_single: {
+    // ACS (Appendix 2 of the author guidelines): one column up to 3.33 in,
+    // two columns 4.167–7 in, at most 9.167 in deep with the caption;
+    // lettering ≥ 4.5 pt, lines ≥ 0.5 pt.
+    journal: 'ACS', width: 8.46, height: 6.35,
+    sizes: { tick: 6, label: 7, title: 8, legend: 6, minor: 4.5, axis: 0.5, tickLength: 2.5 },
+    line: 1, text: [4.5, null], minLine: 0.5,
+  },
+  acs_double: {
+    journal: 'ACS', width: 17.78, height: 10,
+    sizes: { tick: 7, label: 8, title: 9, legend: 7, minor: 5, axis: 0.6, tickLength: 3 },
+    line: 1, text: [4.5, null], minLine: 0.5,
+  },
 });
 
 export const TEMPLATE_IDS = Object.keys(TEMPLATES);
@@ -143,7 +156,7 @@ export const JOURNAL_TEMPLATE_IDS = TEMPLATE_IDS.filter((id) => TEMPLATES[id].jo
 export function figureLimits(templateId) {
   const tpl = TEMPLATES[templateId];
   const [min, max] = tpl?.text || [5, null];
-  return { journal: tpl?.journal || null, text: [min, max], minLine: 0.25, floorLine: 0.1 };
+  return { journal: tpl?.journal || null, text: [min, max], minLine: tpl?.minLine ?? 0.25, floorLine: 0.1 };
 }
 
 /**

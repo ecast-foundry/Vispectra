@@ -113,6 +113,17 @@
               "description": "Runs right to left (or top to bottom), as wavenumbers are often drawn.",
               "type": "boolean"
             },
+            "breaks": {
+              "description": "X only: ranges left out of the plot, [[from, to], …]; the pieces that stay share the width, with a break mark (//) between them. Linear X.",
+              "type": "array",
+              "items": {
+                "description": "A range [from, to].",
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            },
             "limits": {
               "description": "loose: the axis is widened (at most a tenth of its range on each side) to labelled round numbers; data: it keeps the data's limits and labels its ends. Either way the corner says its value.",
               "type": "string",
@@ -264,6 +275,17 @@
             "invert": {
               "description": "Runs right to left (or top to bottom), as wavenumbers are often drawn.",
               "type": "boolean"
+            },
+            "breaks": {
+              "description": "X only: ranges left out of the plot, [[from, to], …]; the pieces that stay share the width, with a break mark (//) between them. Linear X.",
+              "type": "array",
+              "items": {
+                "description": "A range [from, to].",
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
             },
             "limits": {
               "description": "loose: the axis is widened (at most a tenth of its range on each side) to labelled round numbers; data: it keeps the data's limits and labels its ends. Either way the corner says its value.",
@@ -678,6 +700,8 @@
             "elsevier_single",
             "elsevier_mid",
             "elsevier_double",
+            "acs_single",
+            "acs_double",
             "custom"
           ]
         },
@@ -763,6 +787,14 @@
           "minimum": 1,
           "maximum": 200
         },
+        "styleCycle": {
+          "description": "Line patterns: after (solid until the colours run out, then dashed…) or with (each curve its own pattern along with its colour, so they differ printed in grey).",
+          "type": "string",
+          "enum": [
+            "after",
+            "with"
+          ]
+        },
         "colorBy": {
           "description": "Colour each curve by its own value (time, concentration, temperature) on a sequential scale, with one bar in the legend.",
           "type": "object",
@@ -789,6 +821,14 @@
             "reverse": {
               "description": "The largest value darkest instead of the smallest.",
               "type": "boolean"
+            },
+            "bar": {
+              "description": "Where the scale shows: legend (one entry with its range) or side (a bar with ticks beside the plot).",
+              "type": "string",
+              "enum": [
+                "legend",
+                "side"
+              ]
             }
           },
           "additionalProperties": false
@@ -1027,6 +1067,14 @@
               {
                 "type": "null"
               }
+            ]
+          },
+          "errorStyle": {
+            "description": "Its error drawn as bars at each sample, or as a shaded band y ± error around the curve.",
+            "type": "string",
+            "enum": [
+              "bars",
+              "band"
             ]
           },
           "time": {

@@ -3,6 +3,18 @@ import { t } from '../i18n.js';
 import { segmented, setSeg, onSeg, switchRow, field, group } from './controls.js';
 import { initStackPanel } from './stackPanel.js';
 import { TOP_UNITS, resolveTopAxis, topAxisPlan } from '../plot/topAxis.js';
+import { resolveBreaks } from '../plot/breaks.js';
+
+/** "480–640; 900–1000" → [[480, 640], [900, 1000]] (dash, en dash or "to"; decimal comma read). */
+export function readBreaks(text) {
+  const pairs = String(text || '').split(/[;\n]+/).map((part) => {
+    const n = part.replace(/(\d),(\d)/g, '$1.$2').match(/(?<![\d.])-?\d+(?:\.\d+)?(?:e-?\d+)?/gi) || [];
+    return n.length === 2 ? n.map(Number) : null;
+  }).filter(Boolean);
+  return resolveBreaks(pairs);
+}
+/** The breaks written back as text. */
+export const writeBreaks = (breaks) => (Array.isArray(breaks) ? breaks.map(([a, b]) => `${a}–${b}`).join('; ') : '');
 
 // The axis being edited (kept across re-renders).
 let currentAxis = 'x';
@@ -31,7 +43,9 @@ export function initAxesPanel(onUpdate) {
       ${axis === 'x' ? `<div>${field({ label: t('axis_top'), forId: 'ax-x-top', control: `<select id="ax-x-top">${TOP_UNITS.map((u) => `<option value="${u}">${t(u === 'none' ? 'axis_top_none' : `sci.unit.${u}`)}</option>`).join('')}</select>` })}
         <div class="fig-sub" id="ax-x-top-more">${field({ label: t('axis_top_label'), forId: 'ax-x-top-label', control: `<input type="text" data-tex id="ax-x-top-label" placeholder="${t('legend_auto')}">` })}
         <p class="field__hint">${t('axis_top_help')}</p>
-        <p class="axis-warn" id="ax-x-top-warn" role="status" hidden></p></div></div>` : ''}
+        <p class="axis-warn" id="ax-x-top-warn" role="status" hidden></p></div></div>
+      ${field({ label: t('axis_breaks'), forId: 'ax-x-breaks', control: `<input type="text" id="ax-x-breaks" inputmode="decimal" placeholder="480–640; 900–1000">` })}
+      <p class="field__hint">${t('axis_breaks_help')}</p>` : ''}
       <p class="axis-warn" id="ax-${axis}-warn" role="status" hidden></p>
       <details class="fig-more"><summary>${t('legend_more_options')}</summary>
         <div class="fig-more__stack">
@@ -109,6 +123,8 @@ export function initAxesPanel(onUpdate) {
       group.querySelector('#ax-x-top-more').hidden = !top;
       const lab = group.querySelector('#ax-x-top-label');
       if (document.activeElement !== lab) lab.value = top?.label || '';
+      const br = group.querySelector('#ax-x-breaks');
+      if (document.activeElement !== br) br.value = writeBreaks(conf.breaks);
     }
     setSeg(group, `ax-${axis}-scale`, conf.scale);
     group.querySelector('.cfg-mode').value = conf.mode;
@@ -163,6 +179,12 @@ export function initAxesPanel(onUpdate) {
       };
       group.querySelector('#ax-x-top').onchange = (e) => setTop({ unit: e.target.value });
       group.querySelector('#ax-x-top-label').oninput = (e) => setTop({ label: e.target.value });
+      group.querySelector('#ax-x-breaks').onchange = (e) => {
+        const b = readBreaks(e.target.value);
+        if (b.length) state.axisConfig.x.breaks = b; else delete state.axisConfig.x.breaks;
+        syncUI('x');
+        onUpdate();
+      };
     }
     onSeg(group, `ax-${axis}-scale`, (v) => handleChange('scale', v));
     group.querySelector('.cfg-mode').onchange = (e) => handleChange('mode', e.target.value);

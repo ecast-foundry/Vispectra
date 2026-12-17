@@ -14,8 +14,9 @@
 import { X_UNITS, Y_QUANTITIES } from '../science/index.js';
 import { TEMPLATE_IDS, DEFAULT_SIZES, SIZE_LIMITS } from '../plot/sizes.js';
 import { LEGEND_ALIGNS } from '../plot/legendLayout.js';
-import { COLOR_BY, COLOR_MAPS } from '../plot/colormap.js';
+import { COLOR_BY, COLOR_MAPS, COLOR_BARS } from '../plot/colormap.js';
 import { TOP_UNITS } from '../plot/topAxis.js';
+import { STYLE_CYCLES } from '../plot/state.js';
 
 export const FRAME_MODES = ['stretch', 'extend', 'crop'];
 export const AXIS_SCALES = ['linear', 'log10'];
@@ -66,6 +67,7 @@ const axis = {
     label: str('The axis title (TeX-like markup: _{sub}, ^{sup}, \\alpha).'),
     showMinorLabels: bool('Numbers on the minor ticks too.'),
     invert: bool('Runs right to left (or top to bottom), as wavenumbers are often drawn.'),
+    breaks: { type: 'array', desc: 'X only: ranges left out of the plot, [[from, to], …]; the pieces that stay share the width, with a break mark (//) between them. Linear X.', items: { type: 'array', desc: 'A range [from, to].', items: num('') } },
     limits: oneOf(AXIS_LIMITS, 'loose: the axis is widened (at most a tenth of its range on each side) to labelled round numbers; data: it keeps the data\'s limits and labels its ends. Either way the corner says its value.'),
     maxTicks: int('At most this many numbers (0: as many as fit without touching).', { min: 0, max: 20 }),
     labelGap: nullable(num('Minimum space between two numbers (px; null: one em on X, half on Y).', { min: 0, max: 100 })),
@@ -158,12 +160,14 @@ export const CONFIG_SECTIONS = {
       markers: oneOf(MARKERS, 'Markers on the curves.'),
       markerFill: oneOf(MARKER_FILLS, 'Filled or open markers.'),
       markerCount: int('Markers per curve.', MARKER_COUNT),
+      styleCycle: oneOf(STYLE_CYCLES, 'Line patterns: after (solid until the colours run out, then dashed…) or with (each curve its own pattern along with its colour, so they differ printed in grey).'),
       colorBy: {
         type: 'object', desc: 'Colour each curve by its own value (time, concentration, temperature) on a sequential scale, with one bar in the legend.',
         props: {
           by: oneOf(COLOR_BY, 'Which value: time, conc, temp, or none (the palette).'),
           map: oneOf(COLOR_MAPS, 'The scale: viridis (default), cividis, grey.'),
           reverse: bool('The largest value darkest instead of the smallest.'),
+          bar: oneOf(COLOR_BARS, 'Where the scale shows: legend (one entry with its range) or side (a bar with ticks beside the plot).'),
         },
       },
       topAxis: {
@@ -200,6 +204,7 @@ export const CONFIG_SECTIONS = {
         opacity: num('Opacity of its line, 0–1.', { min: 0, max: 1 }),
         faded: bool('Put in the background by a highlight: grey and thin, behind the curves that matter.'),
         errorColumn: nullable(int('The column with its error bars.', { min: 0 })),
+        errorStyle: oneOf(['bars', 'band'], 'Its error drawn as bars at each sample, or as a shaded band y ± error around the curve.'),
         time: num('Its time, for kinetics.'),
         conc: num('Its concentration, for calibrations.'),
         temp: num('Its temperature, for series by temperature.'),

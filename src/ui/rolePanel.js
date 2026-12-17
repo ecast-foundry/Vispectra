@@ -1,6 +1,6 @@
 import { isFaded } from '../services/recipe.js';
 import { t, availableLanguages, localeTable } from '../i18n.js';
-import { state } from '../plot/state.js';
+import { state, defaultStyleFor, drawnStyle } from '../plot/state.js';
 import { columnProfile, isUninformative, guessXColumn } from '../services/columns.js';
 import { MARKER_SHAPES, MARKER_GLYPHS, markerPath, LINE_SHAPES } from '../plot/markers.js';
 import { freePalette, newSample } from '../services/samples.js';
@@ -78,7 +78,9 @@ function updateSwatch(colIdx) {
   if (!line) return;
   line.setAttribute('stroke', shownColor(colIdx));
   line.setAttribute('stroke-width', String(conf.width || state.masterWidth || DEFAULT_WIDTH));
-  line.setAttribute('stroke-dasharray', dashArrayFor(conf.style));
+  // As drawn: with graph.styleCycle 'with', the pattern of its place among the checked series.
+  const rank = [...document.querySelectorAll('.checkbox-y:checked')].map((c) => parseInt(c.value)).indexOf(colIdx);
+  line.setAttribute('stroke-dasharray', dashArrayFor(isFaded(conf) || listScale() ? conf.style : drawnStyle(conf.style, rank)));
   // A shape chosen for this series shows on its swatch.
   let mark = svg.querySelector('path');
   const shape = conf.marker && conf.marker !== 'auto' && conf.marker !== 'none' ? conf.marker : null;
@@ -108,7 +110,7 @@ export function recompactSeriesConfig(columns, activeYIndices) {
     state.seriesConfig[colIdx].color = palette()[k % palette().length];
     // Points without a line are a kind of plot, not a dash pattern: kept.
     if (state.seriesConfig[colIdx].style !== 'points' && state.seriesConfig[colIdx].style !== 'sticks') {
-      state.seriesConfig[colIdx].style = state.defaultStyles[Math.floor(k / state.defaultColors.length) % state.defaultStyles.length];
+      state.seriesConfig[colIdx].style = defaultStyleFor(k);
     }
     if (state.seriesWidthLocked) {
       state.seriesConfig[colIdx].width = state.masterWidth;
@@ -182,6 +184,11 @@ export function refreshRolePanelFromState() {
     const idx = parseInt(sel.dataset.col);
     const e = state.seriesConfig[idx]?.errorColumn;
     sel.value = Number.isInteger(e) ? String(e) : '';
+  });
+  document.querySelectorAll('.y-error-style').forEach((sel) => {
+    const conf = state.seriesConfig[parseInt(sel.dataset.col)];
+    sel.value = conf?.errorStyle === 'band' ? 'band' : 'bars';
+    sel.disabled = !Number.isInteger(conf?.errorColumn);
   });
   document.querySelectorAll('.y-width-slider').forEach((slider) => {
     const idx = parseInt(slider.dataset.col);
@@ -380,7 +387,7 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
 
       if (isActive) {
         if (!conf.color) conf.color = palette()[k % palette().length];
-        if (!conf.style) conf.style = state.defaultStyles[Math.floor(k / state.defaultColors.length) % state.defaultStyles.length];
+        if (!conf.style) conf.style = defaultStyleFor(k);
         k++;
       }
     }
@@ -537,6 +544,10 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
               .filter((c) => c !== i && c !== xIndex && !(rawColumns && isColumnEmpty(rawColumns[c])))
               .map((c) => `<option value="${c}">± ${escapeHtml(names?.[c] || `${t('col_prefix')} ${c}`)}</option>`).join('')}
           </select>
+          <select class="y-error-style" data-col="${i}" aria-label="${t('series_error_style')}" title="${t('series_error_style')}" style="flex:none; padding:2px; font-size:0.8rem;">
+            <option value="bars">${t('series_error_bars')}</option>
+            <option value="band">${t('series_error_band')}</option>
+          </select>
         </label>
         <label style="display:flex; align-items:center; gap:6px;">
           <span style="min-width:45px;">${t('style_width')}</span>
@@ -624,6 +635,12 @@ export function prepararRolePanel(numColumnas, originalIndices, autoSelect, onSe
       errorSelect.addEventListener('change', (e) => {
         if (e.target.value === '') delete state.seriesConfig[i].errorColumn;
         else state.seriesConfig[i].errorColumn = Number(e.target.value);
+        refreshRolePanelFromState();
+        onSelectionChange();
+      });
+      panel.querySelector('.y-error-style').addEventListener('change', (e) => {
+        if (e.target.value === 'band') state.seriesConfig[i].errorStyle = 'band';
+        else delete state.seriesConfig[i].errorStyle;
         onSelectionChange();
       });
 

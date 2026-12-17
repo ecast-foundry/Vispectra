@@ -16,6 +16,8 @@
 // ============================================================
 
 export const COLOR_BY = ['none', 'time', 'conc', 'temp'];
+/** Where the scale is shown: one entry of the legend, or a bar with ticks beside the plot. */
+export const COLOR_BARS = ['legend', 'side'];
 export const COLOR_MAPS = ['viridis', 'cividis', 'grey'];
 
 // Ten stops each, evenly spaced from 0 to 1 (matplotlib's viridis and
@@ -44,7 +46,7 @@ export function mapColor(map, u) {
 export function resolveColorBy(cfg) {
   const c = typeof cfg === 'string' ? { by: cfg } : cfg && typeof cfg === 'object' ? cfg : {};
   if (!COLOR_BY.includes(c.by) || c.by === 'none') return null;
-  return { by: c.by, map: COLOR_MAPS.includes(c.map) ? c.map : 'viridis', reverse: c.reverse === true };
+  return { by: c.by, map: COLOR_MAPS.includes(c.map) ? c.map : 'viridis', reverse: c.reverse === true, ...(c.bar === 'side' ? { bar: 'side' } : {}) };
 }
 
 /**

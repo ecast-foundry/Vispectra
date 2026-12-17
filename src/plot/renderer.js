@@ -1,12 +1,14 @@
 import { generateTicks, formatLabelParts } from './axes.js';
-import { axisTicks, thinLabels, decimalsFor, commonPower, titleWithFactor, factorMark, logAxisTicks } from './ticks.js';
-import { sizesPx } from './sizes.js';
+import { axisTicks, thinLabels, decimalsFor, commonPower, titleWithFactor, factorMark, logAxisTicks, niceTicks } from './ticks.js';
+import { sizesPx, figureLimits, PT_TO_PX } from './sizes.js';
 import { InkGrid, placeLegend, placeLabels, labelDecimals } from './layout.js';
-import { state } from './state.js';
+import { state, defaultStyleFor, drawnStyle, dashArrayOf } from './state.js';
 import { t } from '../i18n.js';
 import { downsampleMinMaxLTTB } from './downsampler.js';
 import { setSvgRichText, plainRichText } from './richText.js';
 import { topAxisPlan, topTicks } from './topAxis.js';
+import { drawColorBar, colorBarWidth } from './colorBar.js';
+import { resolveBreaks, brokenScale, gapAtBreaks } from './breaks.js';
 import { isFaded } from '../services/recipe.js';
 import { textShade } from '../util/color.js';
 import { resolveLegend, layoutLegend, isOutside } from './legendLayout.js';
@@ -38,6 +40,8 @@ export const getFontStack = (family) => {
 // The colour scale of this drawing (graph.colorBy, plot/colormap.js), set
 // at the start of render(); null when off.
 let activeScale = null;
+// Each data series' place among those drawn (graph.styleCycle 'with': its dash pattern).
+let styleRank = new Map();
 // Series a highlight fades (services/recipe.js isFaded) stay grey under a colour scale.
 /** The colour a data series takes from the scale, or null. */
 function scaledColor(index) {
@@ -49,7 +53,12 @@ function scaledColor(index) {
 function seriesConf(index) {
   const base = baseConf(index);
   const c = base && scaledColor(index);
-  if (!c) return base;
+  if (!c) {
+    // A dash pattern along with each colour (not for faded curves, nor curves drawn from others).
+    if (!base || isFaded(base) || !styleRank.has(index)) return base;
+    const style = drawnStyle(base.style, styleRank.get(index));
+    return style === base.style ? base : { ...base, style };
+  }
   // Ordered by their colour: one solid line each (the dashes that follow
   // the palette's end would say nothing here).
   return { ...base, color: c, style: ['dashed', 'dotted', 'dashdot'].includes(base.style) ? 'solid' : base.style };
@@ -68,7 +77,7 @@ function baseConf(index) {
     ...conf,
     color: okColor ? conf.color : state.defaultColors[i % n],
     width: okWidth ? width : 1.5,
-    style: conf.style || state.defaultStyles[Math.floor(i / n) % state.defaultStyles.length],
+    style: conf.style || defaultStyleFor(i),
   };
 }
 
@@ -115,7 +124,7 @@ export function spreadLabels(items, h, top, bottom) {
   return out;
 }
 
-function drawDirectLabels(svg, labels, { points, mapX, mapY, isLogX, isLogY, plot, size, gap, fontStack, kG }) {
+function drawDirectLabels(svg, labels, { points, mapX, mapY, isLogX, isLogY, plot, size, gap, fontStack, kG, hair = 0.5 }) {
   const items = [];
   for (const d of labels) {
     let best = null;
@@ -140,7 +149,7 @@ function drawDirectLabels(svg, labels, { points, mapX, mapY, isLogX, isLogY, plo
       line.setAttribute('points', `${d.end + 1.5 * kG},${d.target} ${plot.right + 1},${d.target} ${x - 1},${d.y}`);
       line.setAttribute('fill', 'none');
       line.setAttribute('stroke', d.color);
-      line.setAttribute('stroke-width', String(Math.max(0.5, 0.6 * kG)));
+      line.setAttribute('stroke-width', String(Math.max(hair, 0.6 * kG)));
       g.appendChild(line);
     }
     const text = document.createElementNS(SVG_NS, 'text');
@@ -153,6 +162,12 @@ function drawDirectLabels(svg, labels, { points, mapX, mapY, isLogX, isLogY, plo
     g.appendChild(text);
   }
   svg.appendChild(g);
+}
+
+/** A colour bar's title: "Time (min)". */
+function scaleTitle(scale) {
+  const unit = { time: state.science?.timeUnit, conc: state.science?.concUnit, temp: state.science?.tempUnit || 'K' }[scale.by] || '';
+  return `${t(`colorby_${scale.by}`)}${unit ? ` (${unit})` : ''}`;
 }
 
 /** The legend's line for a colour scale: "Time: 0 – 30 min". */
@@ -193,9 +208,11 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   // Direct labels: each series' name at the right end of its curve, in
   // its colour, instead of a box (a stacked figure keeps the box).
   const direct = legendCfg.show && legendCfg.position === 'direct' && ySeries.length > 0 && !segment;
-  const showLegend = legendCfg.show && ySeries.length > 0 && !direct;
+  let showLegend = legendCfg.show && ySeries.length > 0 && !direct;
   // Colour by a value: its range over the data series drawn.
   activeScale = colorScale(state.graphConfig.colorBy, yIndices.map((i) => state.seriesConfig[i]).filter(Boolean));
+  const sideBar = !!activeScale && activeScale.bar === 'side' && !segment;
+  styleRank = new Map(yIndices.filter((i) => state.overlayConfig?.[i]?.derivedFrom === undefined).map((i, k) => [i, k]));
 
   // Legend entries: one per series, except curves that share a
   // `legendGroup` (e.g. the bands of one fit), which share one entry, and
@@ -206,7 +223,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     ySeries.forEach((_, j) => {
       const conf = seriesConf(yIndices[j]);
       if (scaledColor(yIndices[j])) {
-        if (seen.has('colorBy')) return;
+        // A bar beside the plot says the scale: no legend entry for it.
+        if (seen.has('colorBy') || sideBar) return;
         seen.add('colorBy');
         legendEntries.push({ j, label: scaleLabel(activeScale), grouped: true, scale: true });
       } else if (conf?.legendGroup) {
@@ -218,6 +236,9 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
       }
     });
   }
+
+  // Nothing left to list (every curve said by a colour bar): no box.
+  if (!legendEntries.length) showLegend = false;
 
   // ── Style tokens ──
   const fontStack = getFontStack(state.graphConfig.fontFamily);
@@ -242,6 +263,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   // kT/kL/kG scale the offsets that used to be fixed for 12/14/12 px text.
   const SZ = sizesPx(state.graphConfig.sizes);
   const TICK_LEN = SZ.tickLength;
+  // The thinnest line drawn (grid, thin frames, leaders): never under what the template's journal accepts.
+  const HAIR = Math.max(0.4, figureLimits(state.graphConfig.template).minLine * PT_TO_PX);
   const AXIS_W = String(SZ.axis);
   const kT = SZ.tick / 12, kL = SZ.label / 14, kG = SZ.legend / 12, kTitle = SZ.title / 16;
   // Point markers scale with the text and the axis lines (3.8 px radius,
@@ -287,10 +310,18 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   const directLabels = direct ? directLabelEntries(legendEntries, ySeries, yIndices) : [];
   const directGap = 4 * kG;
   const directW = directLabels.length ? Math.max(...directLabels.map((d) => textWidth(d.label, SZ.legend, fontStack))) + directGap + 2 : 0;
-  let outsideLegend, totalWidth, totalHeight;
+  let outsideLegend, totalWidth, totalHeight, barX = 0;
   const frameFigure = () => {
     outsideLegend = showLegend && isOutside(legendCfg.position) ? layoutLegend(legendArgs()) : null;
     totalWidth = baseWidth + (outsideLegend?.extraW || 0) + Math.max(0, directW - margin.right);
+    // The colour bar right of everything else (the plot, its direct labels, a legend outside).
+    if (sideBar) {
+      const plotRight = baseWidth - margin.right;
+      const used = Math.max(plotRight + directW, outsideLegend ? baseWidth + outsideLegend.extraW : 0);
+      barX = used + 14 * kG;
+      const w = colorBarWidth({ min: activeScale.min, max: activeScale.max, height: plotHeight, size: SZ.tick, titleSize: SZ.legend, k: kG, title: scaleTitle(activeScale), measure: (s, px) => textWidth(s, px, fontStack) });
+      totalWidth = Math.max(totalWidth, barX + w + 10 * kG);
+    }
     totalHeight = baseHeight + (outsideLegend?.extraH || 0);
     svg.setAttribute('viewBox', `0 0 ${totalWidth} ${totalHeight}`);
     // Its width is set by the page (ui.js fitPlot) to fill the plot pane;
@@ -358,7 +389,9 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   // lines follow the rows as recorded (opts.pathPoints, all of them: the
   // plot clips); limits and the pointer keep the sorted points.
   const pathPoints = opts.pathPoints || null;
-  const drawableDataPoints = pathPoints || dataPoints.slice(drawStart, drawEnd + 1);
+  // A broken X axis (plot/breaks.js): no sample inside a break, and the line stops at it.
+  const xBreaksAsked = !isLogX ? resolveBreaks(configX.breaks) : [];
+  const drawableDataPoints = gapAtBreaks(pathPoints || dataPoints.slice(drawStart, drawEnd + 1), xBreaksAsked);
   const pointsForLimits = dataPoints.slice(strictStart, strictEnd + 1);
   const limitsForY = pointsForLimits.length > 0 ? pointsForLimits : drawableDataPoints;
 
@@ -522,6 +555,27 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   }
   if (!isLogX) { minX = xTicksData.min; maxX = xTicksData.max; }
   else { minX = inverseTransformX(xTicksData.min); maxX = inverseTransformX(xTicksData.max); }
+  // The breaks inside the range shown; their ticks go (a number inside a gap says nothing).
+  const xBreaks = resolveBreaks(xBreaksAsked, minX, maxX);
+  const BREAK_GAP = 8 * kT;
+  if (xBreaks.length) {
+    const out = (v) => !xBreaks.some(([a, b]) => v >= a && v <= b);
+    xTicksData = { ...xTicksData, ticks: xTicksData.ticks.filter(out), labelled: xTicksData.labelled.filter(out), minorTicks: (xTicksData.minorTicks || []).filter(out) };
+    // A piece with fewer than two numbers gets round numbers of its own.
+    const edges = [minX, ...xBreaks.flat(), maxX];
+    const span = edges.reduce((sum, v, k) => (k % 2 ? sum + v - edges[k - 1] : sum), 0) || 1;
+    for (let k = 0; k < edges.length; k += 2) {
+      const [a, b] = [edges[k], edges[k + 1]];
+      const inside = xTicksData.labelled.filter((v) => v >= a && v <= b);
+      if (inside.length >= 2) continue;
+      const w = (plotWidth * (b - a)) / span;
+      const nt = niceTicks(a + (b - a) * 0.02, b - (b - a) * 0.02, Math.max(2, Math.round(w / 70)));
+      const add = nt.values.filter((v) => !inside.includes(v));
+      xTicksData.ticks = [...xTicksData.ticks, ...add].sort((p, q) => p - q);
+      xTicksData.labelled = [...xTicksData.labelled, ...add].sort((p, q) => p - q);
+      xTicksData.decimals = Math.max(xTicksData.decimals || 0, nt.decimals);
+    }
+  }
   // A segment's Y title inside its plot (decided on the previous drawing):
   // the axis goes up enough that the curves under the title pass below it.
   if (segment?.titleInside && !isLogY && !isLogX && plotHeight > 0) {
@@ -553,7 +607,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   const tMinX = transformX(minX), tMaxX = transformX(maxX);
   const tMinY = transformY(minY), tMaxY = transformY(maxY);
 
-  const mapX = invertX
+  const broken = xBreaks.length ? brokenScale(minX, maxX, xBreaks, { left: margin.left, width: plotWidth, gap: BREAK_GAP, invert: invertX }) : null;
+  const mapX = broken ? broken.map : invertX
     ? (x) => margin.left + plotWidth - (tMaxX === tMinX ? 0.5 : (transformX(x) - tMinX) / (tMaxX - tMinX)) * plotWidth
     : (x) => margin.left + (tMaxX === tMinX ? 0.5 : (transformX(x) - tMinX) / (tMaxX - tMinX)) * plotWidth;
 
@@ -561,7 +616,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     ? (y) => margin.top + (tMaxY === tMinY ? 0.5 : (transformY(y) - tMinY) / (tMaxY - tMinY)) * plotHeight
     : (y) => margin.top + plotHeight - (tMaxY === tMinY ? 0.5 : (transformY(y) - tMinY) / (tMaxY - tMinY)) * plotHeight;
 
-  const unmapX = invertX
+  const unmapX = broken ? broken.unmap : invertX
     ? (px) => inverseTransformX(tMinX + ((margin.left + plotWidth - px) / plotWidth) * (tMaxX - tMinX))
     : (px) => inverseTransformX(tMinX + ((px - margin.left) / plotWidth) * (tMaxX - tMinX));
 
@@ -685,7 +740,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     if (gd === 'dashed') line.setAttribute('stroke-dasharray', '4 3');
     else if (gd === 'dotted') { line.setAttribute('stroke-dasharray', '1 2.5'); line.setAttribute('stroke-linecap', 'round'); }
     line.setAttribute('stroke', GRID_C ? (isMinor ? lighter(GRID_C) : GRID_C) : (isMinor ? '#EEEEEE' : '#DDDDDD'));
-    line.setAttribute('stroke-width', String(Math.max(0.4, SZ.axis * (isMinor ? 0.5 : 0.75))));
+    line.setAttribute('stroke-width', String(Math.max(HAIR, SZ.axis * (isMinor ? 0.5 : 0.75))));
     clippedGroup.appendChild(line);
   };
 
@@ -757,6 +812,31 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   if (sides.has('right') || segment?.yRight) side(R, T, R, B);
 
   svg.appendChild(axisGroup);
+
+  // ── Breaks of the X axis: the gap cleared, two slanted strokes on each axis drawn ──
+  if (broken) {
+    const bg = PLOT_BG || '#ffffff';
+    const marks = document.createElementNS(SVG_NS, 'g');
+    marks.setAttribute('class', 'axis-breaks');
+    const h = 3.5 * kT, d = BREAK_GAP / 2;
+    for (const gx of broken.gaps) {
+      const r = document.createElementNS(SVG_NS, 'rect');
+      r.setAttribute('x', (gx - d).toFixed(2)); r.setAttribute('y', (T - 1).toFixed(2));
+      r.setAttribute('width', (2 * d).toFixed(2)); r.setAttribute('height', (B - T + 2).toFixed(2));
+      r.setAttribute('fill', bg);
+      marks.appendChild(r);
+      for (const y of [B, ...(sides.has('top') ? [T] : [])]) {
+        for (const x of [gx - d, gx + d]) {
+          const l = document.createElementNS(SVG_NS, 'line');
+          l.setAttribute('x1', (x - h * 0.5).toFixed(2)); l.setAttribute('y1', (y + h).toFixed(2));
+          l.setAttribute('x2', (x + h * 0.5).toFixed(2)); l.setAttribute('y2', (y - h).toFixed(2));
+          l.setAttribute('stroke', AXIS_C); l.setAttribute('stroke-width', AXIS_W);
+          marks.appendChild(l);
+        }
+      }
+    }
+    svg.appendChild(marks);
+  }
 
   // ── The common factor of an axis (×10ⁿ) ──
   // At the axis (Y: over its numbers; X: under its last number) or in its
@@ -973,7 +1053,31 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     }
     return d;
   }
-  const errorStroke = (w) => Math.max(0.6, Math.min(1.2, w || 1));
+  const errorStroke = (w) => Math.max(0.6, HAIR, Math.min(1.2, w || 1));
+
+  /**
+   * The band y ± e of series j (errorStyle 'band') as one path: a closed
+   * shape per run of samples that have both, broken where one is missing.
+   */
+  function errorBandPath(j) {
+    let d = '';
+    let run = [];
+    const close = () => {
+      if (run.length > 1) {
+        d += `M${run.map(([x, hi]) => `${x.toFixed(2)} ${hi.toFixed(2)}`).join('L')}`;
+        d += `L${run.slice().reverse().map(([x, , lo]) => `${x.toFixed(2)} ${lo.toFixed(2)}`).join('L')}Z`;
+      }
+      run = [];
+    };
+    for (const p of drawableDataPoints) {
+      const y = p.ys[j], e = p.es?.[j];
+      if (y == null || !(e > 0) || (isLogX && p.x <= 0) || (isLogY && y - e <= 0)) { close(); continue; }
+      run.push([mapX(p.x), mapY(y + e), mapY(y - e)]);
+    }
+    close();
+    return d;
+  }
+  const BAND_OPACITY = 0.2; // the legend's swatch uses the same
 
   /**
    * The line of series j as SVG path data. Points: none. Sticks: a vertical
@@ -1032,12 +1136,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     for (let j = 0; j < ySeries.length; j++) {
       const originalIndex = yIndices[j];
       const colorIdx = originalIndex % state.defaultColors.length;
-      const styleIdx = Math.floor(originalIndex / state.defaultColors.length) % state.defaultStyles.length;
-      const sConf = seriesConf(originalIndex) || { color: state.defaultColors[colorIdx], style: state.defaultStyles[styleIdx], width: 1.5 };
-      let dashArray = 'none';
-      if (sConf.style === 'dashed') dashArray = '6 4';
-      if (sConf.style === 'dotted') dashArray = '2 4';
-      if (sConf.style === 'dashdot') dashArray = '6 4 2 4';
+      const sConf = seriesConf(originalIndex) || { color: state.defaultColors[colorIdx], style: defaultStyleFor(originalIndex), width: 1.5 };
+      const dashArray = dashArrayOf(sConf.style);
 
       if (sConf.style === 'markers') {
         // Point marks (peaks, onsets…): open circles, no line.
@@ -1059,7 +1159,17 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
         continue;
       }
 
-      const bars = errorBarsPath(j);
+      const band = sConf.errorStyle === 'band' ? errorBandPath(j) : '';
+      if (band) {
+        const eb = document.createElementNS(SVG_NS, 'path');
+        eb.setAttribute('d', band);
+        eb.setAttribute('fill', sConf.color);
+        eb.setAttribute('fill-opacity', String(BAND_OPACITY));
+        eb.setAttribute('stroke', 'none');
+        eb.setAttribute('class', 'series-errorband');
+        clippedGroup.appendChild(eb);
+      }
+      const bars = band || sConf.errorStyle === 'band' ? '' : errorBarsPath(j);
       if (bars) {
         const eb = document.createElementNS(SVG_NS, 'path');
         eb.setAttribute('d', bars);
@@ -1113,8 +1223,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
       for (let j = 0; j < ySeries.length; j++) {
         const originalIndex = yIndices[j];
         const colorIdx = originalIndex % state.defaultColors.length;
-        const styleIdx = Math.floor(originalIndex / state.defaultColors.length) % state.defaultStyles.length;
-        const sConf = seriesConf(originalIndex) || { color: state.defaultColors[colorIdx], style: state.defaultStyles[styleIdx], width: 1.5 };
+        const sConf = seriesConf(originalIndex) || { color: state.defaultColors[colorIdx], style: defaultStyleFor(originalIndex), width: 1.5 };
         if (sConf.style === 'markers') {
           ctx.setLineDash([]);
           ctx.strokeStyle = sConf.color;
@@ -1139,7 +1248,15 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
         else if (sConf.style === 'dotted') ctx.setLineDash([2, 4]);
         else if (sConf.style === 'dashdot') ctx.setLineDash([6, 4, 2, 4]);
         else ctx.setLineDash([]);
-        const bars = errorBarsPath(j);
+        const band = sConf.errorStyle === 'band' ? errorBandPath(j) : '';
+        if (band && typeof Path2D !== 'undefined') {
+          ctx.save();
+          ctx.fillStyle = sConf.color;
+          ctx.globalAlpha = BAND_OPACITY;
+          ctx.fill(new Path2D(band));
+          ctx.restore();
+        }
+        const bars = sConf.errorStyle === 'band' ? '' : errorBarsPath(j);
         if (bars && typeof Path2D !== 'undefined') {
           ctx.save();
           ctx.setLineDash([]);
@@ -1215,8 +1332,18 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   if (directLabels.length) drawDirectLabels(svg, directLabels, {
     points: drawableDataPoints, mapX, mapY, isLogX, isLogY,
     plot: { left: margin.left, top: margin.top, right: margin.left + plotWidth, bottom: margin.top + plotHeight },
-    size: SZ.legend, gap: directGap, fontStack, kG,
+    size: SZ.legend, gap: directGap, fontStack, kG, hair: Math.max(0.5, HAIR),
   });
+
+  // ── Colour bar (colorBy.bar: side) ──
+  if (sideBar) {
+    drawColorBar(svg, {
+      x: barX, top: margin.top, height: plotHeight, min: activeScale.min, max: activeScale.max, color: activeScale.color,
+      title: scaleTitle(activeScale), size: SZ.tick, titleSize: SZ.legend, k: kG, fontStack, numColor: NUM_C, axisColor: AXIS_C, axisWidth: AXIS_W,
+      format: (v, d) => formatLabelParts(v, d, 'fixed', false, useSuper).pre,
+      setText: (el, s) => setSvgRichText(el, s),
+    });
+  }
 
   // ── Legend ──
   if (showLegend) {
@@ -1235,12 +1362,8 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
       const index = legendEntries[k].j;
       const origIdx = yIndices[index];
       const colorIdx = origIdx % state.defaultColors.length;
-      const styleIdx = Math.floor(origIdx / state.defaultColors.length) % state.defaultStyles.length;
-      const conf = seriesConf(origIdx) || { color: state.defaultColors[colorIdx], style: state.defaultStyles[styleIdx], width: 1.5 };
-      let dashArray = 'none';
-      if (conf.style === 'dashed') dashArray = '6 4';
-      if (conf.style === 'dotted') dashArray = '2 4';
-      if (conf.style === 'dashdot') dashArray = '6 4 2 4';
+      const conf = seriesConf(origIdx) || { color: state.defaultColors[colorIdx], style: defaultStyleFor(origIdx), width: 1.5 };
+      const dashArray = dashArrayOf(conf.style);
 
       if (legendEntries[k].scale) {
         // The scale as a bar, smallest value on the left: small rectangles,
@@ -1274,6 +1397,14 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
         m.setAttribute('stroke-width', shapeStroke(conf.width));
         group.appendChild(m);
       } else {
+        // A band behind the line when its error is drawn as one.
+        if (conf.errorStyle === 'band' && state.errorValues?.[origIdx]) {
+          const r = document.createElementNS(SVG_NS, 'rect');
+          r.setAttribute('x', x); r.setAttribute('y', y - 4 * kG);
+          r.setAttribute('width', L.symbol); r.setAttribute('height', 8 * kG);
+          r.setAttribute('fill', conf.color); r.setAttribute('fill-opacity', '0.2');
+          group.appendChild(r);
+        }
         const line = document.createElementNS(SVG_NS, 'line');
         line.setAttribute('x1', x); line.setAttribute('y1', y);
         line.setAttribute('x2', x + L.symbol); line.setAttribute('y2', y);
@@ -1337,7 +1468,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
         rect.setAttribute('stroke', 'none');
       } else {
         rect.setAttribute('stroke', '#000');
-        rect.setAttribute('stroke-width', legendFrame === 'thin' ? String(Math.max(0.4, SZ.axis * 0.6)) : AXIS_W);
+        rect.setAttribute('stroke-width', legendFrame === 'thin' ? String(Math.max(HAIR, SZ.axis * 0.6)) : AXIS_W);
       }
       group.appendChild(rect);
     };
@@ -1444,7 +1575,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
           line.setAttribute('x2', tx.toFixed(2)); line.setAttribute('y2', ty.toFixed(2));
           // In the colour of its series: the link to its mark reads at a glance.
           line.setAttribute('stroke', it.color); line.setAttribute('stroke-opacity', '0.7');
-          line.setAttribute('stroke-width', String(Math.max(0.5, SZ.axis * 0.6)));
+          line.setAttribute('stroke-width', String(Math.max(HAIR, 0.5, SZ.axis * 0.6)));
           group.appendChild(line);
         }
         const text = document.createElementNS(SVG_NS, 'text');

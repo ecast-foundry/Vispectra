@@ -273,3 +273,24 @@ export function applyConfigPatch(patch) {
     state.historyIndex = 0;
   }
 }
+
+// ── Line patterns: after the palette, or with each colour ──
+/** The SVG dash array of each line style ('none': solid). */
+export const DASH_ARRAYS = Object.freeze({ solid: 'none', dashed: '6 4', dotted: '2 4', dashdot: '6 4 2 4' });
+export const dashArrayOf = (style) => DASH_ARRAYS[style] || 'none';
+export const STYLE_CYCLES = ['after', 'with'];
+const LINE_STYLES = new Set(['solid', 'dashed', 'dotted', 'dashdot']);
+/**
+ * The k-th curve's default dash pattern. 'after' (the default): solid for
+ * as many curves as there are colours, then dashed…; 'with': a pattern of
+ * its own for each curve along with its colour, so curves still differ
+ * printed in grey (graph.styleCycle).
+ */
+export function defaultStyleFor(k) {
+  const L = state.defaultStyles.length;
+  return state.graphConfig?.styleCycle === 'with' ? state.defaultStyles[k % L] : state.defaultStyles[Math.floor(k / state.defaultColors.length) % L];
+}
+/** The dash a curve is drawn with: its own, or with 'with' the k-th pattern (points and sticks are kept). */
+export function drawnStyle(style, k) {
+  return state.graphConfig?.styleCycle === 'with' && Number.isInteger(k) && k >= 0 && (!style || LINE_STYLES.has(style)) ? defaultStyleFor(k) : style;
+}

@@ -718,6 +718,9 @@ defaults draw what was drawn before.
       preview, templates of Nature and Elsevier, TIFF, direct labels, a
       second X scale on top, a title and description inside the SVG. EPS
       left out (PDF is accepted; Unicode text would need outlines).
+- [x] **The rest of the review** (2026-12-17): ACS templates from the ACS
+      guide (lines ≥ 0.5 pt drawn so), line patterns along with colour,
+      the error as a shaded band, a colour bar with ticks, a broken X axis.
 
 **8. Keeping doors open (decided now, built later):** what has to be right
 early so that later work is not ad hoc.

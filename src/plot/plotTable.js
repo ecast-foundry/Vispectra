@@ -31,6 +31,23 @@ export const OVERLAY_STYLE = {
  *   seriesLabel(i), t(key, p), labelUnit ('' or the X unit's symbol)
  * @returns {{ columns, yIndices, overlayConfig }}
  */
+/**
+ * The error of each series (± another column of the file, seriesConfig
+ * errorColumn), drawn only on values no step has changed: a normalized or
+ * smoothed curve is not what they measured.
+ * → { values: { series: column }, off: [series whose error is left out] }
+ */
+export function errorColumns(columns, yIndices, seriesConfig = {}, changed = []) {
+  const values = {}, off = [];
+  for (const i of yIndices) {
+    const e = seriesConfig[i]?.errorColumn;
+    if (!Number.isInteger(e) || !columns[e]) continue;
+    if (changed.includes(i)) off.push(i);
+    else values[i] = columns[e];
+  }
+  return { values, off };
+}
+
 export function plotTable({ columns, xIndex, yIndices, overlays = [], results = [], steps = [], seriesConfig = {}, seriesLabel = (i) => `Col ${i}`, t = (k) => k, labelUnit = '' }) {
   const plotColumns = [...columns];
   const plotY = [...yIndices];

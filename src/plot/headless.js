@@ -16,7 +16,7 @@ import { SCREEN_ONLY } from './checks.js';
 import { installDocument, serialize } from './vdom.js';
 import { state, applyConfigPatch } from './state.js';
 import { drawFigure } from './index.js';
-import { plotTable } from './plotTable.js';
+import { plotTable, errorColumns } from './plotTable.js';
 import { recompactSeriesConfig } from '../ui/rolePanel.js';
 import { resolveFocus, resolveHighlight, highlightStyles } from '../services/recipe.js';
 
@@ -41,7 +41,7 @@ function resetState() {
  *   transparent  no white background
  * @returns {{ svg: string, width: number, height: number, notes: object[] } | null}
  */
-export function figureSVG({ columns, xIndex, yIndices, patch = {}, labels = {}, units = {}, values = null, overlays = [], results = [], steps = [], focus = null, highlight = null, t = (k) => k, unitSymbol = (u) => u, transparent = false }) {
+export function figureSVG({ columns, xIndex, yIndices, patch = {}, labels = {}, units = {}, values = null, overlays = [], results = [], steps = [], changed = [], focus = null, highlight = null, t = (k) => k, unitSymbol = (u) => u, transparent = false }) {
   const doc = installDocument();
   resetState();
   const notes = [];
@@ -99,6 +99,10 @@ export function figureSVG({ columns, xIndex, yIndices, patch = {}, labels = {}, 
     labelUnit: units.xUnit && units.xUnit !== 'unknown' ? unitSymbol(units.xUnit) : '',
   });
   state.overlayConfig = table.overlayConfig;
+  // Error bars or bands from another column, as the app draws them.
+  const errs = errorColumns(columns, ys, state.seriesConfig, changed);
+  state.errorValues = errs.values;
+  if (errs.off.length) notes.push({ key: 'errorbars_off', params: { series: errs.off.map(seriesLabel).join(', ') }, severity: 'warn' });
 
   const holder = doc.createElement('div');
   const svg = doc.createElementNS(SVG_NS, 'svg');
