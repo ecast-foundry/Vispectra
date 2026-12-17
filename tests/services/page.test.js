@@ -195,3 +195,16 @@ test('references: \\cite becomes [n] by first use, the list in that order, unkno
   const all = renderPage({ ...page, blocks: [page.blocks[0], { ...page.blocks[1], only_cited: false }] });
   assert.match(all.svg, /\[3\] Nobody/);
 });
+
+test('tiles: an A0 on A4 sheets, the fewer sheets orientation, overlap to glue, every part covered', async () => {
+  const { tilePlan } = await import('../../src/services/page.js');
+  const p = tilePlan(841, 1189, { sheet: 'a4', margin: 8, overlap: 10 });
+  assert.equal(p.tiles.length, p.cols * p.rows);
+  assert.ok(p.cols * p.rows <= 25, `${p.cols}×${p.rows}`);
+  const last = p.tiles[p.tiles.length - 1];
+  assert.ok(last.x + last.w >= 841 && last.y + last.h >= 1189, 'the page is covered');
+  assert.equal(p.tiles[1].x, p.cell[0] - 10, 'neighbours overlap by 10 mm');
+  assert.deepEqual([p.tiles[0].label, p.tiles[p.cols].label], ['A1', 'B1']);
+  const one = tilePlan(150, 100, { sheet: 'letter' });
+  assert.equal(one.tiles.length, 1);
+});

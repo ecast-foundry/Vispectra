@@ -170,7 +170,12 @@ logo e o QR ficam como estavam.
 - **Desfazer e refazer** cada mudança da página: os botões do painel, ou
   Ctrl+Z e Ctrl+Shift+Z no modo Infográfico.
 
-O PDF sai em tamanho real: uma página A0 é um PDF A0. No YAML, a página é
+O PDF sai em tamanho real: uma página A0 é um PDF A0. Sem uma impressora
+grande, **Imprimir em folhas para colar** faz um PDF de folhas A4 ou Carta
+em tamanho real (um A0 leva 25 folhas A4): cada uma deixa 8 mm sem
+imprimir e repete 10 mm da vizinha, é rotulada A1, A2… por linhas e
+colunas, e tem uma linha tracejada onde vai a borda da seguinte. Imprima a
+100 %, recorte as bordas brancas e cole. No YAML, a página é
 uma seção `page:` com seus blocos. As imagens vão pelo nome do arquivo, e a
 pasta (.zip) as leva. O exemplo está na versão em inglês desta página.
 

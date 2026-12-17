@@ -42,6 +42,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rounds. The shared legend follows the panels' own legend size.
 - **Block tools on the page:** duplicate (Ctrl+D), lock, and align to the
   edges or the centre of the content area.
+- **Print a big page on home-printer sheets.** One PDF of A4 or Letter
+  sheets at real size (the orientation that needs fewer sheets), each
+  with 8 mm unprinted, 10 mm repeated from its neighbour, a label (A1,
+  A2… by rows and columns) and a dashed line where the next sheet's edge
+  goes. An A0 takes 25 A4 sheets.
 - **References on the page.** Pasted BibTeX or a .bib file, read
   offline (services/bibtex.js: braces, quotes, accents, "and others"),
   written in ACS, Nature or a short poster style. `\cite{key}` in any

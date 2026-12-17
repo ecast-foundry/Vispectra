@@ -24,7 +24,7 @@ import { t } from '../i18n.js';
 import { icon } from './icons.js';
 import { getFontStack } from '../plot/renderer.js';
 import { sizesPx } from '../plot/sizes.js';
-import { exportarPlot, safeFileName, exportNotice } from '../services/export.js';
+import { exportarPlot, safeFileName, exportNotice, exportTilesPDF } from '../services/export.js';
 import { defaultMosaic, composeMosaic, panelLetter, LETTER_STYLES, MOSAIC_LEGENDS } from '../services/mosaic.js';
 import { infographicToConfig, scaleRecipeText } from '../services/infographic.js';
 import { INFOGRAPHIC_TEMPLATES, applyTemplateLayout, sketchSvg } from '../services/infographicTemplates.js';
@@ -39,7 +39,7 @@ import { sampleForText } from '../services/samples.js';
 import { h, downloadBlob, SVG_NS } from '../util/dom.js';
 import { loadQrLib, qrMatrix, qrPath, PUBLIC_URL } from '../services/qr.js';
 import { linkFor, cleanDoi } from '../services/link.js';
-import { renderPage, resolvePage, pagePictureNames } from '../services/page.js';
+import { renderPage, resolvePage, pagePictureNames, tilePlan } from '../services/page.js';
 import { resultLabel } from './resultsPanel.js';
 import { initPageEditor } from './pageEditor.js';
 import { zenodoId } from '../services/remote.js';
@@ -373,6 +373,26 @@ export function initInfographicPanel(hooks = {}) {
     } finally { el.remove(); }
   }
 
+  /** A designed page on A4 or Letter sheets, to tape together (one PDF). */
+  async function exportTiles(sheetKind) {
+    if (!mosaic.page) return;
+    const r = composePage(mosaic);
+    const plan = tilePlan(r.width / (96 / 25.4) - 2 * r.offset, r.height / (96 / 25.4) - 2 * r.offset, { sheet: sheetKind });
+    const doc = new DOMParser().parseFromString(r.svg, 'image/svg+xml');
+    const el = document.importNode(doc.documentElement, true);
+    el.setAttribute('style', 'position:absolute; left:-99999px; top:0');
+    document.body.appendChild(el);
+    try {
+      setStatus('info_tiles_making', { n: plan.tiles.length });
+      const name = safeFileName(`${(mosaic.name || 'vispectra').trim()}_${t('info_tiles_suffix')}_${sheetKind}`.replace(/\s+/g, '_'));
+      const res = await exportTilesPDF(el, plan, { name, offset: r.offset, say: { sheet: (label, n, total) => t('info_tiles_label', { label, n, total, cols: plan.cols, rows: plan.rows }) } });
+      setStatus('info_tiles_done', { n: res.sheets, cols: plan.cols, rows: plan.rows, sheet: sheetKind === 'letter' ? 'Letter' : 'A4' }, { kind: 'ok' });
+    } catch (err) {
+      console.error('Tiles export failed:', err);
+      setStatus('status_error', { message: `${t('export_failed')}: ${err.message}` }, { kind: 'error' });
+    } finally { el.remove(); }
+  }
+
   function yamlText() {
     const { config, skipped } = infographicToConfig(mosaic, { project: projectConfig() });
     if (skipped.length) setStatus('info_yaml_skipped', { letters: skipped.map(letter).join(', ') }, { kind: 'warn' });
@@ -668,6 +688,12 @@ export function initInfographicPanel(hooks = {}) {
       h('div', { class: 'sci-note' }, t(raster ? 'info_raster_help' : 'info_vector_help')),
       h('div', { class: 'samples-panel__actions' },
         h('button', { type: 'button', class: 'btn-primary', disabled: !has, onclick: () => exportNow() }, `${t('info_export_btn')} (${pr.format.toUpperCase()})`)),
+      // A designed page also on home-printer sheets.
+      mosaic.posterOn && mosaic.page ? (() => {
+        const kind = h('select', { 'aria-label': t('info_tiles_sheet') }, h('option', { value: 'a4' }, 'A4'), h('option', { value: 'letter' }, 'Letter'));
+        return h('div', { class: 'samples-panel__actions', title: t('info_tiles_help') }, kind,
+          h('button', { type: 'button', class: 'btn-secondary', disabled: !has, onclick: () => exportTiles(kind.value) }, t('info_tiles_btn')));
+      })() : null,
       h('div', { class: 'samples-panel__actions' },
         h('button', { type: 'button', class: 'btn-secondary', disabled: !has, title: t('info_yaml_help'), onclick: saveYaml }, t('info_save_yaml')),
         h('button', { type: 'button', class: 'btn-secondary', disabled: !mosaic.panels.some((p) => p.file), title: t('info_folder_help'), onclick: () => saveFolder() }, t('info_save_folder'))),

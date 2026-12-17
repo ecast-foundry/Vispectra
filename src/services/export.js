@@ -189,6 +189,50 @@ async function exportarPDF(svg, width, height, name, sink = null) {
 }
 
 // ------------------------------------------------------------
+// Tiles: a big page on home-printer sheets (services/page.js tilePlan)
+// ------------------------------------------------------------
+/**
+ * One PDF with a sheet per tile: each shows its part of the page at real
+ * size inside the printable area, a dashed line where the next sheet's
+ * edge goes, and its label (B3 · 7/20) in the margin.
+ *   plan    tilePlan(…) in mm; offset: the page's bleed/marks around it (mm)
+ *   say     { sheet(label, n, total) } the margin's text
+ */
+export async function exportTilesPDF(liveSvg, plan, { name, offset = 0, sink = null, say = {} } = {}) {
+  if (!window.jspdf || !window.svg2pdf) return alert('PDF libs loading...');
+  const { jsPDF } = window.jspdf;
+  const svg = exportableCopy(liveSvg);
+  const k = 96 / 25.4;
+  const [sw, sh] = plan.sheet.map((v) => v * k);
+  const doc = new jsPDF({ orientation: sw >= sh ? 'landscape' : 'portrait', unit: 'px', format: [sw, sh], hotfixes: ['px_scaling'], compress: true });
+  const fonts = await embedPdfFonts(doc, svg);
+  flattenBaselineShift(svg);
+  const mk = (tag, attrs) => { const e = document.createElementNS(SVG_NS, tag); for (const [a, v] of Object.entries(attrs)) e.setAttribute(a, String(v)); return e; };
+  const m = plan.margin * k, [cw, ch] = plan.cell.map((v) => v * k), ov = plan.overlap * k;
+  const total = plan.tiles.length;
+  for (let n = 0; n < total; n++) {
+    const tl = plan.tiles[n];
+    if (n) doc.addPage([sw, sh], sw >= sh ? 'landscape' : 'portrait');
+    const sheet = mk('svg', { xmlns: SVG_NS, width: sw, height: sh, viewBox: `0 0 ${sw} ${sh}` });
+    sheet.append(mk('rect', { width: sw, height: sh, fill: '#ffffff' }));
+    const part = mk('svg', { x: m, y: m, width: cw, height: ch, viewBox: `${(tl.x + offset) * k} ${(tl.y + offset) * k} ${cw} ${ch}`, overflow: 'hidden' });
+    for (const child of svg.childNodes) part.append(child.cloneNode(true));
+    sheet.append(part);
+    // Where the neighbour's edge goes (glue it over this strip), and the edge of what is printed.
+    const guide = { stroke: '#888888', 'stroke-width': 0.6, 'stroke-dasharray': '4 3', fill: 'none' };
+    if (tl.col < plan.cols - 1) sheet.append(mk('line', { x1: m + cw - ov, y1: m, x2: m + cw - ov, y2: m + ch, ...guide }));
+    if (tl.row < plan.rows - 1) sheet.append(mk('line', { x1: m, y1: m + ch - ov, x2: m + cw, y2: m + ch - ov, ...guide }));
+    sheet.append(mk('rect', { x: m, y: m, width: cw, height: ch, stroke: '#bbbbbb', 'stroke-width': 0.4, fill: 'none' }));
+    const label = mk('text', { x: m, y: m - 2.5 * k * 0.6, 'font-size': 9, 'font-family': 'sans-serif', fill: '#555555' });
+    label.textContent = say.sheet ? say.sheet(tl.label, n + 1, total) : `${tl.label} · ${n + 1}/${total}`;
+    sheet.append(label);
+    await doc.svg(sheet, { x: 0, y: 0, width: sw, height: sh });
+  }
+  (sink || downloadBlob)(new Uint8Array(doc.output('arraybuffer')), `${name}.pdf`, 'application/pdf');
+  return { fonts, sheets: total };
+}
+
+// ------------------------------------------------------------
 // Descarga genérica
 // ------------------------------------------------------------
 /**

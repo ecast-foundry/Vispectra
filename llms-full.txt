@@ -2172,7 +2172,12 @@ and the QR are kept as they were.
 - **Undo and redo** every change of the page: the panel's buttons, or
   Ctrl+Z and Ctrl+Shift+Z in the Infographic mode.
 
-The PDF comes out at real size: an A0 page is an A0 PDF. In the YAML, the
+The PDF comes out at real size: an A0 page is an A0 PDF. Without a large
+printer, **Print on sheets to tape together** makes one PDF of A4 or Letter
+sheets at real size (an A0 takes 25 A4 sheets): each leaves 8 mm unprinted
+and repeats 10 mm of its neighbour, is labelled A1, A2… by rows and
+columns, and has a dashed line where the next sheet's edge goes. Print at
+100 %, trim the white edges and glue. In the YAML, the
 page is a `page:` section with its blocks. Pictures go by their file name,
 and the folder (.zip) carries them:
 

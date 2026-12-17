@@ -446,6 +446,34 @@ export function contrast(a, b) {
   return (x + 0.05) / (y + 0.05);
 }
 
+// ── Tiles: a big page on home-printer sheets ──
+
+/**
+ * How a page (mm) is printed on sheets (A4 or Letter) to tape together:
+ * each sheet leaves `margin` unprinted (printers do not reach the edge)
+ * and repeats `overlap` of its neighbour, to glue over. The orientation
+ * that needs fewer sheets is taken. Labels: rows A, B…, columns 1, 2…
+ * → { sheet: [w, h], cols, rows, cell: [w, h], tiles: [{ row, col, label, x, y, w, h }] } (mm)
+ */
+export function tilePlan(pageW, pageH, { sheet = 'a4', margin = 8, overlap = 10 } = {}) {
+  const base = sheet === 'letter' ? [215.9, 279.4] : [210, 297];
+  const plan = (sw, sh) => {
+    const cw = sw - 2 * margin, ch = sh - 2 * margin;
+    const step = [cw - overlap, ch - overlap];
+    const cols = Math.max(1, Math.ceil((pageW - overlap) / step[0] - 1e-9));
+    const rows = Math.max(1, Math.ceil((pageH - overlap) / step[1] - 1e-9));
+    return { sheet: [sw, sh], cell: [cw, ch], step, cols, rows };
+  };
+  const p = [plan(base[0], base[1]), plan(base[1], base[0])].sort((a, b) => a.cols * a.rows - b.cols * b.rows)[0];
+  const tiles = [];
+  for (let r = 0; r < p.rows; r++) {
+    for (let c = 0; c < p.cols; c++) {
+      tiles.push({ row: r, col: c, label: `${String.fromCharCode(65 + (r % 26))}${c + 1}`, x: c * p.step[0], y: r * p.step[1], w: p.cell[0], h: p.cell[1] });
+    }
+  }
+  return { sheet: p.sheet, margin, overlap, cols: p.cols, rows: p.rows, cell: p.cell, tiles };
+}
+
 // ── References ──
 
 /**
