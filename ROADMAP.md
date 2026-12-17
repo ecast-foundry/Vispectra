@@ -406,7 +406,7 @@ architecture.
 - [x] `v0.2.3` (2026-12-16): OPUS and Shimadzu read; double click and "Open with"; Ctrl+K; recipes checked; finer legend; axis numbers that never touch (version DOI `10.5281/zenodo.25303997`)
 - [x] `v0.3.0` (2026-12-16): recipes as a way to share an analysis (waiting for data, archives, downloads, links and QR, package for Zenodo, many files with a few recipes); stacked panels; safer links (version DOI `10.5281/zenodo.25308578`)
 - [x] `v0.3.1` (2026-12-16): technique analyses with recipes checked on real data (XRD, fluorescence, XPS, electrochemistry, titrations, photocatalysis), whole-series analysis (MCR-ALS, global fits) (version DOI `10.5281/zenodo.25312915`)
-- [x] `v0.4.0` (2026-12-17): the design workbench (posters, journal figures, graphical abstracts); the record of each step; the report (HTML, Markdown, JSON); the command line, the figure without a browser and an MCP server; projects with several recipes and one bundle
+- [x] `v0.4.0` (2026-12-17): the design workbench (posters, journal figures, graphical abstracts); the record of each step; the report (HTML, Markdown, JSON); the command line, the figure without a browser and an MCP server; projects with several recipes and one bundle (version DOI `10.5281/zenodo.25320730`)
 - [ ] Update Zenodo description to reflect the parser being operational
       (currently says "does not yet parse files")
 - [ ] Stable version `v1.0.0` published in Zenodo without embargo
