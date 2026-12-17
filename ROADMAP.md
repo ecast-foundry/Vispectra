@@ -446,8 +446,8 @@ architecture.
 - [x] `v0.3.1` (2026-12-16): technique analyses with recipes checked on real data (XRD, fluorescence, XPS, electrochemistry, titrations, photocatalysis), whole-series analysis (MCR-ALS, global fits) (version DOI `10.5281/zenodo.25312915`)
 - [x] `v0.4.0` (2026-12-17): the design workbench (posters, journal figures, graphical abstracts); the record of each step; the report (HTML, Markdown, JSON); the command line, the figure without a browser and an MCP server; projects with several recipes and one bundle (version DOI `10.5281/zenodo.25320730`)
 - [x] `v0.4.1` (2026-12-17): designed experiments (mixtures, process, crossed models, D-optimal, Taguchi with the better way); dates on the X axis; routing by content; packages; JavaScript API; sharing to the installed app; the desktop app's one window, serving to phones and editing pictures elsewhere (version DOI `10.5281/zenodo.25361153`)
-- [ ] Update Zenodo description to reflect the parser being operational
-      (currently says "does not yet parse files")
+- [x] Zenodo description says what Vispectra does now (`.zenodo.json`,
+      2026-12-17; the v0.4.1 record edited by hand)
 - [ ] Stable version `v1.0.0` published in Zenodo without embargo
 
 **Area closure criteria:** Vispectra is usable by third parties without the
