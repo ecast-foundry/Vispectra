@@ -33,6 +33,7 @@ export default {
   try_kinetics_src: "ejemplo de Vispectra",
 
   status_waiting: "Esperando archivos...",
+  shared_received: "{n} archivo(s) compartido(s) recibido(s).",
   status_files_ready: "{n} archivo(s) listos",
   status_loaded: "{cols} columnas · {rows} filas · {name}",
   status_loaded_detail: "Estado: {status}\nColumnas: {cols} (de {from})\nFilas: {rows} (fallidas: {failed})",

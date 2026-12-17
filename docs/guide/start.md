@@ -149,6 +149,13 @@ screen* → *Create shortcut* also works. If
 no icon appears, allow the browser to create home-screen shortcuts
 (Settings → Apps → the browser → Permissions).
 
+Once installed, Vispectra receives files: on Android, **Share** a data
+file (or a recipe, or a `.zip`) from the file manager, an email or a chat
+and pick Vispectra; it opens with it. A shared Zenodo link opens its
+deposit (asked first). On a computer, the installed app appears in
+**Open with** for spectra and recipes (Chrome, Edge). The shared files
+stay on the device and are forgotten once opened.
+
 There is also the **desktop app** (Windows and Linux), the same Vispectra
 in a window of its own: see the
 [published versions](https://github.com/ecast-foundry/Vispectra/releases).

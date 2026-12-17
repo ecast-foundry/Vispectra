@@ -154,6 +154,14 @@ pantalla principal* → *Crear acceso directo*. Si no aparece el ícono, permite
 cree accesos directos en el escritorio (Ajustes → Apps → el navegador →
 Permisos).
 
+Instalado, Vispectra recibe archivos: en Android, **Compartir** un
+archivo de datos (o una receta, o un `.zip`) desde el gestor de archivos,
+un correo o un chat y elegir Vispectra lo abre con él. Un enlace de
+Zenodo compartido abre su depósito (preguntando antes). En una
+computadora, la app instalada aparece en **Abrir con** para espectros y
+recetas (Chrome, Edge). Los archivos compartidos se quedan en el
+dispositivo y se olvidan en cuanto se abren.
+
 También está la **app para computadora** (Windows y Linux), el mismo
 Vispectra en su propia ventana: ve las
 [versiones publicadas](https://github.com/ecast-foundry/Vispectra/releases).

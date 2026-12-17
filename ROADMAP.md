@@ -200,8 +200,13 @@ There are no dates. Milestones are completed when they are ready.
       (`.desktop`, MIME types with magic so `.spc`, `.0`, `.1` are told
       apart from other programs' files). The Windows installer builds;
       **not yet tried on a real Windows install.**
-- [ ] "Share to Vispectra" (Android share target) and file handlers of the
-      installed web app.
+- [x] "Share to Vispectra" (Android share target) and file handlers of the
+      installed web app (2026-12-17): the manifest's share_target and
+      file_handlers; sw.js keeps the shared files in this device's cache
+      and the app opens them (a shared Zenodo link opens its deposit);
+      launchQueue for "Open with". Checked in headless Chromium (a POST
+      navigation from outside, as the system sends it); **not yet tried
+      on a real Android phone.**
 - [x] Ctrl+K: find an operation by its number, symbol or name (three
       languages, accents ignored) and the app's actions.
 - [x] The web app says there is a desktop app: an icon in the top bar

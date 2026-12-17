@@ -47,6 +47,7 @@ export default {
   'read_error.SHIMADZU_UNREADABLE': "{name}: parece um arquivo do Shimadzu UVProbe (.spc, .kin), mas está danificado ou não contém um espectro que o Vispectra possa ler. No UVProbe, salve-o como texto (.txt) ou exporte-o como CSV",
   'read_error.SPC_UNREADABLE': "{name}: parece um arquivo SPC, mas está danificado ou incompleto e não pôde ser lido. Exporte-o de novo pelo programa do equipamento",
   xlsx_other_sheets: "{name}: foi lida a planilha \"{sheet}\". Também têm números: {others}. Para ler outra, coloque-a primeiro na pasta ou salve como CSV",
+  shared_received: "{n} arquivo(s) compartilhado(s) recebido(s).",
   status_files_ready: "{n} arquivo(s) pronto(s)",
   status_loaded: "{cols} colunas · {rows} linhas · {name}",
   status_loaded_detail: "Estado: {status}\nColunas: {cols} (de {from})\nLinhas: {rows} (com falha: {failed})",

@@ -235,4 +235,23 @@ describe('the app in a browser', () => {
     await until("document.querySelectorAll('#pipelineContainer .sci-row').length === 1", 8000, 'redone');
     assert.deepEqual(b.errors, []);
   });
+
+  // Last: it registers the service worker, which then serves the page.
+  it('shared to the installed app: the files open, nothing kept; a shared Zenodo link opens as one', async (t) => {
+    if (noBrowser) return t.skip(noBrowser);
+    await open('es');
+    // The app registers sw.js only over https; here by hand (localhost is secure).
+    await js("navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => true)");
+    const base = await js("new URL('./', location.href).href");
+    // A share is a POST navigation from outside the page (the page itself allows no forms: CSP form-action 'none').
+    const submit = (fields) => `data:text/html,${encodeURIComponent(`<!doctype html><body><script>const f = document.createElement('form'); f.method = 'POST'; f.enctype = 'multipart/form-data'; f.action = '${base}?share-target'; ${fields} document.body.appendChild(f); f.submit();</script></body>`)}`;
+    await b.send('Page.navigate', { url: submit("const i = document.createElement('input'); i.type = 'file'; i.name = 'files'; const dt = new DataTransfer(); dt.items.add(new File(['Wavelength (nm),A\\n400,0.1\\n410,0.2\\n420,0.15\\n430,0.12\\n'], 'shared_uv.csv', { type: 'text/csv' })); i.files = dt.files; f.appendChild(i);") });
+    await until("document.getElementById('salida') && /shared_uv\\.csv/.test(document.getElementById('salida').innerText)", 30000);
+    assert.equal(await js("location.search"), '');
+    assert.equal(await js("caches.open('vispectra-shared').then((c) => c.keys()).then((k) => k.length)"), 0);
+    await b.send('Page.navigate', { url: submit("const i = document.createElement('input'); i.name = 'text'; i.value = 'see https://doi.org/10.5281/zenodo.1234567'; f.appendChild(i);") });
+    await until("location.hash === '#zenodo=1234567'", 15000);
+    await js("navigator.serviceWorker.getRegistrations().then((rs) => Promise.all(rs.map((r) => r.unregister()))).then(() => true)");
+    assert.deepEqual(b.errors, []);
+  });
 });

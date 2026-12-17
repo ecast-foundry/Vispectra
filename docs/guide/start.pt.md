@@ -153,6 +153,14 @@ instalam em segundos. No Chrome também serve *Adicionar à tela inicial* →
 Se o ícone não aparecer, permita que o navegador crie atalhos na tela
 inicial (Configurações → Apps → o navegador → Permissões).
 
+Instalado, o Vispectra recebe arquivos: no Android, **Compartilhar** um
+arquivo de dados (ou uma receita, ou um `.zip`) pelo gerenciador de
+arquivos, um e-mail ou um chat e escolher o Vispectra o abre com ele. Um
+link do Zenodo compartilhado abre seu depósito (perguntando antes). Num
+computador, o app instalado aparece em **Abrir com** para espectros e
+receitas (Chrome, Edge). Os arquivos compartilhados ficam no dispositivo
+e são esquecidos assim que abertos.
+
 Também existe o **app para computador** (Windows e Linux), com o mesmo
 Vispectra numa janela própria: veja as
 [versões publicadas](https://github.com/ecast-foundry/Vispectra/releases).

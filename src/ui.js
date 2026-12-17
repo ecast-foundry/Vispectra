@@ -2084,6 +2084,41 @@ export function initUI(procesarFn, graficarFn) {
     window.addEventListener('hashchange', fromHash);
     // The desktop app opened with a vispectra:// link.
     launchedLink().then((l) => { const target = parseAppLink(l); if (target) openFromLink(target); });
+    // Files shared to the installed app (share_target: sw.js kept them in
+    // this device's cache), or opened with it (file_handlers: launchQueue).
+    if (new URLSearchParams(window.location.search).has('shared')) openShared();
+    if ('launchQueue' in window) {
+      window.launchQueue.setConsumer(async (params) => {
+        if (!params?.files?.length) return;
+        const files = [];
+        for (const handle of params.files) { try { files.push(await handle.getFile()); } catch { /* not readable: left out */ } }
+        if (files.length) await takeFiles(files);
+      });
+    }
+  }
+
+  /** The files shared to Vispectra, taken from the cache sw.js kept them in, then forgotten. */
+  async function openShared() {
+    window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+    if (!('caches' in window)) return;
+    try {
+      const cache = await caches.open('vispectra-shared');
+      const listed = await cache.match(new URL('__shared/list.json', document.baseURI).href);
+      if (!listed) return;
+      const list = await listed.json();
+      const files = [];
+      for (const it of list) {
+        const r = await cache.match(it.at);
+        if (r) files.push(new File([await r.blob()], it.name, { type: it.type }));
+      }
+      for (const key of await cache.keys()) await cache.delete(key);
+      if (files.length) {
+        setStatus('shared_received', { n: files.length });
+        await takeFiles(files);
+      }
+    } catch (err) {
+      console.error(err);
+    }
   }
 
   function receiveDropped(files, at) {

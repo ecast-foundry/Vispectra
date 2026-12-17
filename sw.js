@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = '32440965de2c';
+const VERSION = '9a1594352236';
 const SHELL = [
   './',
   'index.html',
@@ -288,9 +288,49 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
+// Shared to Vispectra (the installed app's share target, manifest
+// share_target): the files are kept here, in this device's cache, and the
+// app opens them (src/ui.js, ?shared). Nothing leaves the device. A link
+// shared alone opens as a link would (#url=…, asked first).
+const SHARED = 'vispectra-shared';
+async function takeShared(request) {
+  const scope = self.registration.scope;
+  try {
+    const form = await request.formData();
+    const files = form.getAll('files').filter((f) => f && typeof f === 'object' && 'name' in f);
+    if (files.length) {
+      const cache = await caches.open(SHARED);
+      for (const key of await cache.keys()) await cache.delete(key);
+      const list = [];
+      for (const [k, f] of files.entries()) {
+        const at = new URL(`__shared/${k}`, scope).href;
+        await cache.put(at, new Response(f, { headers: { 'content-type': f.type || 'application/octet-stream' } }));
+        list.push({ at, name: f.name, type: f.type || '' });
+      }
+      await cache.put(new URL('__shared/list.json', scope).href, new Response(JSON.stringify(list), { headers: { 'content-type': 'application/json' } }));
+      return Response.redirect(new URL('./?shared', scope).href, 303);
+    }
+    const link = [form.get('url'), form.get('text')].map((v) => String(v || '').match(/https:\/\/\S+/)?.[0]).find(Boolean);
+    if (link) {
+      // A Vispectra link (#doi=, #zenodo=, #url=, #r=) as it is; a Zenodo
+      // record or its DOI as #zenodo=N; any other https link as #url=.
+      const own = link.match(/#((?:doi|zenodo|url|r)=.*)$/);
+      const zen = link.match(/zenodo\.(\d+)(?:\D|$)|zenodo\.org\/(?:records?|deposit)\/(\d+)/);
+      const hash = own ? own[1] : zen ? `zenodo=${zen[1] || zen[2]}` : `url=${encodeURIComponent(link)}`;
+      return Response.redirect(new URL(`./#${hash}`, scope).href, 303);
+    }
+  } catch { /* nothing usable: the app opens as it is */ }
+  return Response.redirect(scope, 303);
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  if (request.method === 'POST' && url.origin === self.location.origin && url.searchParams.has('share-target')) {
+    event.respondWith(takeShared(request));
+    return;
+  }
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   event.respondWith((async () => {
     try {
       const response = await fetch(request);

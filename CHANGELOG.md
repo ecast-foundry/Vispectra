@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Share to Vispectra, and Open with, for the installed web app.** On
+  Android, a data file, a recipe or a `.zip` shared from another app
+  opens in Vispectra; a shared Zenodo link opens its deposit (asked
+  first). On a computer the installed app handles spectra and recipes
+  from *Open with*. The shared files stay in the device's cache only
+  until they are opened. Not yet tried on a real Android phone.
+
 - **A JavaScript API** (`src/api.js`, the package's entry point;
   docs/api.md in EN/ES/PT): `read` (a file's table, names, X, dates,
   diagnostics in words), `treat` (a pipeline, with what each step
