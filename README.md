@@ -5,12 +5,13 @@
 <p align="center">
   <b>From the instrument's file to the published figure.</b><br>
   Any spectroscopy export, read without telling it the format · treated with methods you can cite ·<br>
-  drawn as a journal figure or a 30-panel poster. In your browser, offline: your data never leave your computer.
+  drawn as a journal figure or a 30-panel poster · by hand or by your AI assistant. In your browser, offline: your data never leave your computer.
 </p>
 
 <p align="center">
   <a href="https://ecast-foundry.github.io/Vispectra/"><img alt="Use it now, in your browser" src="https://img.shields.io/badge/%E2%96%B6%20use%20it%20now-in%20your%20browser-E3B93A?style=for-the-badge&labelColor=14202B"></a>
   <a href="https://github.com/ecast-foundry/Vispectra/releases/latest"><img alt="Desktop app: Windows and Linux" src="https://img.shields.io/badge/desktop%20app-Windows%20%C2%B7%20Linux-F4F5F2?style=for-the-badge&labelColor=14202B"></a>
+  <a href="#-works-with-your-ai-assistant"><img alt="Works with your AI assistant" src="https://img.shields.io/badge/%F0%9F%A4%96%20works%20with-your%20AI%20assistant-14202B?style=for-the-badge&labelColor=E3B93A"></a>
 </p>
 
 <p align="center">
@@ -64,7 +65,18 @@ The same Vispectra in a window of its own; it saves with your system's
 </tr>
 </table>
 
-Many files, a script, or an assistant on your computer: the **command line** applies a recipe without the browser (`node bin/vispectra.mjs run recipe.yaml data/`, Node.js 18+), and writes the results, the warnings, the record of each step and the figure ([how](docs/cli.md)). A program can also import it as a library ([JavaScript API](docs/api.md)). An AI assistant on your computer can use it as a tool, on one folder of yours ([MCP](docs/mcp.md)).
+## 🤖 Works with your AI assistant
+
+<p align="center">
+  <img src="assets/readme/ai-en.svg" width="100%" alt="An assistant is asked for the band gap of a TiO₂ powder, writes a Vispectra recipe, and Vispectra runs it: Eg = 2.961 ± 0.005 eV, with its Tauc plot">
+</p>
+
+Vispectra is made to be driven by an assistant (ChatGPT, Claude, Gemini, a local model…) as well as by hand, and nothing it does is hidden from you:
+
+- **It learns Vispectra in one file.** Point the assistant at [`llms.txt`](https://ecast-foundry.github.io/Vispectra/llms.txt): what it does, the recipe format and its rules, every operation (all in one: [`llms-full.txt`](https://ecast-foundry.github.io/Vispectra/llms-full.txt)). It writes a **recipe** for your data; you drop it on the app with them and see every step.
+- **It can run it on your computer** ([MCP server](docs/mcp.md)): read files, apply recipes, make figures, inside one folder you choose. Vispectra sends nothing to the internet.
+- **Scripts and many files:** the [command line](docs/cli.md) (`node bin/vispectra.mjs run recipe.yaml data/`, Node.js 18+) writes the results, the warnings, the record of each step and the figure; a program can import it as a library ([JavaScript API](docs/api.md)).
+- **You stay in charge.** Values are suggested with their reason, never applied silently; every result comes ± its error, with the record of how it was obtained, so you can check what the assistant did.
 
 ## What it does
 
@@ -134,12 +146,34 @@ with a YAML rebuilds and exports a whole infographic by itself.
 
 </td>
 </tr>
+<tr>
+<td>
+
+### Designs experiments and finds the best conditions
+
+Factorial, central composite, Box–Behnken, mixtures (simplex,
+extreme vertices, D-optimal) and mixtures under process conditions.
+Models with their ANOVA, lack of fit and predicted R²; contour maps,
+ternary plots, 3D surfaces you can turn, and desirability for several
+responses at once. A response can come straight from the spectra (a band
+gap, a rate constant). [How](docs/doe.md)
+
+</td>
+<td width="46%"><img src="docs/img/en/doe-ternary.webp" alt="A ternary plot of a doped TiO₂ mixture design: contours of the band gap over the region of feasible blends, with the runs as points"></td>
+</tr>
 </table>
 
 **Techniques:** UV-Vis, diffuse reflectance (DRS), fluorescence and
 photoluminescence, IR/FTIR, Raman, XRD, XPS, electrochemistry (CV, EIS),
 NMR and mass spectra exported as tables, and anything else that is
 numbers in columns. **Languages:** English, Español, Português.
+
+**Also:** dates and times on the X axis (data loggers, photoreactors);
+many files sent each to its recipe by what they hold; packages for Zenodo
+with checksums and a README; files shared to the installed app from the
+phone; and a desktop app that keeps one window, edits pictures in your
+drawing program and serves Vispectra to phones on the same Wi-Fi, without
+internet.
 
 ## Your data stay yours
 
@@ -162,12 +196,6 @@ The guide is inside the app (**Guide**, or `F1`) and on the web:
 [Recipes](https://ecast-foundry.github.io/Vispectra/docs.html#/recipes).
 Real instrument files to try are in [`examples/`](examples/) (what each one
 covers: [`examples/COVERAGE.md`](examples/COVERAGE.md)).
-
-**With an AI assistant:** point it at
-[`llms.txt`](https://ecast-foundry.github.io/Vispectra/llms.txt) (what
-Vispectra does, the recipe format and its rules, every operation; all in
-one file: [`llms-full.txt`](https://ecast-foundry.github.io/Vispectra/llms-full.txt)).
-It writes a recipe for your data; you drop it on the app with them.
 
 ## Something not working?
 
@@ -230,7 +258,7 @@ in [`docs/rules.md`](docs/rules.md); the pipeline in
 git clone https://github.com/ecast-foundry/Vispectra.git
 cd Vispectra
 npm run dev          # any static server works: the app is plain files
-npm test             # 900 tests: compiler, science (golden references), services, UI logic
+npm test             # 900+ tests: compiler, science (golden references), services, UI logic
 npm run test:ui      # the app in a headless Chromium, desktop and phone (touch): files, panels, figures, gestures, offline
 ```
 

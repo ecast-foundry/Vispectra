@@ -5,12 +5,13 @@
 <p align="center">
   <b>Do arquivo do equipamento à figura publicada.</b><br>
   Qualquer exportação de espectroscopia, lida sem dizer o formato · tratada com métodos que você pode citar ·<br>
-  desenhada como figura de revista ou como um pôster de 30 painéis. No seu navegador, sem internet: seus dados não saem do seu computador.
+  desenhada como figura de revista ou como um pôster de 30 painéis · à mão ou com seu assistente de IA. No seu navegador, sem internet: seus dados não saem do seu computador.
 </p>
 
 <p align="center">
   <a href="https://ecast-foundry.github.io/Vispectra/"><img alt="Use agora, no seu navegador" src="https://img.shields.io/badge/%E2%96%B6%20use%20agora-no%20seu%20navegador-E3B93A?style=for-the-badge&labelColor=14202B"></a>
   <a href="https://github.com/ecast-foundry/Vispectra/releases/latest"><img alt="App para computador: Windows e Linux" src="https://img.shields.io/badge/app%20para%20computador-Windows%20%C2%B7%20Linux-F4F5F2?style=for-the-badge&labelColor=14202B"></a>
+  <a href="#-funciona-com-seu-assistente-de-ia"><img alt="Funciona com seu assistente de IA" src="https://img.shields.io/badge/%F0%9F%A4%96%20funciona%20com-seu%20assistente%20de%20IA-14202B?style=for-the-badge&labelColor=E3B93A"></a>
 </p>
 
 <p align="center">
@@ -64,7 +65,18 @@ sistema.
 </tr>
 </table>
 
-Muitos arquivos, um script, ou um assistente no seu computador: a **linha de comando** aplica uma receita sem navegador (`node bin/vispectra.mjs run receita.yaml dados/`, Node.js 18+) e grava os resultados, os avisos, o registro de cada passo e a figura ([como](docs/cli.pt.md)). Um programa também pode importá-lo como biblioteca ([API de JavaScript](docs/api.pt.md)). Um assistente de IA no seu computador pode usá-lo como ferramenta, sobre uma pasta sua ([MCP](docs/mcp.pt.md)).
+## 🤖 Funciona com seu assistente de IA
+
+<p align="center">
+  <img src="assets/readme/ai-pt.svg" width="100%" alt="Pede-se a um assistente o band gap de um pó de TiO₂, ele escreve uma receita do Vispectra e o Vispectra a executa: Eg = 2,961 ± 0,005 eV, com seu gráfico de Tauc">
+</p>
+
+O Vispectra é feito para ser conduzido por um assistente (ChatGPT, Claude, Gemini, um modelo local…) tanto quanto à mão, e nada do que ele faz fica escondido de você:
+
+- **Aprende o Vispectra num arquivo.** Aponte o assistente para [`llms.txt`](https://ecast-foundry.github.io/Vispectra/llms.txt): o que ele faz, o formato das receitas e suas regras, cada operação (tudo junto: [`llms-full.txt`](https://ecast-foundry.github.io/Vispectra/llms-full.txt)). Ele escreve uma **receita** para os seus dados; você a arrasta para o app com eles e vê cada passo.
+- **Pode executá-lo no seu computador** ([servidor MCP](docs/mcp.pt.md)): ler arquivos, aplicar receitas, fazer figuras, dentro de uma pasta que você escolhe. O Vispectra não envia nada para a internet.
+- **Scripts e muitos arquivos:** a [linha de comando](docs/cli.pt.md) (`node bin/vispectra.mjs run receita.yaml dados/`, Node.js 18+) grava os resultados, os avisos, o registro de cada passo e a figura; um programa pode importá-lo como biblioteca ([API de JavaScript](docs/api.pt.md)).
+- **Você decide.** Os valores são sugeridos com o motivo, nunca aplicados às escondidas; cada resultado sai ± seu erro, com o registro de como foi obtido, para você conferir o que o assistente fez.
 
 ## O que ele faz
 
@@ -137,12 +149,34 @@ com um YAML monta e exporta sozinha um infográfico inteiro.
 
 </td>
 </tr>
+<tr>
+<td>
+
+### Planeja experimentos e encontra as melhores condições
+
+Fatoriais, composto central, Box–Behnken, misturas (simplex,
+vértices extremos, D-ótimos) e misturas com condições de processo.
+Modelos com ANOVA, falta de ajuste e R² de predição; mapas de contorno,
+gráficos ternários, superfícies 3D que você gira e desejabilidade para
+várias respostas ao mesmo tempo. Uma resposta pode vir direto dos
+espectros (um band gap, uma constante de velocidade). [Como](docs/doe.pt.md)
+
+</td>
+<td width="46%"><img src="docs/img/pt/doe-ternary.webp" alt="Um gráfico ternário de um planejamento de misturas de TiO₂ dopado: contornos do band gap sobre a região de misturas possíveis, com os ensaios como pontos"></td>
+</tr>
 </table>
 
 **Técnicas:** UV-Vis, refletância difusa (DRS), fluorescência e
 fotoluminescência, IV/FTIR, Raman, DRX, XPS, eletroquímica (CV, EIS), RMN
 e espectros de massas exportados como tabela, e qualquer outra coisa que
 sejam números em colunas. **Idiomas:** English, Español, Português.
+
+**Também:** datas e horas no eixo X (registradores, fotorreatores);
+muitos arquivos, cada um para sua receita pelo que trazem; pacotes para o
+Zenodo com somas de verificação e um LEIAME; arquivos compartilhados para
+o app instalado a partir do celular; e um app para computador que mantém
+uma só janela, edita imagens no seu programa de desenho e serve o
+Vispectra aos celulares do mesmo Wi-Fi, sem internet.
 
 ## Seus dados são seus
 
@@ -166,13 +200,6 @@ O guia está dentro do app (**Guia**, ou `F1`) e na web:
 Há arquivos reais de equipamentos para experimentar em
 [`examples/`](examples/) (o que cada um cobre:
 [`examples/COVERAGE.md`](examples/COVERAGE.md)).
-
-**Com um assistente de IA:** aponte-o para
-[`llms.txt`](https://ecast-foundry.github.io/Vispectra/llms.txt) (o que o
-Vispectra faz, o formato das receitas e suas regras, cada operação; tudo
-num arquivo: [`llms-full.txt`](https://ecast-foundry.github.io/Vispectra/llms-full.txt)).
-Ele escreve uma receita para os seus dados; você a arrasta para o app com
-eles.
 
 ## Algo não funciona?
 
@@ -236,7 +263,7 @@ parser em [`docs/rules.md`](docs/rules.md); o pipeline em
 git clone https://github.com/ecast-foundry/Vispectra.git
 cd Vispectra
 npm run dev          # serve qualquer servidor estático: o app são arquivos simples
-npm test             # 900 testes: compilador, ciência (referências), serviços, lógica da interface
+npm test             # mais de 900 testes: compilador, ciência (referências), serviços, lógica da interface
 npm run test:ui      # o app num Chromium sem janela, desktop e celular (toque): arquivos, painéis, figuras, gestos, sem rede
 ```
 

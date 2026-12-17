@@ -12,6 +12,10 @@ let openCase = null;
 
 /** Builds the list into #tryCasesList; open(c) runs on a click. */
 export function initTryCases(open) {
+  // The line about AI assistants: its section of the guide, in the page's language.
+  document.getElementById('tryAiGuide')?.addEventListener('click', () => {
+    window.dispatchEvent(new CustomEvent('vispectra:guide', { detail: t('try_ai_page') }));
+  });
   if (open) openCase = open;
   const list = document.getElementById('tryCasesList');
   if (!list) return;

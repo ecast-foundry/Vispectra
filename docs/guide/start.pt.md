@@ -184,6 +184,24 @@ Um arquivo YAML guarda tudo o que você fez: tratamento, estilo e tamanho.
 Uma **receita** é um YAML pensado para compartilhar e aplicar a outros
 arquivos. Veja [Receitas](../recipes.pt.md).
 
+## Com um assistente de IA
+
+Um assistente (ChatGPT, Claude, Gemini, um modelo no seu computador…) pode
+fazer com você o trabalho de rotina. Aponte-o para
+[`llms.txt`](https://ecast-foundry.github.io/Vispectra/llms.txt): num
+arquivo ele aprende o que o Vispectra faz, o formato das receitas e suas
+regras, e cada operação. Depois peça com suas palavras, "o band gap destes
+arquivos de DRS, com o erro", e ele escreve uma **receita**; arraste-a
+para o Vispectra com seus arquivos. Cada passo aparece na lista de passos
+e no relatório, com os valores que usou, para você conferir e mudar o que
+faria diferente.
+
+No seu computador ele pode ir além: com o [servidor MCP](../mcp.pt.md) lê
+seus arquivos, aplica receitas e faz as figuras ele mesmo, dentro de uma
+pasta que você escolhe; com a [linha de comando](../cli.pt.md) um script
+faz o mesmo com centenas de arquivos. O Vispectra nunca envia seus dados a
+lugar nenhum: o assistente só vê o que você lhe dá.
+
 ## Se algo der errado
 
 Se o Vispectra fizer algo que não deveria (um erro, um arquivo que não abre,

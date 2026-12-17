@@ -5,12 +5,13 @@
 <p align="center">
   <b>Del archivo del equipo a la figura publicada.</b><br>
   Cualquier exportación de espectroscopía, leída sin decirle el formato · tratada con métodos que puedes citar ·<br>
-  dibujada como figura de revista o como un cartel de 30 paneles. En tu navegador, sin internet: tus datos no salen de tu computadora.
+  dibujada como figura de revista o como un cartel de 30 paneles · a mano o con tu asistente de IA. En tu navegador, sin internet: tus datos no salen de tu computadora.
 </p>
 
 <p align="center">
   <a href="https://ecast-foundry.github.io/Vispectra/"><img alt="Úsalo ya, en tu navegador" src="https://img.shields.io/badge/%E2%96%B6%20%C3%BAsalo%20ya-en%20tu%20navegador-E3B93A?style=for-the-badge&labelColor=14202B"></a>
   <a href="https://github.com/ecast-foundry/Vispectra/releases/latest"><img alt="App de escritorio: Windows y Linux" src="https://img.shields.io/badge/app%20de%20escritorio-Windows%20%C2%B7%20Linux-F4F5F2?style=for-the-badge&labelColor=14202B"></a>
+  <a href="#-funciona-con-tu-asistente-de-ia"><img alt="Funciona con tu asistente de IA" src="https://img.shields.io/badge/%F0%9F%A4%96%20funciona%20con-tu%20asistente%20de%20IA-14202B?style=for-the-badge&labelColor=E3B93A"></a>
 </p>
 
 <p align="center">
@@ -64,7 +65,18 @@ tu sistema.
 </tr>
 </table>
 
-Muchos archivos, un script, o un asistente en tu computadora: la **línea de comandos** aplica una receta sin navegador (`node bin/vispectra.mjs run receta.yaml datos/`, Node.js 18+) y escribe los resultados, los avisos, el registro de cada paso y la figura ([cómo](docs/cli.es.md)). Un programa también puede importarlo como biblioteca ([API de JavaScript](docs/api.es.md)). Un asistente de IA en tu computadora puede usarlo como herramienta, sobre una carpeta tuya ([MCP](docs/mcp.es.md)).
+## 🤖 Funciona con tu asistente de IA
+
+<p align="center">
+  <img src="assets/readme/ai-es.svg" width="100%" alt="A un asistente se le pide el band gap de un polvo de TiO₂, escribe una receta de Vispectra y Vispectra la corre: Eg = 2,961 ± 0,005 eV, con su gráfica de Tauc">
+</p>
+
+Vispectra está hecho para que lo maneje un asistente (ChatGPT, Claude, Gemini, un modelo local…) igual que a mano, y nada de lo que hace se te oculta:
+
+- **Aprende Vispectra en un archivo.** Apunta el asistente a [`llms.txt`](https://ecast-foundry.github.io/Vispectra/llms.txt): qué hace, el formato de las recetas y sus reglas, cada operación (todo junto: [`llms-full.txt`](https://ecast-foundry.github.io/Vispectra/llms-full.txt)). Escribe una **receta** para tus datos; tú la arrastras a la app con ellos y ves cada paso.
+- **Puede correrlo en tu computadora** ([servidor MCP](docs/mcp.es.md)): leer archivos, aplicar recetas, hacer figuras, dentro de una carpeta que tú eliges. Vispectra no manda nada a internet.
+- **Scripts y muchos archivos:** la [línea de comandos](docs/cli.es.md) (`node bin/vispectra.mjs run receta.yaml datos/`, Node.js 18+) escribe los resultados, los avisos, el registro de cada paso y la figura; un programa puede importarlo como biblioteca ([API de JavaScript](docs/api.es.md)).
+- **Tú decides.** Los valores se sugieren con su porqué, nunca se aplican a escondidas; cada resultado sale ± su error, con el registro de cómo se obtuvo, para que revises lo que hizo el asistente.
 
 ## Qué hace
 
@@ -137,12 +149,34 @@ una carpeta con un YAML arma y exporta sola una infografía completa.
 
 </td>
 </tr>
+<tr>
+<td>
+
+### Diseña experimentos y encuentra las mejores condiciones
+
+Factoriales, compuesto central, Box–Behnken, mezclas (simplex,
+vértices extremos, D-óptimos) y mezclas con condiciones de proceso.
+Modelos con su ANOVA, falta de ajuste y R² de predicción; mapas de
+contorno, gráficas ternarias, superficies 3D que giras y deseabilidad para
+varias respuestas a la vez. Una respuesta puede salir directo de los
+espectros (un band gap, una constante de velocidad). [Cómo](docs/doe.es.md)
+
+</td>
+<td width="46%"><img src="docs/img/es/doe-ternary.webp" alt="Una gráfica ternaria de un diseño de mezclas de TiO₂ dopado: contornos del band gap sobre la región de mezclas posibles, con las corridas como puntos"></td>
+</tr>
 </table>
 
 **Técnicas:** UV-Vis, reflectancia difusa (DRS), fluorescencia y
 fotoluminiscencia, IR/FTIR, Raman, DRX, XPS, electroquímica (CV, EIS),
 RMN y espectros de masas exportados como tabla, y cualquier otra cosa que
 sean números en columnas. **Idiomas:** English, Español, Português.
+
+**Además:** fechas y horas en el eje X (registradores, fotorreactores);
+muchos archivos, cada uno a su receta según lo que traen; paquetes para
+Zenodo con sumas de verificación y un LEEME; archivos compartidos a la app
+instalada desde el teléfono; y una app para computadora que mantiene una
+sola ventana, edita imágenes en tu programa de dibujo y sirve Vispectra a
+los teléfonos del mismo Wi-Fi, sin internet.
 
 ## Tus datos son tuyos
 
@@ -165,12 +199,6 @@ La guía está dentro de la app (**Guía**, o `F1`) y en la web:
 [Recetas](https://ecast-foundry.github.io/Vispectra/docs.html#/recipes).
 Hay archivos reales de equipos para probar en [`examples/`](examples/)
 (qué cubre cada uno: [`examples/COVERAGE.es.md`](examples/COVERAGE.es.md)).
-
-**Con un asistente de IA:** apúntalo a
-[`llms.txt`](https://ecast-foundry.github.io/Vispectra/llms.txt) (qué hace
-Vispectra, el formato de las recetas y sus reglas, cada operación; todo en
-un archivo: [`llms-full.txt`](https://ecast-foundry.github.io/Vispectra/llms-full.txt)).
-Escribe una receta para tus datos; tú la arrastras a la app con ellos.
 
 ## ¿Algo no funciona?
 
@@ -234,7 +262,7 @@ parser en [`docs/rules.md`](docs/rules.md); el pipeline en
 git clone https://github.com/ecast-foundry/Vispectra.git
 cd Vispectra
 npm run dev          # sirve cualquier servidor estático: la app son archivos simples
-npm test             # 900 pruebas: compilador, ciencia (referencias doradas), servicios, lógica de la interfaz
+npm test             # más de 900 pruebas: compilador, ciencia (referencias doradas), servicios, lógica de la interfaz
 npm run test:ui      # la app en un Chromium sin ventana, escritorio y teléfono (táctil): archivos, paneles, figuras, gestos, sin red
 ```
 

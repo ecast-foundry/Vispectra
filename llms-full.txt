@@ -355,6 +355,24 @@ A YAML file keeps everything you did: processing, style and size. A
 **recipe** is a YAML meant to be shared and applied to other files. See
 [Recipes](../recipes.md).
 
+## With an AI assistant
+
+An assistant (ChatGPT, Claude, Gemini, a model on your computer…) can do
+the routine work with you. Point it at
+[`llms.txt`](https://ecast-foundry.github.io/Vispectra/llms.txt): in one
+file it learns what Vispectra does, the recipe format and its rules, and
+every operation. Then ask it in your words, "the band gap of these DRS
+files, with its error", and it writes a **recipe**; drop it on Vispectra
+with your files. Every step shows in the list of steps and in the report,
+with the values it used, so you can check it and change what you would do
+otherwise.
+
+On your computer it can go further: with the [MCP server](../mcp.md) it
+reads your files, applies recipes and makes the figures itself, inside one
+folder you choose; with the [command line](../cli.md) a script does the
+same for hundreds of files. Vispectra never sends your data anywhere: the
+assistant sees only what you give it.
+
 ## If something goes wrong
 
 If Vispectra does something it should not (an error, a file that does not
