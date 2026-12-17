@@ -622,6 +622,8 @@ export default {
   "run.diag.RUN_NO_Y_COLUMNS": "Ninguna columna con datos además de X.",
   "run.no_recipe": "ninguna receta lo toma: solo se leyó.",
   "run.undecided": "{n} recetas podrían tomarlo ({which}): solo se leyó. Pasa una sola receta, o nombra el archivo en files: de una receta.",
+  "run.figure_svg_only": "la receta pide {format}: la línea de comandos dibuja SVG por ahora (ábrelo en la app para {format}).",
+  "run.diag.RUN_FIGURE_FAILED": "No se pudo dibujar la figura: {message}",
   legend_more_options: "Más opciones",
   legend_title_text: "Título de la leyenda",
   legend_title_placeholder: "Ninguno",

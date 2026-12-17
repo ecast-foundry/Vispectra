@@ -1,8 +1,8 @@
 # A linha de comando
 
 O mesmo Vispectra, sem navegador: uma receita aplicada a arquivos no
-disco, com os resultados, os avisos e o registro de cada passo gravados
-numa pasta. Para muitos arquivos, para um script, ou para um assistente
+disco, com os resultados, os avisos e o registro de cada passo, e a
+figura, gravados numa pasta. Para muitos arquivos, para um script, ou para um assistente
 que trabalha no seu computador. Nada sai do computador.
 
 Precisa do [Node.js](https://nodejs.org) 18 ou mais novo e de uma cópia
@@ -35,6 +35,7 @@ Grava, em `--out` (por padrão `vispectra-out/`):
 | `run.json` | tudo: como cada arquivo foi lido, as colunas tomadas, as notas, as respostas tomadas por padrão, resultados, avisos e o registro de cada passo |
 | `<arquivo>.md` | o resumo de cada arquivo, como **Resultados → Copiar resumo** no app |
 | `<arquivo>.treated.csv` | os dados tratados: X e cada série |
+| `<arquivo>.svg` | a figura, como o app a exporta (com o nome de `export.name` da receita, se tiver) |
 
 O que o app perguntaria, a linha de comando responde com a resposta
 proposta, e o diz (**tomado por padrão**): a coluna X quando o padrão da
@@ -42,7 +43,12 @@ receita não acha nenhuma, Y quando nada coincide, uma tabela que precisa
 ser girada. Um arquivo que não parece o que a receita espera
 (`expect:`) **fica sem tratar**; `--force` o trata mesmo assim.
 
-Opções: `--out <pasta>`, `--json` (tudo na saída padrão, para um
+A figura é desenhada pelo mesmo código do app, sobre um SVG próprio,
+com o texto medido com as fontes que o Vispectra traz: o mesmo desenho
+que o app exporta, salvo um ou dois pixels na largura de alguns textos.
+`--no-figure` a deixa de fora.
+
+Opções: `--out <pasta>`, `--no-figure`, `--json` (tudo na saída padrão, para um
 programa), `--force`, `--lang en|es|pt` (por padrão: conforme `LANG`).
 
 O código de saída é 0 quando todos os arquivos foram tratados sem erros,
@@ -62,6 +68,6 @@ linhas que ficaram de fora.
 
 ## Ainda não
 
-As figuras (SVG, PDF, PNG) precisam do navegador por enquanto; desenhá-las
-sem ele é o próximo passo. Os YAML de infográfico (`vispectra:
+As figuras em PDF e PNG, e as imagens dentro de uma figura, precisam do
+app; a linha de comando desenha SVG. Os YAML de infográfico (`vispectra:
 infographic`) e os arquivos compactados (`.zip`) são abertos pelo app.

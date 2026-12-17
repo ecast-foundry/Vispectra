@@ -623,6 +623,8 @@ export default {
   "run.diag.RUN_NO_Y_COLUMNS": "No column with data besides X.",
   "run.no_recipe": "no recipe takes it: only read.",
   "run.undecided": "{n} recipes could take it ({which}): only read. Give one recipe, or name the file in a recipe's files:.",
+  "run.figure_svg_only": "the recipe asks for {format}: the command line draws SVG for now (open it in the app for {format}).",
+  "run.diag.RUN_FIGURE_FAILED": "The figure could not be drawn: {message}",
   legend_more_options: "More options",
   legend_title_text: "Legend title",
   legend_title_placeholder: "None",

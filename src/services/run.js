@@ -19,7 +19,7 @@
 // ============================================================
 
 import { parseYAML } from './yaml.js';
-import { recipeFromConfig, resolveColumns, checkExpect, relabel } from './recipe.js';
+import { recipeFromConfig, resolveColumns, checkExpect, relabel, exportPlan } from './recipe.js';
 import { validateRecipe } from './recipeSchema.js';
 import { routeFiles, configForFile } from './route.js';
 import { detectLayouts, applyLayout, layoutNames } from './layout.js';
@@ -55,7 +55,7 @@ const label = (names, i) => (names?.[i] ? String(names[i]) : `Col ${i}`);
  * @param {object|null} config  the recipe's YAML as an object (null: just read the file)
  * @param {object} o       { compile, force, recipeName, t }
  */
-export async function runOne(file, config, { compile, force = false, recipeName = '', t = null, compiled = null } = {}) {
+export async function runOne(file, config, { compile, force = false, recipeName = '', t = null, compiled = null, figure = null } = {}) {
   const say = (key, params = {}) => (t ? t(key, params) : key);
   const out = { name: file.name, recipe: recipeName || null, status: 'ok', notes: [], by_default: [], diagnostics: [], results: [] };
   let result;
@@ -161,6 +161,26 @@ export async function runOne(file, config, { compile, force = false, recipeName 
   out.labels = labels;
   out.processed = { x: r.columns[x], y: y.map((i) => ({ name: labels[i], values: r.columns[i] })) };
   out.record = auditForAssistant({ ...r.audit, file: { name: file.name, rows: table[0]?.length ?? 0, columns: table.length, x: out.x.name, ...units, reading: out.reading }, ...(recipe ? { recipe: { name: recipeName, columns: { x: out.x.name, y: out.y.map((c) => c.name) }, decided: out.notes.map((n) => say(n.key, n.params)) } } : {}) });
+  // The figure, drawn as the app exports it (injected: plot/headless.js figureSVG).
+  if (figure) {
+    try {
+      const f = figure({
+        columns: r.columns, xIndex: x, yIndices: y, patch, labels, units: r.units,
+        overlays: r.figureOverlays || [], results: r.results, steps: pipeline,
+        focus: treat ? recipe?.focus : null, highlight: treat ? recipe?.highlight : null,
+        transparent: recipe?.export?.transparent === true,
+      });
+      if (f) {
+        out.figure = { svg: f.svg, width: f.width, height: f.height };
+        out.notes.push(...(f.notes || []));
+        const plan = recipe?.export ? exportPlan(recipe.export, { file: file.name, recipe: recipeName }) : null;
+        if (plan?.name) out.figure.name = plan.name;
+        if (plan?.format && plan.format !== 'svg') out.figure.asked = plan.format;
+      }
+    } catch (e) {
+      out.diagnostics.push({ severity: 'warn', code: 'RUN_FIGURE_FAILED', params: { message: String(e?.message || e) } });
+    }
+  }
   out.tidy = [];
   for (const res of r.results) {
     const column = res.column === null || res.column === undefined ? 'series' : labels[res.column] ?? `Col ${res.column}`;
@@ -177,7 +197,7 @@ export async function runOne(file, config, { compile, force = false, recipeName 
  * takes is read only. With no recipe, every file is only read.
  * @param {{ recipes: Array<{ id, text }>, files: Array<{ name, path? }>, compile, force?, t?, onFile? }} o
  */
-export async function runRecipes({ recipes = [], files = [], compile, force = false, t = null, onFile = () => {} }) {
+export async function runRecipes({ recipes = [], files = [], compile, force = false, t = null, figure = null, onFile = () => {} }) {
   const loaded = recipes.map((r) => loadRecipe(r.text, r.id));
   const usable = loaded.filter((r) => r.config);
   // Several recipes: each file is read first, so that its X range can
@@ -206,7 +226,7 @@ export async function runRecipes({ recipes = [], files = [], compile, force = fa
     // Undecided between recipes: read only, and the candidates said (the app
     // would ask; here the answer is to name the file in a recipe's files:).
     const rec = usable.find((r) => r.id === rt.recipe) || null;
-    const one = await runOne(f, rec?.config || null, { compile, force, recipeName: rec?.name || '', t, compiled: read[k] || null });
+    const one = await runOne(f, rec?.config || null, { compile, force, recipeName: rec?.name || '', t, compiled: read[k] || null, figure: rec ? figure : null });
     one.routed = rec ? { recipe: rec.id, by: rt.by } : (rt.candidates?.length ? { recipe: null, by: 'undecided', candidates: rt.candidates } : null);
     out.files.push(one);
     out.tidy.push(...(one.tidy || []));

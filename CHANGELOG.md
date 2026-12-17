@@ -42,6 +42,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rounds. The shared legend follows the panels' own legend size.
 - **Block tools on the page:** duplicate (Ctrl+D), lock, and align to the
   edges or the centre of the content area.
+- **The figure without a browser.** The command line now writes each
+  file's figure as SVG, drawn by the app's own code on a small SVG of
+  its own, with the text measured from the fonts Vispectra carries:
+  the same drawing as the app's export (checked on three example
+  recipes: the same elements, a legend 1–2 px apart). What the steps
+  drew (fits, baselines, peaks) is added the same way in both
+  (`plot/plotTable.js`). `--no-figure` leaves it out.
 - **The command line.** `node bin/vispectra.mjs run recipe.yaml data/`
   applies recipes to files on disk without the browser, with the app's
   own code: results.csv (every value with its error), run.json (readings,

@@ -587,11 +587,20 @@ Rules that do not bend:
       `run`, `check`, `read`; results.csv, run.json, a summary and the
       treated data per file; what the app would ask is answered with the
       proposed answer and said; docs/cli.md.)
-- [ ] Drawing the figure without a browser: split `src/plot/renderer.js`
+- [x] Drawing the figure without a browser: split `src/plot/renderer.js`
       (about 40 uses of the DOM) into a layer that writes the SVG as text
       and one that puts it on the page; text measured from the bundled
       fonts' metrics instead of `getBBox`. The same figure from the app,
       the PDF, batches and the server; export becomes more predictable.
+      (Done another way: the renderer is unchanged and draws on a small
+      SVG DOM of its own, `plot/vdom.js`, that measures text with the
+      bundled fonts, `plot/fontMetrics.js`; `plot/headless.js`
+      figureSVG; what the steps drew, `plot/plotTable.js`, shared with
+      the app. Against the app's export of the same three recipes: the
+      same elements, legend texts 1–2 px apart (KaTeX_Main in the page,
+      CMU Serif here). Still: PDF and PNG without a browser; the app
+      measuring with the same metrics, for figures identical to the
+      pixel.)
 - [ ] A local MCP server in JavaScript (stdin/stdout JSON-RPC, written
       here, no SDK): read files, check and apply recipes, give results and
       the figure.

@@ -14,6 +14,7 @@
 //   run.json             all of it: readings, columns, results, warnings, records
 //   <file>.md            the summary of each file (as "Copy summary" in the app)
 //   <file>.treated.csv   the treated data (x and each series)
+//   <file>.svg           the figure, drawn as the app exports it (plot/headless.js)
 // --json prints run.json to the standard output instead (for a program).
 // ============================================================
 import fs from 'node:fs';
@@ -28,6 +29,13 @@ import { resultLabel } from '../src/ui/resultsPanel.js';
 import { readingOf } from '../src/services/audit.js';
 import { CITATION } from '../src/citation.js';
 import '../src/science/index.js';
+import { setFontLoader } from '../src/plot/vdom.js';
+import { figureSVG } from '../src/plot/headless.js';
+import { unitSymbol } from '../src/services/numberFormat.js';
+
+// Text is measured with the fonts Vispectra carries (the same as the PDF's).
+const FONTS = new URL('../assets/fonts/pdf/', import.meta.url);
+setFontLoader((rel) => { const b = fs.readFileSync(new URL(rel, FONTS)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); });
 
 const HELP = `Vispectra ${CITATION.version} — spectra from files, with recipes, on the command line.
 
@@ -37,13 +45,14 @@ const HELP = `Vispectra ${CITATION.version} — spectra from files, with recipes
 
   run     applies each recipe to its files (by the recipe's files:, its
           expect:, or the only one) and writes, in --out:
-          results.csv, run.json, <file>.md, <file>.treated.csv
+          results.csv, run.json, <file>.md, <file>.treated.csv, <file>.svg
   check   says what a recipe does and what in it is not understood
   read    says how each file is read: separator, decimal mark, columns
 
 Options
   --out <folder>   where to write (default: vispectra-out)
   --json           print everything as JSON on the standard output
+  --no-figure      no figure (by default each treated file gets its SVG)
   --force          treat files even when they do not look like the
                    recipe's (expect:); by default they are left untreated
   --lang en|es|pt  language of the texts (default: from LANG, else en)
@@ -55,12 +64,13 @@ Nothing leaves this computer. Docs: https://ecast-foundry.github.io/Vispectra/do
 const DATA_SKIP = /^\.|^~\$|\.(ya?ml|md|pdf|png|jpe?g|svg|zip|json)$/i;
 
 function parseArgs(argv) {
-  const o = { cmd: argv[0], paths: [], out: 'vispectra-out', json: false, force: false, lang: null };
+  const o = { cmd: argv[0], paths: [], out: 'vispectra-out', json: false, force: false, lang: null, figure: true };
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--out') o.out = argv[++i];
     else if (a === '--json') o.json = true;
     else if (a === '--force') o.force = true;
+    else if (a === '--no-figure') o.figure = false;
     else if (a === '--lang') o.lang = argv[++i];
     else if (a === '-h' || a === '--help') o.cmd = 'help';
     else if (a.startsWith('--')) { o.bad = a; }
@@ -125,6 +135,7 @@ async function cmdRun(o) {
   const files = data.map(fileFor);
   const run = await runRecipes({
     recipes, files, compile, force: o.force, t,
+    figure: o.figure ? (args) => figureSVG({ ...args, t, unitSymbol }) : null,
     onFile: (f, k, n) => { if (!o.json) process.stderr.write(`[${k + 1}/${n}] ${f.name}\n`); },
   });
   // Texts, in the chosen language, next to every code.
@@ -142,11 +153,10 @@ async function cmdRun(o) {
       });
     }
   }
-  const json = { ...run, vispectra: CITATION.version, files: run.files.map(({ processed, tidy, ...rest }) => rest) };
+  const json = { ...run, vispectra: CITATION.version, files: run.files.map(({ processed, tidy, figure, ...rest }) => ({ ...rest, ...(figure ? { figure: o.json ? figure : { width: figure.width, height: figure.height, file: null } } : {}) })) };
   if (o.json) { process.stdout.write(`${JSON.stringify(json, null, 2)}\n`); return run.files.some((f) => ['failed', 'errors'].includes(f.status)) ? 1 : 0; }
 
   fs.mkdirSync(o.out, { recursive: true });
-  fs.writeFileSync(path.join(o.out, 'run.json'), JSON.stringify(json, null, 2));
   fs.writeFileSync(path.join(o.out, 'results.csv'), toCSV(run.tidy));
   const used = new Set();
   for (const f of run.files) {
@@ -154,6 +164,14 @@ async function cmdRun(o) {
     while (used.has(base)) base += '_';
     used.add(base);
     if (f.summary) fs.writeFileSync(path.join(o.out, `${base}.md`), f.summary);
+    if (f.figure) {
+      let fig = stem(f.figure.name || base);
+      while (used.has(`fig:${fig}`)) fig += '_';
+      used.add(`fig:${fig}`);
+      fs.writeFileSync(path.join(o.out, `${fig}.svg`), f.figure.svg);
+      const entry = json.files.find((q) => q.name === f.name && q.figure && !q.figure.file);
+      if (entry) entry.figure.file = `${fig}.svg`;
+    }
     if (f.processed?.x) {
       const rows = f.processed.x.map((xv, i) => Object.fromEntries([[f.x.name, xv], ...f.processed.y.map((c) => [c.name, c.values[i]])]));
       fs.writeFileSync(path.join(o.out, `${base}.treated.csv`), toCSV(rows));
@@ -161,6 +179,7 @@ async function cmdRun(o) {
   }
   // The recipes that took a file, or that have something to say.
   const took = new Set(run.files.map((f) => f.routed?.recipe).filter(Boolean));
+  fs.writeFileSync(path.join(o.out, 'run.json'), JSON.stringify(json, null, 2));
   for (const r of run.recipes.filter((q) => took.has(q.id) || q.problems.length)) {
     console.log(`${t('run.recipe')}: ${r.name}${r.problems.length ? ` — ${t('run.problems', { n: r.problems.length })}` : ''}`);
     for (const p of r.problems) console.log(`  ⚠ ${p.path ? `${p.path}: ` : ''}${p.text}`);
@@ -174,6 +193,7 @@ async function cmdRun(o) {
     for (const d of f.by_default) console.log(`    ${t('run.by_default')}: ${d.text}`);
     for (const d of f.diagnostics.filter((q) => q.severity !== 'info').slice(0, 6)) console.log(`    ${d.severity === 'error' ? '✗' : '⚠'} ${d.text}`);
     if (f.status === 'not_its_data') console.log(`    ${t('run.not_its_data')}`);
+    if (f.figure?.asked) console.log(`    ${t('run.figure_svg_only', { format: f.figure.asked.toUpperCase() })}`);
   }
   console.log(t('run.written', { dir: o.out, n: run.tidy.length }));
   return run.files.some((f) => ['failed', 'errors'].includes(f.status)) ? 1 : 0;

@@ -78,6 +78,7 @@ import { observeTexFields } from './ui/texToolbar.js';
 import { loadChem } from './chem/structures.js';
 import { createHistory, historySnapshot } from './ui/history.js';
 import { applyConfigPatch } from './plot/state.js';
+import { plotTable } from './plot/plotTable.js';
 import { stateToConfig, configToStatePatch } from './services/config.js';
 import { parseYAML, stringifyYAML } from './services/yaml.js';
 import { validateRecipe } from './services/recipeSchema.js';
@@ -2252,79 +2253,15 @@ export function initUI(procesarFn, graficarFn) {
       renderStatus();
     }
 
-    // Overlays become extra plotted columns, styled from their parent series.
-    const plotColumns = [...columns];
-    const plotY = [...yIndices];
-    const denseCurves = [];
-    state.overlayConfig = {};
-    for (const o of overlays) {
-      const index = plotColumns.length;
-      plotColumns.push(o.values);
-      plotY.push(index);
-      if (o.curve) denseCurves.push([index, o.curve]);
-      const parent = state.seriesConfig[o.column] || {};
-      state.overlayConfig[index] = {
-        color: parent.color || '#888888',
-        style: o.marker ? 'markers' : (OVERLAY_STYLE[o.name] || 'dashed'),
-        width: parent.width || 1,
-        label: t(`sci.overlay.${o.name}`, { series: seriesLabel(o.column), index: o.index ?? '' }),
-        derivedFrom: o.column,
-      };
-      // A trendline is named by its equation; its band shares one entry.
-      if (o.name === 'trend' || o.name === 'trend_band') {
-        const res = full.results.find((r) => r.step === o.step && r.column === o.column)?.result?.values;
-        if (o.name === 'trend' && res) {
-          state.overlayConfig[index].label = t('sci.overlay.trend', {
-            equation: res.equation, r2: res.r2 === null ? '—' : res.r2.toFixed(4), series: seriesLabel(o.column),
-          });
-        }
-        if (o.name === 'trend_band') {
-          const band = steps[o.step]?.band || 'confidence';
-          state.overlayConfig[index].legendGroup = `${o.step}:${o.column}:trend_band`;
-          state.overlayConfig[index].legendGroupLabel = t(`sci.overlay.trend_band_${band}`, {
-            level: Math.round((res?.level ?? 0.95) * 100), series: seriesLabel(o.column),
-          });
-        }
-      }
-      // Marked points (peaks, shoulders, onsets) carry their position as a
-      // label, and share one legend entry per step and kind.
-      if (o.marker) {
-        state.overlayConfig[index].pointLabels = true;
-        state.overlayConfig[index].labelUnit = u.xUnit && u.xUnit !== 'unknown' ? unitSymbol(u.xUnit) : '';
-        const same = overlays.filter((q) => q.marker && q.step === o.step && q.name === o.name).length;
-        if (same > 1) {
-          state.overlayConfig[index].legendGroup = `${o.step}:${o.name}:markers`;
-          state.overlayConfig[index].legendGroupLabel = t('sci.overlay.markers_group', { name: t(`sci.overlay_kind.${o.name}`), n: same });
-        }
-      }
-      // The bands of one fit share a single legend entry.
-      if (o.name === 'fit_component') {
-        state.overlayConfig[index].legendGroup = `${o.step}:${o.column}:${o.name}`;
-        state.overlayConfig[index].legendGroupLabel = t('sci.overlay.fit_components', {
-          series: seriesLabel(o.column), n: overlays.filter((q) => q.name === o.name && q.column === o.column).length,
-        });
-      }
-    }
-    // Curves with a fine grid of their own (trendlines over a few points)
-    // get rows of their own: undefined in every other column (no sample
-    // there, the lines go on), and undefined in theirs on the data rows.
-    if (denseCurves.length) {
-      const R = (plotColumns[xIndex] || []).length;
-      const extra = denseCurves.reduce((n, [, c]) => n + c.x.length, 0);
-      const none = (n) => new Array(n).fill(undefined);
-      for (let c = 0; c < plotColumns.length; c++) {
-        const base = Array.from({ length: R }, (_, r) => plotColumns[c]?.[r] ?? null);
-        plotColumns[c] = base.concat(none(extra));
-      }
-      plotColumns[xIndex] = plotColumns[xIndex].slice(0, R).concat(denseCurves.flatMap(([, c]) => c.x));
-      let at = R;
-      for (const [index, c] of denseCurves) {
-        const col = none(R + extra);
-        c.y.forEach((v, k) => { col[at + k] = Number.isFinite(v) ? v : null; });
-        plotColumns[index] = col;
-        at += c.x.length;
-      }
-    }
+    // Overlays become extra plotted columns, styled from their parent series (plot/plotTable.js).
+    const table = plotTable({
+      columns, xIndex, yIndices, overlays, results: full.results, steps,
+      seriesConfig: state.seriesConfig, seriesLabel, t,
+      labelUnit: u.xUnit && u.xUnit !== 'unknown' ? unitSymbol(u.xUnit) : '',
+    });
+    const plotColumns = table.columns;
+    const plotY = table.yIndices;
+    state.overlayConfig = table.overlayConfig;
     onGraficar(plotColumns, xIndex, plotY);
     // Several quantities on one X: offer to stack them.
     updateStackHint({
@@ -2345,18 +2282,6 @@ export function initUI(procesarFn, graficarFn) {
   }
 }
 
-/** Line style of curves drawn by pipeline steps (markers are separate). */
-const OVERLAY_STYLE = {
-  baseline: 'dashed',
-  fit_total: 'dotted',
-  fit_component: 'dashed',
-  fit_baseline: 'dashdot',
-  tangent: 'dashed',
-  trend: 'solid',
-  trend_band: 'dotted',
-  edge_baseline: 'dashdot',
-  sticks_spectrum: 'dashdot',
-};
 
 /**
  * A small bar on the plot at the pinned point (click on the plot) with

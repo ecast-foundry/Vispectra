@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = '24ff1dd94c1a';
+const VERSION = '89acbcb4861a';
 const SHELL = [
   './',
   'index.html',
@@ -111,6 +111,7 @@ const SHELL = [
   'src/ui/texToolbar.js',
   'src/chem/structures.js',
   'src/ui/history.js',
+  'src/plot/plotTable.js',
   'src/services/config.js',
   'src/services/yaml.js',
   'src/services/recipeSchema.js',

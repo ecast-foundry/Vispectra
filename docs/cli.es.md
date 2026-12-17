@@ -2,7 +2,7 @@
 
 El mismo Vispectra, sin navegador: una receta aplicada a archivos en el
 disco, con los resultados, los avisos y el registro de cada paso
-escritos en una carpeta. Para muchos archivos, para un script, o para
+y la figura, escritos en una carpeta. Para muchos archivos, para un script, o para
 un asistente que trabaja en tu computadora. Nada sale de la computadora.
 
 Necesita [Node.js](https://nodejs.org) 18 o más nuevo y una copia de
@@ -35,6 +35,7 @@ Escribe, en `--out` (por defecto `vispectra-out/`):
 | `run.json` | todo: cómo se leyó cada archivo, las columnas tomadas, las notas, las respuestas tomadas por defecto, resultados, avisos y el registro de cada paso |
 | `<archivo>.md` | el resumen de cada archivo, como **Resultados → Copiar resumen** en la app |
 | `<archivo>.treated.csv` | los datos tratados: X y cada serie |
+| `<archivo>.svg` | la figura, como la exporta la app (con el nombre de `export.name` de la receta, si tiene) |
 
 Lo que la app preguntaría, la línea de comandos lo responde con la
 respuesta propuesta, y lo dice (**tomado por defecto**): la columna X
@@ -43,7 +44,12 @@ coincide, una tabla que hay que girar. Un archivo que no se parece a lo
 que la receta espera (`expect:`) **se deja sin tratar**; `--force` lo
 trata igual.
 
-Opciones: `--out <carpeta>`, `--json` (todo en la salida estándar, para
+La figura la dibuja el mismo código de la app, sobre un SVG propio, con
+el texto medido con las fuentes que trae Vispectra: el mismo dibujo que
+exporta la app, salvo uno o dos píxeles en el ancho de algunos textos.
+`--no-figure` la deja fuera.
+
+Opciones: `--out <carpeta>`, `--no-figure`, `--json` (todo en la salida estándar, para
 un programa), `--force`, `--lang en|es|pt` (por defecto: según `LANG`).
 
 El código de salida es 0 cuando todos los archivos se trataron sin
@@ -63,6 +69,6 @@ leer, las líneas que quedaron fuera.
 
 ## Todavía no
 
-Las figuras (SVG, PDF, PNG) necesitan el navegador por ahora; dibujarlas
-sin él es el siguiente paso. Los YAML de infografía (`vispectra:
+Las figuras en PDF y PNG, y las imágenes dentro de una figura, necesitan
+la app; la línea de comandos dibuja SVG. Los YAML de infografía (`vispectra:
 infographic`) y los archivos comprimidos (`.zip`) los abre la app.

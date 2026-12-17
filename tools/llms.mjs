@@ -327,7 +327,7 @@ axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
 - [Operations](docs/operations.md): every treatment and analysis with its id, parameters and defaults (generated from the code).
 - [Recipe keys](docs/recipe-keys.md): every key of a recipe and the values it takes (generated from the schema).
 - [Recipe JSON Schema](docs/recipe.schema.json): the whole recipe format, machine-readable, for writing and checking recipes.
-- [Command line](docs/cli.md): recipes on files on disk, results as JSON (no figures yet).
+- [Command line](docs/cli.md): recipes on files on disk; results as JSON, the figure as SVG.
 
 ## Making figures
 

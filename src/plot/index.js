@@ -34,10 +34,18 @@ export function turnsBack(points) {
 export function drawPlot(columns, xIndex = 0, yIndices = [1]) {
   const svg = document.getElementById('spectrumSvg');
   if (!svg) return;
+  drawFigure(svg, columns, xIndex, yIndices, { interactive: true });
+}
 
+/**
+ * The figure into `svg`. interactive: the page's own (zoom, hover, editing
+ * on the figure, the range panel); without it, only the drawing (the
+ * command line: plot/headless.js). Returns the render context, or null.
+ */
+export function drawFigure(svg, columns, xIndex = 0, yIndices = [1], { interactive = false } = {}) {
   while (svg.firstChild) svg.removeChild(svg.firstChild);
 
-  const canvas = document.getElementById('plotCanvas');
+  const canvas = interactive ? document.getElementById('plotCanvas') : null;
   if (canvas) {
     const ctx2d = canvas.getContext('2d');
     ctx2d.clearRect(0, 0, canvas.width, canvas.height);
@@ -47,13 +55,13 @@ export function drawPlot(columns, xIndex = 0, yIndices = [1]) {
     state.viewLimits = { minX: null, maxX: null, minY: null, maxY: null };
     state.viewHistory = [{ limits: { minX: null, maxX: null, minY: null, maxY: null }, axis: 'xy' }];
     state.historyIndex = 0;
-    return;
+    return null;
   }
-  if (!yIndices || yIndices.length === 0) return;
+  if (!yIndices || yIndices.length === 0) return null;
 
   const xData = columns[xIndex];
   const ySeries = yIndices.map(i => columns[i]).filter(col => col !== undefined && col !== null);
-  if (ySeries.length === 0) return;
+  if (ySeries.length === 0) return null;
 
   // Error bars: ± a column of the file, per series (state.errorValues,
   // set by the UI only where they still apply to the plotted values).
@@ -94,7 +102,7 @@ export function drawPlot(columns, xIndex = 0, yIndices = [1]) {
     dataPoints.push(point);
   }
 
-  if (dataPoints.length === 0) return;
+  if (dataPoints.length === 0) return null;
   // X that goes and comes back: the lines are drawn in the order of the rows.
   const pathPoints = turnsBack(dataPoints) ? Object.assign([...dataPoints], { inRowOrder: true }) : null;
   dataPoints.sort((a, b) => a.x - b.x);
@@ -110,11 +118,12 @@ export function drawPlot(columns, xIndex = 0, yIndices = [1]) {
   // Several Y over one X (plot/stack.js): each segment drawn on its own.
   if (resolveStack(state.graphConfig.stack).enabled && yIndices.length > 1) {
     const ctx = drawStacked(svg, dataPoints, ySeries, yIndices, baseWidth, baseHeight, defaultMargin);
-    if (ctx) updateRangePanel(ctx);
-    return;
+    if (ctx && interactive) updateRangePanel(ctx);
+    return ctx;
   }
 
   const renderCtx = render(svg, dataPoints, ySeries, state.viewLimits, defaultMargin, baseWidth, baseHeight, yIndices, { pathPoints });
+  if (!interactive) return renderCtx;
 
   // Update range panel
   updateRangePanel(renderCtx);
@@ -138,6 +147,7 @@ export function drawPlot(columns, xIndex = 0, yIndices = [1]) {
 
   // Figure mode: titles, legend and curves edited on the figure itself.
   attachDirectEdit({ svg, margin: renderCtx.margin, plotWidth: renderCtx.plotWidth, plotHeight: renderCtx.plotHeight });
+  return renderCtx;
 }
 
 /**

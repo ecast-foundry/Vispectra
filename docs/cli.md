@@ -2,7 +2,7 @@
 
 The same Vispectra, without the browser: a recipe applied to files on
 disk, with the results, the warnings and the record of each step
-written to a folder. For many files, for a script, or for an assistant
+and the figure written to a folder. For many files, for a script, or for an assistant
 that works on your computer. Nothing leaves the computer.
 
 It needs [Node.js](https://nodejs.org) 18 or newer and a copy of
@@ -35,6 +35,7 @@ It writes, in `--out` (default `vispectra-out/`):
 | `run.json` | everything: how each file was read, the columns taken, the notes, the answers taken by default, results, warnings, and the record of each step |
 | `<file>.md` | the summary of each file, as **Results → Copy summary** in the app |
 | `<file>.treated.csv` | the treated data: X and each series |
+| `<file>.svg` | the figure, as the app exports it (named by the recipe's `export.name`, if it has one) |
 
 What the app would ask, the command line answers with the proposed
 answer, and says so (**taken by default**): the X column when the
@@ -42,7 +43,12 @@ recipe's pattern finds none, Y when nothing matches, a table that needs
 turning. A file that does not look like what the recipe was written for
 (`expect:`) is **left untreated**; `--force` treats it anyway.
 
-Options: `--out <folder>`, `--json` (everything on the standard output,
+The figure is drawn by the app's own code, on a small SVG of its own,
+with the text measured from the fonts Vispectra carries: the same
+drawing as the app's export, up to a pixel or two in the width of some
+texts. `--no-figure` leaves it out.
+
+Options: `--out <folder>`, `--no-figure`, `--json` (everything on the standard output,
 for a program), `--force`, `--lang en|es|pt` (default: from `LANG`).
 
 The exit code is 0 when every file was treated without errors, 1 when
@@ -61,6 +67,6 @@ left out.
 
 ## Not yet
 
-Figures (SVG, PDF, PNG) need the browser today; drawing them without it
-is the next step. Infographic YAMLs (`vispectra: infographic`) and
+PDF and PNG figures, and pictures inside a figure, need the app; the
+command line draws SVG. Infographic YAMLs (`vispectra: infographic`) and
 archives (`.zip`) are opened by the app.
