@@ -2539,3 +2539,5 @@ body.is-picking #spectrumSvg { cursor: copy; }
 .page-tools .sci-btn-icon[aria-pressed="true"] { background: var(--c-surface); border-color: var(--c-link); }
 .page-blocks__item.is-also { border-color: var(--c-link); border-style: dashed; }
 .page-block__outline.is-also { stroke: #2f6fde; stroke-opacity: 1; stroke-dasharray: 8 4; stroke-width: 2; }
+.page-cols { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 0.82rem; }
+.page-cols__item { display: inline-flex; align-items: center; gap: 2px; }

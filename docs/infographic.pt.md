@@ -108,7 +108,11 @@ logo e o QR ficam como estavam.
   - uma imagem (inteira ou preenchendo sua caixa, com legenda e texto
     alternativo);
   - um painel, ou todos os painéis como o mosaico;
-  - um número-chave;
+  - uma tabela: escrita (uma linha por linha, células separadas por `|`,
+    ou colada de uma planilha), ou tirada dos resultados de um painel
+    (picos, os parâmetros ou componentes de um ajuste): você escolhe as
+    colunas e quantas linhas, os valores vêm ± seu erro padrão, e ela é
+    redesenhada com o painel;
   - um QR;
   - uma forma (caixa, linha, divisor).
 

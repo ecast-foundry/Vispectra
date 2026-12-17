@@ -43,6 +43,7 @@
 
 import { richTextMarkup, wrapText, plainText, svgParts, scopeIds } from './mosaic.js';
 import { escapeHtml as esc } from '../util/text.js';
+import { formatNumber, unitSymbol, isEstimate } from './numberFormat.js';
 
 export const MM_TO_PX = 96 / 25.4;
 export const PT_TO_MM = 25.4 / 72;
@@ -96,7 +97,7 @@ export const PAGE_FORMATS = {
 export const PAGE_FORMAT_IDS = [...Object.keys(PAGE_FORMATS), 'custom'];
 
 export const TEXT_STYLES = ['title', 'subtitle', 'heading', 'body', 'caption', 'label', 'key'];
-export const BLOCK_TYPES = ['text', 'picture', 'panel', 'mosaic', 'key', 'qr', 'shape'];
+export const BLOCK_TYPES = ['text', 'picture', 'panel', 'mosaic', 'key', 'table', 'qr', 'shape'];
 
 /** Text sizes (pt) that read at the page's size: a poster from 1–2 m, a sheet in the hand. */
 function themeSizes(shortSide) {
@@ -242,15 +243,69 @@ export function flattenResults(results = [], seriesOf = (c) => (c === null || c 
   return out;
 }
 
-/** A value with its standard error, both rounded to the error's first significant digits (2 when it starts with 1). */
+/** A value with its standard error, as the Results panel writes it (services/numberFormat.js). */
 export function formatEstimate(value, stderr = null) {
-  if (!Number.isFinite(value)) return '—';
-  if (!(stderr > 0)) return String(Number(value.toPrecision(4)));
-  const mag = Math.floor(Math.log10(stderr));
-  const lead = Math.floor(stderr / 10 ** mag);
-  const dec = Math.max(0, -(mag - (lead === 1 ? 1 : 0)));
-  if (dec > 12 || Math.abs(value) >= 1e6) return `${value.toExponential(2)} ± ${stderr.toExponential(1)}`;
-  return `${value.toFixed(dec)} ± ${stderr.toFixed(dec)}`;
+  return formatNumber(value, stderr);
+}
+
+/**
+ * The tables among a panel's results (peaks, a fit's components…), each
+ * { op, step, column, series, key, columns, rows } with rows as objects.
+ */
+export function resultTables(results = [], seriesOf = (c) => (c === null || c === undefined ? '' : `Col ${c}`)) {
+  const out = [];
+  const cellOk = (v) => typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean' || isEstimate(v);
+  for (const r of results) {
+    for (const [key, v] of Object.entries(r?.result?.values || {})) {
+      if (!Array.isArray(v) || !v.length || !isObj(v[0])) continue;
+      const columns = [];
+      for (const row of v) for (const [c, x] of Object.entries(row)) if (cellOk(x) && !columns.includes(c)) columns.push(c);
+      if (!columns.length) continue;
+      // A column with its twin `<name>_se` (or `<name>_stderr`): one value ± its error.
+      const twin = (c) => [`${c}_se`, `${c}_stderr`].find((q) => columns.includes(q));
+      const paired = new Set(columns.filter((c) => twin(c) && v.some((row) => typeof row[c] === 'number')).map(twin));
+      const rows = v.map((row) => Object.fromEntries(columns.filter((c) => !paired.has(c) && cellOk(row[c])).map((c) => {
+        if (isEstimate(row[c])) return [c, { value: row[c].value, stderr: row[c].stderr, unit: row[c].unit || null }];
+        const tw = twin(c);
+        if (tw && paired.has(tw) && typeof row[c] === 'number') return [c, { value: row[c], stderr: Number.isFinite(row[tw]) ? row[tw] : null, unit: null }];
+        return [c, row[c]];
+      })));
+      for (const q of paired) columns.splice(columns.indexOf(q), 1);
+      out.push({ op: r.op, step: r.step, column: r.column ?? null, series: seriesOf(r.column), key, columns, rows, xUnit: r.result.xUnit || null });
+    }
+  }
+  return out;
+}
+
+/** The table a table block is bound to (from: { panel, op, key, series }), or null. */
+export function boundTable(from, panelTables = []) {
+  if (!isObj(from) || !from.key) return null;
+  const list = panelTables[Math.max(1, Math.round(Number(from.panel) || 1)) - 1] || [];
+  return list.find((r) => r.key === from.key && (!from.op || r.op === from.op) && (!from.series || r.series === from.series)) || null;
+}
+
+/**
+ * The cells of a table block: { header, rows, more } (strings). Bound to a
+ * result table: its chosen columns (default the first four) and up to
+ * max_rows rows; typed: `text`, one row per line, cells split by | or a
+ * tab, the first line the header.
+ */
+export function tableCells(b, { panelTables = [], label = (k) => k } = {}) {
+  if (isObj(b.from)) {
+    const tb = boundTable(b.from, panelTables);
+    if (!tb) return null;
+    const cols = (Array.isArray(b.columns) && b.columns.length ? b.columns.filter((c) => tb.columns.includes(c)) : tb.columns.slice(0, 4));
+    // Positions along X (a peak's x, its bases, a band's centre) in the X unit.
+    const X_COLS = new Set(['x', 'left_base', 'right_base', 'center', 'centre', 'position']);
+    const unitOf = (c) => { const e = tb.rows.find((r) => isEstimate(r[c]) && r[c].unit); return e ? unitSymbol(e[c].unit) : (X_COLS.has(c) && tb.xUnit ? unitSymbol(tb.xUnit) : ''); };
+    const header = cols.map((c) => { const u = unitOf(c); return `${label(c)}${u ? ` (${u})` : ''}`; });
+    const max = Math.max(1, Math.round(finite(b.max_rows, 12)));
+    const cell = (v) => (isEstimate(v) ? formatNumber(v.value, v.stderr) : typeof v === 'number' ? formatNumber(v) : v === undefined || v === null ? '' : String(v));
+    return { header, rows: tb.rows.slice(0, max).map((r) => cols.map((c) => cell(r[c]))), more: Math.max(0, tb.rows.length - max) };
+  }
+  const lines = String(b.text ?? '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.split(/\s*[|\t]\s*/));
+  if (!lines.length) return { header: [], rows: [], more: 0 };
+  return { header: lines[0], rows: lines.slice(1), more: 0 };
 }
 
 /** The result a key block is bound to (from: { panel, op, key, series }), or null. */
@@ -358,6 +413,9 @@ const FONTS = {
  *   images    { name: { href, width, height } }   pictures of the folder, by file name
  *   qr        (url) => { d, size }   the QR's path (services/qr.js), or null
  *   panelResults  [[flattenResults…]]   each panel's results, for key blocks bound to them
+ *   panelTables   [[resultTables…]]     each panel's result tables, for table blocks
+ *   label     (key) => text          a result's name (table headers)
+ *   moreRows  (n) => text            "and n more" under a cut table
  *   measure   (text, px) => width
  *   fontStack (font) => CSS font-family
  *   contentHeight  mm, for a page whose height is free (a journal figure)
@@ -527,6 +585,50 @@ export function renderPage(rawPage, ctx = {}) {
       let yy = Y(inner.y) + Math.max(0, (L(inner.h) - blockH) / 2);
       if (b.label) { g.push(`<text x="${num(cx)}" y="${num(yy + lPx)}" text-anchor="middle" font-size="${num(lPx)}px" font-family="${esc(font)}" fill="${page.theme.text}">${richTextMarkup(String(b.label), { subscripts: true })}</text>`); yy += lPx * 1.4; }
       g.push(`<text x="${num(cx)}" y="${num(yy + vPx * 0.9)}" text-anchor="middle" font-size="${num(vPx)}px" font-family="${esc(font)}" font-weight="bold" fill="${HEX.test(b.color || '') ? b.color : page.theme.accent}">${richTextMarkup(value, { subscripts: true })}</text>`);
+    } else if (b.type === 'table') {
+      // A table as in a paper: rules above and below the header and at the end,
+      // numbers to the right; the text shrinks to fit the box (and is checked).
+      const cells = tableCells(b, { panelTables: ctx.panelTables, label: ctx.label });
+      if (!cells) say('PAGE_TABLE_UNBOUND', { key: b.from?.key || '', panel: b.from?.panel || 1 }, 'error');
+      else if (cells.header.length || cells.rows.length) {
+        const ncol = Math.max(cells.header.length, ...cells.rows.map((r) => r.length));
+        const all = [cells.header, ...cells.rows];
+        const numeric = Array.from({ length: ncol }, (_, c) => cells.rows.length > 0 && cells.rows.every((r) => !r[c] || /^[−\-+(]?[\d.]/.test(r[c])));
+        let fPx = ptPx(finite(b.size, page.theme.styles.body.size));
+        const pad = 1; // em between columns
+        const widthAt = (f) => Array.from({ length: ncol }, (_, c) => Math.max(...all.map((r, k) => measure(plainText(r[c] || ''), f) * (k === 0 ? 1.08 : 1))) + pad * f);
+        const nLines = all.length + (cells.more ? 1 : 0);
+        const W0 = widthAt(fPx).reduce((a, v) => a + v, 0);
+        const H0 = nLines * fPx * 1.5 + fPx * 0.6;
+        const shrink = Math.min(1, L(inner.w) / W0, L(inner.h) / H0);
+        fPx *= shrink;
+        const pt = Math.round((fPx * 72) / 96 * 10) / 10;
+        if (pt < minPt) say('PAGE_TEXT_SMALL', { size: pt, min: minPt });
+        const widths = widthAt(fPx);
+        const total = widths.reduce((a, v) => a + v, 0);
+        let x0 = X(inner.x) + (L(inner.w) - total) / 2;
+        const lineH = fPx * 1.5;
+        let yy = Y(inner.y) + fPx * 0.3;
+        const ink = HEX.test(b.color || '') ? b.color : page.theme.text;
+        const rule = (y, w) => g.push(`<rect x="${num(x0)}" y="${num(y)}" width="${num(total)}" height="${num(w)}" fill="${ink}"/>`);
+        const thick = Math.max(0.8, fPx * 0.08), thin = Math.max(0.5, fPx * 0.045);
+        rule(yy, thick);
+        all.forEach((r, k2) => {
+          let xx = x0;
+          const base = yy + lineH * 0.72;
+          for (let c = 0; c < ncol; c++) {
+            const txt = r[c] || '';
+            const right = numeric[c]; // the header over its numbers, too
+            const tx = right ? xx + widths[c] - pad * fPx / 2 : xx + pad * fPx / 2;
+            if (txt) g.push(`<text x="${num(tx)}" y="${num(base)}"${right ? ' text-anchor="end"' : ''} font-size="${num(fPx)}px" font-family="${esc(font)}"${k2 === 0 ? ' font-weight="bold"' : ''} fill="${ink}">${richTextMarkup(txt, { subscripts: true })}</text>`);
+            xx += widths[c];
+          }
+          yy += lineH;
+          if (k2 === 0) rule(yy - lineH * 0.05, thin);
+        });
+        rule(yy + fPx * 0.1, thick);
+        if (cells.more) g.push(`<text x="${num(x0)}" y="${num(yy + fPx * 1.3)}" font-size="${num(fPx * 0.85)}px" font-style="italic" font-family="${esc(font)}" fill="${ink}">${esc(ctx.moreRows ? ctx.moreRows(cells.more) : `+${cells.more}`)}</text>`);
+      }
     } else if (b.type === 'qr') {
       const q = b.url && ctx.qr ? ctx.qr(String(b.url)) : null;
       const cap = b.caption ? String(b.caption) : '';

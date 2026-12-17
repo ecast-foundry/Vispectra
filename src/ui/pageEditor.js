@@ -27,7 +27,7 @@ import { createHistory } from './history.js';
 import { pageTemplate, PAGE_TEMPLATE_IDS, firstResultOf } from '../services/pageTemplates.js';
 
 const KINDS = ['poster', 'sheet', 'slide', 'journal', 'abstract'];
-const ADDABLE = ['text', 'picture', 'panel', 'mosaic', 'key', 'qr', 'shape'];
+const ADDABLE = ['text', 'picture', 'panel', 'mosaic', 'key', 'table', 'qr', 'shape'];
 
 export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, redraw, sizeNow, pictureFromFile, needQr, letter, scalePanelText = async () => 0 }) {
   let selected = null;     // id of the selected block (the first picked)
@@ -96,6 +96,8 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
     el.addEventListener('input', () => { set(el.value); typed(); });
     return el;
   };
+  const resultLabelOf = (k) => (hasTranslation(`sci.result.${k}`) ? t(`sci.result.${k}`) : k);
+  const opName = (op) => (hasTranslation(`sci.op.${op}`) ? t(`sci.op.${op}`) : op);
   const fmtName = (id) => (hasTranslation(`page_format_${id}`) ? t(`page_format_${id}`) : id);
 
   // ── Today's poster → a page ──
@@ -149,12 +151,20 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
   async function addBlock(type) {
     const p = page();
     const g = resolvePage(p).grid;
-    const b = { id: newId(), type, at: { col: 1, row: 1, cols: g.columns, rows: Math.max(1, Math.round(g.rows / 6)) } };
+    // The first rows free below the others (the top, when the page is full).
+    const tall = Math.max(1, Math.round(g.rows / 6));
+    const used = blocks().filter((q) => q.at).reduce((m, q) => Math.max(m, (q.at.row || 1) + (q.at.rows || 1) - 1), 0);
+    const b = { id: newId(), type, at: { col: 1, row: used + tall <= g.rows ? used + 1 : 1, cols: g.columns, rows: tall } };
     if (type === 'text') Object.assign(b, { style: 'body', text: t('page_new_text'), fit: 'shrink' });
     if (type === 'key') Object.assign(b, { label: t('page_new_key_label'), value: '3.21 ± 0.02', unit: 'eV' });
     if (type === 'panel') b.panel = 1;
-    if (type === 'qr') Object.assign(b, { url: get().deposit ? linkFor(PUBLIC_URL, get().deposit) : '', caption: '', at: { col: g.columns, row: 1, cols: 1, rows: 2 } });
+    if (type === 'qr') Object.assign(b, { url: get().deposit ? linkFor(PUBLIC_URL, get().deposit) : '', caption: '', at: { ...b.at, col: g.columns, cols: 1, rows: Math.min(2, b.at.rows) } });
     if (type === 'shape') Object.assign(b, { shape: 'divider', width: 1 });
+    if (type === 'table') {
+      // The first result table of the panels, or one to type.
+      const first = get().panels.flatMap((p, k) => (p.tables || []).map((tb) => ({ panel: k + 1, op: tb.op, key: tb.key, ...(tb.series ? { series: tb.series } : {}) })))[0];
+      Object.assign(b, first ? { from: first, max_rows: 10 } : { text: t('page_new_table') });
+    }
     if (type === 'picture') {
       const f = await pickFile();
       if (!f) return;
@@ -368,7 +378,8 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
   function blockLabel(b, i) {
     const what = b.type === 'text' ? String(b.text || '').split('\n')[0].slice(0, 24)
       : b.type === 'picture' ? b.src || '' : b.type === 'panel' ? letter(Math.max(1, Number(b.panel) || 1) - 1)
-        : b.type === 'key' ? `${b.value ?? ''} ${b.unit ?? ''}` : b.type === 'qr' ? b.url || '' : '';
+        : b.type === 'key' ? `${b.value ?? ''} ${b.unit ?? ''}` : b.type === 'qr' ? b.url || ''
+          : b.type === 'table' ? (b.from ? `${letter((b.from.panel || 1) - 1)} ${resultLabelOf(b.from.key)}` : String(b.text || '').split('\n')[0].slice(0, 24)) : '';
     return `${i + 1}. ${t(`page_block_${b.type}`)}${what ? ` · ${what}` : ''}`;
   }
 
@@ -489,6 +500,44 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
       out.push(row(t('page_key_label'), textIn(b.label, (v) => { b.label = v; })),
         h('div', { class: 'field-pair' }, b.from ? null : row(t('page_key_value'), textIn(b.value, (v) => { b.value = v; })), row(t('page_key_unit'), textIn(b.unit, (v) => { b.unit = v; }, { placeholder: b.from ? t('page_key_unit_auto') : '' }))),
         h('div', { class: 'sci-note' }, t(b.from ? 'page_key_bound_help' : (opts.length ? 'page_key_help' : 'page_key_none'))));
+    }
+    if (b.type === 'table') {
+      const opts = [];
+      get().panels.forEach((p, k) => (p.tables || []).forEach((tb) => opts.push({ panel: k + 1, tb })));
+      const keyOf = (o) => JSON.stringify([o.panel, o.tb.op, o.tb.key, o.tb.series || '']);
+      const src = h('select', {}, h('option', { value: '' }, t('page_table_typed')),
+        ...opts.map((o) => h('option', { value: keyOf(o) }, `${letter(o.panel - 1)} ${opName(o.tb.op)} · ${resultLabelOf(o.tb.key)}${o.tb.series ? ` · ${o.tb.series}` : ''} (${t('page_table_rows_n', { n: o.tb.rows.length })})`)));
+      src.value = b.from ? JSON.stringify([b.from.panel || 1, b.from.op || '', b.from.key, b.from.series || '']) : '';
+      src.addEventListener('change', () => {
+        if (!src.value) { delete b.from; delete b.columns; if (!b.text) b.text = t('page_new_table'); }
+        else { const [panel, op, key, series] = JSON.parse(src.value); b.from = { panel, op, key, ...(series ? { series } : {}) }; delete b.columns; }
+        changed();
+      });
+      out.push(row(t('page_table_source'), src));
+      const bound = b.from ? opts.find((o) => keyOf(o) === src.value) : null;
+      if (bound) {
+        // Which columns, in the table's order; the first four when none is chosen.
+        const chosen = Array.isArray(b.columns) && b.columns.length ? b.columns : bound.tb.columns.slice(0, 4);
+        out.push(h('div', { class: 'info-field' }, h('span', {}, t('page_table_columns')),
+          h('div', { class: 'page-cols' }, ...bound.tb.columns.map((c) => {
+            const box = h('input', { type: 'checkbox' });
+            box.checked = chosen.includes(c);
+            box.addEventListener('change', () => {
+              const next = bound.tb.columns.filter((q) => (q === c ? box.checked : chosen.includes(q)));
+              b.columns = next.length ? next : [c];
+              changed();
+            });
+            return h('label', { class: 'page-cols__item' }, box, ` ${resultLabelOf(c)}`);
+          }))),
+          row(t('page_table_max_rows'), num(b.max_rows ?? 12, (v) => { b.max_rows = v ?? 12; }, { min: 1, max: 200 })),
+          h('div', { class: 'sci-note' }, t('page_table_bound_help')));
+      } else if (b.from) {
+        out.push(h('div', { class: 'sci-note' }, t('page_table_gone')));
+      } else {
+        out.push(h('div', { class: 'info-field' }, h('span', {}, t('page_table_text')), textIn(b.text, (v) => { b.text = v; }, { area: true, rows: 6 })),
+          h('div', { class: 'sci-note' }, t('page_table_text_help')));
+      }
+      out.push(row(t('page_size_pt'), num(b.size ?? null, (v) => { if (v === null) delete b.size; else b.size = v; }, { min: 3, max: 200, step: 0.5, placeholder: String(P.theme.styles.body.size) })));
     }
     if (b.type === 'qr') {
       out.push(row(t('page_qr_url'), textIn(b.url, (v) => { b.url = v; }, { placeholder: 'https://…' })), row(t('page_caption'), textIn(b.caption, (v) => { b.caption = v; })));

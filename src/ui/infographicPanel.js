@@ -40,6 +40,7 @@ import { h, downloadBlob, SVG_NS } from '../util/dom.js';
 import { loadQrLib, qrMatrix, qrPath, PUBLIC_URL } from '../services/qr.js';
 import { linkFor, cleanDoi } from '../services/link.js';
 import { renderPage, resolvePage } from '../services/page.js';
+import { resultLabel } from './resultsPanel.js';
 import { initPageEditor } from './pageEditor.js';
 import { zenodoId } from '../services/remote.js';
 
@@ -234,6 +235,9 @@ export function initInfographicPanel(hooks = {}) {
         contentHeight,
         panels: m.panels.map((p) => p.svg),
         panelResults: m.panels.map((p) => p.results || []),
+        panelTables: m.panels.map((p) => p.tables || []),
+        label: (key) => resultLabel(key),
+        moreRows: (n) => t('page_table_more', { n }),
         mosaic: plain.svg,
         images: m.pictures || {},
         qr: qrLib ? (url) => qrPath(qrMatrix(qrLib, url), 4) : null,

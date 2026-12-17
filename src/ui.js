@@ -72,7 +72,7 @@ import { setDirectEditHooks } from './plot/directEdit.js';
 import { initPhonePanel } from './ui/phonePanel.js';
 import { initHelpCard, helpDocShown } from './ui/helpCard.js';
 import { initAuditPanel } from './ui/auditPanel.js';
-import { flattenResults } from './services/page.js';
+import { flattenResults, resultTables } from './services/page.js';
 import { observeTexFields } from './ui/texToolbar.js';
 import { loadChem } from './chem/structures.js';
 import { createHistory, historySnapshot } from './ui/history.js';
@@ -2118,6 +2118,7 @@ export function initUI(procesarFn, graficarFn) {
         entries: (state.lastLegendEntries || []).map((e) => ({ ...e })),
         // Its results (value ± error), for the page's key numbers bound to them.
         results: lastRun ? flattenResults(lastRun.full.results, (c) => (c === null || c === undefined ? '' : seriesLabel(c))) : [],
+        tables: lastRun ? resultTables(lastRun.full.results, (c) => (c === null || c === undefined ? '' : seriesLabel(c))) : [],
         samples: [...new Set(getActiveYIndices().map((i) => state.seriesConfig[i]?.linkedSample).filter(Boolean))],
       };
       panel.svgBare = panel.svg;

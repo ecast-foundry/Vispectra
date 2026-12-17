@@ -42,6 +42,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rounds. The shared legend follows the panels' own legend size.
 - **Block tools on the page:** duplicate (Ctrl+D), lock, and align to the
   edges or the centre of the content area.
+- **Tables on the page.** Typed (cells split by `|`, or pasted from a
+  spreadsheet), or bound to a panel's result table (peaks, a fit's
+  parameters or components): chosen columns and rows, values ± their
+  error, positions in the X unit, a value and its `_se` joined, redrawn
+  with the panel. Drawn as in a paper (rules, numbers to the right),
+  shrunk to fit and checked. Each panel keeps its result tables.
+- Key numbers and tables write values as the Results panel does (the
+  error to 2 significant figures), from one shared formatter.
+- A new block goes to the first free rows below the others.
 - **Several blocks at once.** Shift+click picks more blocks; they move,
   nudge and are removed together, align to their common box, distribute
   evenly (their centres when they overlap), and take the first one's

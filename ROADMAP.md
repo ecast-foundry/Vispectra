@@ -808,7 +808,7 @@ assistant can write a poster too, Area 6), and it works offline.
 - [x] **Key number**: one big result bound to the analysis ("E_g =
       3.21 ± 0.02 eV"), redrawn when the data change (the summary's
       results, Area 6).
-- [ ] **Table**: typed, or from results (peaks, a model comparison).
+- [x] **Table**: typed, or from results (peaks, a model comparison).
 - [ ] **Chemical structure** (SMILES/InChI, as in annotations),
       **equation**, **QR** (any link, not only the data's).
 - [ ] **Authors and affiliations** with superscripts, ORCID, contact;

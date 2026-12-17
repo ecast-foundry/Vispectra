@@ -110,7 +110,11 @@ notas, el logo y el QR se conservan como estaban.
   - una imagen (completa o llenando su caja, con pie y texto
     alternativo);
   - un panel, o todos los paneles como el mosaico;
-  - un número clave;
+  - una tabla: escrita (una fila por línea, celdas separadas por `|`, o
+    pegada de una hoja de cálculo), o tomada de los resultados de un panel
+    (picos, los parámetros o componentes de un ajuste): eliges las
+    columnas y cuántas filas, los valores llevan ± su error estándar, y se
+    redibuja con el panel;
   - un QR;
   - una forma (caja, línea, divisor).
 

@@ -2113,6 +2113,10 @@ and the QR are kept as they were.
   - a picture (whole or filling its box, with a caption and alt text);
   - one panel, or all panels as the mosaic;
   - a key number;
+  - a table: typed (one row per line, cells split by `|`, or pasted from
+    a spreadsheet), or taken from a panel's results (peaks, a fit's
+    parameters or components): you pick the columns and how many rows,
+    values come ± their standard error, and it is redrawn with the panel;
   - a QR;
   - a shape (box, line, divider).
 
@@ -2172,6 +2176,7 @@ page:
     - {type: text, style: title, text: "Nitrogen-doped TiO_2", at: {col: 1, row: 1, cols: 3, rows: 2}}
     - {type: mosaic, at: {col: 1, row: 3, cols: 3, rows: 14}}
     - {type: key, label: "E_g (N-TiO_2)", from: {panel: 2, op: bandgap.tauc, key: band_gap, series: N-TiO2}, at: {col: 1, row: 17, cols: 1, rows: 3}}
+    - {type: table, from: {panel: 1, op: peaks.find, key: peaks}, columns: [x, height, fwhm], max_rows: 6, at: {col: 2, row: 17, cols: 2, rows: 5}}
     - {type: picture, src: logo.png, alt: "Lab logo", at: {col: 3, row: 22, cols: 1, rows: 3}}
 ```
 

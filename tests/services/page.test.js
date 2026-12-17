@@ -84,9 +84,7 @@ test("today's poster becomes blocks: title, mosaic, notes, footer, QR", () => {
 
 test('a key number bound to a panel result: value ± error rounded to the error, redrawn with new results', async () => {
   const { flattenResults, formatEstimate, boundResult } = await import('../../src/services/page.js');
-  assert.equal(formatEstimate(3.21234, 0.0234), '3.21 ± 0.02');
-  assert.equal(formatEstimate(3.21234, 0.0134), '3.212 ± 0.013');
-  assert.equal(formatEstimate(3.21234, 0.234), '3.2 ± 0.2');
+  assert.equal(formatEstimate(3.21234, 0.0234), '3.212 ± 0.023', 'as the Results panel: the error to 2 figures');
   assert.equal(formatEstimate(1234.5, 12), '1235 ± 12');
   assert.equal(formatEstimate(2.5), '2.5');
   const results = flattenResults([{ op: 'bandgap.tauc', step: 1, column: 2, result: { values: { band_gap: { value: 2.931, stderr: 0.014, unit: 'eV' }, r2: 0.998, points: [1, 2] } } }], (c) => `S${c}`);
@@ -96,7 +94,7 @@ test('a key number bound to a panel result: value ± error rounded to the error,
   const page = { format: 'a4', blocks: [{ type: 'key', from, label: 'E_g', at: { col: 1, row: 1, cols: 3, rows: 3 } }] };
   assert.match(renderPage(page, { panelResults: [results] }).svg, /2\.931 ± 0\.014 eV/);
   const moved = flattenResults([{ op: 'bandgap.tauc', column: 2, result: { values: { band_gap: { value: 3.05, stderr: 0.02, unit: 'eV' } } } }], (c) => `S${c}`);
-  assert.match(renderPage(page, { panelResults: [moved] }).svg, /3\.05 ± 0\.02 eV/);
+  assert.match(renderPage(page, { panelResults: [moved] }).svg, /3\.050 ± 0\.020 eV/);
   assert.ok(renderPage(page, { panelResults: [[]] }).problems.some((q) => q.code === 'PAGE_KEY_UNBOUND'));
 });
 
@@ -115,4 +113,29 @@ test('page templates: each draws without errors, keeps the title, binds its key 
     if (page.blocks.some((b) => b.type === 'key')) assert.match(r.svg, /2\.900 ± 0\.010|2\.90 ± 0\.01/, id);
     if (id.startsWith('poster')) assert.match(r.svg, /My title/, id);
   }
+});
+
+test('a table block: from a panel result table (chosen columns, rows cut, values ± error) or typed', async () => {
+  const { resultTables, tableCells } = await import('../../src/services/page.js');
+  const results = [{ op: 'peaks.find', column: 1, result: { xUnit: 'deg2theta', values: { count: 3, peaks: [
+    { x: 25.31, height: 3.2, fwhm: { value: 0.412, stderr: 0.013, unit: 'deg2theta' }, area: 10 },
+    { x: 37.8, height: 1.1, fwhm: { value: 0.5, stderr: 0.05, unit: 'deg2theta' }, area: 4 },
+    { x: 48.05, height: 1.4, fwhm: { value: 0.47, stderr: 0.02, unit: 'deg2theta' }, area: 5 },
+  ] } } }];
+  const tables = resultTables(results, (c) => `S${c}`);
+  assert.equal(tables.length, 1);
+  assert.deepEqual(tables[0].columns, ['x', 'height', 'fwhm', 'area']);
+  const cells = tableCells({ from: { panel: 1, op: 'peaks.find', key: 'peaks' }, columns: ['x', 'fwhm'], max_rows: 2 }, { panelTables: [tables], label: (k) => k.toUpperCase() });
+  assert.deepEqual(cells.header, ['X (°2θ)', 'FWHM (°2θ)']);
+  assert.deepEqual(cells.rows, [['25.31', '0.412 ± 0.013'], ['37.8', '0.500 ± 0.050']]);
+  assert.equal(cells.more, 1);
+  const fit = resultTables([{ op: 'fit.trend', column: 2, result: { values: { parameters: [{ name: 'a', value: 0.93957, value_se: 0.0035706 }] } } }]);
+  assert.deepEqual(fit[0].columns, ['name', 'value'], 'value_se joins value');
+  assert.deepEqual(tableCells({ from: { panel: 1, key: 'parameters' } }, { panelTables: [fit] }).rows, [['a', '0.9396 ± 0.0036']]);
+  const typed = tableCells({ text: 'A | B\n1 | 2\n3\t4' });
+  assert.deepEqual(typed, { header: ['A', 'B'], rows: [['1', '2'], ['3', '4']], more: 0 });
+  const page = { format: 'a4', blocks: [{ type: 'table', from: { panel: 1, key: 'peaks' }, at: { col: 1, row: 1, cols: 3, rows: 4 } }] };
+  const r = renderPage(page, { panelTables: [tables] });
+  assert.match(r.svg, /0\.412 ± 0\.013/);
+  assert.ok(renderPage(page, { panelTables: [[]] }).problems.some((q) => q.code === 'PAGE_TABLE_UNBOUND'));
 });

@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = '198e4c669543';
+const VERSION = '3f1e0e580b07';
 const SHELL = [
   './',
   'index.html',
@@ -147,6 +147,7 @@ const SHELL = [
   'src/science/optical/axes.js',
   'src/ui/stageOrder.js',
   'src/plot/richText.js',
+  'src/services/numberFormat.js',
   'src/services/batch.js',
   'src/services/filenameMeta.js',
   'src/ui/controls.js',
