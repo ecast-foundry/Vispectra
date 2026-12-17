@@ -239,7 +239,7 @@ function twoSpeciesBands(D, x) {
   return [band(lo, rMin), band(rMax, hi)];
 }
 
-export function mcrAls(whole, p = {}) {
+export function mcrAls(whole, p = {}, audit = null) {
   const op = 'series.mcr_als';
   const series = seriesInRange(whole, p.range);
   const m = series.Y.length, n = series.x.length;
@@ -253,6 +253,10 @@ export function mcrAls(whole, p = {}) {
   const uni = p.unimodal === true;
   const maxIter = p.max_iter ?? 200;
   const { picked, C0 } = purestSpectra(D, k);
+  const r6 = (q) => (Number.isFinite(q) ? Number(Number(q).toPrecision(6)) : null);
+  // Where it starts: the purest variables (the X where one species stands most alone).
+  audit?.note('AUDIT_MCR_START', { components: k, at: picked.map((j) => r6(series.x[j])), spectra: m, points: n });
+  const path = [];
   let C = C0, S = solveS(D, C, nonneg);
   const norm = () => {
     S.forEach((s, a) => {
@@ -271,6 +275,7 @@ export function mcrAls(whole, p = {}) {
     S = solveS(D, C, nonneg);
     if (!closure) norm();
     const now = 100 * Math.sqrt(residualSS(D, C, S) / tss);
+    path.push(now);
     if (Math.abs(lof - now) < 1e-4 * Math.max(now, 1e-9)) { lof = now; converged = true; break; }
     lof = now;
   }
@@ -278,6 +283,11 @@ export function mcrAls(whole, p = {}) {
   const { values: sv } = singularValues(D);
   const pcaSS = Math.max(0, tss - sv.slice(0, k).reduce((s, v) => s + v * v, 0));
   const lofPca = 100 * Math.sqrt(pcaSS / tss);
+  // How the lack of fit fell, iteration by iteration (at most 8 of them, first and last kept).
+  const step = Math.max(1, Math.ceil(path.length / 7));
+  const shown = path.filter((_, i) => i % step === 0);
+  if (path.length && shown[shown.length - 1] !== path[path.length - 1]) shown.push(path[path.length - 1]);
+  audit?.note('AUDIT_MCR_DONE', { iterations: path.length, max_iter: maxIter, converged, lof_pct: r6(lof), pca_pct: r6(lofPca), path: shown.map((v) => Number(v.toFixed(3))), constraints: [nonneg && 'non_negative', closure && 'closure', uni && 'unimodal'].filter(Boolean).join(', ') || '—' });
   const diagnostics = [];
   if (!converged) diagnostics.push({ severity: 'warn', code: 'SCI_NOT_CONVERGED', params: { maxIter } });
   if (lof > 2 * lofPca + 0.5) diagnostics.push({ severity: 'warn', code: 'SCI_MCR_CONSTRAINTS_COST', params: { lof: Number(lof.toFixed(2)), pca: Number(lofPca.toFixed(2)) } });
@@ -348,7 +358,7 @@ const MODELS = {
   two_exp: { k: 2, species: 2, conc: ([k1, k2], t) => [Math.exp(-k1 * t), Math.exp(-k2 * t)] },
 };
 
-export function globalFit(whole, p = {}) {
+export function globalFit(whole, p = {}, audit = null) {
   const op = 'series.global_fit';
   const series = seriesInRange(whole, p.range);
   const model = MODELS[p.model ?? 'a_to_b'];
@@ -390,10 +400,13 @@ export function globalFit(whole, p = {}) {
   const sq = (r) => r.reduce((s, v) => s + v * v, 0);
   const cands = nk === 1 ? grid.map((g) => [g]) : grid.flatMap((a, i) => grid.slice(i + 1).map((b) => [a, b]));
   const ranked = cands.map((z) => ({ z, ss: sq(residual(z)) })).sort((u, v) => u.ss - v.ss).slice(0, 3);
+  const r6 = (q) => (Number.isFinite(q) ? Number(Number(q).toPrecision(4)) : null);
+  audit?.note('AUDIT_GLOBAL_GRID', { model: p.model ?? 'a_to_b', candidates: cands.length, kept: ranked.length, from: r6(Math.exp(grid[0])), to: r6(Math.exp(grid[grid.length - 1])), spectra: m, points: m * n });
   let best = null;
   for (const { z } of ranked) {
     let r;
-    try { r = levenbergMarquardt(residual, z, { lower: z.map(() => Math.log(1e-6 / span)), upper: z.map(() => Math.log(1e4 / span)), maxIter: 100 }); } catch { continue; }
+    try { r = levenbergMarquardt(residual, z, { lower: z.map(() => Math.log(1e-6 / span)), upper: z.map(() => Math.log(1e4 / span)), maxIter: 100 }); } catch { audit?.note('AUDIT_GLOBAL_START_FAILED', { from: z.map((q) => r6(Math.exp(q))) }); continue; }
+    audit?.note('AUDIT_GLOBAL_START', { from: z.map((q) => r6(Math.exp(q))), to: r.p.map((q) => r6(Math.exp(q))), rss: r6(r.chi2), iterations: r.iterations, converged: r.converged });
     if (Number.isFinite(r.chi2) && (!best || r.chi2 < best.chi2)) best = r;
   }
   if (!best) throw new ScienceError('SCI_NOT_CONVERGED', { op, maxIter: 100 });

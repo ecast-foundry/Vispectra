@@ -88,14 +88,35 @@ one card per step:
   - Savitzky–Golay: its window in X units, and whether it resampled X;
   - peak finding: its threshold and how it got there, how many
     candidates it found, how many each filter left out;
+  - band fitting: where it started (centres given or found as peaks),
+    how many bands and free parameters, each start tried (skewed
+    profiles), iterations, χ² and reduced χ², and every parameter that
+    ended on a bound, saying whether **your limit** or **the range of the
+    data** put it there;
+  - MCR-ALS: the purest variables it started from, its iterations and how
+    the lack of fit fell, next to PCA's with as many components;
+  - the global fit: the grid of rate constants tried, and each start's
+    result;
+  - Tauc and Urbach: the straight window (given, or the steepest found:
+    how many windows were tried, how many were straight enough, how far
+    it grew) and, for the corrected Tauc, the baseline window;
 - its warnings, its results and how long it took.
+
+Above the steps: **how the file was read** (the reader, the column
+separator and decimal mark, the lines before the data, rows read and
+those that could not be, lines that looked like data and were left out,
+repeated columns merged, spectra in rows turned) and, with a recipe,
+**what the recipe decided** (its columns, highlight, focus, export). This
+shows even before there is a step.
 
 **Copy for an assistant** puts the same record on the clipboard as JSON;
 **Save** writes it to a file (with the change along X). A program driving
 the page in a browser gets it from `window.vispectraAudit()`. Its shape:
 
 ```json
-{ "format": 1, "file": { "name", "rows", "columns", "x", "xUnit", "yQuantity" },
+{ "format": 1, "file": { "name", "rows", "columns", "x", "xUnit", "yQuantity",
+    "reading": { "reader", "separator", "decimal", "header_lines", "rows", "rows_failed", "lines_left_out" } },
+  "recipe": { "name", "columns": { "x", "y" }, "decided": […] },
   "steps": [ { "step": 0, "op": "smooth.savgol", "kind": "transform", "version": 1,
     "params": { "given": { "window": 9 }, "defaults": { "order": 3, "grid": "auto" } },
     "units": { "in": {…}, "out": {…} },

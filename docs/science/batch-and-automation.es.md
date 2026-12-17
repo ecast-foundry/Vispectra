@@ -93,7 +93,27 @@ ficha por paso:
   - Savitzky–Golay: su ventana en unidades de X, y si remuestreó X;
   - la búsqueda de picos: su umbral y de dónde salió, cuántos candidatos
     encontró, cuántos dejó fuera cada filtro;
+  - el ajuste de bandas: de dónde partió (centros dados o hallados como
+    picos), cuántas bandas y parámetros libres, cada arranque probado
+    (perfiles asimétricos), iteraciones, χ² y χ² reducido, y cada
+    parámetro que terminó en un límite, diciendo si lo puso **tu límite**
+    o **el rango de los datos**;
+  - MCR-ALS: las variables más puras de las que partió, sus iteraciones y
+    cómo bajó la falta de ajuste, junto a la de PCA con las mismas
+    componentes;
+  - el ajuste global: la rejilla de constantes probadas y el resultado de
+    cada arranque;
+  - Tauc y Urbach: la ventana recta (dada, o la más empinada encontrada:
+    cuántas ventanas se probaron, cuántas eran suficientemente rectas,
+    cuánto creció) y, en el Tauc corregido, la ventana de la línea base;
 - sus avisos, sus resultados y cuánto tardó.
+
+Encima de los pasos: **cómo se leyó el archivo** (el lector, el separador
+de columnas y la marca decimal, las líneas antes de los datos, las filas
+leídas y las que no se pudieron, las líneas que parecían datos y quedaron
+fuera, las columnas repetidas unidas, los espectros en filas girados) y,
+con una receta, **lo que decidió la receta** (sus columnas, resaltado,
+enfoque, exportación). Se ve aunque todavía no haya pasos.
 
 **Copiar para una IA** pone el mismo registro en el portapapeles como
 JSON; **Guardar** lo escribe en un archivo (con el cambio a lo largo de X).

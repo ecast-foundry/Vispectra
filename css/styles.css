@@ -2563,3 +2563,6 @@ body.is-picking #spectrumSvg { cursor: copy; }
 .page-styles__row { display: grid; grid-template-columns: minmax(0, 1.2fr) 4.2em auto auto 2.2em; gap: 6px; align-items: center; font-size: 0.82rem; }
 .page-styles__row label { display: inline-flex; align-items: center; gap: 1px; }
 .page-styles__head { color: var(--c-text-3); font-size: 0.75rem; }
+.audit__reading { color: var(--c-text-2); }
+.audit__recipe h4 { margin: 6px 0 2px; font-size: 0.85rem; }
+.audit__recipe ul { margin: 0 0 8px; padding-left: 1.2em; font-size: 0.85rem; }

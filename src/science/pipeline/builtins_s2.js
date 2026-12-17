@@ -143,19 +143,21 @@ register({
     range: { type: 'range' },
     max_iter: { type: 'integer', default: 200, min: 1 },
   },
-  run: (s, p) => {
+  run: (s, p, audit) => {
     const diagnostics = [];
     let seeds;
     if (p.centers) {
       seeds = p.centers.map((center) => ({ center, fwhm: p.fwhm_guess }));
+      audit?.note('AUDIT_FIT_SEEDS', { how: 'given', centers: p.centers });
     } else {
       seeds = suggestSeeds(s, p);
+      audit?.note('AUDIT_FIT_SEEDS', { how: 'found', centers: seeds.map((q) => Number(q.center.toPrecision(5))) });
       diagnostics.push({
         severity: 'info', code: 'SCI_COMPONENTS_SUGGESTED',
         params: { param: 'centers', centers: seeds.map((q) => Number(q.center.toPrecision(5))) },
       });
     }
-    const r = deconvolve(s, { ...p, seeds });
+    const r = deconvolve(s, { ...p, seeds }, audit);
     r.diagnostics.unshift(...diagnostics);
     return r;
   },

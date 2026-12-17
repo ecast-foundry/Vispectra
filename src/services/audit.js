@@ -122,3 +122,37 @@ export function auditForAssistant(audit, { withDelta = false } = {}) {
     steps: audit.steps.map((s) => ({ ...s, columns: (s.columns || []).map((c) => ({ ...c, change: strip(c.change) })) })),
   };
 }
+
+/**
+ * How a file was read, for the record's head: the reader (the compiler
+ * for text; a format's own reader), the separator and decimal mark it
+ * settled on, the lines before the data, the rows read and those it
+ * could not, the lines that looked like data and were left out, and
+ * what was done after (spectra in rows turned, duplicate columns
+ * merged). From compile()'s result; `after` from the app.
+ */
+export function readingOf(result, after = {}) {
+  if (!result) return null;
+  const segs = result.segments || [];
+  const res = segs.flatMap((s) => s.resolution || []);
+  const first = String(result.firstRow || '');
+  const hard = first.includes('\t') ? 'tab' : first.includes(';') ? 'semicolon' : /\S\s+\S/.test(first.trim()) && !first.includes(',') ? 'space' : null;
+  const separator = result.format !== 'text' ? null
+    : res.includes('sep') ? (hard ? `${hard}+comma` : 'comma') : hard || (first.includes(',') ? 'comma' : null);
+  const decimal = result.format !== 'text' ? null
+    : res.includes('dec') ? 'comma' : /\d\.\d/.test(first) ? 'point' : null;
+  return {
+    reader: result.format || 'text',
+    status: result.status,
+    ...(separator ? { separator } : {}),
+    ...(decimal ? { decimal } : {}),
+    header_lines: result.body?.start ?? 0,
+    rows: result.totalRows ?? 0,
+    rows_failed: result.failedRows ?? 0,
+    columns: result.numColumns ?? result.columns?.length ?? null,
+    ...(segs.length > 1 ? { formats_in_file: segs.length } : {}),
+    ...(result.looseRows?.length ? { lines_left_out: result.looseRows.length, first_left_out: String(result.looseRows[0].content).slice(0, 80) } : {}),
+    ...(result.units ? { declared: { x: result.units.x ?? result.units.xUnit ?? null, y: result.units.y ?? result.units.yQuantity ?? null } } : {}),
+    ...after,
+  };
+}

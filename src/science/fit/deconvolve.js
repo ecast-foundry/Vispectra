@@ -62,7 +62,7 @@ function windowOf(s, range, op) {
  * @param {object} p  { profile, seeds: [{center, fwhm?}], fix_centers, share_width,
  *                      baseline, range, domain, max_iter }
  */
-export function deconvolve(s, p) {
+export function deconvolve(s, p, audit = null) {
   const op = 'fit.deconvolve';
   const profile = PROFILES[p.profile ?? 'gaussian'];
   if (!profile) throw new ScienceError('SCI_BAD_PARAM', { op, param: 'profile', value: p.profile, expected: Object.keys(PROFILES) });
@@ -251,19 +251,36 @@ export function deconvolve(s, p) {
   // point, so also start from ±2 and keep the lowest χ².
   const skewIdx = names.map((nm, j) => (nm.endsWith('.skew') ? j : -1)).filter((j) => j >= 0);
   const starts = skewIdx.length ? [0, 2, -2] : [0];
+  const r6 = (q) => (Number.isFinite(q) ? Number(Number(q).toPrecision(6)) : null);
+  audit?.note('AUDIT_FIT_SETUP', { components: comps.length, free: names.length, points: n, domain: uUnit, baseline: baselineKind, starts: starts.length });
   let fit = null;
   for (const a0 of starts) {
     const start = p0.slice();
     skewIdx.forEach((j) => { start[j] = a0; });
     const f = levenbergMarquardt(residual, start, { lower, upper, maxIter: p.max_iter ?? 200 });
+    if (starts.length > 1) audit?.note('AUDIT_FIT_START', { skew: a0, chi2: r6(f.chi2), iterations: f.iterations, converged: f.converged });
     if (!fit || f.chi2 < fit.chi2) fit = f;
   }
+  audit?.note('AUDIT_FIT_DONE', { iterations: fit.iterations, max_iter: p.max_iter ?? 200, converged: fit.converged, chi2: r6(fit.chi2), reduced_chi2: r6(fit.chi2 / Math.max(1, n - names.length)) });
   if (!fit.converged) diagnostics.push({ severity: 'warn', code: 'SCI_NOT_CONVERGED', params: { maxIter: p.max_iter ?? 200 } });
   const vec = fit.p;
   const cov = fit.cov;
   // A parameter that ends on the user's limit was set by the limit, not by the data.
   const atLimit = bounded.filter((q) => { const v = vec[q.index], tol = 1e-4 * Math.max(Math.abs(q.hi - q.lo), 1e-12); return Math.abs(v - q.lo) <= tol || Math.abs(v - q.hi) <= tol; });
   if (atLimit.length) diagnostics.push({ severity: 'warn', code: 'SCI_FIT_AT_LIMIT', params: { params: atLimit.map((q) => `${q.component}.${q.name}`).join(', ') } });
+  // Why a parameter ended on a bound: a limit you set, or the edge of what the data allow
+  // (a centre at the window's end, a height at zero, a width as wide as the window).
+  if (audit) {
+    const yours = new Set(bounded.map((q) => q.index));
+    let said = 0;
+    vec.forEach((v, j) => {
+      // Open-ended bounds (±∞) are never reached; the tolerance from the finite span, or from the value.
+      const span = Number.isFinite(upper[j] - lower[j]) ? Math.abs(upper[j] - lower[j]) : Math.abs(v);
+      const tol = 1e-4 * Math.max(span, 1e-12);
+      const side = Number.isFinite(lower[j]) && Math.abs(v - lower[j]) <= tol ? 'lower' : Number.isFinite(upper[j]) && Math.abs(v - upper[j]) <= tol ? 'upper' : null;
+      if (side && said++ < 12) audit.note('AUDIT_FIT_AT_BOUND', { param: names[j], side, value: r6(v), bound: r6(side === 'lower' ? lower[j] : upper[j]), by: yours.has(j) ? 'your_limit' : 'data_range' });
+    });
+  }
   const se = (j) => (cov && cov[j * k + j] >= 0 ? Math.sqrt(cov[j * k + j]) : null);
 
   // ── Components ──

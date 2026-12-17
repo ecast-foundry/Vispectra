@@ -13,11 +13,11 @@ import { ScienceError } from '../core/errors.js';
 import { estimate, makeResult } from '../model/result.js';
 import { energyArrays, linearRegion } from './tauc.js';
 
-export function urbach(s, p = {}) {
+export function urbach(s, p = {}, audit = null) {
   const op = 'optical.urbach';
   const { E, y } = energyArrays(s, op);
   const lnY = Float64Array.from(y, (v) => (v > 0 ? Math.log(v) : NaN));
-  const { fit, suggested } = linearRegion(E, lnY, { min_r2: 0.98, ...p }, op);
+  const { fit, suggested } = linearRegion(E, lnY, { min_r2: 0.98, ...p }, op, 1, audit, 'tail');
   if (!(fit.a > 0)) throw new ScienceError('SCI_NO_LINEAR_REGION', { op, minR2: p.min_r2 ?? 0.98, minPoints: p.min_points ?? 8 });
   const eu = 1 / fit.a;
   const se = Math.sqrt(fit.varA) / (fit.a * fit.a);

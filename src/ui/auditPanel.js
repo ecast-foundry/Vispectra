@@ -46,7 +46,8 @@ function noteText(n) {
   if (n.code === 'AUDIT_REPORT') return t(key, { values: Object.entries(n.params || {}).map(([k, v]) => `${hasTranslation(`sci.audit.report.${k}`) ? t(`sci.audit.report.${k}`) : k}: ${fmt(v)}`).join(' · ') });
   if (hasTranslation(key)) {
     const p = {};
-    for (const [k, v] of Object.entries(n.params || {})) p[k] = fmt(v);
+    // Words the notes use (given, steepest, your_limit…) in the reader's language.
+    for (const [k, v] of Object.entries(n.params || {})) p[k] = typeof v === 'string' && hasTranslation(`sci.audit.word.${v}`) ? t(`sci.audit.word.${v}`) : fmt(v);
     return t(key, p);
   }
   return `${n.code}: ${fmt(n.params)}`;
@@ -179,9 +180,27 @@ export function initAuditPanel(pane, { columnLabel = (i) => `Col ${i}`, context 
         h('button', { type: 'button', class: 'btn-secondary', onclick: save, disabled: !audit }, t('audit_save')),
         status));
     pane.append(head);
-    if (!audit || !audit.steps.length) { pane.append(h('p', { class: 'audit__empty' }, t('audit_empty'))); return; }
     const ctx = context();
     if (ctx.file) pane.append(h('p', { class: 'audit__file' }, t('audit_file', { name: ctx.file.name || '—', rows: ctx.file.rows, columns: ctx.file.columns, x: ctx.file.x ?? '—', units: `${fmt(ctx.file.xUnit)} · ${fmt(ctx.file.yQuantity)}` })));
+    // How the file was read, and what the recipe decided.
+    const rd = ctx.file?.reading;
+    if (rd) {
+      const bits = [t('audit_read_by', { reader: hasTranslation(`audit_reader_${rd.reader}`) ? t(`audit_reader_${rd.reader}`) : rd.reader })];
+      if (rd.separator) bits.push(t('audit_read_sep', { sep: rd.separator.split('+').map((q) => t(`audit_sep_${q}`)).join(' + ') }));
+      if (rd.decimal) bits.push(t(`audit_read_dec_${rd.decimal}`));
+      if (rd.header_lines) bits.push(t('audit_read_header', { n: rd.header_lines }));
+      bits.push(t('audit_read_rows', { n: rd.rows, failed: rd.rows_failed }));
+      if (rd.lines_left_out) bits.push(t('audit_read_left', { n: rd.lines_left_out, first: rd.first_left_out }));
+      if (rd.formats_in_file) bits.push(t('audit_read_formats', { n: rd.formats_in_file }));
+      if (rd.duplicate_columns_merged) bits.push(t('audit_read_dupes', { n: rd.duplicate_columns_merged }));
+      if (rd.layout_note) bits.push(rd.layout_note);
+      pane.append(h('p', { class: 'audit__file audit__reading' }, `${bits.join('; ')}.`));
+    }
+    if (ctx.recipe?.decided?.length) {
+      pane.append(h('div', { class: 'audit__recipe' }, h('h4', {}, t('audit_recipe', { name: ctx.recipe.name })), h('ul', {}, ...ctx.recipe.decided.map((d) => h('li', {}, d)))));
+    }
+    // No steps yet: how the file was read is still worth seeing.
+    if (!audit || !audit.steps.length) { pane.append(h('p', { class: 'audit__empty' }, t('audit_empty'))); return; }
     const ol = h('ol', { class: 'audit__steps' });
     const few = audit.steps.length <= 3;
     audit.steps.forEach((s, k) => ol.append(h('li', {}, stepCard(s, k, few || k === audit.steps.length - 1))));

@@ -42,6 +42,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rounds. The shared legend follows the panels' own legend size.
 - **Block tools on the page:** duplicate (Ctrl+D), lock, and align to the
   edges or the centre of the content area.
+- **The record says more.** Band fitting: where it started, each start,
+  iterations, χ² and reduced χ², and every parameter that ended on a
+  bound (your limit, or the range of the data). MCR-ALS: the purest
+  variables it started from and how the lack of fit fell. The global fit:
+  the grid of rates tried and each start. Tauc and Urbach: the straight
+  window and how it was found. Above the steps, how the file was read
+  (reader, separator, decimal mark, header lines, rows that could not be
+  read, lines left out) and what the recipe decided.
 - **The design workbench, the rest of it.** On a page: text that flows on
   into another block (sections in columns) and numbered lists; equation
   and molecule (SMILES/InChI) blocks; arrows; call-outs pointing at a spot

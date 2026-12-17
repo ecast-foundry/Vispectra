@@ -571,12 +571,13 @@ Rules that do not bend:
       baselines' iterations and convergence, Savitzky–Golay's window in X
       units, the funnel of peak finding), its warnings, results and time.
       As JSON for an assistant (copy, save, `window.vispectraAudit()`).
-  - [ ] Notes from more operations (fits: starts, iterations, χ², why a
+  - [x] Notes from more operations (fits: starts, iterations, χ², why a
         parameter hit its bound; MCR-ALS and global fits: iterations,
         the starts tried; Tauc and Urbach: the window chosen).
-  - [ ] The file reading in the record (parser, delimiter, decimal mark,
+  - [x] The file reading in the record (parser, delimiter, decimal mark,
         header rows, rows left out) and the recipe's decisions (columns
-        chosen, notes, what was left out).
+        chosen, notes, what was left out). (`readingOf` in
+        `services/audit.js`; shown even before there is a step.)
   - [ ] The record in batches and in the CLI/MCP output.
 - [ ] English copies of the example recipes (names, comments, axis titles
       are in Spanish; an assistant copying them carries the Spanish over).

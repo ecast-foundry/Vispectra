@@ -57,3 +57,55 @@ test('helpers: a summary, a change, the defaults of an operation', () => {
   assert.equal(change([1], [1, 2], [1]).resampled, true);
   assert.deepEqual(paramsOf(getOperation('baseline.arpls'), { type: 'baseline.arpls', lambda: 1e4 }).given, { lambda: 1e4 });
 });
+
+test('fits, MCR-ALS, the global fit and the Tauc window say what they decided', async () => {
+  const { auditFor } = await import('../../src/science/pipeline/runner.js');
+  const { createSeries } = await import('../../src/science/model/series.js');
+  const { mcrAls, globalFit } = await import('../../src/science/series/multivariate.js');
+  // Band fitting: the seeds, the run, and a width that stopped on the limit you set.
+  const r = applyPipelineDetailed([x, y], 0, [1], [
+    { type: 'baseline.arpls' },
+    { type: 'fit.deconvolve', centers: [450, 620], fwhm_guess: 30, fwhm_range: [10, 35], domain: 'native' },
+  ], { xUnit: 'nm', yQuantity: 'absorbance' });
+  const fit = r.audit.steps[1].notes;
+  assert.ok(fit.some((n) => n.code === 'AUDIT_FIT_SEEDS' && n.params.how === 'given'));
+  const done = fit.find((n) => n.code === 'AUDIT_FIT_DONE');
+  assert.ok(done && done.params.iterations > 0 && done.params.chi2 >= 0 && typeof done.params.converged === 'boolean');
+  assert.ok(fit.some((n) => n.code === 'AUDIT_FIT_AT_BOUND' && n.params.by === 'your_limit' && /fwhm/.test(n.params.param)), 'the 620 band (FWHM ≈ 41) is held at 35 by fwhm_range');
+  // Tauc: the straight window it chose, and how many it tried.
+  const E = Array.from({ length: 200 }, (_, i) => 2.5 + i * 0.01);
+  const ab = E.map((e) => (e > 3.2 ? Math.sqrt(4 * (e - 3.2)) / e : 0) + 0.02);
+  const tr = applyPipelineDetailed([E, ab], 0, [1], [{ type: 'optical.tauc', transition: 'direct' }], { xUnit: 'eV', yQuantity: 'absorbance' });
+  const w = tr.audit.steps[0].notes.find((n) => n.code === 'AUDIT_LINEAR_WINDOW');
+  assert.equal(w.params.how, 'steepest');
+  assert.ok(w.params.from > 3.1 && w.params.r2 > 0.99);
+  const search = tr.audit.steps[0].notes.find((n) => n.code === 'AUDIT_LINEAR_SEARCH');
+  assert.ok(search.params.tried > 10 && search.params.passing >= 1);
+  // MCR-ALS and the global fit on two species A → B.
+  const xs = Array.from({ length: 121 }, (_, i) => 400 + 2 * i);
+  const G = (v, c, s) => Math.exp(-(((v - c) / s) ** 2));
+  const times = [0, 2, 4, 6, 8, 10, 13, 16, 20, 25, 30, 40, 50, 60];
+  const Y = times.map((t) => xs.map((v) => Math.exp(-0.08 * t) * G(v, 500, 30) + (1 - Math.exp(-0.08 * t)) * 0.8 * G(v, 580, 40)));
+  const s = createSeries({ x: xs, Y, rows: times.map((t) => ({ time: t })), timeUnit: 'min' });
+  const notes = [];
+  mcrAls(s, { components: 2 }, auditFor(notes, {}));
+  const md = notes.find((n) => n.code === 'AUDIT_MCR_DONE');
+  assert.ok(notes.some((n) => n.code === 'AUDIT_MCR_START' && n.params.at.length === 2));
+  assert.ok(md && md.params.iterations >= 1 && md.params.path.length >= 1 && md.params.path.length <= 9);
+  const g = [];
+  globalFit(s, { model: 'a_to_b' }, auditFor(g, {}));
+  assert.ok(g.some((n) => n.code === 'AUDIT_GLOBAL_GRID' && n.params.kept === 3));
+  assert.equal(g.filter((n) => n.code === 'AUDIT_GLOBAL_START').length, 3);
+});
+
+test('the record says how the file was read', async () => {
+  const { readingOf } = await import('../../src/services/audit.js');
+  const r = readingOf({
+    format: 'text', status: 'partial', body: { start: 8, end: 2809 }, totalRows: 2801, failedRows: 3, numColumns: 7,
+    segments: [{ resolution: ['dec', 'dec'] }], firstRow: '450\t0,123\t0,456', looseRows: [{ row: 2801, content: 'END OF DATA' }],
+  }, { layout: 'rows' });
+  assert.deepEqual([r.reader, r.separator, r.decimal, r.header_lines, r.rows, r.rows_failed, r.lines_left_out, r.layout], ['text', 'tab', 'comma', 8, 2801, 3, 1, 'rows']);
+  assert.equal(readingOf({ format: 'text', status: 'ok', body: { start: 1 }, segments: [{ resolution: ['sep'] }], firstRow: '450,0.123', totalRows: 5 }).separator, 'comma');
+  assert.equal(readingOf({ format: 'text', status: 'ok', body: { start: 1 }, segments: [{ resolution: ['sep'] }], firstRow: '450,0.123' }).decimal, 'point');
+  assert.equal(readingOf({ format: 'jcamp', status: 'ok', units: { x: '1/CM', y: 'ABSORBANCE' } }).declared.x, '1/CM');
+});

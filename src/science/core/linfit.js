@@ -75,15 +75,19 @@ export function intersect(f1, f2) {
  * lengthens, even across a curved region.
  * Indices are limited to [lo, hi]. Returns the fit or null.
  */
-export function steepestLinearWindow(x, y, { minPoints = 5, minR2 = 0.99, sign = 1, lo = 0, hi = x.length - 1, kSigma = 3 } = {}) {
-  let best = null;
+export function steepestLinearWindow(x, y, { minPoints = 5, minR2 = 0.99, sign = 1, lo = 0, hi = x.length - 1, kSigma = 3, stats = null } = {}) {
+  // stats (optional, filled): windows tried, those straight enough, the seed, points added.
+  let best = null, tried = 0, passing = 0, grown = 0;
   let vmin = Infinity, vmax = -Infinity;
   for (let i = lo; i <= hi; i++) if (Number.isFinite(y[i])) { vmin = Math.min(vmin, y[i]); vmax = Math.max(vmax, y[i]); }
   for (let i = lo; i + minPoints - 1 <= hi; i++) {
     const f = linfit(x, y, i, i + minPoints - 1);
+    tried++;
     if (!f || f.r2 < minR2 || Math.sign(f.a) !== sign) continue;
+    passing++;
     if (!best || sign * f.a > sign * best.a) best = f;
   }
+  if (stats) Object.assign(stats, { tried, passing, seed: best ? [x[best.i0], x[best.i1]] : null });
   if (!best) return null;
   const s = Math.max(best.s, 1e-9 * (vmax - vmin));
   for (;;) {
@@ -94,6 +98,8 @@ export function steepestLinearWindow(x, y, { minPoints = 5, minR2 = 0.99, sign =
     const f = goLeft ? linfit(x, y, best.i0 - 1, best.i1) : linfit(x, y, best.i0, best.i1 + 1);
     if (!f || Math.sign(f.a) !== sign || f.r2 < minR2) break;
     best = f;
+    grown++;
   }
+  if (stats) stats.grown = grown;
   return best;
 }

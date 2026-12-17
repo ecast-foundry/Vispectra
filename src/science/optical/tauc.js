@@ -53,15 +53,24 @@ export function energyWindow(E, range, op) {
 }
 
 /** Finds or fits the straight part of (u, v); returns { fit, suggested }. */
-export function linearRegion(u, v, p, op, sign = 1) {
+export function linearRegion(u, v, p, op, sign = 1, audit = null, what = 'edge') {
+  const r6 = (q) => Number(Number(q).toPrecision(6));
+  const say = (fit, extra) => audit?.note('AUDIT_LINEAR_WINDOW', { what, from: r6(u[fit.i0]), to: r6(u[fit.i1]), points: fit.n ?? fit.i1 - fit.i0 + 1, r2: r6(fit.r2), slope: r6(fit.a), ...extra });
   const fixed = energyWindow(u, p.fit_range, op);
   if (fixed) {
     const fit = linfit(u, v, fixed[0], fixed[1]);
     if (!fit) throw new ScienceError('SCI_TOO_FEW_POINTS', { op, n: fixed[1] - fixed[0] + 1, required: 3 });
+    say(fit, { how: 'given' });
     return { fit, suggested: false };
   }
-  const fit = steepestLinearWindow(u, v, { minPoints: p.min_points ?? 8, minR2: p.min_r2 ?? 0.99, sign });
-  if (!fit) throw new ScienceError('SCI_NO_LINEAR_REGION', { op, minR2: p.min_r2 ?? 0.99, minPoints: p.min_points ?? 8 });
+  const stats = {};
+  const fit = steepestLinearWindow(u, v, { minPoints: p.min_points ?? 8, minR2: p.min_r2 ?? 0.99, sign, stats });
+  if (!fit) {
+    audit?.note('AUDIT_LINEAR_NONE', { what, tried: stats.tried, min_points: p.min_points ?? 8, min_r2: p.min_r2 ?? 0.99 });
+    throw new ScienceError('SCI_NO_LINEAR_REGION', { op, minR2: p.min_r2 ?? 0.99, minPoints: p.min_points ?? 8 });
+  }
+  say(fit, { how: 'steepest' });
+  audit?.note('AUDIT_LINEAR_SEARCH', { what, tried: stats.tried, passing: stats.passing, min_points: p.min_points ?? 8, min_r2: p.min_r2 ?? 0.99, grown: stats.grown });
   return { fit, suggested: true };
 }
 
@@ -111,10 +120,10 @@ export function taucPlot(s, p = {}) {
   return { x, y, changes: { xUnit: 'eV', yQuantity: 'tauc' }, report: { transition: p.transition, exponent: k } };
 }
 
-export function tauc(s, p = {}) {
+export function tauc(s, p = {}, audit = null) {
   const op = 'optical.tauc';
   const { E, t, k } = taucCurve(s, p, op);
-  const { fit, suggested } = linearRegion(E, t, p, op);
+  const { fit, suggested } = linearRegion(E, t, p, op, 1, audit);
   const eg = xIntercept(fit);
   const region = [E[fit.i0], E[fit.i1]];
   const diagnostics = [];
@@ -131,10 +140,10 @@ export function tauc(s, p = {}) {
   return result;
 }
 
-export function taucBaselineCorrected(s, p = {}) {
+export function taucBaselineCorrected(s, p = {}, audit = null) {
   const op = 'optical.tauc_baseline_corrected';
   const { E, t, k } = taucCurve(s, p, op);
-  const { fit: edge, suggested } = linearRegion(E, t, p, op);
+  const { fit: edge, suggested } = linearRegion(E, t, p, op, 1, audit);
   const diagnostics = [];
   const region = [E[edge.i0], E[edge.i1]];
   if (suggested) diagnostics.push({ severity: 'info', code: 'SCI_FIT_RANGE_SUGGESTED', params: { param: 'fit_range', from: region[0], to: region[1] } });
@@ -144,6 +153,7 @@ export function taucBaselineCorrected(s, p = {}) {
   if (fixed) {
     base = linfit(E, t, fixed[0], fixed[1]);
     if (!base) throw new ScienceError('SCI_TOO_FEW_POINTS', { op, n: fixed[1] - fixed[0] + 1, required: 3 });
+    audit?.note('AUDIT_LINEAR_WINDOW', { what: 'baseline', how: 'given', from: E[base.i0], to: E[base.i1], points: base.i1 - base.i0 + 1, r2: Number(base.r2.toPrecision(6)), slope: Number(base.a.toPrecision(6)) });
   } else {
     // Flattest window entirely below the edge region.
     const m = Math.max(p.min_points ?? 8, Math.round(0.1 * E.length));
@@ -152,6 +162,7 @@ export function taucBaselineCorrected(s, p = {}) {
       if (f && (!base || Math.abs(f.a) < Math.abs(base.a))) base = f;
     }
     if (!base) throw new ScienceError('SCI_TOO_FEW_POINTS', { op, n: edge.i0, required: m });
+    audit?.note('AUDIT_LINEAR_WINDOW', { what: 'baseline', how: 'flattest', from: E[base.i0], to: E[base.i1], points: m, r2: Number(base.r2.toPrecision(6)), slope: Number(base.a.toPrecision(6)) });
     diagnostics.push({ severity: 'info', code: 'SCI_FIT_RANGE_SUGGESTED', params: { param: 'baseline_range', from: E[base.i0], to: E[base.i1] } });
   }
   if (!(edge.a > base.a)) throw new ScienceError('SCI_LINES_DO_NOT_INTERSECT', { op });

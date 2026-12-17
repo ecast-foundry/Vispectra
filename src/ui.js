@@ -72,6 +72,7 @@ import { setDirectEditHooks } from './plot/directEdit.js';
 import { initPhonePanel } from './ui/phonePanel.js';
 import { initHelpCard, helpDocShown } from './ui/helpCard.js';
 import { initAuditPanel } from './ui/auditPanel.js';
+import { readingOf } from './services/audit.js';
 import { flattenResults, resultTables, pagePictureNames } from './services/page.js';
 import { observeTexFields } from './ui/texToolbar.js';
 import { loadChem } from './chem/structures.js';
@@ -113,6 +114,8 @@ let columnasGlobales = null;
 let currentOriginalIndices = null;
 let currentNames = null; // { tableColumn: name } from the file header
 let currentFileName = '';
+// How the open file was read (services/audit.js readingOf), for the Record.
+let currentReading = null;
 // The recipe that is applied to every file opened (services/recipe.js):
 // { recipe, source, notes: [{ key, params, severity }] }.
 let activeRecipe = null;
@@ -445,8 +448,14 @@ export function initUI(procesarFn, graficarFn) {
         columns: columnasGlobales.length,
         x: currentNames?.[state.columnConfig?.x ?? 0] ?? state.columnConfig?.x ?? null,
         xUnit: state.science?.xUnit, yQuantity: state.science?.yQuantity,
+        ...(currentReading ? { reading: currentReading } : {}),
       },
-      ...(activeRecipe ? { recipe: { name: recipeName(activeRecipe) } } : {}),
+      // The recipe's decisions: the columns it took, what it noted (highlight, focus, export…).
+      ...(activeRecipe ? { recipe: {
+        name: recipeName(activeRecipe),
+        columns: { x: currentNames?.[state.columnConfig?.x ?? 0] ?? state.columnConfig?.x ?? null, y: getActiveYIndices().map((i) => currentNames?.[i] ?? i) },
+        ...(activeRecipe.notes?.length ? { decided: activeRecipe.notes.map((n) => t(n.key, n.params)) } : {}),
+      } } : {}),
     } : {}),
   }) : null;
   const showTab = (name) => {
@@ -1982,6 +1991,10 @@ export function initUI(procesarFn, graficarFn) {
           currentNames = guessColumnNames(result.preamble || [], finalIndices, result.firstRow);
         }
         currentFileName = name;
+        currentReading = readingOf(result, {
+          ...(layout ? { layout: layout.kind || 'changed', ...(layout.note ? { layout_note: t(layout.note.key, layout.note.params) } : {}) } : {}),
+          ...(finalColumns.length < result.columns.length ? { duplicate_columns_merged: result.columns.length - finalColumns.length } : {}),
+        });
         science.setDeclaredUnits(result.units);
         resetView();
         // The active recipe picks the columns before the panel is built.
