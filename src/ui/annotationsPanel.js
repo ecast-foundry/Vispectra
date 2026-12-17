@@ -24,6 +24,7 @@ import { h } from '../util/dom.js';
 import { CATALOG, CATALOG_GROUPS, searchCatalog, catalogName } from '../chem/catalog.js';
 import { checkSmiles, cleanSmiles, loadChem } from '../chem/structures.js';
 import { getLanguage } from '../i18n.js';
+import { isDesktop, editExternal, editStop, pictureExt } from '../desktop.js';
 
 // Tools and their icons (src/ui/icons.js: ann-*), drawn the same everywhere.
 const TOOLS = ['text', 'arrow', 'curve', 'line', 'brace', 'bracket', 'rect', 'ellipse', 'vline', 'hline', 'image', 'molecules'];
@@ -49,6 +50,15 @@ const naturalAspect = (href) => new Promise((res) => {
   img.onerror = () => res(-1);
   img.src = href;
 });
+
+const PICTURE_TYPES = { svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
+
+/** Bytes as a data: URL of the given type. */
+function bytesToDataUrl(bytes, type) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return `data:${type};base64,${btoa(bin)}`;
+}
 
 /** A short name for an annotation in the list. */
 function summary(a) {
@@ -220,10 +230,57 @@ export function initAnnotationsPanel({ redraw, hasFigure = () => true } = {}) {
   });
 
   function remove(id) {
+    if (isDesktop()) editStop(id);
     snapshotAnnotations();
     state.annotations = state.annotations.filter((a) => a.id !== id);
     if (state.annotationSelected === id) state.annotationSelected = null;
     update();
+  }
+
+  /**
+   * Desktop app: "Edit in another program". The picture opens in the
+   * program the system uses for it; each save there replaces it here
+   * (one undo step each).
+   */
+  function editElsewhere(a) {
+    const id = a.id;
+    const note = h('p', { class: 'ann-form__note', role: 'status' });
+    const button = h('button', { type: 'button', class: 'btn-secondary', title: t('ann_edit_elsewhere_help') }, t('ann_edit_elsewhere'));
+    const saved = async (bytes, ext) => {
+      const cur = state.annotations.find((x) => x.id === id);
+      if (!cur) { editStop(id); return; }
+      if (bytes.length > MAX_IMAGE) { note.textContent = t('ann_image_too_big', { mb: 3 }); return; }
+      let href, aspect;
+      if (ext === 'svg') {
+        const svg = svgInText(new TextDecoder().decode(bytes));
+        if (!svg) { note.textContent = t('ann_image_bad'); return; }
+        href = svgToDataUrl(svg);
+        aspect = svgAspect(svg);
+      } else {
+        href = bytesToDataUrl(bytes, PICTURE_TYPES[ext]);
+        aspect = await naturalAspect(href);
+        if (aspect < 0) { note.textContent = t('ann_image_bad'); return; }
+      }
+      if (href === cur.href) return;
+      snapshotAnnotations();
+      cur.href = href;
+      if (aspect > 0) cur.aspect = aspect;
+      update();
+      const live = box.querySelector('.ann-form__note');
+      if (live) live.textContent = t('ann_edit_elsewhere_updated', { time: new Date().toLocaleTimeString(getLanguage(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }) });
+    };
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try {
+        await editExternal(id, a.href, saved);
+        note.textContent = t('ann_edit_elsewhere_open');
+      } catch (err) {
+        note.textContent = t('ann_edit_elsewhere_failed', { error: String(err?.message || err) });
+      } finally {
+        button.disabled = false;
+      }
+    });
+    return h('div', { class: 'ann-form__elsewhere' }, button, note);
   }
 
   // ── Properties of the selected annotation ──
@@ -300,6 +357,7 @@ export function initAnnotationsPanel({ redraw, hasFigure = () => true } = {}) {
     if (a.type === 'bracket') { sel('shape', 'ann_shape', ['brace', 'bracket']); num('depth', 'ann_depth', { min: 2, max: 60, step: 1 }); check('flip', 'ann_flip'); }
     if (a.type === 'rect' || a.type === 'ellipse') { color('fill', 'ann_fill'); num('fillOpacity', 'ann_fill_opacity', { min: 0, max: 1, step: 0.05 }); }
     if (a.type === 'image') num('opacity', 'ann_opacity', { min: 0.05, max: 1, step: 0.05 });
+    if (a.type === 'image' && isDesktop() && pictureExt(a.href)) wrap.append(editElsewhere(a));
     if (a.type === 'vline' || a.type === 'hline') {
       // The label: along the line, side, distance, turned.
       const v = a.type === 'vline';

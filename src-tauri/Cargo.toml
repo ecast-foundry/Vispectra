@@ -19,10 +19,16 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
+# One window: a file or a link opened while the app is open goes to it.
+tauri-plugin-single-instance = "2"
 urlencoding = "2"
 # Downloads a recipe's data (fetch_url): https only, rustls with its own roots.
 ureq = { version = "3", default-features = false, features = ["rustls"] }
 serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+# tauri::test: the app built on a stand-in runtime, for the tests.
+tauri = { version = "2", features = ["test"] }
 
 [profile.release]
 codegen-units = 1

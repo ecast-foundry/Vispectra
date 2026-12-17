@@ -150,6 +150,14 @@ Soltar solo imágenes las vuelve notas; si sueltas también datos o un YAML
 (una carpeta de infografía con su logo), todo se abre como archivos, igual
 que siempre.
 
+**Editar en otro programa** (app para computadora): con una imagen
+seleccionada, este botón la abre en el programa que tu sistema usa para su
+tipo (Inkscape para un SVG, un editor de imágenes para un PNG…). Cada vez
+que la guardes allí, la imagen se reemplaza aquí, en su lugar y a su
+tamaño; `Ctrl` + `Z` regresa la anterior. Para elegir el programa,
+configúralo en el sistema (*Abrir con* → *Siempre*). La copia vive en la
+carpeta de caché de la app y se borra al cerrarla.
+
 ## Anclaje
 
 A **los datos** (por defecto): la nota sigue al zoom y a los cambios de

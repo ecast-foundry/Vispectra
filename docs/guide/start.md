@@ -159,6 +159,11 @@ stay on the device and are forgotten once opened.
 There is also the **desktop app** (Windows and Linux), the same Vispectra
 in a window of its own: see the
 [published versions](https://github.com/ecast-foundry/Vispectra/releases).
+It keeps one window: a file or a link opened while it is open goes to
+it. Without internet, its **phone** button can **serve Vispectra on this
+network**: phones on the same Wi-Fi open it from the QR (only the app is
+served, none of your files; it stops when you say so or close the app).
+Windows asks once to allow it on private networks.
 
 ## Share how you did it
 

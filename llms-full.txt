@@ -335,6 +335,11 @@ stay on the device and are forgotten once opened.
 There is also the **desktop app** (Windows and Linux), the same Vispectra
 in a window of its own: see the
 [published versions](https://github.com/ecast-foundry/Vispectra/releases).
+It keeps one window: a file or a link opened while it is open goes to
+it. Without internet, its **phone** button can **serve Vispectra on this
+network**: phones on the same Wi-Fi open it from the QR (only the app is
+served, none of your files; it stops when you say so or close the app).
+Windows asks once to allow it on private networks.
 
 ## Share how you did it
 
@@ -2828,6 +2833,14 @@ than PNG.
 Dropping only pictures makes them notes; dropping data or a YAML with them
 (an infographic folder with its logo) opens everything as files, as
 always.
+
+**Edit in another program** (desktop app): with a picture selected, this
+button opens it in the program your system uses for its type (Inkscape for
+an SVG, an image editor for a PNG…). Each time you save it there, the
+picture is replaced here, in place and at its size; `Ctrl` + `Z` brings
+back the one before. To choose the program, set it in the system (*Open
+with* → *Always*). The copy lives in the app's cache folder and goes when
+the app closes.
 
 ## Anchoring
 

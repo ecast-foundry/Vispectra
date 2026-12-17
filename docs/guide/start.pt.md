@@ -164,6 +164,11 @@ e são esquecidos assim que abertos.
 Também existe o **app para computador** (Windows e Linux), com o mesmo
 Vispectra numa janela própria: veja as
 [versões publicadas](https://github.com/ecast-foundry/Vispectra/releases).
+Mantém uma só janela: um arquivo ou um link aberto enquanto ele está
+aberto vai para ela. Sem internet, seu botão do **celular** pode **servir o
+Vispectra nesta rede**: os celulares do mesmo Wi-Fi o abrem pelo QR (só o
+app é servido, nenhum dos seus arquivos; para quando você pedir ou ao
+fechar o app). O Windows pede uma vez para permitir em redes privadas.
 
 ## Compartilhe como você fez
 

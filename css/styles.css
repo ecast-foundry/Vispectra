@@ -2021,6 +2021,9 @@ button.btn-cite:hover:not(:disabled) { background: color-mix(in srgb, var(--c-on
 .ann-form textarea { width: 100%; box-sizing: border-box; font-size: 0.82rem; font-family: inherit; padding: 3px 5px; resize: vertical; }
 .ann-form input[type="number"] { width: 5.5em; flex: none; }
 .ann-form input[type="color"] { width: 32px; height: 22px; padding: 0; flex: none; }
+.ann-form__elsewhere { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.ann-form__note { margin: 0; font-size: 0.78rem; color: var(--c-text-2); }
+.ann-form__note:empty { display: none; }
 .ann-form__coords-title { font-size: 0.75rem; color: var(--c-text-2); }
 .ann-coords { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
 .ann-coords label { display: flex; align-items: center; gap: 4px; font-size: 0.78rem; }
@@ -2262,6 +2265,8 @@ button.direct-pop__more:hover:not(:disabled) { background: transparent; text-dec
 .phone-status { min-height: 1.4em; text-align: center; font-size: 0.88rem; color: var(--c-text-2); }
 .phone-note { padding: 10px 12px; background: var(--c-surface-alt); border: 1px solid var(--c-border); font-size: 0.9rem; }
 .phone-note--quiet { background: none; border: 0; padding: 0; color: var(--c-text-2); font-size: 0.85rem; }
+.phone-lan { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 10px 0 4px; padding-top: 10px; border-top: 1px solid var(--c-border); }
+.phone-lan p { margin: 0; font-size: 0.85rem; color: var(--c-text-2); text-align: center; }
 .phone-addr { display: flex; gap: 8px; }
 .phone-addr input { flex: 1; min-width: 0; font-family: var(--f-mono, ui-monospace, monospace); }
 .phone-error { color: var(--c-danger, #B3261E); font-size: 0.88rem; min-height: 1.2em; }

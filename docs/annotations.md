@@ -149,6 +149,14 @@ Dropping only pictures makes them notes; dropping data or a YAML with them
 (an infographic folder with its logo) opens everything as files, as
 always.
 
+**Edit in another program** (desktop app): with a picture selected, this
+button opens it in the program your system uses for its type (Inkscape for
+an SVG, an image editor for a PNG…). Each time you save it there, the
+picture is replaced here, in place and at its size; `Ctrl` + `Z` brings
+back the one before. To choose the program, set it in the system (*Open
+with* → *Always*). The copy lives in the app's cache folder and goes when
+the app closes.
+
 ## Anchoring
 
 To **the data** (the default): the note follows zoom and axis changes, and

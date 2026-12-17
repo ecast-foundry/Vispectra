@@ -7,12 +7,50 @@
 // ============================================================
 import { t } from '../i18n.js';
 import { shareTarget, normalizeAddress, qrSvg, loadQrLib, LAN_KEY } from '../services/qr.js';
+import { isDesktop, lanStart, lanStop } from '../desktop.js';
 
 const $ = (id) => document.getElementById(id);
 const saved = () => { try { return localStorage.getItem(LAN_KEY) || ''; } catch { return ''; } };
 
+// Desktop app: the address it serves itself at on the network, while on.
+let served = null;
+
+/** What the QR leads to: the served address in the desktop app while on, else as on the web. */
+function whereTo() {
+  if (served?.urls?.length) return { url: served.urls[0], kind: 'served' };
+  return shareTarget(window.location, { saved: saved() });
+}
+
+function paintLan() {
+  const box = $('phoneLanApp');
+  if (!box) return;
+  box.hidden = !isDesktop();
+  if (box.hidden) return;
+  $('phoneLanToggle').textContent = t(served ? 'phone_lan_stop' : 'phone_lan_start');
+  $('phoneLanText').textContent = t(served ? 'phone_lan_on' : 'phone_lan_text', { port: served?.port ?? '' });
+}
+
+async function toggleLan() {
+  const button = $('phoneLanToggle');
+  button.disabled = true;
+  try {
+    if (served) { await lanStop(); served = null; }
+    else {
+      served = await lanStart();
+      if (!served?.urls?.length) { $('phoneStatus').textContent = t('phone_lan_no_network'); await lanStop(); served = null; }
+    }
+  } catch (err) {
+    $('phoneStatus').textContent = t('phone_lan_failed', { error: String(err?.message || err) });
+    served = null;
+  } finally {
+    button.disabled = false;
+  }
+  paint();
+}
+
 async function paint() {
-  const target = shareTarget(window.location, { saved: saved() });
+  paintLan();
+  const target = whereTo();
   const dialog = $('phoneDialog');
   dialog.dataset.kind = target.kind;
   $('phoneAddr').value = target.kind === 'lan' ? target.url : '';
@@ -52,6 +90,7 @@ export function initPhonePanel() {
     dialog.showModal();
   });
   $('phoneClose').addEventListener('click', () => dialog.close());
+  $('phoneLanToggle')?.addEventListener('click', toggleLan);
   $('phoneCopy').addEventListener('click', copy);
   $('phoneShare').addEventListener('click', () => {
     navigator.share({ title: 'Vispectra', url: $('phoneUrl').value }).catch(() => { /* closed */ });

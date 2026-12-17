@@ -644,6 +644,11 @@
     <p id="phoneSameNet" class="phone-note" data-i18n="phone_same_net">The phone has to be on the same network (the same Wi-Fi) as this computer.</p>
     <p id="phoneInstallLater" class="phone-note phone-note--quiet" data-i18n="phone_install_later">On the network it opens, but it does not install: installing it to use offline needs the public address (HTTPS).</p>
   </div>
+  <!-- Desktop app: serve Vispectra from this computer to phones on the same Wi-Fi -->
+  <div id="phoneLanApp" class="phone-lan" hidden>
+    <p id="phoneLanText" data-i18n="phone_lan_text">Without internet: this computer can serve Vispectra to phones on the same Wi-Fi. Only the app is served, none of your files.</p>
+    <button id="phoneLanToggle" type="button" class="btn-secondary" data-i18n="phone_lan_start">Serve on this network</button>
+  </div>
   <form id="phoneAddrForm" class="phone-missing" novalidate>
     <div id="phoneMissing">
       <p data-i18n="phone_missing">This page is open as localhost, an address only this computer can open. Type the address of this computer on the network, as shown by tools/serve-lan.py:</p>

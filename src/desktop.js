@@ -11,7 +11,13 @@
 //     as a page) and tells the page; the page reads those files, and only
 //     those, with read_dropped (onDesktopDrop);
 //   - opened files: a file opened with the app (double click, "Open with")
-//     reaches the page once it starts, read the same way (launchedFiles).
+//     reaches the page once it starts, read the same way (launchedFiles);
+//     opened while the app is open, it goes to the same window
+//     (onDesktopOpened);
+//   - a phone without internet: the app can serve itself on the network
+//     (lanStart, lanStop; only its own files);
+//   - a picture edited in another program, brought back on each save
+//     (editExternal, editStop).
 // Everywhere else (a browser) isDesktop() is false and nothing here runs.
 // ============================================================
 
@@ -141,4 +147,85 @@ export function initDesktop(doc = document) {
     openExternal(url);
   });
   return true;
+}
+
+/**
+ * In the desktop app, files or a link opened while it is open (a double
+ * click, "Open with", a vispectra:// link): the app keeps one window and
+ * hands them to it. take(files, link) gets File objects and the link ('' if none).
+ */
+export function onDesktopOpened(take) {
+  const events = globalThis.window?.__TAURI__?.event;
+  if (!isDesktop() || !events) return false;
+  events.listen('vispectra://opened', async (e) => {
+    const { files = [], link = null } = e.payload || {};
+    take(await readGranted(files), link || '');
+  });
+  return true;
+}
+
+/**
+ * Serving the app on this computer's network (for a phone on the same
+ * Wi-Fi): { port, urls } (urls empty when no network is found). Only the
+ * app's own files; nothing of the person's.
+ */
+export const lanStart = () => bridge().invoke('lan_start');
+export const lanStop = () => bridge().invoke('lan_stop');
+
+// The pictures being edited in another program: id → what to do on each save.
+const editing = new Map();
+let editedListening = false;
+
+/** A picture's extension from its data: URL (svg, png, jpg, gif, webp), or ''. */
+export function pictureExt(href) {
+  const type = String(href).match(/^data:image\/([a-z+.-]+)[;,]/i)?.[1]?.toLowerCase() || '';
+  return { 'svg+xml': 'svg', png: 'png', jpeg: 'jpg', jpg: 'jpg', gif: 'gif', webp: 'webp' }[type] || '';
+}
+
+/** The bytes of a data: URL (the window's content policy fetches no data: URLs). */
+export function dataUrlBytes(href) {
+  const comma = String(href).indexOf(',');
+  const head = String(href).slice(0, comma), body = String(href).slice(comma + 1);
+  if (/;base64$/i.test(head)) {
+    const bin = atob(body);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  return new TextEncoder().encode(decodeURIComponent(body));
+}
+
+/**
+ * Opens a picture (a data: URL) in the program the system uses for it and
+ * watches the copy: each time it is saved there, saved(bytes, ext) runs.
+ * Resolves to the copy's path.
+ */
+export async function editExternal(id, href, saved) {
+  const core = bridge();
+  const ext = pictureExt(href);
+  if (!core || !ext) throw new Error('not a picture');
+  const events = globalThis.window?.__TAURI__?.event;
+  if (!editedListening && events) {
+    editedListening = true;
+    events.listen('vispectra://edited', async (e) => {
+      const key = String(e.payload || '');
+      const entry = editing.get(key);
+      if (!entry) return;
+      try {
+        const bytes = await core.invoke('read_edited', { id: key });
+        entry.saved(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), entry.ext);
+      } catch { /* being written: the next save tells again */ }
+    });
+  }
+  const bytes = dataUrlBytes(href);
+  const safeId = String(id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || 'picture';
+  editing.set(safeId, { saved, ext });
+  return core.invoke('edit_external', bytes, { headers: { 'x-edit-id': safeId, 'x-file-name': encodeURIComponent(`picture.${ext}`) } });
+}
+
+/** Stops watching a picture's copy (and removes it). */
+export function editStop(id) {
+  const safeId = String(id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || 'picture';
+  editing.delete(safeId);
+  return bridge()?.invoke('edit_stop', { id: safeId });
 }

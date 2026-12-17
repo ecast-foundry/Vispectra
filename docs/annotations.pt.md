@@ -151,6 +151,14 @@ Soltar só imagens as transforma em notas; se você soltar também dados ou um
 YAML (uma pasta de infográfico com seu logo), tudo é aberto como arquivos,
 como sempre.
 
+**Editar em outro programa** (app para computador): com uma imagem
+selecionada, este botão a abre no programa que seu sistema usa para o tipo
+dela (Inkscape para um SVG, um editor de imagens para um PNG…). Cada vez
+que você a salvar lá, a imagem é substituída aqui, no lugar e no tamanho
+dela; `Ctrl` + `Z` traz de volta a anterior. Para escolher o programa,
+configure-o no sistema (*Abrir com* → *Sempre*). A cópia fica na pasta de
+cache do app e é apagada ao fechá-lo.
+
 ## Âncora
 
 Aos **dados** (padrão): a nota acompanha o zoom e as mudanças de eixos, e é

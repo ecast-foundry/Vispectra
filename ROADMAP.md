@@ -182,8 +182,10 @@ There are no dates. Milestones are completed when they are ready.
       SVG on the figure; an SVG picture is exported as vectors, cleaned
       (no scripts, links out or foreign HTML; ids, classes and CSS fenced
       in): `src/services/svgInline.js`. Before, the PDF left SVG pictures out.
-- [ ] Desktop app: "Edit in another program" (open the picture in ChemDraw
-      or Inkscape, update it when saved there).
+- [x] Desktop app: "Edit in another program" (2026-12-17): a picture on the
+      figure opens in the system's program for its type (a copy in the
+      app's cache, watched); each save there replaces it (one undo step).
+      **Not yet tried with ChemDraw or Inkscape on a real install.**
 - [x] InChI in: wherever a SMILES goes; read by the IUPAC InChI library
       (inchi-js, WebAssembly, vendored, loaded only when an InChI is
       written) and drawn as a SMILES: `src/chem/inchi.js`.
@@ -213,8 +215,13 @@ There are no dates. Milestones are completed when they are ready.
       (before ORCID) that leads to the latest release and says what it
       adds. The desktop app and the installed app (phone, computer) show
       instead a link to the site and its guide (`src/ui/aboutPanel.js`).
-- [ ] Desktop app (Tauri): optionally serve the app on the local network
-      with a QR (same Wi-Fi), to use it on a phone without internet.
+- [x] Desktop app (Tauri): optionally serve the app on the local network
+      with a QR (same Wi-Fi), to use it on a phone without internet
+      (2026-12-17): only the app's built-in files, read-only, GET/HEAD;
+      off when asked or when the app closes. Checked with the built-in
+      files in headless Chromium; **not yet tried with a real phone.**
+- [x] Desktop app: one window (tauri-plugin-single-instance): a file or a
+      vispectra:// link opened while it is open goes to it.
 - [x] Undo / redo of the whole work (Ctrl+Z, Ctrl+Shift+Z): treatment,
       series, axes, text, legend, size (`src/ui/history.js`).
 - [x] Keyboard shortcuts: Ctrl+O, Ctrl+E, Alt+1/2/3, ? lists them.

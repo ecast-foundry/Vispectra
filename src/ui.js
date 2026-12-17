@@ -76,7 +76,7 @@ import { initAboutPanel, reportUrl } from './ui/aboutPanel.js';
 import { initThemeSelector } from './ui/theme.js';
 import { initModes, currentMode } from './ui/modes.js';
 import { initTopbarFit } from './ui/topbarFit.js';
-import { onDesktopDrop, launchedFiles, launchedLink, isDesktop, fetchViaApp } from './desktop.js';
+import { onDesktopDrop, onDesktopOpened, launchedFiles, launchedLink, isDesktop, fetchViaApp } from './desktop.js';
 import { initFigureTabs, renderFigureTabs, showFigureTab } from './ui/figureTabs.js';
 import { setDirectEditHooks } from './plot/directEdit.js';
 import { initPhonePanel } from './ui/phonePanel.js';
@@ -2084,6 +2084,12 @@ export function initUI(procesarFn, graficarFn) {
     window.addEventListener('hashchange', fromHash);
     // The desktop app opened with a vispectra:// link.
     launchedLink().then((l) => { const target = parseAppLink(l); if (target) openFromLink(target); });
+    // Opened again while open: the same window takes the files or the link.
+    onDesktopOpened((files, link) => {
+      if (files.length) takeFiles(files);
+      const target = link ? parseAppLink(link) : null;
+      if (target) openFromLink(target);
+    });
     // Files shared to the installed app (share_target: sw.js kept them in
     // this device's cache), or opened with it (file_handlers: launchQueue).
     if (new URLSearchParams(window.location.search).has('shared')) openShared();

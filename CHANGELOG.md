@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Desktop app: one window, serving to a phone, editing pictures
+  elsewhere.** A file or a `vispectra://` link opened while the app is
+  open goes to its window. The phone button can serve Vispectra on the
+  local network, so phones on the same Wi-Fi use it without internet:
+  only the app's own files, read-only, until stopped or the app closes.
+  A picture on the figure opens in the system's program for it (Inkscape,
+  an image editor) and is replaced here each time it is saved there.
+  Not yet tried on a real Windows install or with a real phone.
+
 - **Share to Vispectra, and Open with, for the installed web app.** On
   Android, a data file, a recipe or a `.zip` shared from another app
   opens in Vispectra; a shared Zenodo link opens its deposit (asked

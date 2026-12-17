@@ -22,13 +22,29 @@
 //                    the person: https only (redirects too), a size
 //                    limit, no cookies, a plain user agent. The window's
 //                    own content policy still connects to no site.
+//   one window     — a file or a link opened while the app is open goes to
+//                    the open window (vispectra://opened), not a second one;
+//   lan_start/stop — only when the person turns it on: the app's own files
+//                    (nothing else: no data, no folders) served read-only
+//                    on this computer's network, for a phone on the same
+//                    Wi-Fi; off again when asked or when the app closes;
+//   edit_external  — a picture of the figure opened in the program the
+//                    system uses for it (Inkscape, an image editor…); a
+//                    copy in the app's cache folder, watched: each time it
+//                    is saved there, the page is told (vispectra://edited)
+//                    and reads it back (read_edited).
 // The installers register the extensions (src-tauri/windows/hooks.nsh,
 // src-tauri/linux/) without taking them from programs that have them.
 // Nothing is sent anywhere unasked: no updater, no telemetry.
 // ============================================================
 
+use std::collections::{HashMap, HashSet};
+use std::io::{Read, Write};
+use std::net::{TcpListener, TcpStream, UdpSocket};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime};
 
 use serde::Serialize;
 use tauri::ipc::{InvokeBody, Request, Response};
@@ -200,6 +216,11 @@ fn read_dropped(dropped: State<'_, Dropped>, path: String) -> Result<Response, S
 /// The files among the arguments the app was started with (folders opened;
 /// options and anything that is not on disk left out).
 fn launch_paths(args: impl IntoIterator<Item = std::ffi::OsString>) -> Vec<PathBuf> {
+    launch_paths_in(args, None)
+}
+
+/// The same, relative paths taken from `cwd` (a second launch's own folder).
+fn launch_paths_in(args: impl IntoIterator<Item = std::ffi::OsString>, cwd: Option<&Path>) -> Vec<PathBuf> {
     let paths: Vec<PathBuf> = args
         .into_iter()
         .filter(|a| !a.to_string_lossy().starts_with('-'))
@@ -211,6 +232,7 @@ fn launch_paths(args: impl IntoIterator<Item = std::ffi::OsString>) -> Vec<PathB
                 None => PathBuf::from(a),
             }
         })
+        .map(|p| match cwd { Some(dir) if p.is_relative() => dir.join(p), _ => p })
         .filter(|p| p.exists())
         .collect();
     expand(&paths)
@@ -249,6 +271,276 @@ fn on_drag_drop(window: &tauri::Window, event: &DragDropEvent) {
     }
 }
 
+// ── One window ──
+
+/// What a second launch hands to the open window.
+#[derive(Clone, Serialize)]
+struct Opened {
+    files: Vec<DroppedFile>,
+    link: Option<String>,
+}
+
+/// A launch while the app is open: its files (readable by the page, as a
+/// drop's) and its link go to the open window, which comes to the front.
+fn second_launch(app: &tauri::AppHandle, argv: Vec<String>, cwd: String) {
+    let args: Vec<std::ffi::OsString> = argv.into_iter().skip(1).map(Into::into).collect();
+    let link = launch_link_of(&args);
+    let files = launch_paths_in(args, Some(Path::new(&cwd)));
+    if let Ok(mut kept) = app.state::<Dropped>().0.lock() {
+        for f in &files { if !kept.contains(f) { kept.push(f.clone()); } }
+    }
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+    if !files.is_empty() || link.is_some() {
+        let _ = app.emit("vispectra://opened", Opened { files: described(&files), link });
+    }
+}
+
+// ── The app on this computer's network (for a phone) ──
+
+#[derive(Default)]
+struct Lan(Mutex<Option<LanServer>>);
+
+struct LanServer {
+    port: u16,
+    stop: Arc<AtomicBool>,
+}
+
+#[derive(Clone, Serialize)]
+struct LanInfo {
+    port: u16,
+    /// http://<this computer on the network>:<port>/ (the first is the likely one).
+    urls: Vec<String>,
+}
+
+/// This computer's address on its network: the one the system would use
+/// to reach a reserved, never-routed address (TEST-NET-1). A UDP socket
+/// is only bound and "connected": nothing is sent.
+fn lan_address() -> Option<std::net::IpAddr> {
+    let s = UdpSocket::bind("0.0.0.0:0").ok()?;
+    s.connect("192.0.2.1:9").ok()?;
+    let ip = s.local_addr().ok()?.ip();
+    if ip.is_unspecified() || ip.is_loopback() { None } else { Some(ip) }
+}
+
+/// The asset a request asks for, as its path in the app's files: no query,
+/// no "..", no backslashes; a folder means its index.html. None if refused.
+fn asset_path(target: &str) -> Option<String> {
+    let path = target.split(['?', '#']).next()?;
+    let decoded = urlencoding::decode(path).ok()?.into_owned();
+    if !decoded.starts_with('/') || decoded.contains('\\') || decoded.contains('\0') { return None; }
+    if decoded.split('/').any(|seg| seg == ".." || seg.starts_with('.') && !seg.is_empty() && seg != ".") { return None; }
+    let rel = decoded.trim_start_matches('/');
+    Some(if rel.is_empty() || rel.ends_with('/') { format!("{rel}index.html") } else { rel.to_string() })
+}
+
+/// One request: GET or HEAD of one of the app's files (`resolve` gives a
+/// file's bytes and type from its path), answered and closed.
+fn serve_one(mut stream: TcpStream, resolve: impl Fn(&str) -> Option<(Vec<u8>, String)>) {
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(30)));
+    let mut head = Vec::with_capacity(1024);
+    let mut buf = [0u8; 1024];
+    while !head.windows(4).any(|w| w == b"\r\n\r\n") && head.len() < 8192 {
+        match stream.read(&mut buf) { Ok(0) | Err(_) => break, Ok(n) => head.extend_from_slice(&buf[..n]) }
+    }
+    let line = String::from_utf8_lossy(&head).lines().next().unwrap_or("").to_string();
+    let mut parts = line.split(' ');
+    let (method, target) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""));
+    let reply = |stream: &mut TcpStream, status: &str, kind: &str, body: &[u8], send_body: bool| {
+        let headers = format!(
+            "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n",
+            body.len()
+        );
+        let _ = stream.write_all(headers.as_bytes());
+        if send_body { let _ = stream.write_all(body); }
+    };
+    if method != "GET" && method != "HEAD" {
+        reply(&mut stream, "405 Method Not Allowed", "text/plain", b"GET only", true);
+        return;
+    }
+    let Some(path) = asset_path(target) else {
+        reply(&mut stream, "404 Not Found", "text/plain", b"not found", method == "GET");
+        return;
+    };
+    match resolve(&path) {
+        Some((bytes, kind)) => reply(&mut stream, "200 OK", &kind, &bytes, method == "GET"),
+        None => reply(&mut stream, "404 Not Found", "text/plain", b"not found", method == "GET"),
+    }
+}
+
+/// The type a file is served as, by its extension (the webview's own
+/// guess takes unknown text, a recipe or a guide page, for HTML).
+fn mime_of(path: &str) -> Option<&'static str> {
+    let ext = path.rsplit_once('.')?.1.to_ascii_lowercase();
+    Some(match ext.as_str() {
+        "html" => "text/html; charset=utf-8",
+        "js" | "mjs" => "text/javascript; charset=utf-8",
+        "css" => "text/css; charset=utf-8",
+        "json" => "application/json",
+        "webmanifest" => "application/manifest+json",
+        "svg" => "image/svg+xml",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "webp" => "image/webp",
+        "gif" => "image/gif",
+        "ico" => "image/x-icon",
+        "ttf" => "font/ttf",
+        "woff" => "font/woff",
+        "woff2" => "font/woff2",
+        "wasm" => "application/wasm",
+        "md" => "text/markdown; charset=utf-8",
+        "yaml" | "yml" => "text/yaml; charset=utf-8",
+        "csv" => "text/csv; charset=utf-8",
+        "txt" | "cff" => "text/plain; charset=utf-8",
+        "pdf" => "application/pdf",
+        _ => return None,
+    })
+}
+
+/// The paths of the app's own files (those built into it).
+fn app_files<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> HashSet<String> {
+    app.asset_resolver().iter().map(|(k, _)| k.replace('\\', "/").trim_start_matches('/').to_string()).collect()
+}
+
+/// One of the app's own files, by path; any other path is None (the
+/// resolver would answer index.html for it).
+fn app_asset<R: tauri::Runtime>(app: &tauri::AppHandle<R>, files: &HashSet<String>, path: &str) -> Option<(Vec<u8>, String)> {
+    if !files.contains(path) { return None; }
+    let asset = app.asset_resolver().get(path.to_string())?;
+    let kind = mime_of(path).map(str::to_string).unwrap_or(asset.mime_type);
+    Some((asset.bytes, kind))
+}
+
+/// Serves the app's own files on this computer's network, until stopped.
+#[tauri::command]
+fn lan_start(app: tauri::AppHandle, lan: State<'_, Lan>) -> Result<LanInfo, String> {
+    let mut on = lan.0.lock().map_err(|e| e.to_string())?;
+    let urls = |port: u16| -> Vec<String> {
+        lan_address().map(|ip| vec![format!("http://{ip}:{port}/")]).unwrap_or_default()
+    };
+    if let Some(s) = on.as_ref() { return Ok(LanInfo { port: s.port, urls: urls(s.port) }); }
+    // A steady port when it is free (a phone that had it keeps it), else any.
+    let listener = (8765..8775).find_map(|p| TcpListener::bind(("0.0.0.0", p)).ok())
+        .or_else(|| TcpListener::bind(("0.0.0.0", 0)).ok())
+        .ok_or_else(|| "LAN_BIND".to_string())?;
+    listener.set_nonblocking(true).map_err(|e| e.to_string())?;
+    let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+    let stop = Arc::new(AtomicBool::new(false));
+    let flag = stop.clone();
+    let files = Arc::new(app_files(&app));
+    std::thread::spawn(move || {
+        while !flag.load(Ordering::Relaxed) {
+            match listener.accept() {
+                Ok((stream, _)) => {
+                    let _ = stream.set_nonblocking(false);
+                    let (app, files) = (app.clone(), files.clone());
+                    std::thread::spawn(move || serve_one(stream, |p| app_asset(&app, &files, p)));
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => std::thread::sleep(Duration::from_millis(80)),
+                Err(_) => std::thread::sleep(Duration::from_millis(200)),
+            }
+        }
+    });
+    *on = Some(LanServer { port, stop });
+    Ok(LanInfo { port, urls: urls(port) })
+}
+
+/// Stops serving on the network.
+#[tauri::command]
+fn lan_stop(lan: State<'_, Lan>) -> Result<(), String> {
+    if let Some(s) = lan.0.lock().map_err(|e| e.to_string())?.take() { s.stop.store(true, Ordering::Relaxed); }
+    Ok(())
+}
+
+// ── A picture edited in another program ──
+
+/// The copies being edited: id → (file, when it was last seen changed).
+#[derive(Default)]
+struct Editing(Mutex<HashMap<String, (PathBuf, Option<SystemTime>)>>);
+
+/// An id the page gave, kept to letters, digits, - and _.
+fn plain_id(raw: &str) -> Option<String> {
+    let id: String = raw.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').take(64).collect();
+    if id.is_empty() { None } else { Some(id) }
+}
+
+/// The picture's extension, among those an editor opens (svg, png, jpg, gif, webp).
+fn picture_ext(name: &str) -> Option<&'static str> {
+    match name.rsplit('.').next()?.to_ascii_lowercase().as_str() {
+        "svg" => Some("svg"), "png" => Some("png"), "jpg" | "jpeg" => Some("jpg"), "gif" => Some("gif"), "webp" => Some("webp"),
+        _ => None,
+    }
+}
+
+/// When a file was last changed, and its size (None if it cannot be read).
+fn stamp(path: &Path) -> Option<(SystemTime, u64)> {
+    let m = std::fs::metadata(path).ok()?;
+    Some((m.modified().ok()?, m.len()))
+}
+
+/// Writes the picture to the cache folder, opens it in the system's program
+/// for it, and watches it: each save there is told to the page.
+#[tauri::command]
+fn edit_external(app: tauri::AppHandle, editing: State<'_, Editing>, request: Request<'_>) -> Result<String, String> {
+    let InvokeBody::Raw(bytes) = request.body() else { return Err("expected the picture's bytes".into()) };
+    let header = |k: &str| request.headers().get(k).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let id = plain_id(&header("x-edit-id")).ok_or("no id")?;
+    let ext = picture_ext(&plain_name(&header("x-file-name"))).ok_or("not a picture")?;
+    let dir = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("edit");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let file = dir.join(format!("vispectra-{id}.{ext}"));
+    std::fs::write(&file, bytes).map_err(|e| format!("{}: {e}", file.display()))?;
+    let first = stamp(&file).map(|s| s.0);
+    let watching = {
+        let mut map = editing.0.lock().map_err(|e| e.to_string())?;
+        let was = map.contains_key(&id);
+        map.insert(id.clone(), (file.clone(), first));
+        was
+    };
+    app.opener().open_path(file.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())?;
+    if !watching {
+        let app = app.clone();
+        std::thread::spawn(move || watch(app, id));
+    }
+    Ok(file.display().to_string())
+}
+
+/// Polls one copy (twice a second): a change that has settled (the same
+/// size and time on two looks) is told to the page. Ends with edit_stop.
+fn watch(app: tauri::AppHandle, id: String) {
+    let mut last: Option<(SystemTime, u64)> = None;
+    loop {
+        std::thread::sleep(Duration::from_millis(500));
+        let entry = match app.state::<Editing>().0.lock() { Ok(m) => m.get(&id).cloned(), Err(_) => None };
+        let Some((file, seen)) = entry else { return };
+        let Some(now) = stamp(&file) else { continue };
+        let settled = last == Some(now);
+        last = Some(now);
+        if settled && now.1 > 0 && seen != Some(now.0) {
+            if let Ok(mut m) = app.state::<Editing>().0.lock() { if let Some(e) = m.get_mut(&id) { e.1 = Some(now.0); } }
+            let _ = app.emit("vispectra://edited", id.clone());
+        }
+    }
+}
+
+/// The edited copy's bytes.
+#[tauri::command]
+fn read_edited(editing: State<'_, Editing>, id: String) -> Result<Response, String> {
+    let file = editing.0.lock().map_err(|e| e.to_string())?.get(&id).map(|e| e.0.clone()).ok_or("not being edited")?;
+    std::fs::read(&file).map(Response::new).map_err(|e| format!("{}: {e}", file.display()))
+}
+
+/// Stops watching a copy (and removes it).
+#[tauri::command]
+fn edit_stop(editing: State<'_, Editing>, id: String) -> Result<(), String> {
+    if let Some((file, _)) = editing.0.lock().map_err(|e| e.to_string())?.remove(&id) { let _ = std::fs::remove_file(file); }
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Opened with files (double click, "Open with"): the page may read them.
@@ -256,22 +548,36 @@ pub fn run() {
     let link = launch_link_of(&args);
     let launched = launch_paths(args);
     tauri::Builder::default()
+        // First: a second launch hands its files and link to this window.
+        .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| second_launch(app, argv, cwd)))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(Dropped(Mutex::new(launched.clone())))
         .manage(Launched(Mutex::new(launched)))
         .manage(LaunchLink(Mutex::new(link)))
+        .manage(Lan::default())
+        .manage(Editing::default())
         .on_window_event(|window, event| {
             if let WindowEvent::DragDrop(drop) = event { on_drag_drop(window, drop); }
         })
-        .invoke_handler(tauri::generate_handler![save_file, open_external, read_dropped, launch_files, launch_link, fetch_url])
-        .run(tauri::generate_context!())
-        .expect("error while running Vispectra");
+        .invoke_handler(tauri::generate_handler![
+            save_file, open_external, read_dropped, launch_files, launch_link, fetch_url,
+            lan_start, lan_stop, edit_external, read_edited, edit_stop
+        ])
+        .build(tauri::generate_context!())
+        .expect("error while running Vispectra")
+        .run(|app, event| {
+            // Closing: the network serving stops and the edited copies go.
+            if let tauri::RunEvent::Exit = event {
+                if let Ok(mut on) = app.state::<Lan>().0.lock() { if let Some(s) = on.take() { s.stop.store(true, Ordering::Relaxed); } }
+                if let Ok(mut m) = app.state::<Editing>().0.lock() { for (_, (f, _)) in m.drain() { let _ = std::fs::remove_file(f); } }
+            }
+        });
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{download, expand, https_host, is_cloud, launch_link_of, launch_paths, plain_name};
+    use super::{app_asset, app_files, asset_path, mime_of, serve_one, download, expand, https_host, is_cloud, launch_link_of, launch_paths, launch_paths_in, picture_ext, plain_id, plain_name};
 
     #[test]
     fn a_dropped_folder_gives_its_files_in_order_without_hidden_ones() {
@@ -331,6 +637,89 @@ mod tests {
         assert!(String::from_utf8_lossy(&json).contains("\"files\""));
         assert!(download("https://zenodo.org/api/records/25303997", 10).unwrap_err().starts_with("REMOTE_TOO_BIG"));
         assert!(download("https://zenodo.org/api/records/0", 1 << 20).unwrap_err().starts_with("REMOTE_STATUS"));
+    }
+
+    #[test]
+    fn a_second_launch_takes_its_relative_paths_from_its_own_folder() {
+        let dir = std::env::temp_dir().join(format!("vispectra-second-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("b.csv"), "x").unwrap();
+        assert_eq!(launch_paths_in(["b.csv".into()], Some(&dir)), vec![dir.join("b.csv")]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn the_network_serves_only_the_apps_files() {
+        assert_eq!(asset_path("/"), Some("index.html".into()));
+        assert_eq!(asset_path("/?x=1"), Some("index.html".into()));
+        assert_eq!(asset_path("/src/main.js"), Some("src/main.js".into()));
+        assert_eq!(asset_path("/docs/"), Some("docs/index.html".into()));
+        assert_eq!(asset_path("/a%20b.css"), Some("a b.css".into()));
+        assert_eq!(asset_path("/../etc/passwd"), None);
+        assert_eq!(asset_path("/%2e%2e/etc/passwd"), None);
+        assert_eq!(asset_path("/.git/config"), None);
+        assert_eq!(asset_path("/a\\..\\b"), None);
+        assert_eq!(asset_path("http://evil/x"), None);
+    }
+
+    #[test]
+    fn the_network_answers_get_and_head_and_nothing_else() {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let ask = |req: &str| -> String {
+            let mut c = std::net::TcpStream::connect(addr).unwrap();
+            c.write_all(req.as_bytes()).unwrap();
+            let (stream, _) = listener.accept().unwrap();
+            serve_one(stream, |p| (p == "index.html").then(|| (b"<p>hi</p>".to_vec(), "text/html".to_string())));
+            let mut out = String::new();
+            c.read_to_string(&mut out).unwrap();
+            out
+        };
+        let ok = ask("GET /?x HTTP/1.1\r\nHost: a\r\n\r\n");
+        assert!(ok.starts_with("HTTP/1.1 200 OK") && ok.contains("Content-Type: text/html") && ok.ends_with("<p>hi</p>"));
+        let head = ask("HEAD / HTTP/1.1\r\n\r\n");
+        assert!(head.starts_with("HTTP/1.1 200") && head.contains("Content-Length: 9") && !head.contains("<p>"));
+        assert!(ask("GET /x.js HTTP/1.1\r\n\r\n").starts_with("HTTP/1.1 404"));
+        assert!(ask("GET /../../etc/passwd HTTP/1.1\r\n\r\n").starts_with("HTTP/1.1 404"));
+        assert!(ask("POST / HTTP/1.1\r\n\r\n").starts_with("HTTP/1.1 405"));
+    }
+
+    /// The app's own built-in files, as the network serves them.
+    #[test]
+    fn the_built_in_files_are_served_as_themselves() {
+        let app = tauri::test::mock_builder().build(tauri::generate_context!()).unwrap();
+        let h = app.handle();
+        let files = app_files(h);
+        let (page, kind) = app_asset(h, &files, "index.html").unwrap();
+        assert!(kind.starts_with("text/html") && String::from_utf8_lossy(&page).contains("entradaArchivos"));
+        let (_, kind) = app_asset(h, &files, "src/main.js").unwrap();
+        assert!(kind.starts_with("text/javascript"));
+        let yaml = files.iter().find(|f| f.starts_with("examples/") && f.ends_with(".yaml")).expect("an example recipe");
+        let (_, kind) = app_asset(h, &files, yaml).unwrap();
+        assert!(kind.starts_with("text/yaml"), "{yaml}: {kind}");
+        assert!(app_asset(h, &files, "src/missing.js").is_none());
+        assert!(!files.iter().any(|f| f.starts_with('.') || f.contains("/.")));
+    }
+
+    #[test]
+    fn served_files_have_their_own_types() {
+        assert_eq!(mime_of("examples/a.yaml"), Some("text/yaml; charset=utf-8"));
+        assert_eq!(mime_of("docs/guide/start.md"), Some("text/markdown; charset=utf-8"));
+        assert_eq!(mime_of("src/ui.js"), Some("text/javascript; charset=utf-8"));
+        assert_eq!(mime_of("manifest.webmanifest"), Some("application/manifest+json"));
+        assert_eq!(mime_of("assets/x.WEBP"), Some("image/webp"));
+        assert_eq!(mime_of("LICENSE"), None);
+    }
+
+    #[test]
+    fn edited_pictures_are_pictures_with_plain_ids() {
+        assert_eq!(picture_ext("scheme.SVG"), Some("svg"));
+        assert_eq!(picture_ext("x.jpeg"), Some("jpg"));
+        assert_eq!(picture_ext("x.exe"), None);
+        assert_eq!(plain_id("a1-b_2/../x"), Some("a1-b_2x".into()));
+        assert_eq!(plain_id("../"), None);
     }
 
     #[test]
