@@ -824,6 +824,9 @@ assistant can write a poster too, Area 6), and it works offline.
 - [ ] On the canvas: select, drag, resize, nudge with the arrows, align
       and distribute, same width/height, lock, group, order (front/back),
       duplicate, copy style. Undo for all of it.
+      Done: select, drag, resize, nudge, align to the content area, lock,
+      order, duplicate, undo. Still: several at once (distribute, same
+      size, group), copy style.
 - [ ] Sections that flow (Introduction → Methods → Results →
       Conclusions) for the classic column poster.
 - [ ] Master parts: header and footer shared by every sheet of a batch.

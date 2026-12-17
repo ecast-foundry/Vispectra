@@ -118,7 +118,10 @@ logo e o QR ficam como estavam.
   - um clique escolhe um bloco;
   - arrastá-lo o move e arrastar seu canto o redimensiona; na grade ele
     se ajusta às células;
-  - as setas o empurram (Shift: tamanho) e Delete o remove.
+  - as setas o empurram (Shift: tamanho) e Delete o remove;
+  - suas ferramentas: duplicar (Ctrl+D), bloquear (não se move nem é
+    removido) e alinhá-lo à esquerda, ao centro, à direita, em cima, no
+    meio ou embaixo da área de conteúdo da página.
 - **Revisão antes de imprimir:**
   - texto pequeno demais para ler nesse tamanho; o dos painéis, no tamanho
     em que saem impressos, pode ser três quartos disso (18 pt em A0).

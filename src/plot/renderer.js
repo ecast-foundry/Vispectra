@@ -698,6 +698,13 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
       if (w > room) yLabelSize = Math.max(SZ.tick * 0.8, (SZ.label * room) / w);
       if (segment.labelSize) yLabelSize = Math.min(yLabelSize, segment.labelSize);
     }
+  } else {
+    // A single plot: its Y title no longer than the plot and half of each
+    // margin, so it does not run into the corners (a panel's letter sits
+    // there in a mosaic). Smaller if need be, never under the numbers' 0.8.
+    const w = textWidth(yText, SZ.label, fontStack, 'bold');
+    const room = plotHeight + Math.min(margin.top, margin.bottom);
+    if (w > room) yLabelSize = Math.max(SZ.tick * 0.8, (SZ.label * room) / w);
   }
   const yLabel = document.createElementNS(SVG_NS, 'text');
   if (yInside) {

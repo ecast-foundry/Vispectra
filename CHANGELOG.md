@@ -40,6 +40,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   smaller, **Fix it** draws the panels again from their files with all
   their text larger (sizes, notes, the mosaic's letters), in up to two
   rounds. The shared legend follows the panels' own legend size.
+- **Block tools on the page:** duplicate (Ctrl+D), lock, and align to the
+  edges or the centre of the content area.
+- **A long Y title fits its plot.** In a single plot, a Y title longer
+  than the plot (and half of each margin) is drawn smaller, down to 0.8
+  of the numbers' size, so it no longer runs into the corners, where a
+  panel's letter sits.
 - **The record: what each function did.** A Record tab beside Treatment
   and Results shows, for every step as it runs, its parameters (written or
   by default), each curve in and out, how much it moved (with a small line

@@ -2534,3 +2534,6 @@ body.is-picking #spectrumSvg { cursor: copy; }
 .page-handle { fill: #2f6fde; stroke: #fff; stroke-width: 2; cursor: nwse-resize; }
 .page-ghost { fill: #2f6fde; fill-opacity: 0.08; stroke: #2f6fde; stroke-width: 2; stroke-dasharray: 6 4; pointer-events: none; }
 .btn-link { background: none; border: 0; padding: 0; font: inherit; font-size: 0.8rem; color: var(--c-link); text-decoration: underline; cursor: pointer; }
+.page-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 4px 0; }
+.page-tools__sep { width: 1px; height: 18px; background: var(--c-border); margin: 0 4px; }
+.page-tools .sci-btn-icon[aria-pressed="true"] { background: var(--c-surface); border-color: var(--c-link); }

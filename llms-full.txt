@@ -2122,7 +2122,10 @@ and the QR are kept as they were.
   - a click picks a block;
   - dragging it moves it, dragging its corner resizes it; on the grid it
     snaps to the cells;
-  - the arrows nudge it (Shift: resize), and Delete removes it.
+  - the arrows nudge it (Shift: resize), and Delete removes it;
+  - its tools: duplicate (Ctrl+D), lock (it can no longer be moved or
+    removed), and align it to the left, centre, right, top, middle or
+    bottom of the page's content area.
 - **Checks before printing:**
   - text too small to read at that size; the panels' own text, at the
     size they print, may be three quarters of it (18 pt on A0). **Fix it**

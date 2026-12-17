@@ -120,7 +120,10 @@ notas, el logo y el QR se conservan como estaban.
   - un clic elige un bloque;
   - arrastrarlo lo mueve y arrastrar su esquina lo redimensiona; en la
     retícula se ajusta a las celdas;
-  - las flechas lo empujan (Mayús: tamaño) y Supr lo quita.
+  - las flechas lo empujan (Mayús: tamaño) y Supr lo quita;
+  - sus herramientas: duplicar (Ctrl+D), bloquear (ya no se mueve ni se
+    quita) y alinearlo a la izquierda, al centro, a la derecha, arriba, al
+    medio o abajo del área de contenido de la página.
 - **Revisión antes de imprimir:**
   - texto demasiado chico para leerse a ese tamaño; el de los paneles, al
     tamaño en que se imprimen, puede ser tres cuartos de eso (18 pt en A0).

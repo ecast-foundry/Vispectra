@@ -170,7 +170,49 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
     input.addEventListener('change', () => resolve(input.files?.[0] || null));
     input.click();
   });
+  /** A copy beside it (below, if there is room), selected. */
+  function duplicate(id) {
+    const list = blocks();
+    const i = list.findIndex((b, k) => idOf(b, k) === id);
+    if (i < 0) return;
+    const c = JSON.parse(JSON.stringify(list[i]));
+    c.id = newId();
+    delete c.locked;
+    const P = resolvePage(page());
+    if (c.box) c.box = [c.box[0] + 5, c.box[1] + 5, c.box[2], c.box[3]];
+    else if (c.at) {
+      if (c.at.row + c.at.rows * 2 - 1 <= P.grid.rows) c.at.row += c.at.rows;
+      else if (c.at.col + c.at.cols * 2 - 1 <= P.grid.columns) c.at.col += c.at.cols;
+    }
+    list.splice(i + 1, 0, c);
+    selected = c.id;
+    changed();
+  }
+
+  /** In the content area: 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom'. */
+  function align(b, where) {
+    if (b.locked) return;
+    const P = resolvePage(page());
+    if (b.at) {
+      const g = P.grid;
+      if (where === 'left') b.at.col = 1;
+      if (where === 'right') b.at.col = g.columns - b.at.cols + 1;
+      if (where === 'center') b.at.col = Math.round((g.columns - b.at.cols) / 2) + 1;
+      if (where === 'top') b.at.row = 1;
+      if (where === 'bottom') b.at.row = g.rows - b.at.rows + 1;
+      if (where === 'middle') b.at.row = Math.round((g.rows - b.at.rows) / 2) + 1;
+    } else if (b.box) {
+      const c = pageAreas(P, lastResult ? lastResult.height / MM_TO_PX - 2 * lastResult.offset : null).content;
+      const [x, y, w, hh] = b.box;
+      const nx = { left: c.x, center: c.x + (c.w - w) / 2, right: c.x + c.w - w }[where] ?? x;
+      const ny = { top: c.y, middle: c.y + (c.h - hh) / 2, bottom: c.y + c.h - hh }[where] ?? y;
+      b.box = [Math.round(nx * 2) / 2, Math.round(ny * 2) / 2, w, hh];
+    }
+    changed();
+  }
+
   function removeBlock(id) {
+    if (blockById(id)?.locked) return;
     page().blocks = blocks().filter((b, i) => idOf(b, i) !== id);
     if (selected === id) selected = null;
     changed();
@@ -271,7 +313,7 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
       const id = idOf(b, i);
       const n = problems.filter((q) => q.block === i && q.severity !== 'info').length;
       list.append(h('li', { class: `page-blocks__item${id === selected ? ' is-selected' : ''}` },
-        h('button', { type: 'button', class: 'page-blocks__name', onclick: () => select(id) }, blockLabel(b, i), n ? h('span', { class: 'page-blocks__warn', title: t('page_checks') }, ` ⚠${n}`) : null),
+        h('button', { type: 'button', class: 'page-blocks__name', onclick: () => select(id) }, b.locked ? '🔒 ' : '', blockLabel(b, i), n ? h('span', { class: 'page-blocks__warn', title: t('page_checks') }, ` ⚠${n}`) : null),
         h('button', { type: 'button', class: 'sci-btn-icon', title: t('page_up'), 'aria-label': t('page_up'), onclick: () => moveInList(id, -1) }, '↑'),
         h('button', { type: 'button', class: 'sci-btn-icon', title: t('page_down'), 'aria-label': t('page_down'), onclick: () => moveInList(id, 1) }, '↓'),
         h('button', { type: 'button', class: 'sci-btn-icon', title: t('mosaic_remove'), 'aria-label': t('mosaic_remove'), onclick: () => removeBlock(id) }, '×')));
@@ -285,6 +327,12 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
   function blockForm(b) {
     const out = [h('h4', { class: 'page-form__title' }, t('page_block_props', { what: t(`page_block_${b.type}`) }))];
     const P = resolvePage(page());
+    const icon = (label, glyph, on, extra = {}) => h('button', { type: 'button', class: 'sci-btn-icon', title: label, 'aria-label': label, onclick: on, ...extra }, glyph);
+    out.push(h('div', { class: 'page-tools', role: 'toolbar', 'aria-label': t('page_tools') },
+      icon(t('page_duplicate'), '⧉', () => duplicate(b.id)),
+      icon(b.locked ? t('page_unlock') : t('page_lock'), b.locked ? '🔒' : '🔓', () => { b.locked = !b.locked; if (!b.locked) delete b.locked; changed(); }, { 'aria-pressed': String(!!b.locked) }),
+      h('span', { class: 'page-tools__sep' }),
+      ...[['left', '⇤'], ['center', '↔'], ['right', '⇥'], ['top', '⤒'], ['middle', '↕'], ['bottom', '⤓']].map(([w, g]) => icon(t(`page_align_${w}`), g, () => align(b, w), { disabled: !!b.locked }))));
     // Where: on the grid, or free in mm.
     const free = !!b.box;
     out.push(row(t('page_place'), sel(['grid', 'free'], free ? 'free' : 'grid', (v) => {
@@ -433,6 +481,7 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
       if (!g && !onHandle) return;
       const id = onHandle ? selected : g.dataset.block;
       if (id !== selected) { select(id); return; }
+      if (blockById(id)?.locked) return;
       const i = blocks().findIndex((b, j) => idOf(b, j) === id);
       const box = result.boxes[i];
       if (!box) return;
@@ -480,6 +529,8 @@ export function initPageEditor({ get, changed: redrawAll, typed: redrawSoon, red
     sheet.addEventListener('keydown', (e) => {
       const b = selected ? blockById(selected) : null;
       if (!b) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicate(selected); return; }
+      if (b.locked) return;
       if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeBlock(selected); return; }
       const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       if (!d) return;
