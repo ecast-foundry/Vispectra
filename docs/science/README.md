@@ -48,7 +48,7 @@ name you will write in the YAML pipeline, and it never changes.
 |---|---|---|
 | Preprocessing | [preprocessing.md](preprocessing.md) | `smooth.*`, `baseline.*`, `normalize.*`, `convert.*`, `correct.*`, `noise.*` |
 | Single-spectrum analysis | [single-spectrum.md](single-spectrum.md) | `peaks.*`, `derivative.*`, `integrate.*`, `fit.*`, `optical.*` |
-| Series and kinetics | [series-and-kinetics.md](series-and-kinetics.md) | `series.*`, `kinetics.*` |
+| Series and kinetics | [series-and-kinetics.md](series-and-kinetics.md) | `series.*`, `kinetics.*`, `titration.*` |
 | Calibration | [calibration.md](calibration.md) | `calibration.*` |
 | Batch and automation | [batch-and-automation.md](batch-and-automation.md) | `batch.*`, `suggest.*`, `figure.*` |
 

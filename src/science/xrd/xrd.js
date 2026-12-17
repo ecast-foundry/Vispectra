@@ -19,6 +19,14 @@
 //                      integrated areas, W_R = A_R / (0.886 A_A + A_R);
 //                      or Spurr & Myers, Anal. Chem. 29, 760 (1957),
 //                      heights, f_A = 1 / (1 + 1.26 I_R / I_A).
+//   xrd.instrument     the instrument's width against angle from a standard
+//                      (LaB₆, Si, an annealed powder): Caglioti, Paoletti &
+//                      Ricci, Nucl. Instrum. 3, 223 (1958):
+//                      FWHM² = U tan²θ + V tan θ + W, weighted by each
+//                      reflection's error; and the pseudo-Voigt η against
+//                      2θ (a line). Scherrer and Williamson–Hall then take
+//                      the width at each reflection's angle
+//                      (instrument_uvw, instrument_eta).
 //   correct.kalpha2   removes the Kα2 doublet (Rachinger, J. Sci.
 //                      Instrum. 25, 254 (1948)): I₁(2θ) = I(2θ) −
 //                      R · I₁(2θ₁), where Kα1 at 2θ₁ diffracts Kα2 at 2θ.
@@ -80,6 +88,14 @@ function positionsOf(s, p, op) {
   } catch (e) {
     if (!(e instanceof ScienceError) || !(Array.isArray(p.peaks) && p.peaks.length)) throw e;
   }
+  // A "peak" narrower than two steps of the data is a spike (noise, a
+  // count burst, what is left of Kα₂), not a reflection: skipped, and said.
+  const steps = [];
+  for (let i = 1; i < s.x.length; i++) steps.push(Math.abs(s.x[i] - s.x[i - 1]));
+  steps.sort((a, b) => a - b);
+  const step = steps[steps.length >> 1] || 0;
+  const spikes = rows.filter((r) => r.fwhm > 0 && r.fwhm < 2 * step);
+  rows = rows.filter((r) => !spikes.includes(r));
   if (Array.isArray(p.peaks) && p.peaks.length) {
     // Given positions take the rough width of the peak found nearest
     // (within 0.5°), so a broad reflection gets a window that holds it.
@@ -90,10 +106,11 @@ function positionsOf(s, p, op) {
       }),
       // Peaks found but not asked for still share a window with those asked.
       neighbours: rows.filter((r) => !p.peaks.some((x) => Math.abs(r.x - x) < 0.5)).map((r) => ({ x: r.x, fwhm: r.fwhm })),
+      spikes: [],
     };
   }
   if (!rows.length) throw new ScienceError('SCI_NO_PEAKS', { op });
-  return { list: rows.map((r) => ({ x: r.x, fwhm: r.fwhm })), neighbours: [] };
+  return { list: rows.map((r) => ({ x: r.x, fwhm: r.fwhm })), neighbours: [], spikes: spikes.map((r) => r.x) };
 }
 
 /**
@@ -210,12 +227,43 @@ export function scherrerSize(twoTheta, beta, lambda, K = 0.9, { seBeta = 0, se2t
   return { size: D, se: D * rel };
 }
 
+/**
+ * The instrument at 2θ: its FWHM (deg) from Caglioti's U, V, W when given,
+ * else instrument_fwhm; its integral breadth from η (pseudo-Voigt) when
+ * given, else instrument_breadth. { fwhm, beta } (either may be null).
+ */
+export function instrumentAt(p, twoTheta) {
+  let fwhm = p.instrument_fwhm > 0 ? p.instrument_fwhm : null;
+  if (Array.isArray(p.instrument_uvw) && p.instrument_uvw.length === 3) {
+    const f2 = caglioti(p.instrument_uvw, twoTheta);
+    fwhm = f2 > 0 ? Math.sqrt(f2) : null;
+  }
+  let beta = p.instrument_breadth > 0 ? p.instrument_breadth : null;
+  if (fwhm && Array.isArray(p.instrument_eta) && p.instrument_eta.length) {
+    const eta = Math.min(1, Math.max(0, p.instrument_eta[0] + (p.instrument_eta[1] ?? 0) * twoTheta));
+    beta = pseudoVoigtBreadth(fwhm, eta);
+  }
+  return { fwhm, beta };
+}
+
+/** FWHM² (deg²) at 2θ from Caglioti's U, V, W. */
+export function caglioti([U, V, W], twoTheta) {
+  const t = Math.tan((twoTheta / 2) * RAD);
+  return U * t * t + V * t + W;
+}
+
+/** Integral breadth (area/height) of a pseudo-Voigt of this FWHM and η. */
+export function pseudoVoigtBreadth(fwhm, eta) {
+  return (fwhm / 2) * (eta * Math.PI + (1 - eta) * Math.sqrt(Math.PI / Math.LN2));
+}
+
 function measureReflections(s, p, op) {
   requireTwoTheta(s, op);
   const lambda = wavelengthOf(p, op);
   const K = p.k ?? 0.9;
-  const { list, neighbours } = positionsOf(s, p, op);
+  const { list, neighbours, spikes } = positionsOf(s, p, op);
   const diagnostics = [];
+  if (spikes.length) diagnostics.push({ severity: 'info', code: 'SCI_XRD_SPIKES', params: { n: spikes.length, at: spikes.map((x) => x.toFixed(2)).join(', ') } });
   const overlays = [];
   const rows = [];
   list.forEach((q, i) => {
@@ -228,14 +276,15 @@ function measureReflections(s, p, op) {
     const ibSe = ib * Math.hypot((f.area.stderr ?? 0) / f.area.value, (f.height.stderr ?? 0) / f.height.value);
     const integral = p.breadth === 'integral';
     let b;
+    const inst = instrumentAt(p, f.center.value);
     if (p.correction === 'voigt') {
-      if (!(p.instrument_fwhm > 0 && p.instrument_breadth > 0)) throw new ScienceError('SCI_XRD_VOIGT_NEEDS', { op });
-      const v = voigtCorrection({ fwhm: f.fwhm.value, beta: ib }, { fwhm: p.instrument_fwhm, beta: p.instrument_breadth });
+      if (!(inst.fwhm > 0 && inst.beta > 0)) throw new ScienceError('SCI_XRD_VOIGT_NEEDS', { op });
+      const v = voigtCorrection({ fwhm: f.fwhm.value, beta: ib }, { fwhm: inst.fwhm, beta: inst.beta });
       const w = v && (integral ? v.beta : v.fwhm);
       const seObs = integral ? ibSe : f.fwhm.stderr ?? 0;
       b = w > 0 ? { beta: w * RAD, se: (seObs * RAD * (integral ? ib : f.fwhm.value)) / w } : null;
     } else {
-      b = physicalBreadth(integral ? ib : f.fwhm.value, integral ? ibSe : f.fwhm.stderr, p.instrument_fwhm, p.correction ?? 'gaussian');
+      b = physicalBreadth(integral ? ib : f.fwhm.value, integral ? ibSe : f.fwhm.stderr, integral ? inst.beta ?? inst.fwhm ?? 0 : inst.fwhm ?? 0, p.correction ?? 'gaussian');
     }
     const row = {
       index: i + 1,
@@ -245,8 +294,9 @@ function measureReflections(s, p, op) {
       integral_breadth: ib, integral_breadth_se: ibSe,
       eta: f.eta?.value ?? null,
     };
+    if (inst.fwhm) row.instrument_fwhm = inst.fwhm;
     if (!b) {
-      diagnostics.push({ severity: 'warn', code: 'SCI_XRD_NARROWER_THAN_INSTRUMENT', params: { at: Number(f.center.value.toFixed(2)), fwhm: f.fwhm.value, instrument: p.instrument_fwhm } });
+      diagnostics.push({ severity: 'warn', code: 'SCI_XRD_NARROWER_THAN_INSTRUMENT', params: { at: Number(f.center.value.toFixed(2)), fwhm: f.fwhm.value, instrument: inst.fwhm } });
       row.size = null;
     } else {
       const D = scherrerSize(f.center.value, b.beta, lambda, K, { seBeta: b.se, se2t: f.center.stderr });
@@ -256,7 +306,7 @@ function measureReflections(s, p, op) {
     if (f.others) row.fitted_with = f.others;
     rows.push(row);
   });
-  if (!(p.instrument_fwhm > 0)) diagnostics.push({ severity: 'info', code: 'SCI_XRD_NO_INSTRUMENT', params: {} });
+  if (!(p.instrument_fwhm > 0) && !Array.isArray(p.instrument_uvw)) diagnostics.push({ severity: 'info', code: 'SCI_XRD_NO_INSTRUMENT', params: {} });
   return { lambda, K, rows, diagnostics, overlays };
 }
 
@@ -266,14 +316,167 @@ export function scherrer(s, p = {}) {
   const sizes = rows.filter((r) => Number.isFinite(r.size));
   const values = { reflections: rows, count: rows.length };
   if (sizes.length) {
-    const m = sizes.reduce((a, r) => a + r.size, 0) / sizes.length;
+    // Weighted by each reflection's error when all have one (a reflection
+    // known to ±500 % then barely counts); else the plain mean. The SE
+    // comes from the spread either way.
+    const weighted = sizes.every((r) => r.size_se > 0);
+    const w = sizes.map((r) => (weighted ? 1 / r.size_se ** 2 : 1));
+    const sw = w.reduce((a, b) => a + b, 0);
+    const m = sizes.reduce((a, r, i) => a + w[i] * r.size, 0) / sw;
     const sd = sizes.length > 1 ? Math.sqrt(sizes.reduce((a, r) => a + (r.size - m) ** 2, 0) / (sizes.length - 1)) : null;
-    values.mean_size = estimate(m, { stderr: sd === null ? null : sd / Math.sqrt(sizes.length), unit: 'nm', method: `Scherrer, ${p.breadth === 'integral' ? 'integral breadth' : 'FWHM'}, K = ${K}; mean of ${sizes.length} reflection(s), SE from their spread` });
+    let se = null;
+    if (sizes.length > 1) {
+      // Weighted: the scatter of the sizes about the mean, in units of their errors (Birge).
+      const chi2 = sizes.reduce((a, r, i) => a + w[i] * (r.size - m) ** 2, 0);
+      se = weighted ? Math.sqrt(Math.max(1, chi2 / (sizes.length - 1)) / sw) : sd / Math.sqrt(sizes.length);
+    }
+    values.mean_size = estimate(m, { stderr: se, unit: 'nm', method: `Scherrer, ${p.breadth === 'integral' ? 'integral breadth' : 'FWHM'}, K = ${K}; ${weighted ? 'weighted mean' : 'mean'} of ${sizes.length} reflection(s)` });
     if (sd !== null) values.size_sd = estimate(sd, { unit: 'nm', method: 'spread between reflections' });
   }
   values.wavelength = estimate(lambda, { unit: 'Å', method: p.wavelength > 0 ? 'given' : `${p.anode ?? 'Cu'} Kα1` });
   values.shape_factor = K;
   const result = makeResult('table', values, { diagnostics, overlays });
+  result.markers = rows.map((r) => ({ x: r.two_theta, y: null, kind: 'peak' }));
+  result.xUnit = s.xUnit;
+  return result;
+}
+
+// ── xrd.instrument ──────────────────────────────────────────
+
+/** Weighted linear least squares y ≈ A·c (rows of A), covariance scaled by χ²/(n − m). */
+function weightedLS(A, y, w) {
+  const m = A[0].length, n = A.length;
+  const N = Array.from({ length: m }, () => new Float64Array(m)), r = new Float64Array(m);
+  for (let i = 0; i < n; i++) for (let a = 0; a < m; a++) {
+    r[a] += w[i] * A[i][a] * y[i];
+    for (let b = 0; b < m; b++) N[a][b] += w[i] * A[i][a] * A[i][b];
+  }
+  // Gauss–Jordan inverse of the normal matrix.
+  const M = N.map((row, a) => [...row, ...Array.from({ length: m }, (_, b) => (a === b ? 1 : 0))]);
+  for (let c = 0; c < m; c++) {
+    let piv = c;
+    for (let k = c + 1; k < m; k++) if (Math.abs(M[k][c]) > Math.abs(M[piv][c])) piv = k;
+    if (!(Math.abs(M[piv][c]) > 1e-300)) return null;
+    [M[c], M[piv]] = [M[piv], M[c]];
+    const d = M[c][c];
+    for (let k = 0; k < 2 * m; k++) M[c][k] /= d;
+    for (let k = 0; k < m; k++) if (k !== c) { const f = M[k][c]; for (let j = 0; j < 2 * m; j++) M[k][j] -= f * M[c][j]; }
+  }
+  const inv = M.map((row) => row.slice(m));
+  const c = inv.map((row) => row.reduce((acc, v, b) => acc + v * r[b], 0));
+  let chi2 = 0;
+  for (let i = 0; i < n; i++) { const e = y[i] - A[i].reduce((acc, v, a) => acc + v * c[a], 0); chi2 += w[i] * e * e; }
+  const scale = n > m ? chi2 / (n - m) : 1;
+  return { c, cov: inv.map((row) => row.map((v) => v * scale)), chi2, dof: n - m };
+}
+
+/**
+ * The instrument's resolution function from a standard: each reflection
+ * fitted (pseudo-Voigt), FWHM² against tan θ (Caglioti), η against 2θ.
+ * What to paste into the sample's step is said in a diagnostic.
+ */
+export function instrumentProfile(s, p = {}) {
+  const op = 'xrd.instrument';
+  requireTwoTheta(s, op);
+  const { list, neighbours, spikes } = positionsOf(s, p, op);
+  const rows = [], overlays = [], diagnostics = [];
+  if (spikes.length) diagnostics.push({ severity: 'info', code: 'SCI_XRD_SPIKES', params: { n: spikes.length, at: spikes.map((x) => x.toFixed(2)).join(', ') } });
+  list.forEach((q, i) => {
+    const f = fitReflection(s, q.x, { all: [...list, ...neighbours], fwhm: q.fwhm, half: p.window, op });
+    if (f.overlay) overlays.push({ ...f.overlay, name: 'fit_total', index: i + 1 });
+    rows.push({
+      index: i + 1, two_theta: f.center.value, fwhm: f.fwhm.value, fwhm_se: f.fwhm.stderr,
+      eta: f.eta?.value ?? null, integral_breadth: f.area.value / f.height.value,
+    });
+  });
+  const tanOf = (tt) => Math.tan((tt / 2) * RAD);
+  const fitUVW = (pts) => {
+    const A = pts.map((r) => { const t = tanOf(r.two_theta); return [t * t, t, 1]; });
+    const y = pts.map((r) => r.fwhm * r.fwhm);
+    // σ(FWHM²) = 2·FWHM·σ(FWHM); without errors, equal weights.
+    const w = pts.every((r) => r.fwhm_se > 0) ? pts.map((r) => 1 / (2 * r.fwhm * r.fwhm_se) ** 2) : pts.map(() => 1);
+    return weightedLS(A, y, w);
+  };
+  let use = rows.filter((r) => r.fwhm > 0);
+  if (use.length < 3) throw new ScienceError('SCI_TOO_FEW_POINTS', { op, n: use.length, required: 3 });
+  const dropped = [];
+  // First, against the median width: a hump many times broader (amorphous
+  // background) or a point many times narrower (noise) is no reflection
+  // of the standard.
+  if (use.length > 4) {
+    const sorted = use.map((r) => r.fwhm).sort((a, b) => a - b);
+    const med = sorted[sorted.length >> 1];
+    const keep = use.filter((r) => r.fwhm > med / 2.5 && r.fwhm < med * 2.5);
+    if (keep.length >= 3) { dropped.push(...use.filter((r) => !keep.includes(r))); use = keep; }
+  }
+  // A standard's reflections follow one smooth curve. A "reflection" far
+  // narrower or broader than its neighbours (noise, what is left of Kα₂,
+  // another phase, an overlap) would pull the fit: first an unweighted
+  // fit, then those more than 30 % off it are left out, and said.
+  const first = (() => {
+    const A = use.map((r) => { const t = tanOf(r.two_theta); return [t * t, t, 1]; });
+    return weightedLS(A, use.map((r) => r.fwhm * r.fwhm), use.map(() => 1));
+  })();
+  if (first && use.length > 4) {
+    const keep = [];
+    for (const r of use) {
+      const m = caglioti(first.c, r.two_theta);
+      if (m > 0 && Math.abs(r.fwhm / Math.sqrt(m) - 1) <= 0.3) keep.push(r);
+    }
+    if (keep.length >= 3) { dropped.push(...use.filter((r) => !keep.includes(r))); use = keep; }
+  }
+  let g = fitUVW(use);
+  // Once more against the weighted curve: what the first pass kept may
+  // still hold an outlier the unweighted fit hid.
+  if (g && use.length > 4) {
+    const keep = use.filter((r) => { const m = caglioti(g.c, r.two_theta); return m > 0 && Math.abs(r.fwhm / Math.sqrt(m) - 1) <= 0.3; });
+    if (keep.length >= 3 && keep.length < use.length) { dropped.push(...use.filter((r) => !keep.includes(r))); use = keep; g = fitUVW(use); }
+  }
+  if (!g) throw new ScienceError('SCI_TOO_FEW_POINTS', { op, n: use.length, required: 3 });
+  for (const r of rows) r.used = use.includes(r);
+  if (dropped.length) {
+    diagnostics.push({ severity: 'warn', code: 'SCI_XRD_INSTRUMENT_DROPPED', params: { n: dropped.length, at: dropped.map((r) => r.two_theta.toFixed(2)).join(', ') } });
+  }
+  const [U, V, W] = g.c;
+  const se = (k) => (g.dof > 0 ? Math.sqrt(g.cov[k][k]) : null);
+  const method = `Caglioti: FWHM² = U tan²θ + V tan θ + W over ${use.length} reflections, weighted by their errors`;
+  const values = {
+    caglioti_u: estimate(U, { stderr: se(0), unit: 'deg²', method }),
+    caglioti_v: estimate(V, { stderr: se(1), unit: 'deg²', method }),
+    caglioti_w: estimate(W, { stderr: se(2), unit: 'deg²', method }),
+    count: use.length,
+  };
+  for (const r of rows) { const f2 = caglioti([U, V, W], r.two_theta); r.fwhm_model = f2 > 0 ? Math.sqrt(f2) : null; }
+  // η: a line in 2θ (a constant with two reflections or fewer).
+  const withEta = use.filter((r) => Number.isFinite(r.eta));
+  let eta = null;
+  if (withEta.length >= 3) {
+    const e = weightedLS(withEta.map((r) => [1, r.two_theta]), withEta.map((r) => r.eta), withEta.map(() => 1));
+    if (e) {
+      eta = e.c;
+      values.eta_intercept = estimate(e.c[0], { stderr: Math.sqrt(e.cov[0][0]), method: 'pseudo-Voigt η = a + b·2θ' });
+      values.eta_slope = estimate(e.c[1], { stderr: Math.sqrt(e.cov[1][1]), unit: '1/deg', method: 'pseudo-Voigt η = a + b·2θ' });
+    }
+  }
+  values.reflections = rows;
+  // FWHM² below zero somewhere in the measured range: not a resolution function there.
+  const x0 = s.x[0], x1 = s.x[s.x.length - 1];
+  let low = Infinity;
+  for (let k = 0; k <= 100; k++) { const tt = x0 + ((x1 - x0) * k) / 100; if (tt > 0 && tt < 180) low = Math.min(low, caglioti([U, V, W], tt)); }
+  if (!(low > 0)) diagnostics.push({ severity: 'warn', code: 'SCI_XRD_CAGLIOTI_NEGATIVE', params: {} });
+  const r4 = (v) => Number(v.toPrecision(4));
+  diagnostics.push({
+    severity: 'info', code: 'SCI_XRD_INSTRUMENT_USE',
+    params: { uvw: `[${[U, V, W].map(r4).join(', ')}]`, eta: eta ? `[${eta.map(r4).join(', ')}]` : '—' },
+  });
+  const result = makeResult('table', values, { diagnostics, overlays });
+  const xs = use.map((r) => r.two_theta);
+  const lo = Math.min(...xs), hi = Math.max(...xs);
+  const cx = Array.from({ length: 61 }, (_, k) => lo + ((hi - lo) * k) / 60);
+  result.plot = {
+    x: xs, y: use.map((r) => r.fwhm), xUnit: 'deg2theta', yLabel: 'FWHM (°)', points: true,
+    lines: [{ name: 'fit', x: cx, y: cx.map((tt) => Math.sqrt(Math.max(0, caglioti([U, V, W], tt)))) }],
+  };
   result.markers = rows.map((r) => ({ x: r.two_theta, y: null, kind: 'peak' }));
   result.xUnit = s.xUnit;
   return result;

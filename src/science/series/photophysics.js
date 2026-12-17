@@ -28,6 +28,8 @@ import { fSurvival } from '../core/distributions.js';
 import { estimate, makeResult } from '../model/result.js';
 import { signalReader, shortList } from './signal.js';
 import { weightedLine, mandelTest, quadraticFit } from './calibration.js';
+import { levenbergMarquardt } from '../core/lm.js';
+import { linfit } from '../core/linfit.js';
 
 const MOLAR = { 'mol/L': 1, 'mmol/L': 1e-3, 'µmol/L': 1e-6 };
 const DIFFUSION_LIMIT = 2e10; // M⁻¹ s⁻¹, water at 25 °C (≈ 7×10⁹; up to 2×10¹⁰ with charges)
@@ -224,4 +226,163 @@ export function relativeQuantumYield(series, p = {}) {
   };
   if (rows.length === 1) values.quantum_yield = estimate(rows[0].quantum_yield, { stderr: rows[0].quantum_yield_se, method: 'relative to the reference: Φ_ref·(F/F_ref)·(f_ref/f)·(n²/n_ref²), f = 1 − 10^−A' });
   return makeResult('table', values, { diagnostics });
+}
+
+// ── fluorescence.thermal_quenching ──────────────────────────
+//
+// Emission against temperature: I(T) = I₀ / (1 + Σ Aᵢ·exp(−Eᵢ/kT)), one
+// non-radiative channel (or two) thermally activated over a barrier Eᵢ
+// (Bebb & Williams, Semicond. Semimet. 8, 181 (1972); Leroux et al., J.
+// Appl. Phys. 86, 3721 (1999) for two). Least squares on I, the start
+// from the Arrhenius line ln(I₀/I − 1) = ln A − E/kT.
+
+const KB_EV = 8.617333262e-5;
+
+/** Kelvin from a number in `unit`. */
+const toKelvin = (v, unit) => (unit === '°C' || unit === 'C' ? v + 273.15 : v);
+
+/** Temperature of curve i (K): `temperatures`, else its meta, else its name (“300K”, “T=10 K”, “25 °C”). */
+function tempOf(series, p, i) {
+  const list = p.temperatures;
+  if (Array.isArray(list) && Number.isFinite(list[i])) return toKelvin(list[i], p.temperature_unit ?? 'K');
+  const meta = series.rows[i]?.temp;
+  if (Number.isFinite(Number(meta)) && meta !== null && meta !== '') return toKelvin(Number(meta), series.tempUnit || 'K');
+  const m = String(series.rows[i]?.label ?? '').match(/(-?\d+(?:[.,]\d+)?)\s*(K|°C|ºC)(?![a-zA-Z])/);
+  return m ? toKelvin(Number(m[1].replace(',', '.')), m[2] === 'K' ? 'K' : '°C') : null;
+}
+
+function quenchModel(T, q, channels) {
+  let s = 1;
+  for (let c = 0; c < channels; c++) s += Math.exp(q[1 + 2 * c] - q[2 + 2 * c] / (KB_EV * T));
+  return q[0] / s;
+}
+
+export function fitQuenching(T, I, channels, start) {
+  // Fitted in units of the same size (I / I_max, E in meV): the damping
+  // of the solver is set from the largest curvature, and with I ~ 10⁶
+  // against E ~ 0.01 eV the other parameters would barely move.
+  const k = 1 + 2 * channels;
+  const S = Math.max(...I.map(Math.abs)) || 1;
+  const scale = [S, ...Array(channels).fill(0).flatMap(() => [1, 1e-3])];
+  const z0 = start.slice(0, k).map((v, a) => v / scale[a]);
+  const lower = [0, ...Array(channels).fill(0).flatMap(() => [-20, 0.1])];
+  const upper = [Infinity, ...Array(channels).fill(0).flatMap(() => [80, 3000])];
+  const back = (z) => Array.from(z, (v, a) => v * scale[a]);
+  const fn = (z) => { const q = back(z); return Float64Array.from(T, (t, i) => (quenchModel(t, q, channels) - I[i]) / S); };
+  const r = levenbergMarquardt(fn, z0.map((v, a) => Math.min(Math.max(v, lower[a]), upper[a])), { lower, upper, maxIter: 500 });
+  const cov = r.cov ? Float64Array.from(r.cov, (v, idx) => v * scale[Math.floor(idx / k)] * scale[idx % k]) : null;
+  return { q: back(r.p), cov, ssr: r.chi2 * S * S, converged: r.converged };
+}
+
+/**
+ * Two channels, from the one-channel fit: the second barrier tried below
+ * and above the first, and from the one-channel solution itself (a
+ * vanishing second channel), so two never fits worse than one.
+ */
+function fitTwoChannels(T, I, one) {
+  const [I0, lnA, E] = one.q;
+  const starts = [[I0, lnA, E, -15, E * 3]];
+  for (const f of [0.1, 0.25, 0.5, 2, 4, 8]) for (const a2 of [0.3, 1, 2]) starts.push([I0 * 1.05, lnA, E, f < 1 ? lnA * a2 * 0.5 : lnA * a2 + Math.log(f) * 2, E * f]);
+  return starts.map((st) => fitQuenching(T, I, 2, st)).reduce((a, b) => (b.ssr < a.ssr ? b : a));
+}
+
+export function thermalQuenching(series, p = {}) {
+  const op = 'fluorescence.thermal_quenching';
+  const read = signalReader(series.x, { signal: p.signal ?? 'area', at: p.at, range: p.range }, op);
+  const diagnostics = [];
+  const rows = series.Y.map((y, i) => {
+    const r = read(y);
+    return { label: series.rows[i]?.label ?? i + 1, temperature: tempOf(series, p, i), signal: r.s, edge: r.edge };
+  });
+  const noT = rows.filter((r) => !Number.isFinite(r.temperature)).map((r) => r.label);
+  if (noT.length === rows.length) throw new ScienceError('SCI_TQ_NO_TEMPERATURES', { op });
+  if (noT.length) diagnostics.push({ severity: 'warn', code: 'SCI_TQ_NO_TEMPERATURE', params: { spectrum: shortList(noT) } });
+  const edges = rows.filter((r) => r.edge).map((r) => r.label);
+  if (edges.length && p.signal === 'max') diagnostics.push({ severity: 'warn', code: 'SCI_MAXIMUM_AT_EDGE', params: { spectrum: shortList(edges) } });
+  const pts = rows.filter((r) => Number.isFinite(r.temperature) && r.temperature > 0 && Number.isFinite(r.signal) && r.signal > 0)
+    .sort((a, b) => a.temperature - b.temperature);
+  const channels = p.channels === 2 ? 2 : 1;
+  const need = 2 + 2 * channels;
+  if (pts.length < need) throw new ScienceError('SCI_TOO_FEW_POINTS', { op, n: pts.length, required: need });
+  const T = pts.map((r) => r.temperature), I = pts.map((r) => r.signal);
+
+  // Intensity that grows with temperature (negative thermal quenching, or
+  // a level being filled): the model assumes I₀ at the coldest point.
+  const iMax = I.indexOf(Math.max(...I));
+  if (iMax > 0 && I[iMax] > 1.1 * I[0]) diagnostics.push({ severity: 'warn', code: 'SCI_TQ_RISES', params: { at: round3(T[iMax]) } });
+  const drop = I[I.length - 1] / Math.max(...I);
+  if (drop > 0.8) diagnostics.push({ severity: 'warn', code: 'SCI_TQ_SMALL_DROP', params: { pct: Math.round(100 * (1 - drop)) } });
+
+  // Start: I₀ from the coldest points, then the Arrhenius line.
+  const I0 = Math.max(...I.slice(0, Math.max(2, Math.ceil(I.length / 5))));
+  const ax = [], ay = [];
+  T.forEach((t, i) => { const z = I0 / I[i] - 1; if (z > 0.05) { ax.push(1 / (KB_EV * t)); ay.push(Math.log(z)); } });
+  const line = ax.length >= 3 ? linfit(ax, ay) : null;
+  const E1 = line && line.a < 0 ? -line.a : 0.05;
+  const lnA1 = line ? line.b : 3;
+  const one = fitQuenching(T, I, 1, [I0, lnA1, E1]);
+  let fit = one;
+  if (channels === 2) {
+    // A second, shallower channel: the low-temperature drop.
+    fit = fitTwoChannels(T, I, one);
+    // The shallower barrier first (it acts at low temperature).
+    if (fit.q[4] < fit.q[2]) {
+      const perm = [0, 3, 4, 1, 2];
+      const q = perm.map((a) => fit.q[a]);
+      const cov = fit.cov ? Float64Array.from({ length: 25 }, (_, idx) => fit.cov[perm[Math.floor(idx / 5)] * 5 + perm[idx % 5]]) : null;
+      fit = { ...fit, q, cov };
+    }
+  }
+  const se = (k) => (fit.cov ? Math.sqrt(fit.cov[k * (1 + 2 * channels) + k]) : null);
+  const n = T.length, kpar = 1 + 2 * channels;
+  const mI = mean(I);
+  const ssTot = I.reduce((a, v) => a + (v - mI) ** 2, 0);
+  const meV = (e) => 1000 * e;
+  const values = {
+    intensity_0: estimate(fit.q[0], { stderr: se(0), method: `I(T) = I₀ / (1 + ${channels === 2 ? 'A₁e^(−E₁/kT) + A₂e^(−E₂/kT)' : 'A·e^(−Eₐ/kT)'}), least squares` }),
+    activation_energy: estimate(meV(fit.q[2]), { stderr: se(2) === null ? null : meV(se(2)), unit: 'meV', method: 'barrier of the non-radiative channel' }),
+    prefactor: estimate(Math.exp(fit.q[1]), { stderr: se(1) === null ? null : Math.exp(fit.q[1]) * se(1), method: 'A (ratio of non-radiative to radiative rates)' }),
+  };
+  if (channels === 2) {
+    values.activation_energy_2 = estimate(meV(fit.q[4]), { stderr: se(4) === null ? null : meV(se(4)), unit: 'meV', method: 'second channel' });
+    values.prefactor_2 = estimate(Math.exp(fit.q[3]), { stderr: se(3) === null ? null : Math.exp(fit.q[3]) * se(3), method: 'second channel' });
+  } else if (fit.q[1] > 0) {
+    // Where half the emission is lost: A·exp(−E/kT½) = 1.
+    const th = fit.q[2] / (KB_EV * fit.q[1]);
+    let thSe = null;
+    if (fit.cov) {
+      const k3 = 3, dE = 1 / (KB_EV * fit.q[1]), dL = -th / fit.q[1];
+      const v = dE * dE * fit.cov[2 * k3 + 2] + dL * dL * fit.cov[1 * k3 + 1] + 2 * dE * dL * fit.cov[1 * k3 + 2];
+      thSe = v >= 0 ? Math.sqrt(v) : null;
+    }
+    values.t_half = estimate(th, { stderr: thSe, unit: 'K', method: 'T½ = Eₐ / (k ln A)' });
+  }
+  values.r2 = ssTot > 0 ? 1 - fit.ssr / ssTot : null;
+  if (values.r2 !== null && values.r2 < 0.95) diagnostics.push({ severity: 'warn', code: 'SCI_TQ_POOR_FIT', params: { r2: round3(values.r2) } });
+  values.points = pts.map((r, i) => ({ label: r.label, temperature: r.temperature, signal: r.signal, fit: quenchModel(r.temperature, fit.q, channels), relative: r.signal / fit.q[0], residual: I[i] - quenchModel(r.temperature, fit.q, channels) }));
+
+  // One channel, enough points: is a second one called for? (F test)
+  if (channels === 1 && n >= 7) {
+    const two = fitTwoChannels(T, I, one);
+    // Said only when it is a real second barrier: clearly another energy,
+    // at least 30 % less residual, and F-test p < 0.001 (smoothed spectra
+    // make neighbouring residuals alike, so the F test alone is too eager).
+    const [ea, eb] = [two.q[2], two.q[4]].sort((x, y) => x - y);
+    if (two.ssr < 0.7 * one.ssr && eb > 1.5 * ea) {
+      const F = ((one.ssr - two.ssr) / 2) / (two.ssr / (n - 5));
+      const pv = fSurvival(F, 2, n - 5);
+      if (pv < 0.001) diagnostics.push({ severity: 'info', code: 'SCI_TQ_SECOND_CHANNEL', params: { p: Number(pv.toPrecision(2)), e2: Math.round(meV(Math.min(two.q[2], two.q[4]))) } });
+    }
+  }
+  if (se(2) !== null && se(2) > 0.5 * fit.q[2]) diagnostics.push({ severity: 'warn', code: 'SCI_TQ_UNCERTAIN', params: {} });
+  if (!fit.converged) diagnostics.push({ severity: 'warn', code: 'SCI_NOT_CONVERGED', params: {} });
+
+  const result = makeResult('fit', values, { diagnostics });
+  const t0 = Math.min(...T), t1 = Math.max(...T);
+  const cx = Array.from({ length: 81 }, (_, k) => t0 + ((t1 - t0) * k) / 80);
+  result.plot = {
+    x: T, y: I.map((v) => v / fit.q[0]), xUnit: 'K', yLabel: 'I / I₀', points: true,
+    lines: [{ name: 'fit', x: cx, y: cx.map((t) => quenchModel(t, fit.q, channels) / fit.q[0]) }],
+  };
+  return result;
 }

@@ -386,6 +386,20 @@ d = λ / (2 sin θ) for each reflection, with its error, and q = 4π sin θ / λ
 
 Needs x in deg2theta (set under `data:`).
 
+### `xrd.instrument`: Instrument width (Caglioti) (Cg)
+
+On a standard (LaB₆, Si, an annealed powder): each reflection fitted, FWHM² = U tan²θ + V tan θ + W, and η against 2θ. Gives the instrument_uvw and instrument_eta to use on your samples.
+
+- `anode` (`Cu` \| `Co` \| `Mo` \| `Cr` \| `Fe` \| `Ag`, default `"Cu"`): The tube’s metal: sets λ of Kα₁ (Cu 1.5406 Å). A wavelength written below wins.
+- `wavelength` (number): Only for a source not in the list (a synchrotron): λ in ångström.
+- `window` (number): Odd number of points. Keep it below the narrowest band width.
+- `peaks` (numbers): The 2θ of the reflections to measure; empty: those found by prominence.
+- `range` (range): Range
+- `prominence` (number): Empty = k·σ of the noise (see “Prominence in σ”).
+- `prominence_sigma` (number, default `10`): Used when no prominence is given. 10σ keeps noise maxima out.
+
+Needs x in deg2theta (set under `data:`).
+
 ### `xrd.scherrer`: Crystallite size (Scherrer) (Sr)
 
 D = Kλ / (β cos θ) for each reflection, fitted (pseudo-Voigt) for its width; the instrument’s width removed if you give it. A lower bound when there is strain.
@@ -395,6 +409,8 @@ D = Kλ / (β cos θ) for each reflection, fitted (pseudo-Voigt) for its width; 
 - `k` (number, default `0.9`, ≥ 0.5, ≤ 2): 0.9 is usual for FWHM; 0.94 for spherical cubic crystals; 1 for the integral breadth.
 - `instrument_fwhm` (number, ≥ 0): The width of a standard without size broadening (LaB₆, Si) at these angles. Without it the size comes out too small.
 - `instrument_breadth` (number): The standard's area/height at these angles; with its FWHM, the Voigt correction splits it into Gaussian and Lorentzian parts. Scherrer on the standard reports both.
+- `instrument_uvw` (numbers): From xrd.instrument on a standard: the instrument's FWHM at each reflection's angle, instead of one width for all.
+- `instrument_eta` (numbers): The instrument's Lorentzian share, from xrd.instrument; with U, V, W it gives the integral breadth for the Voigt correction.
 - `correction` (`gaussian` \| `lorentzian` \| `voigt` \| `none`, default `"gaussian"`): Gaussian: β² = βₒ² − βᵢ². Lorentzian: β = βₒ − βᵢ. Voigt: each profile split into both parts, each removed its way (needs the standard's integral breadth too); the one to use for mixed shapes.
 - `breadth` (`fwhm` \| `integral`, default `"fwhm"`): FWHM (K ≈ 0.9), or the integral breadth, area/height (K = 1: the volume-weighted size, whatever the peak shape).
 - `window` (number): How far each side of a reflection is fitted, in degrees 2θ.
@@ -414,6 +430,8 @@ Needs x in deg2theta (set under `data:`).
 - `k` (number, default `0.9`, ≥ 0.5, ≤ 2): 0.9 is usual for FWHM; 0.94 for spherical cubic crystals; 1 for the integral breadth.
 - `instrument_fwhm` (number, ≥ 0): The width of a standard without size broadening (LaB₆, Si) at these angles. Without it the size comes out too small.
 - `instrument_breadth` (number): The standard's area/height at these angles; with its FWHM, the Voigt correction splits it into Gaussian and Lorentzian parts. Scherrer on the standard reports both.
+- `instrument_uvw` (numbers): From xrd.instrument on a standard: the instrument's FWHM at each reflection's angle, instead of one width for all.
+- `instrument_eta` (numbers): The instrument's Lorentzian share, from xrd.instrument; with U, V, W it gives the integral breadth for the Voigt correction.
 - `correction` (`gaussian` \| `lorentzian` \| `voigt` \| `none`, default `"gaussian"`): Gaussian: β² = βₒ² − βᵢ². Lorentzian: β = βₒ − βᵢ. Voigt: each profile split into both parts, each removed its way (needs the standard's integral breadth too); the one to use for mixed shapes.
 - `breadth` (`fwhm` \| `integral`, default `"fwhm"`): FWHM (K ≈ 0.9), or the integral breadth, area/height (K = 1: the volume-weighted size, whatever the peak shape).
 - `window` (number): How far each side of a reflection is fitted, in degrees 2θ.
@@ -616,6 +634,39 @@ F₀/F against the quencher concentration: K_SV with its error, k_q with the lif
 - `concentrations` (numbers): The quencher concentration of each spectrum, in order; 0 for those without. Concentrations set per series win.
 - `through_one` (boolean, default `true`): Line through F₀/F = 1
 - `lifetime_ns` (number): The fluorophore’s lifetime without quencher: gives k_q = K_SV/τ₀.
+
+### `fluorescence.thermal_quenching`: Thermal quenching (Arrhenius) (Tq)
+
+Emission against temperature, one spectrum per temperature: I(T) = I₀ / (1 + A·exp(−Eₐ/kT)), one non-radiative channel or two. The activation energy, A, and the temperature where half the emission is lost.
+
+- `signal` (`at_x` \| `max` \| `area`, default `"area"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
+- `at` (number): At x
+- `range` (range): Range
+- `temperatures` (numbers): One per spectrum, in the order of the columns. Without them: each curve's temperature, or its name (“300K”, “T=10 K”, “25 °C”).
+- `temperature_unit` (`K` \| `°C`, default `"K"`): Unit of the temperatures
+- `channels` (integer, default `1`, ≥ 1, ≤ 2): Two when the emission drops in two steps (a shallow barrier at low temperature and a deeper one).
+
+### `titration.binding`: Binding constant (1:1 titration) (Kb)
+
+One spectrum per addition of guest to a host: the 1:1 association constant K from the exact isotherm (no excess assumed), one signal or every wavelength at once (signal: spectrum); whether binding is shown at all (F test against host and guest without a complex); Benesi–Hildebrand beside it.
+
+- `signal` (`at_x` \| `max` \| `area` \| `spectrum`, default `"at_x"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
+- `at` (number): At x
+- `range` (range): Range
+- `host_conc` (number): Total host concentration, in the series' unit; or host_concs when it changes with each addition.
+- `host_concs` (numbers): One per spectrum, when the host is diluted (or the titrant carries host).
+- `concentrations` (numbers): The quencher concentration of each spectrum, in order; 0 for those without. Concentrations set per series win.
+- `guest_signal` (boolean, default `false`): The guest absorbs (or emits) where the complex does and is not in the reference: its own term is fitted too.
+
+### `titration.job`: Job plot (stoichiometry) (Jb)
+
+Continuous variation at constant total concentration: the signal minus the line between the pure components, against the host's mole fraction; its maximum gives the stoichiometry (0.5 → 1:1, 0.33 → 1:2).
+
+- `signal` (`at_x` \| `max` \| `area`, default `"at_x"`): The peak current, or the current at one potential (`at`): the b-value of materials without clear peaks.
+- `at` (number): At x
+- `range` (range): Range
+- `mole_fractions` (numbers): One per spectrum, 0 to 1.
+- `correction` (`endpoints` \| `none`, default `"endpoints"`): endpoints: subtract the line between the pure host (x = 1) and pure guest (x = 0); none: the signal is only the complex's.
 
 ### `fluorescence.quantum_yield`: Quantum yield (relative) (Qy)
 

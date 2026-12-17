@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSpectrum } from '../../src/science/model/spectrum.js';
-import { ANODES, TIO2_D, bragg, twoThetaOf, dSpacing, scherrer, williamsonHall, anataseRutile, kalpha2Strip, physicalBreadth } from '../../src/science/xrd/xrd.js';
+import { ANODES, TIO2_D, bragg, twoThetaOf, dSpacing, scherrer, williamsonHall, anataseRutile, kalpha2Strip, physicalBreadth, instrumentProfile, caglioti } from '../../src/science/xrd/xrd.js';
 import { bandRatio } from '../../src/science/features/ratio.js';
 
 const RAD = Math.PI / 180;
@@ -134,4 +134,27 @@ test('Voigt correction: parts recovered from FWHM and integral breadth; a Voigt 
   const v = voigtCorrection({ fwhm: fwhmOf(obsL, obsG), beta: voigtBreadth(obsL, obsG) }, { fwhm: fwhmOf(inst.L, inst.G), beta: voigtBreadth(inst.L, inst.G) });
   const truth = voigtBreadth(sample.L, sample.G);
   assert.ok(Math.abs(v.beta - truth) / truth < 0.01, `${v.beta} vs ${truth}`);
+});
+
+test('xrd.instrument: U, V, W back from a standard; Scherrer then flat in angle where one width drifts', () => {
+  const uvw = [0.006, -0.002, 0.004];
+  const at = [25, 35, 45, 55, 65, 75, 85, 95, 105, 115];
+  const inst = (tt) => Math.sqrt(caglioti(uvw, tt));
+  // A standard, plus a spike (one point) that must not pull the fit.
+  const std = pattern(at.map((c) => ({ c, w: inst(c), h: 1000 })), { from: 20, to: 120 });
+  std.y[Math.round((60 - 20) / 0.01)] += 400;
+  const r = instrumentProfile(std, {});
+  const v = r.values;
+  for (const tt of at) assert.ok(Math.abs(Math.sqrt(caglioti([v.caglioti_u.value, v.caglioti_v.value, v.caglioti_w.value], tt)) / inst(tt) - 1) < 0.02, String(tt));
+  assert.ok(r.diagnostics.some((d) => d.code === 'SCI_XRD_INSTRUMENT_USE'));
+  // A 60 nm sample (its width comparable to the instrument's), Gaussian widths in quadrature.
+  const sample = pattern(at.map((c) => ({ c, w: Math.hypot(widthFor(60, c), inst(c)), h: 1000 })), { from: 20, to: 120 });
+  const got = [v.caglioti_u.value, v.caglioti_v.value, v.caglioti_w.value];
+  const byAngle = scherrer(sample, { instrument_uvw: got }).values;
+  assert.ok(Math.abs(byAngle.mean_size.value - 60) < 2, String(byAngle.mean_size.value));
+  const sizes = byAngle.reflections.map((q) => q.size);
+  assert.ok(Math.max(...sizes) - Math.min(...sizes) < 4, JSON.stringify(sizes));
+  // One width for all (the first reflection's): the sizes drift with angle.
+  const one = scherrer(sample, { instrument_fwhm: inst(25) }).values.reflections.map((q) => q.size);
+  assert.ok(one[one.length - 1] - one[0] < -4, JSON.stringify(one));
 });

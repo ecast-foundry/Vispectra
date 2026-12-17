@@ -205,6 +205,86 @@ Times are saved with the series in the YAML, and the unit as `data.time_unit`.
 
 ---
 
+## Titrations (binding and stoichiometry)
+
+A host at fixed concentration, a guest added step by step, one spectrum per
+addition: how strongly they bind (K) and in what ratio (Job). The
+concentrations go in the step (`concentrations`, or the series'
+metadata), in the series' unit.
+
+### `titration.binding` — Binding constant (1:1)
+
+- **What it is.** The 1:1 association constant K from the **exact**
+  isotherm: [HG] from the quadratic in [H]₀, [G]₀ and K, with no excess of
+  guest assumed. The signal of each addition is
+  S = ε_H·[H]free + ε_HG·[HG] (+ ε_G·[G]free with `guest_signal: true`,
+  when the guest absorbs there too). For each K the ε are a linear least
+  squares (variable projection), so only K is searched, over twelve
+  decades: no starting guess to get wrong.
+- **One signal or the whole spectrum.** `signal: at_x` (or `max`, `area`)
+  fits one number per spectrum. `signal: spectrum` fits every wavelength
+  of `range` at once, after reducing the spectra to their principal
+  components (scores): a spectrometer's noise moves whole spectra
+  together, and counting hundreds of wavelengths as independent points
+  would make any model look good. If the host is diluted along the way,
+  give its concentration per spectrum in `host_concs`.
+- **Is there binding at all?** The fit is compared with host and guest
+  **without** a complex (F test, Vander Griend's question). When the
+  complex is not needed (`p_binding` > 0.01) no K is reported. When the
+  titration cannot fix K (±1 or more in log K) it says so instead of giving
+  a number.
+- **What it reports.** K and log K ± SE; Δ = ε_HG − ε_H with one signal;
+  `p_binding`; R²; the bound fraction covered (the curve defines K
+  between about 20 and 80 % bound, Weber); Benesi–Hildebrand beside it
+  when it applies (one signal, a blank, the guest not absorbing), and a
+  note when it disagrees with the exact fit. B–H assumes a large excess of
+  guest and weights the weakest points most (Thordarson 2011).
+- **Checked on real titrations** (Vander Griend, *Spectrophotometric
+  Titration Datasets*, Zenodo 13972431, CC BY 4.0; his K from his own
+  global analysis):
+  - simulated 1:1 sets with known K = 1×10⁵ M⁻¹: 0.98, 0.99, 0.72 and
+    1.00 ×10⁵ (angles 27°, 9°, 3°, and 3° with less noise); with the
+    complex's spectrum equal to the sum of host and guest (θ = 0), "binding
+    not shown" (p = 0.89);
+  - K = 10³ M⁻¹: with 4 equivalents at most 29 % of the host is bound;
+    one set gives 371 flagged "K undefined", the other four "binding not
+    shown". With 20 equivalents (67 % bound) K = 660 (true 1000), noted
+    as loose. K = 10 and 0.1 M⁻¹ (under 1 % bound): "binding not shown"
+    in all eight;
+  - **GDP on a G protein** (his set A, 43 spectra, 240–320 nm, the GDP
+    absorbing): K = (1.23 ± 0.17)×10⁵ M⁻¹; his 1.14×10⁵. Over his 21
+    measured protein–ligand sets (A–U): 10 within a factor of 2 of his
+    K, 5 flagged "K undefined", 6 further off (two by more than ×10).
+    The Ni²⁺/Cu²⁺ mixture: "binding not shown" both ways (his fits:
+    2.5 M⁻¹, and one with no defined interval).
+- **Example.** `uvvis_titulacion_union.yaml` with
+  `uv-vis/public/titration_Gprotein_GDP.csv`.
+- **Ref.** Thordarson, *Chem. Soc. Rev.* 40 (2011) 1305; Hibbert &
+  Thordarson, *Chem. Commun.* 52 (2016) 12792; Vander Griend et al.,
+  Zenodo 13972431.
+
+### `titration.job` — Stoichiometry (Job plot)
+
+- **What it is.** Continuous variation: the total concentration fixed, the
+  host's mole fraction x from 0 to 1. The signal minus the straight line
+  between the pure components (x = 0 and x = 1) is the complex's; its
+  maximum is at x = n/(n + m) for HₙGₘ: 0.5 for 1:1, 0.33 for 1:2, 0.67 for
+  2:1.
+- **What it does to your data.** Finds the extreme. If two straight
+  branches fit on both sides (strong binding) it takes their crossing;
+  otherwise the vertex of a parabola through the top points. Reports
+  x_max ± SE, the host:guest ratio and the nearest usual stoichiometry.
+- **Watch out.** A Job maximum is reliable only with strong binding: with
+  weak binding it shifts, and it cannot tell 1:1 from a mixture of
+  complexes (Ulatowski et al. 2016). Confirm with `titration.binding`.
+- **Checked.** Synthetic 1:2 complex (`uvvis_job_1a2.csv`, β₂ = 10¹⁰
+  M⁻²): x_max = 0.321 ± 0.007 → 1:2.
+- **Example.** `uvvis_job.yaml` with `uv-vis/synthetic/uvvis_job_1a2.csv`.
+- **Ref.** Job, *Ann. Chim.* 9 (1928) 113; Ulatowski, Dąbrowa, Bałakier &
+  Jurczak, *J. Org. Chem.* 81 (2016) 1746.
+
+---
+
 ## Multivariate analysis of the whole series
 
 The analyses above use one wavelength or one band. Those below use **every

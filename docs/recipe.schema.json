@@ -3648,6 +3648,67 @@
           "additionalProperties": false
         },
         {
+          "title": "Cg — Instrument width (Caglioti)",
+          "description": "On a standard (LaB₆, Si, an annealed powder): each reflection fitted, FWHM² = U tan²θ + V tan θ + W, and η against 2θ. Gives the instrument_uvw and instrument_eta to use on your samples.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "xrd.instrument"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "anode": {
+              "enum": [
+                "Cu",
+                "Co",
+                "Mo",
+                "Cr",
+                "Fe",
+                "Ag"
+              ],
+              "default": "Cu"
+            },
+            "wavelength": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "window": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "peaks": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "prominence": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "prominence_sigma": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 10
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
           "title": "Sr — Crystallite size (Scherrer)",
           "description": "D = Kλ / (β cos θ) for each reflection, fitted (pseudo-Voigt) for its width; the instrument’s width removed if you give it. A lower bound when there is strain.",
           "type": "object",
@@ -3687,6 +3748,20 @@
             "instrument_breadth": {
               "type": "number",
               "exclusiveMinimum": 0
+            },
+            "instrument_uvw": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "instrument_eta": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
             },
             "correction": {
               "enum": [
@@ -3778,6 +3853,20 @@
             "instrument_breadth": {
               "type": "number",
               "exclusiveMinimum": 0
+            },
+            "instrument_uvw": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "instrument_eta": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
             },
             "correction": {
               "enum": [
@@ -3986,6 +4075,174 @@
             "lifetime_ns": {
               "type": "number",
               "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Tq — Thermal quenching (Arrhenius)",
+          "description": "Emission against temperature, one spectrum per temperature: I(T) = I₀ / (1 + A·exp(−Eₐ/kT)), one non-radiative channel or two. The activation energy, A, and the temperature where half the emission is lost.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "fluorescence.thermal_quenching"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "signal": {
+              "enum": [
+                "at_x",
+                "max",
+                "area"
+              ],
+              "default": "area"
+            },
+            "at": {
+              "type": "number"
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "temperatures": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "temperature_unit": {
+              "enum": [
+                "K",
+                "°C"
+              ],
+              "default": "K"
+            },
+            "channels": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2,
+              "default": 1
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Kb — Binding constant (1:1 titration)",
+          "description": "One spectrum per addition of guest to a host: the 1:1 association constant K from the exact isotherm (no excess assumed), one signal or every wavelength at once (signal: spectrum); whether binding is shown at all (F test against host and guest without a complex); Benesi–Hildebrand beside it.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "titration.binding"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "signal": {
+              "enum": [
+                "at_x",
+                "max",
+                "area",
+                "spectrum"
+              ],
+              "default": "at_x"
+            },
+            "at": {
+              "type": "number"
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "host_conc": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "host_concs": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "concentrations": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "guest_signal": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "title": "Jb — Job plot (stoichiometry)",
+          "description": "Continuous variation at constant total concentration: the signal minus the line between the pure components, against the host's mole fraction; its maximum gives the stoichiometry (0.5 → 1:1, 0.33 → 1:2).",
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "titration.job"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "false: kept, not applied."
+            },
+            "signal": {
+              "enum": [
+                "at_x",
+                "max",
+                "area"
+              ],
+              "default": "at_x"
+            },
+            "at": {
+              "type": "number"
+            },
+            "range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "mole_fractions": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            "correction": {
+              "enum": [
+                "endpoints",
+                "none"
+              ],
+              "default": "endpoints"
             }
           },
           "required": [

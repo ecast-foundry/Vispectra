@@ -164,10 +164,13 @@ export const EXAMPLES = {
   'fluorescence_quench.yaml': 'Fluorescence quenching on a real screen (Stern–Volmer on emission areas, concentrations in the step): here nothing quenches, and Vispectra says so.',
   'xps_ti2p.yaml': 'XPS Ti 2p: charge correction, Ti⁴⁺/Ti³⁺ spin–orbit doublets with fixed split and area ratio, on an active Shirley background.',
   'xps_ti2p_real.yaml': 'Real XPS Ti 2p from a published workbook: a doublet with its own 2p1/2 width and a 2:1 area ratio on an active Shirley, compared with the authors’ fit.',
-  'echem_cv_tempo.yaml': 'Real cyclic voltammetry, 100 cycles of a TEMPO derivative: E½, ΔEp and the reverse/forward ratio of cycles 1, 2, 51 and 100 (data fetched with fetch_large.mjs).',
+  'echem_cv_tempo.yaml': 'Real CV, 100 cycles of a TEMPO derivative: E½, ΔEp and peak ratio of four cycles (data via fetch_large.mjs).',
   'echem_cv_colorante.yaml': 'Real CV of a dye with no anodic peak before the switching potential: it says which peak is missing instead of taking the end of the sweep.',
   'echem_velocidad_barrido.yaml': 'CVs at five scan rates: b (diffusion or surface), ip against v^½ and the diffusion coefficient (Randles–Ševčík).',
   'echem_tafel_oer.yaml': 'Real OER polarization curve: Tafel slope, and how much it depends on the iR correction.',
+  'pl_apagamiento_termico.yaml': 'PL against temperature: activation energy of thermal quenching (Arrhenius), temperatures read from the column names or the file names.',
+  'uvvis_titulacion_union.yaml': 'Real UV-Vis titration (GDP on a G protein): 1:1 binding constant, global over all spectra, the guest absorbing and the host diluted, with a test of whether binding is shown at all.',
+  'uvvis_job.yaml': 'Job plot: stoichiometry from the maximum of the corrected signal against the host mole fraction.',
   'xps_c1s_carga.yaml': 'XPS C 1s: how much to shift for charge (adventitious carbon to 284.8 eV).',
   'xps_survey.yaml': 'XPS survey: atomic % of C, O and Ti from areas over their own Shirley backgrounds and sensitivity factors.',
   'raman_carbon.yaml': 'Raman of a carbon: D and G fitted together, A_D/A_G and the crystallite size La (Cançado).',
@@ -329,7 +332,7 @@ axis: {x: {label: 'Wavelength (nm)'}, y: {label: 'Absorbance'}}
 - [Single spectrum](docs/science/single-spectrum.md): peaks, areas, band gap, Urbach, deconvolution.
 - [By technique](docs/science/techniques.md): XRD (d-spacing, crystallite size by Scherrer, size and strain by Williamson–Hall, anatase/rutile fractions, Kα₂ removal), Raman band ratios (I_D/I_G and La), fluorescence (Stern–Volmer quenching, relative quantum yield), XPS (charge correction, Shirley, doublets, atomic %).
 - [Preprocessing](docs/science/preprocessing.md): smoothing, baselines, normalisation, conversions; what each can distort.
-- [Series and kinetics](docs/science/series-and-kinetics.md): kinetic models, isosbestic points, SVD.
+- [Series and kinetics](docs/science/series-and-kinetics.md): kinetic models, isosbestic points, SVD, titrations (binding constant, Job plot).
 - [Calibration](docs/science/calibration.md): linear and weighted fits, LOD/LOQ, inverse prediction.
 - [Batches and automation](docs/science/batch-and-automation.md): many files, metadata from file names.
 

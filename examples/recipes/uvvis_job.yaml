@@ -1,0 +1,28 @@
+# Método de Job (variación continua): la estequiometría de un complejo.
+# Ejemplo: examples/uv-vis/synthetic/uvvis_job_1a2.csv (sintético, examples/tools/generate_titration.mjs:
+# concentración total 1.0×10⁻⁴ M, fracción molar del anfitrión de 0 a 1, complejo 1:2 que absorbe a 470 nm).
+# A 470 nm, menos la recta entre los componentes puros (x = 0 y x = 1), contra la fracción molar del anfitrión.
+# Resultado: máximo en x = 0.333 → 1:2 (anfitrión:huésped).
+# Cuidado: el máximo de Job solo es confiable con unión fuerte; con unión débil se desplaza
+# (Ulatowski et al. 2016). Confírmalo con titration.binding.
+recipe:
+  name: Método de Job — estequiometría
+  description: Señal corregida contra fracción molar; el máximo da la estequiometría.
+
+data:
+  x_unit: nm
+  y_quantity: absorbance
+
+columns:
+  x: 0
+  y: all
+
+pipeline:
+  - type: titration.job
+    signal: at_x
+    at: 470
+    mole_fractions: [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1]
+
+axis:
+  x: {label: 'λ (nm)'}
+  y: {label: 'A'}

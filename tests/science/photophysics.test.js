@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSeries } from '../../src/science/model/series.js';
-import { sternVolmer, relativeQuantumYield } from '../../src/science/series/photophysics.js';
+import { sternVolmer, relativeQuantumYield, thermalQuenching } from '../../src/science/series/photophysics.js';
 
 const gauss = (x, c, w, h) => h * Math.exp(-4 * Math.LN2 * ((x - c) / w) ** 2);
 const X = Array.from({ length: 301 }, (_, i) => 400 + i);
@@ -82,4 +82,31 @@ test('Stern–Volmer: a concentration made wrong is named; a series that bends d
   // A clean line with replicates: no warning about the fit.
   const clean = sternVolmer(make(concs, (c) => 1 + 100 * c), { signal: 'area' });
   assert.ok(!clean.diagnostics.some((d) => /LACK_OF_FIT|CURVED/.test(d.code)), JSON.stringify(clean.diagnostics));
+});
+
+test('thermal quenching: Eₐ and A back, temperatures from the names; two channels when the drop has two steps', () => {
+  const kB = 8.617333262e-5;
+  const T = Array.from({ length: 21 }, (_, i) => 10 + 20 * i);
+  const one = (t) => 1000 / (1 + 60 * Math.exp(-0.06 / (kB * t)));
+  const s = createSeries({ x: X, Y: T.map((t) => emission(one(t))), rows: T.map((t) => ({ label: `T=${t}K` })), xUnit: 'nm', yQuantity: 'intensity' });
+  const r = thermalQuenching(s, { signal: 'area', range: [400, 580] });
+  const v = r.values;
+  assert.ok(Math.abs(v.activation_energy.value - 60) < 1.5, String(v.activation_energy.value));
+  assert.ok(Math.abs(v.prefactor.value / 60 - 1) < 0.15, String(v.prefactor.value));
+  // T½: 60·exp(−E/kT) = 1.
+  assert.ok(Math.abs(v.t_half.value - 0.06 / (kB * Math.log(60))) < 5, String(v.t_half.value));
+  assert.ok(!r.diagnostics.some((d) => d.code === 'SCI_TQ_SECOND_CHANNEL'));
+
+  // Two steps: 10 meV (A = 5) and 100 meV (A = 3000).
+  const two = (t) => 1000 / (1 + 5 * Math.exp(-0.01 / (kB * t)) + 3000 * Math.exp(-0.1 / (kB * t)));
+  const s2 = createSeries({ x: X, Y: T.map((t) => emission(two(t))), rows: T.map((t) => ({ label: `${t} K` })), xUnit: 'nm', yQuantity: 'intensity' });
+  const hint = thermalQuenching(s2, { signal: 'area', range: [400, 700] });
+  assert.ok(hint.diagnostics.some((d) => d.code === 'SCI_TQ_SECOND_CHANNEL'), JSON.stringify(hint.diagnostics));
+  const r2 = thermalQuenching(s2, { signal: 'area', range: [400, 700], channels: 2 }).values;
+  const E = [r2.activation_energy.value, r2.activation_energy_2.value].sort((a, b) => a - b);
+  assert.ok(Math.abs(E[0] - 10) < 2 && Math.abs(E[1] - 100) < 8, JSON.stringify(E));
+
+  // No temperatures anywhere: said.
+  const bare = createSeries({ x: X, Y: [emission(1), emission(2), emission(3), emission(4)], rows: [{}, {}, {}, {}], xUnit: 'nm', yQuantity: 'intensity' });
+  assert.throws(() => thermalQuenching(bare, {}), (e) => e.code === 'SCI_TQ_NO_TEMPERATURES');
 });

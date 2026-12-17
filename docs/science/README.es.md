@@ -48,7 +48,7 @@ nombre que escribirás en el pipeline del YAML y nunca cambia.
 |---|---|---|
 | Preprocesamiento | [preprocessing.es.md](preprocessing.es.md) | `smooth.*`, `baseline.*`, `normalize.*`, `convert.*`, `correct.*`, `noise.*` |
 | Análisis de un espectro | [single-spectrum.es.md](single-spectrum.es.md) | `peaks.*`, `derivative.*`, `integrate.*`, `fit.*`, `optical.*` |
-| Series y cinética | [series-and-kinetics.es.md](series-and-kinetics.es.md) | `series.*`, `kinetics.*` |
+| Series y cinética | [series-and-kinetics.es.md](series-and-kinetics.es.md) | `series.*`, `kinetics.*`, `titration.*` |
 | Calibración | [calibration.es.md](calibration.es.md) | `calibration.*` |
 | Lotes y automatización | [batch-and-automation.es.md](batch-and-automation.es.md) | `batch.*`, `suggest.*`, `figure.*` |
 

@@ -26,6 +26,7 @@ downloads them into `examples/<technique>/public/_large/` (ignored by git).
 | `xps/public/xps_TiO2_300C_Ti2p_O1s.xlsx` | `XPS_TiO2-300_figS3.xlsx` | [22] | CC BY 4.0 |
 | `xps/public/xps_TiO2_C3N4_300C_Ti2p_O1s_C1s_N1s.xlsx` | `XPS_TiO2-C3N4-300_figS3.xlsx` | [22] | CC BY 4.0 |
 | `uv-vis/public/quenchers_uv_xy_pairs.csv` | `PKS-SVQuench UV.csv` | [5] | CC BY 4.0 |
+| `uv-vis/public/titration_Gprotein_GDP.csv` | `TBONTBdatasets.xlsx`, set A | [25] | CC BY 4.0 |
 | `fluorescence/public/pl_vs_temperature_Cs2NaCrF6/Cs2NaCrF6_VTPL_{4…300}K.csv` | same | [6] | CC BY 4.0 |
 | `reflectance/public/drs_TiO2_300C_no_header_eu.csv` | `DRS_TiO2_annealed_at_300_oC.csv` | [7] | CC BY 4.0 |
 | `reflectance/public/drs_C3N4_bulk_eu.csv` | `DRS_C3N4_bulk_from_urea_600_oC.csv` | [7] | CC BY 4.0 |
@@ -132,3 +133,4 @@ were changed.
 22. Belko, N. (2025). *Data for "Eco-friendly preparation of titanium dioxide / carbon nitride nanocomposites for photoelectrocatalytic applications"*. Zenodo. [doi:10.5281/zenodo.15267936](https://doi.org/10.5281/zenodo.15267936) — each workbook holds the measured regions and the authors' fit (components, background, residuals).
 23. Willimetz, D.; Šinkovec, Ž. R.; Hamaekers, J.; Lapkin, A.; Khetan, A. (2026). *Supplementary files to "Finding the Right TEMPO: Multi-Objective Virtual Screening and Experimental Validation of TEMPO Derivatives for Aqueous Redox Flow Battery Catholytes"*. Zenodo. [doi:10.5281/zenodo.22938928](https://doi.org/10.5281/zenodo.22938928)
 24. Qian, J. (2026). *Linear sweep voltammetry curves for the OER of samples synthesized via four repeated experiments*. Zenodo. [doi:10.5281/zenodo.18616779](https://doi.org/10.5281/zenodo.18616779) — CHI760E exports; the authors' E vs RHE, j and log j in the columns on the right.
+25. Vander Griend, D. (2024). *Spectrophotometric Titration Datasets*. Zenodo. [doi:10.5281/zenodo.13972431](https://doi.org/10.5281/zenodo.13972431) — set A (GDP on a G protein, 43 spectra, 240–330 nm) written as CSV, one column per addition; the concentrations, from the same sheet, are in `uvvis_titulacion_union.yaml`.

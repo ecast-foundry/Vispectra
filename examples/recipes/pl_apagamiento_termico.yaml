@@ -1,0 +1,32 @@
+# Apagamiento térmico de la fotoluminiscencia: energía de activación del canal no radiativo (Arrhenius).
+# Ejemplo: examples/fluorescence/synthetic/pl_temperature_ccd.txt (sintético, 10–410 K; hecho con
+# I(T) = 60000 / (1 + 60·exp(−60 meV/kT)) para la banda principal y 20 meV para la banda de defectos de 708 nm).
+# Las temperaturas salen de los nombres de las columnas (T=10K … T=410K).
+# Resultado: Eₐ = 60.0 ± 0.1 meV, A = 59.9, T½ = 170 K.
+# Cuidado: sin suavizar, la altura de un pico débil y ruidoso sale un poco alta (el máximo del ruido),
+# y Eₐ baja a 59.1 meV. Por eso la mediana y Savitzky–Golay van primero. El fondo se toma donde no hay
+# emisión (520–530 nm): en 760–780 nm aún está la cola de la banda de defectos, intensa en frío.
+# Para la banda de defectos: range: [690, 730] da Eₐ = 19.6 meV.
+recipe:
+  name: PL — apagamiento térmico (Arrhenius)
+  description: Altura de la banda contra temperatura; Eₐ, A y T½ del canal no radiativo.
+
+data:
+  x_unit: nm
+  y_quantity: intensity
+
+columns:
+  x: 'wavelength|nm'
+  y: {match: '^T='}
+
+pipeline:
+  - {type: smooth.median, window: 5}
+  - {type: smooth.savgol, window: 21, order: 3}
+  - {type: baseline.offset, range: [520, 530]}
+  - type: fluorescence.thermal_quenching
+    signal: max          # la altura; area si la banda conserva su forma
+    range: [560, 660]    # la banda principal, con su corrimiento (Varshni)
+
+axis:
+  x: {label: 'λ (nm)'}
+  y: {label: 'Intensidad (cuentas)'}

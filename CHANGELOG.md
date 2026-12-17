@@ -35,7 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `peaks.ratio` (two bands by height, area, or fitted together; with the
   laser wavelength, the crystallite size La of a carbon). Checked against
   Si (111) and against synthetic data made with known values: the
-  example TiO₂ give 12.0, 8.0 and 20.8 nm (made with 12, 8 and 21) and
+  example TiO₂ give 12.0, 8.0 and 20.9 nm (made with 12, 8 and 21) and
   24.3 ± 0.6 % rutile (made with 24.1 %); the example carbon gives
   La = 20.0 ± 0.1 nm (made with 20). Two recipes, `xrd_tio2.yaml` and
   `raman_carbon.yaml`, and a synthetic carbon spectrum.
@@ -75,6 +75,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     own width (0.5–3 times the main one) and keeps the area ratio; Ti
     2p1/2 is broader than 2p3/2. On the real Ti 2p: 458.80 eV, FWHM 1.04
     and 1.98 eV; the authors, 1.0 and 1.8 eV.
+- **XRD: the instrument's width against angle (Caglioti).** `xrd.instrument`
+  on a standard fits FWHM² = U tan²θ + V tan θ + W over its reflections
+  (weighted, with those more than 30 % off the curve left out and named)
+  and η against 2θ, and says what to paste into the sample's step:
+  `instrument_uvw` and `instrument_eta`, which `xrd.scherrer` and
+  `xrd.williamson_hall` now take to remove the instrument's width at each
+  reflection's angle. On the IUCr ceria round robin (Le Mans, 16
+  reflections, 28–142°): 22.6 ± 0.2 nm against the reference 22.6 nm, flat
+  in angle; one width for all gives 21.5 nm, falling from 24 to 20 nm.
+  Peaks narrower than two data steps are now skipped as spikes in every
+  XRD step, and the Scherrer mean is weighted by each reflection's error
+  (a reflection known to ±500 % no longer moves it; anatase in the example
+  P25 now 20.9 nm, made with 21).
+- **Fluorescence: thermal quenching (Arrhenius).**
+  `fluorescence.thermal_quenching`: one spectrum per temperature, the
+  emission fitted to I₀ / (1 + A·exp(−Eₐ/kT)), one channel or two; Eₐ, A,
+  I₀ and T½. Temperatures from `temperatures`, from each curve (a batch
+  reads them from file names), or from the curve names (`T=300K`). Says
+  when a second barrier fits clearly better, when the emission grows
+  before it falls, and when it falls too little. On the example PL series
+  (made with 60 meV, A = 60): 60.0 ± 0.1 meV, A = 59.9; without smoothing
+  first, 59.1 (the maximum of a noisy band rides on the noise). On real
+  Cs₂NaCrF₆ emission (4–300 K, a batch reading the temperature from the
+  file names): two barriers, 6.2 and 63 meV. Recipe
+  `pl_apagamiento_termico.yaml`.
+- **UV-Vis titrations** (on the *Series and kinetics* page).
+  `titration.binding`: the 1:1 association constant from the exact
+  isotherm (no excess of guest assumed), from one signal or from every
+  wavelength at once (reduced to principal components first), with the
+  guest's own absorbance and a diluted host allowed for. Only K is
+  searched (the spectra follow by linear least squares), so there is no
+  starting guess to get wrong. An F test against host and guest without a
+  complex decides whether binding is shown at all; when it is not, or
+  when the titration cannot fix K, it says so instead of giving a number.
+  Benesi–Hildebrand beside it when it applies. `titration.job`: Job plot,
+  the free components subtracted, the maximum by crossing branches or a
+  parabola, and the nearest stoichiometry. Checked on Vander Griend's
+  published titrations (Zenodo 13972431, CC BY 4.0): simulated K = 10⁵ M⁻¹
+  back within 30 % in all four sets, sets without binding reported as
+  such; GDP on a G protein (a new example, `titration_Gprotein_GDP.csv`),
+  (1.23 ± 0.17)×10⁵ M⁻¹ against his 1.14×10⁵. Recipes
+  `uvvis_titulacion_union.yaml` and `uvvis_job.yaml`.
 - **Electrochemistry** (on the *By technique* page). A voltammogram goes
   in as recorded: potential in V (Vispectra recognises a potential that
   goes and comes back and proposes V), current as a new quantity, each

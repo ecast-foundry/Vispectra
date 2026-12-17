@@ -217,6 +217,85 @@ quais. Os tempos são guardados com as séries no YAML e a unidade como
 
 ---
 
+## Titulações (ligação e estequiometria)
+
+Um hospedeiro a concentração fixa, um hóspede adicionado aos poucos, um
+espectro por adição: quão forte se ligam (K) e em que proporção (Job). As
+concentrações vão no passo (`concentrations`, ou os metadados da série),
+na unidade da série.
+
+### `titration.binding` — Constante de ligação (1:1)
+
+- **O que é.** A constante de associação 1:1, K, pela isoterma **exata**:
+  [HG] da quadrática em [H]₀, [G]₀ e K, sem supor excesso de hóspede. O
+  sinal de cada adição é S = ε_H·[H]livre + ε_HG·[HG] (+ ε_G·[G]livre com
+  `guest_signal: true`, quando o hóspede também absorve ali). Para cada K,
+  os ε são mínimos quadrados lineares (projeção de variáveis), então só K
+  é buscada, em doze décadas: não há valor inicial a adivinhar.
+- **Um sinal ou o espectro inteiro.** `signal: at_x` (ou `max`, `area`)
+  ajusta um número por espectro. `signal: spectrum` ajusta todos os λ de
+  `range` de uma vez, depois de reduzir os espectros a seus componentes
+  principais (scores): o ruído de um espectrômetro move espectros
+  inteiros, e contar centenas de λ como pontos independentes faria
+  qualquer modelo parecer bom. Se o hospedeiro se dilui no caminho, dê sua
+  concentração por espectro em `host_concs`.
+- **Há ligação?** O ajuste é comparado com hospedeiro e hóspede **sem**
+  complexo (teste F, a pergunta de Vander Griend). Quando o complexo não
+  faz falta (`p_binding` > 0,01) nenhuma K é reportada. Quando a titulação
+  não consegue fixar K (±1 ou mais em log K) ele diz isso em vez de dar um
+  número.
+- **O que reporta.** K e log K ± EP; Δ = ε_HG − ε_H com um sinal;
+  `p_binding`; R²; a fração ligada coberta (a curva define K entre ~20 e
+  80 % ligado, Weber); Benesi–Hildebrand ao lado quando se aplica (um
+  sinal, um branco, o hóspede sem absorver), com uma nota se não coincide
+  com o ajuste exato. B–H supõe grande excesso de hóspede e pesa mais os
+  pontos mais fracos (Thordarson 2011).
+- **Testado com titulações reais** (Vander Griend, *Spectrophotometric
+  Titration Datasets*, Zenodo 13972431, CC BY 4.0; sua K de sua própria
+  análise global):
+  - conjuntos 1:1 simulados com K = 1×10⁵ M⁻¹ conhecida: 0,98, 0,99, 0,72
+    e 1,00 ×10⁵ (ângulos 27°, 9°, 3°, e 3° com menos ruído); com o
+    espectro do complexo igual à soma de hospedeiro e hóspede (θ = 0), «a
+    ligação não aparece» (p = 0,89);
+  - K = 10³ M⁻¹: com 4 equivalentes no máximo 29 % do hospedeiro fica
+    ligado; um conjunto dá 371 marcado «K indefinida», os outros quatro «a
+    ligação não aparece». Com 20 equivalentes (67 % ligado) K = 660 (real
+    1000), marcada como folgada. K = 10 e 0,1 M⁻¹ (menos de 1 % ligado):
+    «a ligação não aparece» nos oito;
+  - **GDP sobre uma proteína G** (seu conjunto A, 43 espectros,
+    240–320 nm, o GDP absorvendo): K = (1,23 ± 0,17)×10⁵ M⁻¹; ele,
+    1,14×10⁵. Em seus 21 conjuntos medidos proteína–ligante (A–U): 10
+    dentro de um fator de 2 da K dele, 5 marcados «K indefinida», 6 mais
+    longe (dois por mais de ×10). A mistura Ni²⁺/Cu²⁺: «a ligação não
+    aparece» nos dois sentidos (seus ajustes: 2,5 M⁻¹, e um sem intervalo
+    definido).
+- **Exemplo.** `uvvis_titulacion_union.yaml` com
+  `uv-vis/public/titration_Gprotein_GDP.csv`.
+- **Ref.** Thordarson, *Chem. Soc. Rev.* 40 (2011) 1305; Hibbert &
+  Thordarson, *Chem. Commun.* 52 (2016) 12792; Vander Griend et al.,
+  Zenodo 13972431.
+
+### `titration.job` — Estequiometria (método de Job)
+
+- **O que é.** Variação contínua: a concentração total fixa, a fração
+  molar do hospedeiro x de 0 a 1. O sinal menos a reta entre os
+  componentes puros (x = 0 e x = 1) é o do complexo; seu máximo fica em
+  x = n/(n + m) para HₙGₘ: 0,5 para 1:1, 0,33 para 1:2, 0,67 para 2:1.
+- **O que faz com seus dados.** Encontra o extremo. Se duas retas ajustam
+  dos dois lados (ligação forte) toma seu cruzamento; senão, o vértice de
+  uma parábola pelos pontos de cima. Reporta x_max ± EP, a razão
+  hospedeiro:hóspede e a estequiometria usual mais próxima.
+- **Cuidado.** O máximo de Job só é confiável com ligação forte: com
+  ligação fraca ele se desloca, e não distingue 1:1 de uma mistura de
+  complexos (Ulatowski et al. 2016). Confirme com `titration.binding`.
+- **Testado.** Complexo 1:2 sintético (`uvvis_job_1a2.csv`, β₂ = 10¹⁰
+  M⁻²): x_max = 0,321 ± 0,007 → 1:2.
+- **Exemplo.** `uvvis_job.yaml` com `uv-vis/synthetic/uvvis_job_1a2.csv`.
+- **Ref.** Job, *Ann. Chim.* 9 (1928) 113; Ulatowski, Dąbrowa, Bałakier &
+  Jurczak, *J. Org. Chem.* 81 (2016) 1746.
+
+---
+
 ## Análise multivariada da série inteira
 
 As análises anteriores usam um só comprimento de onda ou uma só banda. As de

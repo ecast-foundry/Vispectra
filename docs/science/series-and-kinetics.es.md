@@ -216,6 +216,84 @@ unidad como `data.time_unit`.
 
 ---
 
+## Titulaciones (unión y estequiometría)
+
+Un anfitrión a concentración fija, un huésped agregado poco a poco, un
+espectro por adición: qué tan fuerte se unen (K) y en qué proporción
+(Job). Las concentraciones van en el paso (`concentrations`, o los
+metadatos de la serie), en la unidad de la serie.
+
+### `titration.binding` — Constante de unión (1:1)
+
+- **Qué es.** La constante de asociación 1:1, K, con la isoterma
+  **exacta**: [HG] de la cuadrática en [H]₀, [G]₀ y K, sin suponer exceso
+  de huésped. La señal de cada adición es
+  S = ε_H·[H]libre + ε_HG·[HG] (+ ε_G·[G]libre con `guest_signal: true`,
+  cuando el huésped también absorbe ahí). Para cada K, los ε son mínimos
+  cuadrados lineales (proyección de variables), así que solo se busca K,
+  en doce décadas: no hay valor inicial que adivinar.
+- **Una señal o el espectro completo.** `signal: at_x` (o `max`, `area`)
+  ajusta un número por espectro. `signal: spectrum` ajusta todos los λ de
+  `range` a la vez, después de reducir los espectros a sus componentes
+  principales (scores): el ruido de un espectrómetro mueve espectros
+  completos, y contar cientos de λ como puntos independientes haría que
+  cualquier modelo pareciera bueno. Si el anfitrión se diluye en el
+  camino, da su concentración por espectro en `host_concs`.
+- **¿Hay unión?** El ajuste se compara con anfitrión y huésped **sin**
+  complejo (prueba F, la pregunta de Vander Griend). Cuando el complejo no
+  hace falta (`p_binding` > 0.01) no se reporta K. Cuando la titulación no
+  puede fijar K (±1 o más en log K) lo dice en vez de dar un número.
+- **Qué reporta.** K y log K ± EE; Δ = ε_HG − ε_H con una señal;
+  `p_binding`; R²; la fracción unida que se cubrió (la curva define K
+  entre ~20 y 80 % unido, Weber); Benesi–Hildebrand al lado cuando aplica
+  (una señal, un blanco, el huésped sin absorber), con una nota si no
+  coincide con el ajuste exacto. B–H supone gran exceso de huésped y pesa
+  más los puntos más débiles (Thordarson 2011).
+- **Probado con titulaciones reales** (Vander Griend, *Spectrophotometric
+  Titration Datasets*, Zenodo 13972431, CC BY 4.0; su K de su propio
+  análisis global):
+  - conjuntos 1:1 simulados con K = 1×10⁵ M⁻¹ conocida: 0.98, 0.99, 0.72
+    y 1.00 ×10⁵ (ángulos 27°, 9°, 3°, y 3° con menos ruido); con el
+    espectro del complejo igual a la suma de anfitrión y huésped (θ = 0),
+    «la unión no se ve» (p = 0.89);
+  - K = 10³ M⁻¹: con 4 equivalentes a lo más 29 % del anfitrión queda
+    unido; un conjunto da 371 marcado «K indefinida», los otros cuatro «la
+    unión no se ve». Con 20 equivalentes (67 % unido) K = 660 (real
+    1000), marcada como holgada. K = 10 y 0.1 M⁻¹ (menos de 1 % unido):
+    «la unión no se ve» en los ocho;
+  - **GDP sobre una proteína G** (su conjunto A, 43 espectros, 240–320 nm,
+    el GDP absorbe): K = (1.23 ± 0.17)×10⁵ M⁻¹; él, 1.14×10⁵. En sus 21
+    conjuntos medidos proteína–ligando (A–U): 10 dentro de un factor de 2
+    de su K, 5 marcados «K indefinida», 6 más lejos (dos por más de ×10).
+    La mezcla Ni²⁺/Cu²⁺: «la unión no se ve» en ambos sentidos (sus
+    ajustes: 2.5 M⁻¹, y uno sin intervalo definido).
+- **Ejemplo.** `uvvis_titulacion_union.yaml` con
+  `uv-vis/public/titration_Gprotein_GDP.csv`.
+- **Ref.** Thordarson, *Chem. Soc. Rev.* 40 (2011) 1305; Hibbert &
+  Thordarson, *Chem. Commun.* 52 (2016) 12792; Vander Griend et al.,
+  Zenodo 13972431.
+
+### `titration.job` — Estequiometría (método de Job)
+
+- **Qué es.** Variación continua: la concentración total fija, la
+  fracción molar del anfitrión x de 0 a 1. La señal menos la recta entre
+  los componentes puros (x = 0 y x = 1) es la del complejo; su máximo está
+  en x = n/(n + m) para HₙGₘ: 0.5 para 1:1, 0.33 para 1:2, 0.67 para 2:1.
+- **Qué hace con tus datos.** Encuentra el extremo. Si dos ramas rectas
+  ajustan a ambos lados (unión fuerte) toma su cruce; si no, el vértice de
+  una parábola por los puntos de arriba. Reporta x_max ± EE, la razón
+  anfitrión:huésped y la estequiometría usual más cercana.
+- **Cuidado.** El máximo de Job solo es confiable con unión fuerte: con
+  unión débil se desplaza, y no distingue 1:1 de una mezcla de complejos
+  (Ulatowski et al. 2016). Confírmalo con `titration.binding`.
+- **Probado.** Complejo 1:2 sintético (`uvvis_job_1a2.csv`, β₂ = 10¹⁰
+  M⁻²): x_max = 0.321 ± 0.007 → 1:2.
+- **Ejemplo.** `uvvis_job.yaml` con `uv-vis/synthetic/uvvis_job_1a2.csv`.
+- **Ref.** Job, *Ann. Chim.* 9 (1928) 113; Ulatowski, Dąbrowa, Bałakier &
+  Jurczak, *J. Org. Chem.* 81 (2016) 1746.
+
+---
+
 ## Análisis multivariado de toda la serie
 
 Los análisis anteriores usan una sola longitud de onda o una sola banda. Los

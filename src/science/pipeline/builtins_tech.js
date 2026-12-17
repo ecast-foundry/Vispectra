@@ -6,11 +6,12 @@
 // ============================================================
 
 import { register } from './registry.js';
-import { ANODES, dSpacing, scherrer, williamsonHall, anataseRutile, kalpha2Strip } from '../xrd/xrd.js';
+import { ANODES, dSpacing, scherrer, williamsonHall, anataseRutile, kalpha2Strip, instrumentProfile } from '../xrd/xrd.js';
 import { bandRatio } from '../features/ratio.js';
-import { sternVolmer, relativeQuantumYield } from '../series/photophysics.js';
+import { sternVolmer, relativeQuantumYield, thermalQuenching } from '../series/photophysics.js';
 import { shirley, xShift, atomicPercent } from '../xps/xps.js';
 import { cvPeaks, scanRate, tafel } from '../electrochem/cv.js';
+import { bindingTitration, jobPlot } from '../series/titration.js';
 
 const A = 'analyze';
 const TWO_THETA = { xUnit: ['deg2theta'] };
@@ -26,6 +27,8 @@ const widths = {
   k: { type: 'number', default: 0.9, min: 0.5, max: 2 },
   instrument_fwhm: { type: 'number', min: 0 },
   instrument_breadth: { type: 'number', exclusiveMin: 0 },
+  instrument_uvw: { type: 'numbers' },
+  instrument_eta: { type: 'numbers' },
   correction: { type: 'enum', values: ['gaussian', 'lorentzian', 'voigt', 'none'], default: 'gaussian' },
   breadth: { type: 'enum', values: ['fwhm', 'integral'], default: 'fwhm' },
   window: { type: 'number', exclusiveMin: 0 },
@@ -40,6 +43,11 @@ register({
   id: 'xrd.d_spacing', kind: A, version: 1, missing: 'require-complete', requires: TWO_THETA, overlays: ['peak'],
   params: { anode, wavelength, ...finding },
   run: dSpacing,
+});
+register({
+  id: 'xrd.instrument', kind: A, version: 1, missing: 'require-complete', requires: TWO_THETA, overlays: ['fit_total', 'peak'],
+  params: { anode, wavelength, window: { type: 'number', exclusiveMin: 0 }, ...finding },
+  run: instrumentProfile,
 });
 register({
   id: 'xrd.scherrer', kind: A, version: 1, missing: 'require-complete', requires: TWO_THETA, overlays: ['fit_total', 'peak'],
@@ -86,6 +94,34 @@ register({
     lifetime_ns: { type: 'number', exclusiveMin: 0 },
   },
   run: sternVolmer,
+});
+register({
+  id: 'fluorescence.thermal_quenching', kind: 'series', version: 1, missing: 'propagate',
+  params: {
+    signal: { type: 'enum', values: ['at_x', 'max', 'area'], default: 'area' },
+    at: { type: 'number', when: { signal: ['at_x'] } },
+    range: { type: 'range' },
+    temperatures: { type: 'numbers' },
+    temperature_unit: { type: 'enum', values: ['K', '°C'], default: 'K' },
+    channels: { type: 'integer', default: 1, min: 1, max: 2 },
+  },
+  run: thermalQuenching,
+});
+// ── Titrations (series/titration.js): one spectrum per addition ──
+const titrationSignal = {
+  signal: { type: 'enum', values: ['at_x', 'max', 'area'], default: 'at_x' },
+  at: { type: 'number', when: { signal: ['at_x'] } },
+  range: { type: 'range' },
+};
+register({
+  id: 'titration.binding', kind: 'series', version: 1, missing: 'propagate',
+  params: { ...titrationSignal, signal: { type: 'enum', values: ['at_x', 'max', 'area', 'spectrum'], default: 'at_x' }, host_conc: { type: 'number', exclusiveMin: 0 }, host_concs: { type: 'numbers' }, concentrations: { type: 'numbers' }, guest_signal: { type: 'boolean', default: false } },
+  run: bindingTitration,
+});
+register({
+  id: 'titration.job', kind: 'series', version: 1, missing: 'propagate',
+  params: { ...titrationSignal, mole_fractions: { type: 'numbers' }, correction: { type: 'enum', values: ['endpoints', 'none'], default: 'endpoints' } },
+  run: jobPlot,
 });
 register({
   id: 'fluorescence.quantum_yield', kind: 'series', version: 1, missing: 'propagate',

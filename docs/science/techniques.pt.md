@@ -79,6 +79,35 @@ um síncrotron).
   102; de Keijser, Langford, Mittemeijer e Vogels, *J. Appl. Cryst.* 15
   (1982) 308.
 
+### `xrd.instrument` — A largura do instrumento contra o ângulo (Caglioti)
+
+- **O que é.** Num padrão sem alargamento por tamanho nem deformação
+  (LaB₆, Si, um pó recozido da sua própria fase), cada reflexão é ajustada
+  e sobre elas se ajusta FWHM² = U tan²θ + V tan θ + W (Caglioti, Paoletti
+  e Ricci 1958), ponderado por seus erros; e η, a fração lorentziana,
+  como uma reta em 2θ. Diz o que colar no passo da amostra:
+  `instrument_uvw: [U, V, W]` e `instrument_eta: [a, b]`, para
+  `xrd.scherrer` e `xrd.williamson_hall`, que então usam a largura do
+  instrumento no ângulo de cada reflexão.
+- **Por quê.** O instrumento alarga mais em ângulo alto. Uma só largura
+  para todas as reflexões tira de menos em ângulo alto e de mais em ângulo
+  baixo: os tamanhos derivam com o ângulo e parecem deformação.
+- **Cuidado.** Uma reflexão a mais de 30 % da curva (ruído, restos de Kα₂,
+  outra fase, uma sobreposição) fica fora do ajuste, e é nomeada. Picos
+  mais estreitos que dois passos dos dados são espículas e são pulados em
+  todos os passos de DRX. Com poucas reflexões numa faixa estreita, U e V
+  saem soltos (erros grandes); W carrega então a largura, o que vale só
+  dentro dessa faixa.
+- **Verificação.** Nos dados de Le Mans do round robin (Kα₂ removida, 16
+  reflexões de CeO₂ de 28° a 142°): o padrão dá U = 0,00178, V = 0,0003,
+  W = 0,00289 graus² (FWHM do instrumento 0,055° a 28°, 0,137° a 141°).
+  Na amostra alargada, Scherrer (largura integral, `k: 1`, Voigt) dá
+  22,6 ± 0,2 nm contra a referência de 22,6 nm, sem tendência com o
+  ângulo; uma só largura para todas (a da primeira reflexão) dá 21,5 nm,
+  caindo de 24 para 20 nm com o ângulo. Com as reflexões encontradas
+  sozinhas (nove espículas puladas), 22,5 ± 0,1 nm.
+- **Ref.** Caglioti, Paoletti e Ricci, *Nucl. Instrum.* 3 (1958) 223.
+
 ### `xrd.williamson_hall` — Tamanho e deformação (Williamson–Hall)
 
 - **O que é.** β cos θ = Kλ/D + 4ε sen θ, uma reta com todas as reflexões:
@@ -213,6 +242,42 @@ ou em vários.
   vezes 3–5 %) costuma ser a maior: informe-a.
 - **Ref.** Würth et al., *Nat. Protoc.* 8 (2013) 1535; Brouwer, *Pure Appl.
   Chem.* 83 (2011) 2213.
+
+### `fluorescence.thermal_quenching` — Supressão térmica (Arrhenius)
+
+- **O que é.** Um espectro por temperatura; a emissão (`signal`: `max`,
+  `area` ou `at_x`, dentro de `range`) contra T ajustada a
+  I(T) = I₀ / (1 + A·exp(−Eₐ/kT)): um canal não radiativo sobre uma
+  barreira Eₐ. `channels: 2` acrescenta uma segunda barreira, para uma
+  emissão que cai em dois degraus. Dá Eₐ (meV), A, I₀, T½ (onde metade da
+  emissão se perde) e o gráfico I/I₀.
+- **Temperaturas.** `temperatures` (uma por coluna, `temperature_unit` K
+  ou °C); senão, a temperatura de cada curva (um lote a lê de nomes de
+  arquivo como `…_300K`); senão, seu nome (`T=300K`, `300 K`, `25 °C`).
+- **O que diz.** Que um segundo canal ajusta claramente melhor (duas
+  barreiras distintas, teste F); que a emissão cresce antes de cair
+  (supressão térmica negativa: o modelo toma I₀ no ponto mais frio); que
+  cai pouco demais para definir Eₐ.
+- **Cuidado.** Altura ou área: uma banda que se alarga com a temperatura
+  conserva sua área mais que sua altura, e as duas dão barreiras
+  diferentes; diga qual usou. Numa banda fraca e ruidosa, a altura do
+  máximo bruto sai alta (vai montada no ruído): suavize antes. Tome o
+  fundo onde não haja emissão a nenhuma temperatura.
+- **Verificação.** [`pl_temperature_ccd.txt`](../../examples/fluorescence/synthetic/pl_temperature_ccd.txt)
+  (feito com Eₐ = 60 meV, A = 60 para a banda principal; 20 meV para a
+  banda de defeitos), receita [`pl_apagamiento_termico.yaml`](../../examples/recipes/pl_apagamiento_termico.yaml):
+  60,0 ± 0,1 meV, A = 59,9; a banda de defeitos 19,6 meV. Sem suavizar,
+  59,1 meV.
+- **Caso real.** Emissão no IR próximo de Cs₂NaCrF₆ de 4 a 300 K, um
+  arquivo por temperatura ([`pl_vs_temperature_Cs2NaCrF6/`](../../examples/fluorescence/public/pl_vs_temperature_Cs2NaCrF6),
+  Tzanetopoulos e Gamelin, CC BY 4.0). Em **Lote…**, padrão
+  `Cs2NaCrF6_VTPL_{temp:K}K`, modo série, `signal: area`: um canal dá
+  8,1 ± 0,8 meV mas deixa uma tendência (R² 0,987), e o Vispectra sugere
+  um segundo; com `channels: 2`, 6,2 ± 0,4 meV e 63 ± 17 meV (R² 0,998):
+  metade da emissão se perde antes de 50 K pela barreira baixa, o resto
+  devagar pela alta.
+- **Ref.** Bebb e Williams, *Semicond. Semimet.* 8 (1972) 181; Leroux et
+  al., *J. Appl. Phys.* 86 (1999) 3721 (dois canais).
 
 ## XPS
 

@@ -1,0 +1,33 @@
+# Titulación UV-Vis real: GDP sobre una proteína G (43 espectros, 240–330 nm). ¿Se une, y con qué constante?
+# Ejemplo: examples/uv-vis/public/titration_Gprotein_GDP.csv (Vander Griend 2024, doi:10.5281/zenodo.13972431, CC BY 4.0;
+# su conjunto «A», 23 °C, celda de 1 cm). La proteína se diluye un poco con cada adición: sus concentraciones
+# van en host_concs, una por espectro, y las del GDP en concentrations (mol/L).
+# Análisis global: todos los λ a la vez, reducidos a sus componentes principales, con el modelo 1:1 completo
+# (proteína libre, complejo y GDP libre, porque el GDP también absorbe aquí).
+# Resultado: K = (1.23 ± 0.17)×10⁵ M⁻¹; el autor, con su propio análisis global, 1.14×10⁵ M⁻¹.
+# La prueba F contra «proteína + GDP sin complejo» dice que la unión se ve (p ≈ 10⁻⁷⁵).
+# Benesi–Hildebrand no aplica aquí: el GDP absorbe y no está en gran exceso.
+recipe:
+  name: Titulación UV-Vis — constante de unión 1:1 (global)
+  description: K de asociación 1:1 con todos los espectros a la vez; prueba si la unión se ve.
+
+data:
+  x_unit: nm
+  y_quantity: absorbance
+  conc_unit: mol/L
+
+columns:
+  x: 0
+  y: all
+
+pipeline:
+  - type: titration.binding
+    signal: spectrum            # global: todos los λ de range
+    range: [240, 320]
+    guest_signal: true          # el GDP absorbe en este rango
+    host_concs: [3.421e-06, 3.421e-06, 3.421e-06, 3.42e-06, 3.42e-06, 3.42e-06, 3.419e-06, 3.419e-06, 3.419e-06, 3.418e-06, 3.418e-06, 3.417e-06, 3.417e-06, 3.416e-06, 3.416e-06, 3.416e-06, 3.415e-06, 3.415e-06, 3.415e-06, 3.414e-06, 3.414e-06, 3.414e-06, 3.413e-06, 3.413e-06, 3.413e-06, 3.413e-06, 3.412e-06, 3.412e-06, 3.412e-06, 3.412e-06, 3.411e-06, 3.411e-06, 3.411e-06, 3.411e-06, 3.41e-06, 3.41e-06, 3.41e-06, 3.41e-06, 3.41e-06, 3.41e-06, 3.409e-06, 3.409e-06, 3.409e-06]
+    concentrations: [3.514e-06, 4.46e-06, 5.314e-06, 6.244e-06, 7.235e-06, 8.117e-06, 9.853e-06, 1.155e-05, 1.316e-05, 1.469e-05, 1.615e-05, 1.757e-05, 1.898e-05, 2.058e-05, 2.189e-05, 2.317e-05, 2.438e-05, 2.556e-05, 2.672e-05, 2.782e-05, 2.891e-05, 2.995e-05, 3.095e-05, 3.194e-05, 3.289e-05, 3.383e-05, 3.473e-05, 3.562e-05, 3.647e-05, 3.732e-05, 3.813e-05, 3.892e-05, 3.969e-05, 4.044e-05, 4.118e-05, 4.188e-05, 4.258e-05, 4.327e-05, 4.393e-05, 4.459e-05, 4.522e-05, 4.584e-05, 4.645e-05]
+
+axis:
+  x: {label: 'λ (nm)'}
+  y: {label: 'A'}

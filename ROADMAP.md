@@ -19,9 +19,9 @@ assistant decides what to do; the numbers are always Vispectra's.
 
 ## Current Status
 
-Last updated: 2026-12-16.
+Last updated: 2026-12-17.
 
-- **Current release:** `v0.2.3` (2026-12-16).
+- **Current release:** `v0.3.0` (2026-12-16); `v0.3.1` in progress.
 - **Where it runs:** on the web (<https://ecast-foundry.github.io/Vispectra/>),
   installed as an app on phones and computers (offline), and as a desktop
   app for Windows and Linux (Tauri).
@@ -38,17 +38,22 @@ Last updated: 2026-12-16.
   band fitting, S3 series, photocatalytic kinetics, calibration and
   batches, S4 publication templates and automatic layout; parameter
   suggestions. Golden tests against SciPy and pybaselines.
+- **By technique:** XRD (d-spacing, Scherrer, Williamson–Hall, integral
+  breadth and Voigt correction, anatase/rutile, Kα₂), Raman band ratios,
+  fluorescence (Stern–Volmer, quantum yield), XPS (charge, Shirley,
+  doublets, atomic %), electrochemistry (CV peaks, scan rate, Tafel);
+  each checked on open real data. **Copy summary** gives an analysis as
+  Markdown.
 - **Figures and posters:** editing on the figure, notes, chemical
   structures (SMILES, InChI), pictures from other programs as vectors,
   mosaic, infographic and posters of up to 30 panels, batches per sample.
 - **Languages:** English, Spanish, Portuguese (interface and guide).
-- **Tests:** 670+ (`npm test`) and the desktop side's (`cargo test`).
+- **Tests:** 760+ (`npm test`) and the desktop side's (`cargo test`).
 
-**Next:** Area 6 in order: what is left of the axes (a common factor,
-log axes, measuring at the export size), stacked panels over one X,
-waiting for a recipe's files and reading archives, the packer for Zenodo,
-links and QR. Still waiting from before: technique recipes and tutorials,
-interactive baseline anchors, multi-technique validation.
+**Next:** what is left of the technique list in Area 4 (photocatalysis
+comparison and apparent quantum yield, XPS Tougaard and VAMAS files,
+Cottrell and Koutecký–Levich, EIS fitting), then the tutorials, then
+`v0.3.1`. After it, the design workbench (Area 7, `v0.4.0`).
 
 ## How to read this roadmap
 
@@ -299,8 +304,10 @@ the guide, on a real file from `examples/`, with the recipe that does it.
 - [x] XRD against the IUCr size–strain round robin (CeO₂ with its own
       standard, two instruments): 22.4 and 22.5 nm against 22.6 and 22.8 nm;
       integral breadth and the Voigt correction added from it
-- [ ] XRD: an instrument width that changes with angle (Caglioti, from a
-      standard's reflections); a tutorial video for XRD and Raman
+- [x] XRD: an instrument width that changes with angle (`xrd.instrument`,
+      Caglioti from a standard's reflections; `instrument_uvw`,
+      `instrument_eta`); 22.6 nm on the round robin, flat in angle
+- [ ] A tutorial video for XRD and Raman
 - [x] Fluorescence: Stern–Volmer (`fluorescence.stern_volmer`, k_q,
       static/dynamic/none) and relative quantum yield
       (`fluorescence.quantum_yield`); `fluorescence_quench.yaml` on a real
@@ -308,7 +315,8 @@ the guide, on a real file from `examples/`, with the recipe that does it.
 - [x] Fluorescence: a Stern–Volmer on a real series with several
       concentrations (`fluorescence_sv_serie.yaml`); lack of fit against
       replicates and downward curvature added from it
-- [ ] Fluorescence: integrated intensity against temperature (Arrhenius)
+- [x] Fluorescence: emission against temperature (Arrhenius, one or two
+      channels; `fluorescence.thermal_quenching`, `pl_apagamiento_termico.yaml`)
 - [x] Electrochemistry: CV peaks, E½, ΔEp and the current ratio
       (`echem.cv_peaks`), b and Randles–Ševčík over scan rates
       (`echem.scan_rate`), Tafel slope with iR correction (`echem.tafel`);
@@ -322,7 +330,7 @@ the guide, on a real file from `examples/`, with the recipe that does it.
       doublet partners with their own width added from it
 - [ ] XPS: Tougaard background, VAMAS (.vms) files, bounds on widths and
       heights in the deconvolution
-- [ ] UV-Vis titrations: Job plot, Benesi–Hildebrand
+- [x] UV-Vis titrations: Job plot, Benesi–Hildebrand (and the exact 1:1 isotherm, global over the spectrum, with a test of whether binding is shown at all)
 - [ ] Photocatalysis: k compared between catalysts (bars with errors),
       apparent quantum yield
 
@@ -844,7 +852,7 @@ follows [SemVer](https://semver.org/).
 | `v0.2.2` | SPC (Galactic/GRAMS) and OMNIC SPA read; solved cases on the empty screen; kinetic k units per order; batch series by temperature | **Released** 2026-12-16 |
 | `v0.2.3` | Bruker OPUS and Shimadzu read; double click / "Open with" in the desktop app; Ctrl+K; recipes checked against a schema; finer legend; axis numbers that never touch | **Released** 2026-12-16 |
 | `v0.3.0` | Recipes as a language: a recipe waits for its data, opens archives and downloads them (Zenodo; Drive and OneDrive in the desktop app); many files with a few recipes; links and QR (`#doi=`, `vispectra://`), the QR on posters; package for Zenodo; stacked panels, common factor ×10ⁿ, log axes; safer links (pattern checks, a web CSP) | **Released** 2026-12-16 |
-| `v0.3.1` | Technique recipes and tutorials (XRD and Raman first: d-spacing, Scherrer, Williamson–Hall, anatase/rutile, Kα₂, band ratios — done; fluorescence: Stern–Volmer, quantum yield — done; XPS: charge, Shirley, doublets, atomic % — done), interactive baseline anchors, copy summary | in progress |
+| `v0.3.1` | Technique recipes and tutorials (XRD and Raman first: d-spacing, Scherrer, Williamson–Hall, anatase/rutile, Kα₂, band ratios — done; fluorescence: Stern–Volmer, quantum yield — done; XPS: charge, Shirley, doublets, atomic % — done; electrochemistry: CV peaks, scan rate, Tafel — done; Caglioti, PL Arrhenius, UV-Vis titrations — done; then what is left of Area 4's technique list: photocatalysis comparison and AQY, Tougaard and VAMAS, Cottrell and Koutecký–Levich, EIS fitting; tutorials last), interactive baseline anchors, copy summary | in progress |
 | `v0.4.0` | Design workbench: posters, figures and graphical abstracts made of blocks (text, pictures, key numbers, tables) on real formats, with preflight and print-ready PDF (Area 7) | planned |
 | `v0.5.0` | Multi-technique validation (XRD, Raman, IR, XPS) | planned |
 | `v1.0.0` | Stable, public API, full docs, DOI per release | planned |

@@ -79,6 +79,35 @@ synchrotron).
   102; de Keijser, Langford, Mittemeijer & Vogels, *J. Appl. Cryst.* 15
   (1982) 308.
 
+### `xrd.instrument` — The instrument's width against angle (Caglioti)
+
+- **What it is.** On a standard with no size or strain broadening (LaB₆,
+  Si, an annealed powder of your own phase), each reflection is fitted and
+  FWHM² = U tan²θ + V tan θ + W (Caglioti, Paoletti & Ricci 1958) is
+  fitted to them, weighted by their errors; and η, the Lorentzian share,
+  as a line in 2θ. It says what to paste into the sample's step:
+  `instrument_uvw: [U, V, W]` and `instrument_eta: [a, b]`, for
+  `xrd.scherrer` and `xrd.williamson_hall`, which then take the
+  instrument's width at each reflection's angle.
+- **Why.** The instrument broadens more at high angle. One width for all
+  reflections removes too little at high angle and too much at low: the
+  sizes then drift with angle and look like strain.
+- **Watch out.** A reflection more than 30 % off the curve (noise, what is
+  left of Kα₂, another phase, an overlap) is left out of the fit, and
+  named. Peaks narrower than two data steps are spikes, skipped in every
+  XRD step. With few reflections over a narrow range, U and V come out
+  loose (large errors); W then carries the width, which is fine inside
+  that range only.
+- **Check.** On the round robin's Le Mans data (Kα₂ removed, 16 CeO₂
+  reflections from 28° to 142°): the standard gives U = 0.00178, V =
+  0.0003, W = 0.00289 deg² (instrument FWHM 0.055° at 28°, 0.137° at
+  141°). On the broadened sample, Scherrer (integral breadth, `k: 1`,
+  Voigt) gives 22.6 ± 0.2 nm against the reference 22.6 nm, with no trend
+  in angle; one width for all (that of the first reflection) gives
+  21.5 nm, falling from 24 to 20 nm with angle. With the reflections found
+  automatically (nine spikes skipped), 22.5 ± 0.1 nm.
+- **Ref.** Caglioti, Paoletti & Ricci, *Nucl. Instrum.* 3 (1958) 223.
+
 ### `xrd.williamson_hall` — Size and strain (Williamson–Hall)
 
 - **What it is.** β cos θ = Kλ/D + 4ε sin θ, a straight line over all
@@ -211,6 +240,42 @@ several.
   usually the largest: give it.
 - **Ref.** Würth et al., *Nat. Protoc.* 8 (2013) 1535; Brouwer, *Pure Appl.
   Chem.* 83 (2011) 2213.
+
+### `fluorescence.thermal_quenching` — Thermal quenching (Arrhenius)
+
+- **What it is.** One spectrum per temperature; the emission (`signal`:
+  `max`, `area` or `at_x`, inside `range`) against T fitted to
+  I(T) = I₀ / (1 + A·exp(−Eₐ/kT)): a non-radiative channel over a barrier
+  Eₐ. `channels: 2` adds a second barrier, for an emission that falls in
+  two steps. Reports Eₐ (meV), A, I₀, T½ (where half the emission is
+  lost) and the I/I₀ plot.
+- **Temperatures.** `temperatures` (one per column, `temperature_unit` K
+  or °C); else each curve's temperature (a batch reads it from file names
+  like `…_300K`); else its name (`T=300K`, `300 K`, `25 °C`).
+- **What it says.** That a second channel fits clearly better (two
+  distinct barriers, F test); that the emission grows before it falls
+  (negative thermal quenching: the model takes I₀ at the coldest point);
+  that it falls too little for Eₐ to be defined.
+- **Watch out.** Height or area: a band that broadens with temperature
+  keeps its area longer than its height, and the two give different
+  barriers; say which you used. On a weak, noisy band, the height of the
+  raw maximum comes out high (it rides on the noise): smooth first. Take
+  the background where there is no emission at any temperature.
+- **Check.** [`pl_temperature_ccd.txt`](../../examples/fluorescence/synthetic/pl_temperature_ccd.txt)
+  (made with Eₐ = 60 meV, A = 60 for the main band; 20 meV for the defect
+  band), recipe [`pl_apagamiento_termico.yaml`](../../examples/recipes/pl_apagamiento_termico.yaml):
+  60.0 ± 0.1 meV, A = 59.9; the defect band 19.6 meV. Without smoothing,
+  59.1 meV.
+- **Real case.** Near-IR emission of Cs₂NaCrF₆ from 4 to 300 K, one file
+  per temperature ([`pl_vs_temperature_Cs2NaCrF6/`](../../examples/fluorescence/public/pl_vs_temperature_Cs2NaCrF6),
+  Tzanetopoulos & Gamelin, CC BY 4.0). In **Batch…**, pattern
+  `Cs2NaCrF6_VTPL_{temp:K}K`, series mode, `signal: area`: one channel
+  gives 8.1 ± 0.8 meV but leaves a trend (R² 0.987), and Vispectra
+  suggests a second; with `channels: 2`, 6.2 ± 0.4 meV and 63 ± 17 meV
+  (R² 0.998): half the emission is lost by 50 K over the shallow barrier,
+  the rest slowly over the deep one.
+- **Ref.** Bebb & Williams, *Semicond. Semimet.* 8 (1972) 181; Leroux et
+  al., *J. Appl. Phys.* 86 (1999) 3721 (two channels).
 
 ## XPS
 
