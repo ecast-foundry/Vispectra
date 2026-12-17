@@ -6,6 +6,7 @@ import { state } from './state.js';
 import { t } from '../i18n.js';
 import { downsampleMinMaxLTTB } from './downsampler.js';
 import { setSvgRichText, plainRichText } from './richText.js';
+import { topAxisPlan, topTicks } from './topAxis.js';
 import { resolveLegend, layoutLegend, isOutside } from './legendLayout.js';
 import { drawAnnotations } from './annotations.js';
 import { markerFor, markerIndices, markerPath, LINE_SHAPES, MARKER_SHAPES } from './markers.js';
@@ -71,6 +72,97 @@ function baseConf(index) {
   };
 }
 
+/**
+ * The labels a figure with direct labels draws: one per legend entry, at
+ * the end of its series' curve. Curves coloured by a value are labelled at
+ * the two ends of the scale (the smallest and the largest value), with
+ * their own names; faded curves (a highlight's "others") are not labelled.
+ * → [{ j, label, color }]
+ */
+function directLabelEntries(entries, ySeries, yIndices) {
+  const out = [];
+  for (const e of entries) {
+    if (e.scale) {
+      const scaled = ySeries.map((_, j) => j).filter((j) => scaledColor(yIndices[j]));
+      const val = (j) => Number(state.seriesConfig[yIndices[j]]?.[activeScale.by]);
+      const ok = scaled.filter((j) => Number.isFinite(val(j))).sort((a, b) => val(a) - val(b));
+      for (const j of ok.length > 1 ? [ok[0], ok[ok.length - 1]] : ok) {
+        const conf = seriesConf(yIndices[j]);
+        out.push({ j, label: conf?.label || `Col ${yIndices[j]}`, color: conf.color });
+      }
+      continue;
+    }
+    const conf = seriesConf(yIndices[e.j]);
+    if (!conf || conf.color === FADED) continue;
+    out.push({ j: e.j, label: e.label, color: conf.color });
+  }
+  return out;
+}
+
+/** A colour dark enough for text on white (contrast ≥ 3): darkened if not. */
+export function textShade(hex) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return hex || '#000000';
+  let rgb = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
+  const lum = (c) => { const l = c.map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
+  if (1.05 / (lum(rgb) + 0.05) >= 3) return hex;
+  for (let k = 0; k < 10 && 1.05 / (lum(rgb) + 0.05) < 3; k++) rgb = rgb.map((v) => Math.round(v * 0.85));
+  return `#${rgb.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * Where direct labels go: each at the height of its curve's rightmost
+ * point inside the plot, then spread so that none overlaps the next
+ * (`h` apart, kept between top and bottom). → the same items with y.
+ */
+export function spreadLabels(items, h, top, bottom) {
+  const out = items.map((d) => ({ ...d, y: d.target })).sort((a, b) => a.y - b.y);
+  for (let i = 0; i < out.length; i++) out[i].y = Math.max(out[i].y, i ? out[i - 1].y + h : top);
+  for (let i = out.length - 1; i >= 0; i--) out[i].y = Math.min(out[i].y, i < out.length - 1 ? out[i + 1].y - h : bottom);
+  for (let i = 0; i < out.length; i++) out[i].y = Math.max(out[i].y, i ? out[i - 1].y + h : top);
+  return out;
+}
+
+function drawDirectLabels(svg, labels, { points, mapX, mapY, isLogX, isLogY, plot, size, gap, fontStack, kG }) {
+  const items = [];
+  for (const d of labels) {
+    let best = null;
+    for (const p of points) {
+      const v = p.ys[d.j];
+      if (v == null || (isLogY && v <= 0) || (isLogX && p.x <= 0)) continue;
+      const px = mapX(p.x), py = mapY(v);
+      if (px < plot.left - 0.5 || px > plot.right + 0.5 || py < plot.top - 0.5 || py > plot.bottom + 0.5) continue;
+      if (!best || px > best[0]) best = [px, py];
+    }
+    if (best) items.push({ ...d, end: best[0], target: best[1] });
+  }
+  const h = size * 1.15;
+  const placed = spreadLabels(items, h, plot.top + size * 0.4, plot.bottom - size * 0.2);
+  const g = document.createElementNS(SVG_NS, 'g');
+  g.setAttribute('class', 'direct-labels');
+  const x = plot.right + gap;
+  for (const d of placed) {
+    // A leader from the curve's end when the label had to move away from it.
+    if (Math.abs(d.y - d.target) > h * 0.4 || d.end < plot.right - gap) {
+      const line = document.createElementNS(SVG_NS, 'polyline');
+      line.setAttribute('points', `${d.end + 1.5 * kG},${d.target} ${plot.right + 1},${d.target} ${x - 1},${d.y}`);
+      line.setAttribute('fill', 'none');
+      line.setAttribute('stroke', d.color);
+      line.setAttribute('stroke-width', String(Math.max(0.5, 0.6 * kG)));
+      g.appendChild(line);
+    }
+    const text = document.createElementNS(SVG_NS, 'text');
+    text.setAttribute('x', x);
+    text.setAttribute('y', d.y + size * 0.35);
+    text.setAttribute('font-size', `${size}px`);
+    text.setAttribute('font-family', fontStack);
+    text.setAttribute('fill', textShade(d.color));
+    setSvgRichText(text, d.label);
+    g.appendChild(text);
+  }
+  svg.appendChild(g);
+}
+
 /** The legend's line for a colour scale: "Time: 0 – 30 min". */
 function scaleLabel(scale) {
   const unit = { time: state.science?.timeUnit, conc: state.science?.concUnit, temp: state.science?.tempUnit || 'K' }[scale.by] || '';
@@ -106,7 +198,10 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   let plotHeight = baseHeight - margin.top - margin.bottom;
 
   const legendCfg = resolveLegend(state.graphConfig.legend);
-  const showLegend = legendCfg.show && ySeries.length > 0;
+  // Direct labels: each series' name at the right end of its curve, in
+  // its colour, instead of a box (a stacked figure keeps the box).
+  const direct = legendCfg.show && legendCfg.position === 'direct' && ySeries.length > 0 && !segment;
+  const showLegend = legendCfg.show && ySeries.length > 0 && !direct;
   // Colour by a value: its range over the data series drawn.
   activeScale = colorScale(state.graphConfig.colorBy, yIndices.map((i) => state.seriesConfig[i]).filter(Boolean));
 
@@ -195,10 +290,15 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     plot: { left: margin.left, top: margin.top, width: plotWidth, height: plotHeight },
     base: { width: baseWidth, height: baseHeight },
   });
+  // The labels drawn next to the curves (direct): which series, and the
+  // room they need right of the plot.
+  const directLabels = direct ? directLabelEntries(legendEntries, ySeries, yIndices) : [];
+  const directGap = 4 * kG;
+  const directW = directLabels.length ? Math.max(...directLabels.map((d) => textWidth(d.label, SZ.legend, fontStack))) + directGap + 2 : 0;
   let outsideLegend, totalWidth, totalHeight;
   const frameFigure = () => {
     outsideLegend = showLegend && isOutside(legendCfg.position) ? layoutLegend(legendArgs()) : null;
-    totalWidth = baseWidth + (outsideLegend?.extraW || 0);
+    totalWidth = baseWidth + (outsideLegend?.extraW || 0) + Math.max(0, directW - margin.right);
     totalHeight = baseHeight + (outsideLegend?.extraH || 0);
     svg.setAttribute('viewBox', `0 0 ${totalWidth} ${totalHeight}`);
     // Its width is set by the page (ui.js fitPlot) to fill the plot pane;
@@ -379,6 +479,15 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
   if (padX > 8 * kT && configX.format !== 'none' && (!segment || segment.last)) {
     const d = padX - 8 * kT;
     margin.bottom += d;
+    plotHeight -= d;
+  }
+  // A second X scale on the top axis (plot/topAxis.js): room above the
+  // plot for its numbers and its title.
+  const topScale = !segment && !isLogX ? topAxisPlan(state.graphConfig.topAxis, state.axisDefaults?.xUnit) : null;
+  const topOut = tickDir === 'in' ? 0 : TICK_LEN;
+  if (topScale) {
+    const d = topOut + padX + SZ.tick + 6 * kL + SZ.label;
+    margin.top += d;
     plotHeight -= d;
   }
   const yTicksData = planAxis(configY, transformY(minY), transformY(maxY), isLogY, viewLimits.minY === null || viewLimits.maxY === null, 'y', plotHeight);
@@ -595,7 +704,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     if (p < margin.left - 1 || p > baseWidth - margin.right + 1) return;
     if (gridMode === 'both') drawGridLine(true, p, true);
     drawTickAt(true, p, false);
-    if (mirror) drawTickAt(true, p, true);
+    if (mirror && !topScale) drawTickAt(true, p, true);
     if (configX.showMinorLabels && (!segment || segment.last)) {
       const t = createLabel(actualVal, xTicksData, true, isLogX, p);
       t.setAttribute('font-size', `${SZ.minor}px`);
@@ -627,7 +736,7 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     if (p < margin.left - 1 || p > baseWidth - margin.right + 1) return;
     if (gridMode === 'major' || gridMode === 'both') drawGridLine(true, p, false);
     drawTickAt(true, p, false);
-    if (mirror) drawTickAt(true, p, true);
+    if (mirror && !topScale) drawTickAt(true, p, true);
     // Segments above the bottom one share its X ticks but not its numbers.
     if (xLabelled.has(val) && (!segment || segment.last)) svg.appendChild(createLabel(actualVal, xTicksData, true, isLogX, p));
   });
@@ -700,6 +809,48 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
     setSvgRichText(el, factorMark(power));
     svg.appendChild(el);
   };
+
+  // ── The top X scale: round numbers of its unit where they fall ──
+  if (topScale) {
+    const { ticks, decimals } = topTicks(topScale, minX, maxX, { length: plotWidth });
+    const items = ticks.map((tk) => ({ ...tk, p: mapX(tk.x) }))
+      .filter((tk) => tk.p >= margin.left - 1 && tk.p <= margin.left + plotWidth + 1)
+      .sort((a, b) => a.p - b.p);
+    let edge = -Infinity;
+    for (const tk of items) {
+      for (const dir of tickDir === 'inout' ? [1, -1] : [tickDir === 'out' ? -1 : 1]) {
+        const l = document.createElementNS(SVG_NS, 'line');
+        l.setAttribute('x1', tk.p); l.setAttribute('x2', tk.p);
+        l.setAttribute('y1', margin.top); l.setAttribute('y2', margin.top + dir * TICK_LEN);
+        l.setAttribute('stroke', AXIS_C); l.setAttribute('stroke-width', AXIS_W);
+        svg.appendChild(l);
+      }
+      // A number that would touch the previous one is left out (its tick stays).
+      const label = formatLabelParts(tk.value, decimals, 'fixed', false, useSuper).pre;
+      const w = textWidth(label, SZ.tick, fontStack);
+      if (tk.p - w / 2 < edge + 4 * kT) continue;
+      edge = tk.p + w / 2;
+      const num = document.createElementNS(SVG_NS, 'text');
+      num.setAttribute('x', tk.p);
+      num.setAttribute('y', margin.top - topOut - padX);
+      num.setAttribute('text-anchor', 'middle');
+      num.setAttribute('font-size', `${SZ.tick}px`);
+      num.setAttribute('font-family', fontStack);
+      num.setAttribute('fill', NUM_C);
+      num.textContent = label;
+      svg.appendChild(num);
+    }
+    const title = document.createElementNS(SVG_NS, 'text');
+    title.setAttribute('x', margin.left + plotWidth / 2);
+    title.setAttribute('y', margin.top - topOut - padX - SZ.tick - 6 * kL);
+    title.setAttribute('text-anchor', 'middle');
+    title.setAttribute('font-size', `${SZ.label}px`);
+    title.setAttribute('font-family', fontStack);
+    title.setAttribute('font-weight', 'bold');
+    title.setAttribute('fill', '#222');
+    setSvgRichText(title, topScale.label || t(`sci.unit.${topScale.unit}`), { subscripts: true });
+    svg.appendChild(title);
+  }
 
   // ── Axis labels ──
   const xLabel = document.createElementNS(SVG_NS, 'text');
@@ -1066,6 +1217,13 @@ export function render(svg, dataPoints, ySeries, viewLimits, marginIn, baseWidth
       // A fit, peaks…: drawn from a series; a shared legend leaves it out.
       derived: conf.derivedFrom !== undefined,
     };
+  });
+
+  // ── Direct labels ──
+  if (directLabels.length) drawDirectLabels(svg, directLabels, {
+    points: drawableDataPoints, mapX, mapY, isLogX, isLogY,
+    plot: { left: margin.left, top: margin.top, right: margin.left + plotWidth, bottom: margin.top + plotHeight },
+    size: SZ.legend, gap: directGap, fontStack, kG,
   });
 
   // ── Legend ──

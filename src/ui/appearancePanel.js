@@ -97,6 +97,7 @@ export function initAppearancePanel(onUpdate) {
       <div class="lp-map"><div class="lp-map__plot" aria-hidden="true"><svg viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M2 55 C20 52 28 20 40 18 S58 50 70 46 88 30 98 28" fill="none" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg></div>
         ${['top-left', 'top-right', 'bottom-left', 'bottom-right', 'right', 'bottom'].map(spot).join('')}</div>
       <label class="lp-auto"><input type="radio" name="ap-legend-pos" value="auto"><span>${posName('auto')}</span></label>
+      <label class="lp-auto"><input type="radio" name="ap-legend-pos" value="direct"><span>${posName('direct')}</span></label>
     </fieldset>
     ${segmented({ name: 'ap-legend-layout', label: t('appearance_layout'), options: [['vertical', t('appearance_layout_vertical')], ['horizontal', t('appearance_layout_horizontal')]] })}
     ${segmented({ name: 'ap-legend-frame', label: t('style_legend_frame'), options: [['none', t('style_legend_frame_none')], ['thin', t('style_legend_frame_thin')], ['default', t('style_legend_frame_default')]] })}

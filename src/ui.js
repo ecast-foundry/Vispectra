@@ -37,6 +37,7 @@ import { MAX_BYTES } from './services/archive.js';
 import { zenodoId, zenodoApi, zenodoFilesOf, planDownloads, fetchFile, hostOf } from './services/remote.js';
 import { expectedFiles } from './services/recipe.js';
 import { initFramePanel } from './ui/framePanel.js';
+import { scheduleFigureChecks, initFigureVision } from './ui/figureChecks.js';
 import { initConfigPanel } from './ui/configPanel.js';
 import { initRangePanel } from './ui/rangePanel.js';
 import { initAppearancePanel } from './ui/appearancePanel.js';
@@ -623,6 +624,7 @@ export function initUI(procesarFn, graficarFn) {
     },
   };
   if (document.getElementById('framePanel')) initFramePanel(() => actualizarGrafico(), frameOptions);
+  initFigureVision();
   // Filled further down, where recipes are applied.
   const configHooks = {};
   if (document.getElementById('toggleConfigPanel')) initConfigPanel(configHooks);
@@ -642,13 +644,13 @@ export function initUI(procesarFn, graficarFn) {
   const updateTransparentState = () => {
     if (!selectFormat || !exportTransparent) return;
     const fmt = selectFormat.value;
-    const supportsTransparency = (fmt === 'svg' || fmt === 'png');
+    const supportsTransparency = (fmt === 'svg' || fmt === 'png' || fmt === 'tiff');
     exportTransparent.disabled = !supportsTransparency;
     if (exportTransparentLabel) {
       exportTransparentLabel.classList.toggle('disabled', !supportsTransparency);
     }
-    // Resolution: only PNG and JPEG have one.
-    const raster = fmt === 'png' || fmt === 'jpeg';
+    // Resolution: only PNG, JPEG and TIFF have one.
+    const raster = fmt === 'png' || fmt === 'jpeg' || fmt === 'tiff';
     if (exportDpi) exportDpi.disabled = !raster;
     exportDpiLabel?.classList.toggle('disabled', !raster);
   };
@@ -2314,6 +2316,7 @@ export function initUI(procesarFn, graficarFn) {
     // "%T"): "t_0s" or "Sample A" name a series, and go in the legend.
     const yName = yIndices.length === 1 ? currentNames?.[yIndices[0]] : null;
     state.axisDefaults = {
+      xUnit: u.xUnit || null,
       x: u.xUnit && u.xUnit !== 'unknown' ? t(`sci.unit.${u.xUnit}`) : (currentNames?.[xIndex] || null),
       y: u.yQuantity && u.yQuantity !== 'unknown' ? t(`sci.qty.${u.yQuantity}`) : (looksLikeQuantityName(yName) ? yName : null),
     };
@@ -2378,6 +2381,7 @@ export function initUI(procesarFn, graficarFn) {
     // refit, and redraw once at the new size so the canvas stays sharp.
     // Twice at most: the legend's width depends on the plot's height.
     for (let pass = 0; pass < 2 && fitPlot(); pass++) onGraficar(plotColumns, xIndex, plotY);
+    scheduleFigureChecks();
   }
 }
 

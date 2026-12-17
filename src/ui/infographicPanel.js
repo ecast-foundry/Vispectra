@@ -19,6 +19,7 @@
 // #mosaicPanel (block in Figure mode).
 // ============================================================
 
+import { visionFilter, VISIONS } from '../util/vision.js';
 import { state } from '../plot/state.js';
 import { t } from '../i18n.js';
 import { icon } from './icons.js';
@@ -92,25 +93,6 @@ function moleculeMarkup(smiles, w, hh, ink, fontStack) {
   const g = document.createElementNS(SVG_NS, 'g');
   drawPrims(g, shape, { s, x: (w - shape.box.w * s) / 2, y: (hh - shape.box.h * s) / 2, width: 1.2 * Math.max(1, s / 1.5), fontStack });
   return new XMLSerializer().serializeToString(g);
-}
-
-/**
- * Colour-vision filters for the page preview (dichromacy, Viénot/Brettel
- * matrices as commonly used): protanopia, deuteranopia, tritanopia.
- */
-function ensureVisionFilters() {
-  if (document.getElementById('vx-vision-filters')) return;
-  const M = {
-    protan: '0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0',
-    deutan: '0.625 0.375 0 0 0  0.7 0.3 0 0 0  0 0.3 0.7 0 0  0 0 0 1 0',
-    tritan: '0.95 0.05 0 0 0  0 0.433 0.567 0 0  0 0.475 0.525 0 0  0 0 0 1 0',
-  };
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.id = 'vx-vision-filters';
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('style', 'position:absolute; width:0; height:0');
-  svg.innerHTML = Object.entries(M).map(([k, v]) => `<filter id="vx-${k}" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="${v}"/></filter>`).join('');
-  document.body.appendChild(svg);
 }
 
 function makeMeasure(fontStack) {
@@ -780,14 +762,14 @@ export function initInfographicPanel(hooks = {}) {
 
   function exportSection() {
     const pr = mosaic.print;
-    const raster = pr.format === 'png' || pr.format === 'jpeg';
+    const raster = pr.format === 'png' || pr.format === 'jpeg' || pr.format === 'tiff';
     const width = h('input', { type: 'number', min: '1', max: '500', step: '0.5', value: pr.widthCm ?? '', placeholder: t('info_width_auto'), disabled: !raster, class: 'info-num' });
     width.addEventListener('change', () => { const v = Number(width.value); pr.widthCm = v > 0 ? v : null; save(mosaic); });
     const has = mosaic.panels.length > 0;
     return [
       heading('info_export'),
       row('info_name', text(mosaic.name, (v) => { mosaic.name = v; }, { placeholder: state.project?.name || t('info_name_placeholder') })),
-      row('info_format', select(['pdf', 'svg', 'png', 'jpeg'], pr.format, (v) => { pr.format = v; changed(); }, (v) => v.toUpperCase())),
+      row('info_format', select(['pdf', 'svg', 'png', 'jpeg', 'tiff'], pr.format, (v) => { pr.format = v; changed(); }, (v) => v.toUpperCase())),
       row('export_dpi', (() => { const s = select([...new Set([...DPI_CHOICES, pr.dpi])].sort((a, b) => a - b), pr.dpi, (v) => { pr.dpi = Number(v); save(mosaic); }); s.disabled = !raster; return s; })()),
       row('info_width_cm', width),
       h('div', { class: 'sci-note' }, t(raster ? 'info_raster_help' : 'info_vector_help')),
@@ -974,13 +956,13 @@ export function initInfographicPanel(hooks = {}) {
         el.style.width = `${(lastPage.width * 0.6) / pageView.distance}px`;
         sheet.classList.add('info-sheet--far');
       }
-      if (pageView.vision) { ensureVisionFilters(); el.style.filter = pageView.vision === 'grey' ? 'grayscale(1)' : `url(#vx-${pageView.vision})`; }
+      if (pageView.vision) el.style.filter = visionFilter(pageView.vision);
       const small = lastPage.smallestPt;
       const bar = h('div', { class: 'info-stage__bar page-bar' },
         h('span', {}, t('page_size', { w: Math.round(pg.width), h: Math.round(hmm), n: pg.blocks.length })),
         small ? h('span', { class: `page-bar__small${small < lastPage.minPt * 0.75 ? ' is-low' : ''}`, title: t('page_smallest_help', { min: lastPage.minPt }) }, t('page_smallest', { pt: small })) : null,
         viewSelect('page_view', [0, 1, 2, 3], pageView.distance, (v) => { pageView.distance = Number(v); renderStage(); }, (v) => (Number(v) ? t('page_view_at', { m: v }) : t('page_view_fit')), t('page_view_help')),
-        viewSelect('page_vision', ['', 'protan', 'deutan', 'tritan', 'grey'], pageView.vision, (v) => { pageView.vision = v; renderStage(); }, (v) => t(`page_vision_${v || 'normal'}`), t('page_vision_help')));
+        viewSelect('page_vision', VISIONS, pageView.vision, (v) => { pageView.vision = v; renderStage(); }, (v) => t(`page_vision_${v || 'normal'}`), t('page_vision_help')));
       stage.append(bar, sheet);
       pageEditor.attach(el, lastPage);
       return;

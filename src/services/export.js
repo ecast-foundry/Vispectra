@@ -4,10 +4,11 @@ import { t } from '../i18n.js';
 import { applyPipeline } from './pipeline.js';
 import { embedPdfFonts, flattenBaselineShift, rasterFontFaces } from './pdfFonts.js';
 import { rasterScale, pngWithDpi, jpegWithDpi } from './raster.js';
+import { encodeTiff } from './tiff.js';
 import { downloadBlob, SVG_NS } from '../util/dom.js';
 
 // ============================================================
-// PLOT EXPORT (SVG / PNG / JPEG / PDF)
+// PLOT EXPORT (SVG / PNG / JPEG / TIFF / PDF)
 // ============================================================
 
 /**
@@ -70,7 +71,7 @@ export function exportarPlot(liveSvg, format, options = {}) {
     }
     if (sink) { sink(new TextEncoder().encode(svgString), `${name}.svg`, 'image/svg+xml'); return Promise.resolve({}); }
     descargarArchivo(svgString, 'image/svg+xml;charset=utf-8', 'svg', name);
-  } else if (format === 'png' || format === 'jpeg') {
+  } else if (format === 'png' || format === 'jpeg' || format === 'tiff') {
     // dpi: resolution; widthCm: print width (else the figure's own size).
     return exportarRaster(svg, format, width, height, {
       transparent, name, dpi: options.dpi, widthCm: options.widthCm, sink,
@@ -120,20 +121,27 @@ async function exportarRaster(svg, format, width, height, { transparent, name, d
     const canvas = document.createElement('canvas');
     [canvas.width, canvas.height] = plan.pixels;
     const ctx = canvas.getContext('2d');
-    // JPEG has no transparency: always white. PNG honours `transparent`.
+    // JPEG has no transparency: always white. PNG and TIFF honour `transparent`.
     if (format === 'jpeg' || !transparent) {
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const result = { raster: { dpi: plan.dpi, pixels: plan.pixels, widthCm: plan.widthCm, clamped: plan.clamped }, fonts };
+    if (format === 'tiff') {
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      const tiff = encodeTiff(pixels, canvas.width, canvas.height, { dpi: plan.dpi, alpha: transparent });
+      if (sink) { sink(tiff, `${name}.tif`, 'image/tiff'); return result; }
+      downloadBlob(tiff, `${name}.tif`, 'image/tiff');
+      return result;
+    }
     const mime = format === 'jpeg' ? 'image/jpeg' : 'image/png';
     const blob = await new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('canvas too large'))), mime, 0.95));
     const raw = new Uint8Array(await blob.arrayBuffer());
     const bytes = format === 'jpeg' ? jpegWithDpi(raw, plan.dpi) : pngWithDpi(raw, plan.dpi);
-    const result = { raster: { dpi: plan.dpi, pixels: plan.pixels, widthCm: plan.widthCm, clamped: plan.clamped }, fonts };
     if (sink) { sink(bytes, `${name}.${format}`, mime); return result; }
     downloadBlob(bytes, `${name}.${format}`, mime);
-    return { raster: { dpi: plan.dpi, pixels: plan.pixels, widthCm: plan.widthCm, clamped: plan.clamped }, fonts };
+    return result;
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -179,6 +187,9 @@ async function exportarPDF(svg, width, height, name, sink = null) {
     compress: true
   });
 
+  // The figure's text alternative (plot/index.js) as the PDF's title and subject.
+  const said = (tag) => svg.querySelector(`:scope > ${tag}`)?.textContent || '';
+  if (said('title')) doc.setProperties({ title: said('title'), subject: said('desc'), creator: 'Vispectra' });
   // Unicode fonts (services/pdfFonts.js); without them, the standard ones.
   const fonts = await embedPdfFonts(doc, svg);
   flattenBaselineShift(svg);

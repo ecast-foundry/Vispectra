@@ -83,7 +83,7 @@ The look of the figure.
 - `title` (string): The title over the plot.
 - `legend` (mapping): The legend.
   - `show` (boolean): Show the legend.
-  - `position` (`auto` \| `top-right` \| `top-left` \| `bottom-right` \| `bottom-left` \| `right` \| `bottom`): Where the legend goes: a corner of the plot, auto (where it covers the least data), or outside (right, bottom).
+  - `position` (`auto` \| `top-right` \| `top-left` \| `bottom-right` \| `bottom-left` \| `right` \| `bottom` \| `direct`): Where the legend goes: a corner of the plot, auto (where it covers the least data), outside (right, bottom), or direct (the name of each series at the end of its curve).
   - `layout` (`vertical` \| `horizontal`): Entries one under another, or side by side.
   - `columns` (integer (≥ 0, ≤ 12)): Columns (0: as many as fit). Outside at the bottom: entries per row.
   - `reverse` (boolean): The last curve first.
@@ -110,7 +110,7 @@ The look of the figure.
   - `titles` (`auto` \| `side` \| `inside`): Where each Y title goes: auto (beside its axis; inside the plot, at its top, when the segment is too short for it), side or inside.
   - `legends` (`auto` \| `all`): auto: a legend only in segments with two or more curves (one curve is named by its segment's title); all: in every segment.
   - `alternate` (boolean): The Y axes left and right in turn (the first on the left): more room for each title.
-- `template` (`screen` \| `single_column` \| `double_column` \| `presentation` \| `custom`): A publication template (sizes for a journal column, a slide…).
+- `template` (`screen` \| `single_column` \| `double_column` \| `presentation` \| `nature_single` \| `nature_double` \| `elsevier_single` \| `elsevier_mid` \| `elsevier_double` \| `custom`): A publication template (sizes for a journal column, a slide…).
 - `sizes` (mapping): Sizes in points; out-of-range values are brought within the limits.
   - `tick` (number (≥ 4, ≤ 48)): Size of tick (pt), 4–48.
   - `label` (number (≥ 4, ≤ 48)): Size of label (pt), 4–48.
@@ -127,6 +127,9 @@ The look of the figure.
   - `by` (`none` \| `time` \| `conc` \| `temp`): Which value: time, conc, temp, or none (the palette).
   - `map` (`viridis` \| `cividis` \| `grey`): The scale: viridis (default), cividis, grey.
   - `reverse` (boolean): The largest value darkest instead of the smallest.
+- `topAxis` (mapping): A second X scale on the top axis: the same X in another unit (nm below, eV above). Needs data.x_unit nm, eV or cm-1.
+  - `unit` (`none` \| `nm` \| `eV` \| `cm-1`): The unit of the top scale: eV, nm, cm-1, or none.
+  - `label` (string): Its title (default: from the unit).
 - `seriesWidthLocked` (boolean): Every curve takes the master line width.
 - `masterWidth` (number): Line width of every curve (pt) when locked.
 
@@ -229,7 +232,7 @@ What the recipe was written for: a file that does not look like it is asked abou
 
 How the figure is exported.
 
-- `format` (`svg` \| `png` \| `jpeg` \| `pdf`): File format.
+- `format` (`svg` \| `png` \| `jpeg` \| `tiff` \| `pdf`): File format.
 - `transparent` (boolean): Transparent background (PNG, SVG).
 - `width` (number): Width (px at 96 dpi).
 - `height` (number): Height (px at 96 dpi).

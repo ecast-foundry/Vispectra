@@ -3,6 +3,7 @@ import { resolveSizes } from '../plot/sizes.js';
 import { legendDiff } from '../plot/legendLayout.js';
 import { resolveStack } from '../plot/stack.js';
 import { resolveColorBy } from '../plot/colormap.js';
+import { resolveTopAxis } from '../plot/topAxis.js';
 import {
   X_UNITS, Y_QUANTITIES, FRAME_SIDES, GRID_DASHES, TITLE_ALIGNS, FRAME_MODES, AXIS_SCALES, AXIS_MODES, AXIS_FORMATS, AXIS_LIMITS, AXIS_FACTORS, AXIS_FACTOR_AT, AXIS_FACTOR_FORMS, FONT_FAMILIES, TICK_DIRECTIONS,
   GRIDS, LEGEND_FRAMES, LEGEND_POSITIONS, LEGEND_LAYOUTS, TEMPLATES, MARKERS, MARKER_FILLS, MARKER_COUNT,
@@ -59,6 +60,7 @@ export function stateToConfig(state) {
       markerCount:       state.graphConfig.markerCount ?? 10,
       // Colour by a value: written only when it is on.
       ...(resolveColorBy(state.graphConfig.colorBy) ? { colorBy: resolveColorBy(state.graphConfig.colorBy) } : {}),
+      ...(resolveTopAxis(state.graphConfig.topAxis) ? { topAxis: (({ unit, label }) => (label ? { unit, label } : { unit }))(resolveTopAxis(state.graphConfig.topAxis)) } : {}),
       seriesWidthLocked: state.seriesWidthLocked === true,
       masterWidth:       state.masterWidth,
     },
@@ -176,6 +178,7 @@ export function configToStatePatch(config) {
     if (MARKER_FILLS.includes(g.markerFill))                     gc.markerFill       = g.markerFill;
     if (Number.isInteger(g.markerCount) && g.markerCount >= MARKER_COUNT.min && g.markerCount <= MARKER_COUNT.max) gc.markerCount = g.markerCount;
     if (g.colorBy !== undefined)                                 gc.colorBy          = resolveColorBy(g.colorBy) || { by: 'none' };
+    if (g.topAxis !== undefined)                                 gc.topAxis          = resolveTopAxis(g.topAxis);
 
     // These two live on state root, not on graphConfig
     if (typeof g.seriesWidthLocked === 'boolean') patch.seriesWidthLocked = g.seriesWidthLocked;

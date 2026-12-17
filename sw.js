@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = '588d8992fa8a';
+const VERSION = '6bcc36887690';
 const SHELL = [
   './',
   'index.html',
@@ -86,6 +86,7 @@ const SHELL = [
   'src/services/remote.js',
   'src/services/recipe.js',
   'src/ui/framePanel.js',
+  'src/ui/figureChecks.js',
   'src/ui/configPanel.js',
   'src/ui/rangePanel.js',
   'src/ui/appearancePanel.js',
@@ -121,6 +122,7 @@ const SHELL = [
   'src/services/recipeSchema.js',
   'src/ui/askModal.js',
   'src/plot/renderer.js',
+  'src/plot/richText.js',
   'src/plot/sizes.js',
   'src/plot/stack.js',
   'src/plot/interaction.js',
@@ -136,6 +138,7 @@ const SHELL = [
   'src/services/svgInline.js',
   'src/services/pdfFonts.js',
   'src/services/raster.js',
+  'src/services/tiff.js',
   'src/plot/markers.js',
   'src/plot/colormap.js',
   'src/science/pipeline/builtins.js',
@@ -152,14 +155,16 @@ const SHELL = [
   'src/science/pipeline/suggest.js',
   'src/science/optical/axes.js',
   'src/ui/stageOrder.js',
-  'src/plot/richText.js',
   'src/services/numberFormat.js',
   'src/services/batch.js',
   'src/services/filenameMeta.js',
   'src/ui/controls.js',
+  'src/plot/topAxis.js',
   'src/plot/ticks.js',
   'src/citation.js',
   'src/services/safeRegex.js',
+  'src/plot/checks.js',
+  'src/util/vision.js',
   'src/plot/legendLayout.js',
   'src/services/sheets.js',
   'src/ui/pageFonts.js',

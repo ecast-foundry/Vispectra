@@ -50,7 +50,7 @@ export: {format: pdf}
 - `data.x_unit`: `nm`, `eV`, `cm-1`, `deg2theta`, `V`, `unknown`. `data.y_quantity`: `absorbance`, `transmittance_pct`, `transmittance`, `reflectance_pct`, `reflectance`, `kubelka_munk`, `alpha`, `epsilon`, `intensity`, `derivative`, `tauc`, `current`, `unknown`. An operation refuses data in the wrong quantity (Tauc needs absorbance, α or Kubelka–Munk), so convert first (`convert.*`, `optical.kubelka_munk`).
 - Column indices start at 0. Prefer a name pattern (`x: 'wavelength|nm'`): it survives a different column order.
 - `times: header` reads each series' time from its column name (`t_30s`, `15 min`); rate constants come out in the inverse of that unit (s⁻¹ here). Without it, set `data.time_unit` (`s`, `min`, `h`).
-- `graph.template`: `screen`, `single_column`, `double_column`, `presentation`, `custom` (single column = 8.5 cm wide). `export.format`: `svg`, `png`, `jpeg`, `pdf`.
+- `graph.template`: `screen`, `single_column`, `double_column`, `presentation`, `custom`, or a journal's (`nature_single`…). `export.format`: `svg`, `png`, `jpeg`, `tiff`, `pdf`.
 - Text in titles uses TeX-like markup without dollars: `E_{g}`, `cm^{-1}`, `(\alpha h\nu)^{2}`.
 - `optical.tauc_plot` turns the figure into the Tauc plot: put the measurement (`optical.tauc`) before it.
 - XPS: `x_unit: eV` (binding energy), `axis: {x: {invert: true}}`; charge with `correct.x_shift` (C 1s to 284.8); regions with `fit.deconvolve`, `domain: native`, `baseline: shirley` (fitted with the bands) and `doublet_split`/`doublet_ratio` for spin–orbit pairs; composition with `xps.atomic_percent` and the instrument's RSFs.
@@ -853,7 +853,7 @@ The look of the figure.
 - `title` (string): The title over the plot.
 - `legend` (mapping): The legend.
   - `show` (boolean): Show the legend.
-  - `position` (`auto` \| `top-right` \| `top-left` \| `bottom-right` \| `bottom-left` \| `right` \| `bottom`): Where the legend goes: a corner of the plot, auto (where it covers the least data), or outside (right, bottom).
+  - `position` (`auto` \| `top-right` \| `top-left` \| `bottom-right` \| `bottom-left` \| `right` \| `bottom` \| `direct`): Where the legend goes: a corner of the plot, auto (where it covers the least data), outside (right, bottom), or direct (the name of each series at the end of its curve).
   - `layout` (`vertical` \| `horizontal`): Entries one under another, or side by side.
   - `columns` (integer (≥ 0, ≤ 12)): Columns (0: as many as fit). Outside at the bottom: entries per row.
   - `reverse` (boolean): The last curve first.
@@ -880,7 +880,7 @@ The look of the figure.
   - `titles` (`auto` \| `side` \| `inside`): Where each Y title goes: auto (beside its axis; inside the plot, at its top, when the segment is too short for it), side or inside.
   - `legends` (`auto` \| `all`): auto: a legend only in segments with two or more curves (one curve is named by its segment's title); all: in every segment.
   - `alternate` (boolean): The Y axes left and right in turn (the first on the left): more room for each title.
-- `template` (`screen` \| `single_column` \| `double_column` \| `presentation` \| `custom`): A publication template (sizes for a journal column, a slide…).
+- `template` (`screen` \| `single_column` \| `double_column` \| `presentation` \| `nature_single` \| `nature_double` \| `elsevier_single` \| `elsevier_mid` \| `elsevier_double` \| `custom`): A publication template (sizes for a journal column, a slide…).
 - `sizes` (mapping): Sizes in points; out-of-range values are brought within the limits.
   - `tick` (number (≥ 4, ≤ 48)): Size of tick (pt), 4–48.
   - `label` (number (≥ 4, ≤ 48)): Size of label (pt), 4–48.
@@ -897,6 +897,9 @@ The look of the figure.
   - `by` (`none` \| `time` \| `conc` \| `temp`): Which value: time, conc, temp, or none (the palette).
   - `map` (`viridis` \| `cividis` \| `grey`): The scale: viridis (default), cividis, grey.
   - `reverse` (boolean): The largest value darkest instead of the smallest.
+- `topAxis` (mapping): A second X scale on the top axis: the same X in another unit (nm below, eV above). Needs data.x_unit nm, eV or cm-1.
+  - `unit` (`none` \| `nm` \| `eV` \| `cm-1`): The unit of the top scale: eV, nm, cm-1, or none.
+  - `label` (string): Its title (default: from the unit).
 - `seriesWidthLocked` (boolean): Every curve takes the master line width.
 - `masterWidth` (number): Line width of every curve (pt) when locked.
 
@@ -999,7 +1002,7 @@ What the recipe was written for: a file that does not look like it is asked abou
 
 How the figure is exported.
 
-- `format` (`svg` \| `png` \| `jpeg` \| `pdf`): File format.
+- `format` (`svg` \| `png` \| `jpeg` \| `tiff` \| `pdf`): File format.
 - `transparent` (boolean): Transparent background (PNG, SVG).
 - `width` (number): Width (px at 96 dpi).
 - `height` (number): Height (px at 96 dpi).
@@ -1911,6 +1914,11 @@ Everything is undone with `Ctrl` + `Z`.
 | Journal: two columns | 17.8 × 10 cm | 8–9 pt | 1 pt |
 | Slide (16:9) | 25.4 × 14.29 cm | 16–18 pt | 2.5 pt |
 
+**A journal's own** lists the sizes of a given publisher: Nature (one
+column 8.9 cm, two 18.3 cm; text 6–7 pt, curves 0.75 pt) and Elsevier (9,
+14 and 19 cm). With one of them, the export section checks the figure
+against that journal's range (Nature: text 5–7 pt).
+
 Width and height are typed in **cm**, **in** or **px** (the unit you choose
 is remembered), with the equivalent in the others and in pixels at the
 export resolution. **Proportion** sets the height from the width (16:9, A4,
@@ -1964,6 +1972,13 @@ numbers), a colour behind the data, and the grid's colour. In a recipe:
 
 The grid lines can be dashed or dotted (`gridDash`), and the title, in
 **Text**, flush left or right (`titleAlign`).
+
+**Scale on top** (X only) draws the same X in another unit on the top
+axis: wavelength below and photon energy above, or wavenumber. Its numbers
+are round values of that unit placed where they fall, so they are not
+evenly spaced (E = hc/λ). It needs the X unit in Data units (nm, eV or
+cm⁻¹); without it the panel says why nothing is drawn. In a recipe:
+`graph: {topAxis: {unit: eV}}` (and `label:` for another title).
 
  with its title, scale and ticks; below, the frame, ticks and grid of both.")
 
@@ -2052,6 +2067,13 @@ spectrum. A highlight still works: the curves it brings out take their
 scale's colour, the rest stay grey. In a recipe:
 `graph: {colorBy: {by: time, map: viridis}}`.
 
+**Next to each curve** (a place of the legend) writes each series' name at
+the end of its curve, in its colour, instead of a box: nothing to match by
+colour. Names that would overlap are spread apart, with a thin leader to
+their curve. With colour by a value, the two ends of the scale are
+labelled ("0 s", "1800 s"). In a recipe: `graph: {legend: {position:
+direct}}`.
+
 
 , entries in a column or a row, and the frame.")
 
@@ -2082,11 +2104,24 @@ of all the data, zoom as you want it and press **Fix this view as home**.
 | **PDF** | Papers and theses. Vector, with the fonts embedded (λ, µ, ⁻¹, bold and italic come out right). |
 | **PNG** | Slides and documents; a transparent background is possible. |
 | **JPEG** | Where only photos are accepted. |
+| **TIFF** | Journals that ask for TIFF (Elsevier, ACS). LZW-compressed, with its dpi; a transparent background is possible. |
 
-For PNG and JPEG you choose the resolution in **dpi**; it is written into the
-file so it prints at the right size. For a journal, 300 dpi (600 with fine
-lines). What only serves on screen (the reading cross, the handles of notes,
-messages) never goes into the file.
+For PNG, JPEG and TIFF you choose the resolution in **dpi**; it is written
+into the file so it prints at the right size. A plot is **line art** (thin
+lines and text, not a photo): journals ask for 1000–1200 dpi, or a vector
+file (PDF, SVG). 300 dpi is for photographs; at 300 dpi thin lines and small
+text come out blurred. What only serves on screen (the reading cross, the
+handles of notes, messages) never goes into the file.
+
+**Checked before export.** Under the format, the figure says at what size it
+prints and the sizes it has there: "Printed at 8.9 × 6.7 cm: text 6–7 pt,
+thinnest line 0.3 pt ✓". It measures what is drawn (notes and legend
+included) and warns of text under 5 pt, lines under 0.25 pt, and text over
+a journal's maximum (Nature 7 pt).
+
+**See as** shows the figure as someone with protanopia, deuteranopia or
+tritanopia sees it, or printed in grey: a way to check that the curves can
+still be told apart. Only on screen; the file is not changed.
 
 ---
 

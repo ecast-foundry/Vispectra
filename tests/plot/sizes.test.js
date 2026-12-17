@@ -38,7 +38,7 @@ test('templates: physical frame sizes and smaller margins for small text', () =>
   assert.deepEqual([screen.frame.fit, screen.frame.width, screen.frame.height], [false, 800, 500]);
   assert.equal(screen.masterWidth, 1);
   assert.equal(templatePatch('nope'), null);
-  assert.deepEqual(TEMPLATE_IDS, ['screen', 'single_column', 'double_column', 'presentation']);
+  assert.deepEqual(TEMPLATE_IDS, ['screen', 'single_column', 'double_column', 'presentation', 'nature_single', 'nature_double', 'elsevier_single', 'elsevier_mid', 'elsevier_double']);
 });
 
 test('templates: template and sizes round-trip through YAML', () => {

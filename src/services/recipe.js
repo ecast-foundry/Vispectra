@@ -674,7 +674,7 @@ export function checkExpect(expect, data) {
 
 // ── Export ──
 
-export const FORMATS = ['svg', 'png', 'jpeg', 'pdf'];
+export const FORMATS = ['svg', 'png', 'jpeg', 'tiff', 'pdf'];
 
 /** Export settings of a recipe for one file: { format, transparent, width, height, name, auto }. */
 export function exportPlan(spec, { file = '', recipe = '', date = new Date() } = {}) {

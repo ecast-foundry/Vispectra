@@ -33,6 +33,11 @@ Everything is undone with `Ctrl` + `Z`.
 | Journal: two columns | 17.8 × 10 cm | 8–9 pt | 1 pt |
 | Slide (16:9) | 25.4 × 14.29 cm | 16–18 pt | 2.5 pt |
 
+**A journal's own** lists the sizes of a given publisher: Nature (one
+column 8.9 cm, two 18.3 cm; text 6–7 pt, curves 0.75 pt) and Elsevier (9,
+14 and 19 cm). With one of them, the export section checks the figure
+against that journal's range (Nature: text 5–7 pt).
+
 Width and height are typed in **cm**, **in** or **px** (the unit you choose
 is remembered), with the equivalent in the others and in pixels at the
 export resolution. **Proportion** sets the height from the width (16:9, A4,
@@ -89,6 +94,13 @@ numbers), a colour behind the data, and the grid's colour. In a recipe:
 
 The grid lines can be dashed or dotted (`gridDash`), and the title, in
 **Text**, flush left or right (`titleAlign`).
+
+**Scale on top** (X only) draws the same X in another unit on the top
+axis: wavelength below and photon energy above, or wavenumber. Its numbers
+are round values of that unit placed where they fall, so they are not
+evenly spaced (E = hc/λ). It needs the X unit in Data units (nm, eV or
+cm⁻¹); without it the panel says why nothing is drawn. In a recipe:
+`graph: {topAxis: {unit: eV}}` (and `label:` for another title).
 
 ![The Axes tab](../img/en/tab-axes.webp "Axes: on top, the axis being edited (X or Y) with its title, scale and ticks; below, the frame, ticks and grid of both.")
 
@@ -177,6 +189,13 @@ spectrum. A highlight still works: the curves it brings out take their
 scale's colour, the rest stay grey. In a recipe:
 `graph: {colorBy: {by: time, map: viridis}}`.
 
+**Next to each curve** (a place of the legend) writes each series' name at
+the end of its curve, in its colour, instead of a box: nothing to match by
+colour. Names that would overlap are spread apart, with a thin leader to
+their curve. With colour by a value, the two ends of the scale are
+labelled ("0 s", "1800 s"). In a recipe: `graph: {legend: {position:
+direct}}`.
+
 ![The Series tab](../img/en/tab-series.webp "Series: each series with its box, colour and style; below, the markers.")
 
 ![The Legend tab](../img/en/tab-legend.webp "Legend: where it goes (a click on the sketch), entries in a column or a row, and the frame.")
@@ -209,8 +228,21 @@ of all the data, zoom as you want it and press **Fix this view as home**.
 | **PDF** | Papers and theses. Vector, with the fonts embedded (λ, µ, ⁻¹, bold and italic come out right). |
 | **PNG** | Slides and documents; a transparent background is possible. |
 | **JPEG** | Where only photos are accepted. |
+| **TIFF** | Journals that ask for TIFF (Elsevier, ACS). LZW-compressed, with its dpi; a transparent background is possible. |
 
-For PNG and JPEG you choose the resolution in **dpi**; it is written into the
-file so it prints at the right size. For a journal, 300 dpi (600 with fine
-lines). What only serves on screen (the reading cross, the handles of notes,
-messages) never goes into the file.
+For PNG, JPEG and TIFF you choose the resolution in **dpi**; it is written
+into the file so it prints at the right size. A plot is **line art** (thin
+lines and text, not a photo): journals ask for 1000–1200 dpi, or a vector
+file (PDF, SVG). 300 dpi is for photographs; at 300 dpi thin lines and small
+text come out blurred. What only serves on screen (the reading cross, the
+handles of notes, messages) never goes into the file.
+
+**Checked before export.** Under the format, the figure says at what size it
+prints and the sizes it has there: "Printed at 8.9 × 6.7 cm: text 6–7 pt,
+thinnest line 0.3 pt ✓". It measures what is drawn (notes and legend
+included) and warns of text under 5 pt, lines under 0.25 pt, and text over
+a journal's maximum (Nature 7 pt).
+
+**See as** shows the figure as someone with protanopia, deuteranopia or
+tritanopia sees it, or printed in grey: a way to check that the curves can
+still be told apart. Only on screen; the file is not changed.

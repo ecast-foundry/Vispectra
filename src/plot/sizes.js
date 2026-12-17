@@ -98,9 +98,53 @@ export const TEMPLATES = Object.freeze({
     sizes: { tick: 16, label: 18, title: 22, legend: 16, minor: 12, axis: 1.5, tickLength: 6 },
     line: 2.5,
   },
+  // A journal's own sizes (docs/figure-practice.md): its column widths,
+  // its text range at final size and its thinnest line.
+  nature_single: {
+    // Nature: 89 / 183 mm wide, ≤ 170 mm tall; text 5–7 pt; strokes 0.25–1 pt.
+    journal: 'Nature', width: 8.9, height: 6.7,
+    sizes: { tick: 6, label: 7, title: 7, legend: 6, minor: 5, axis: 0.5, tickLength: 2.5 },
+    line: 0.75, text: [5, 7],
+  },
+  nature_double: {
+    journal: 'Nature', width: 18.3, height: 10,
+    sizes: { tick: 6, label: 7, title: 7, legend: 6, minor: 5, axis: 0.5, tickLength: 2.5 },
+    line: 0.75, text: [5, 7],
+  },
+  elsevier_single: {
+    // Elsevier: 90 / 140 / 190 mm wide; lines 0.25 pt (0.1 pt at the least).
+    journal: 'Elsevier', width: 9.0, height: 6.8,
+    sizes: { tick: 7, label: 8, title: 9, legend: 7, minor: 5.5, axis: 0.5, tickLength: 2.5 },
+    line: 1,
+  },
+  elsevier_mid: {
+    journal: 'Elsevier', width: 14.0, height: 9,
+    sizes: { tick: 7, label: 8, title: 9, legend: 7, minor: 5.5, axis: 0.5, tickLength: 2.5 },
+    line: 1,
+  },
+  elsevier_double: {
+    journal: 'Elsevier', width: 19.0, height: 11,
+    sizes: { tick: 8, label: 9, title: 10, legend: 8, minor: 6, axis: 0.75, tickLength: 3 },
+    line: 1,
+  },
 });
 
 export const TEMPLATE_IDS = Object.keys(TEMPLATES);
+/** The general templates (cards in the figure panel) and a journal's own (a list). */
+export const GENERAL_TEMPLATE_IDS = TEMPLATE_IDS.filter((id) => !TEMPLATES[id].journal);
+export const JOURNAL_TEMPLATE_IDS = TEMPLATE_IDS.filter((id) => TEMPLATES[id].journal);
+
+/**
+ * What the figure is checked against before export: text at final size
+ * within [min, max] pt (max null: no upper limit) and lines at least
+ * `minLine` pt (never under `floorLine`). A journal template brings its
+ * own; otherwise 5 pt (the smallest any journal here allows) and 0.25 pt.
+ */
+export function figureLimits(templateId) {
+  const tpl = TEMPLATES[templateId];
+  const [min, max] = tpl?.text || [5, null];
+  return { journal: tpl?.journal || null, text: [min, max], minLine: 0.25, floorLine: 0.1 };
+}
 
 /**
  * What applying a template changes, as a patch of the plot state:

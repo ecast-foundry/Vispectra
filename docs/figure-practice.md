@@ -52,9 +52,9 @@ found in an RSC source in this review.
 
 | Check | Source | Vispectra | To do |
 |---|---|---|---|
-| The figure is made at the width it is printed, so text and lines are sized for real | [R14], [Els], [Nat] | ✓ Templates: one column 8.5 cm, two columns 17.8 cm; any size in cm, in or px | ~ Templates per publisher: Elsevier 9.0 / 14.0 / 19.0 cm, Nature 8.9 / 18.3 cm (≤ 17 cm tall), ACS ≤ 8.47 / 17.8 cm |
-| Text at final size within the journal's range (Nature 5–7 pt; ACS ≥ 4.5 pt) | [Nat], [ACS] | ~ The journal templates use 5.5–9 pt; nothing says when a size falls outside | **A check before export**, as the poster has (`PAGE_TEXT_SMALL`): text below 5 pt, or above 7 pt with a Nature template |
-| Lines at final size ≥ 0.25 pt (never below 0.1 pt) | [Els], [Nat] | ~ Axis 0.5–0.75 pt, curves 1 pt in the journal templates; the axis can be set to 0.1 pt and curves thinner, unwarned | The same check: strokes under 0.25 pt |
+| The figure is made at the width it is printed, so text and lines are sized for real | [R14], [Els], [Nat] | ✓ Templates: one column 8.5 cm, two columns 17.8 cm; a journal's own since 2026-12-17: Nature 8.9 / 18.3 cm, Elsevier 9.0 / 14.0 / 19.0 cm; any size in cm, in or px | ~ ACS (≤ 8.47 / 17.8 cm) once checked against the ACS guide |
+| Text at final size within the journal's range (Nature 5–7 pt; ACS ≥ 4.5 pt) | [Nat], [ACS] | ✓ Since 2026-12-17, checked before export (`plot/checks.js`) on what is drawn, notes included: text under 5 pt (or the journal's minimum), over 7 pt with a Nature template | — |
+| Lines at final size ≥ 0.25 pt (never below 0.1 pt) | [Els], [Nat] | ✓ The same check: strokes under 0.25 pt are counted and the thinnest said | — |
 | One sans-serif face, the same in every panel | [Nat], [R14] | ✓ Computer Modern, Times-like or sans (Arimo, metric-compatible with Arial), embedded in the PDF | — |
 
 ## 2. File formats
@@ -62,10 +62,10 @@ found in an RSC source in this review.
 | Check | Source | Vispectra | To do |
 |---|---|---|---|
 | Vector files, text not rasterized | [Nat], [Els] | ✓ SVG and PDF, fonts embedded | — |
-| EPS | [Els] | ✗ (the QR exports EPS; the figure does not) | EPS of the figure, from the same SVG tree (`plot/vdom.js`) |
-| TIFF | [Els], [ACS] | ✗ PNG and JPEG only | TIFF (uncompressed or LZW) with its dpi written |
-| Raster resolution for line art: 1000–1200 dpi | [Els], [ACS] | ~ Any dpi; the guide says "300 dpi (600 with fine lines)" | Correct the guide: plots are line art (1000–1200 dpi, or vector) |
-| A text alternative in the file | WCAG 1.1.1 | ✗ The SVG has no `<title>` / `<desc>` | Title and a one-line description (axes, series) in the SVG and the PDF metadata |
+| EPS | [Els] | ✗ (the QR exports EPS; the figure does not) | Not planned: Elsevier and Nature take PDF, and an EPS with Unicode text (λ, ⁻¹, Greek) needs the glyphs drawn as outlines |
+| TIFF | [Els], [ACS] | ✓ Since 2026-12-17: LZW with the horizontal predictor, its dpi written, transparency kept (`services/tiff.js`) | — |
+| Raster resolution for line art: 1000–1200 dpi | [Els], [ACS] | ✓ The guide and the dpi help say it: line art at 1000–1200 dpi, or vector; 300 dpi is for photographs | — |
+| A text alternative in the file | WCAG 1.1.1 | ✓ Since 2026-12-17: `<title>` and `<desc>` (axes, series) in the SVG, title and subject in the PDF | — |
 
 ## 3. Colour
 
@@ -91,7 +91,7 @@ white, invisible as a thin line, so the candidate leaves it out:
 | A colour bar for a sequential scale instead of 12 legend entries | [W19] | ~ One legend entry with the scale as a bar and its range ("Time: 0 – 1800 s"); no ticks along it | A bar with ticks, beside the plot, if a figure needs to read values off it |
 | No rainbow / jet maps | [CSH20] | ✓ None offered | Keep it so when the sequential maps come |
 | Redundant coding: colour plus line style or marker, so it prints in grey | [W19], [R14] | ~ Styles change only after 8 colours; markers by hand | An option "vary the line style too" |
-| A preview as seen with colour-vision deficiency and in grey | [W19] | ~ The poster has it (`page_vision_*`); the single figure does not | The same filters on the figure |
+| A preview as seen with colour-vision deficiency and in grey | [W19] | ✓ "See as" in the export section: protanopia, deuteranopia, tritanopia, grey (on screen only) | — |
 
 ## 4. Clarity (data-ink, legends, scales)
 
@@ -100,24 +100,29 @@ white, invisible as a thin line, so the candidate leaves it out:
 | No needless ink: grid optional, frame optional | [T01], [C94] | ✓ Grid none / major / both; frame box, left-bottom… | — |
 | Tick marks out of the data, not too many | [C94] | ✓ In / out / both; count, step, nice | — |
 | Axis titles with the quantity and its unit | [IUPAC] | ✓ Typed freely; the factor as × 10ⁿ or /10ⁿ | — |
-| Legend out of the data's way, or labels next to the curves | [W19], [C94] | ~ Automatic legend in the emptiest corner; a label next to a curve only as a note by hand | **Direct labels**: the series' name at the end of its curve (an option of the legend) |
+| Legend out of the data's way, or labels next to the curves | [W19], [C94] | ✓ Automatic legend in the emptiest corner, or direct labels (`legend.position: direct`): each name at the end of its curve, spread apart, with a leader when moved; coloured by a value, the two ends of the scale | — |
 | Uncertainty shown | [R14] | ✓ Error bars from a column; bands in calibration | ~ A shaded band (± column) for a curve |
 | Measured points shown as points | [C94] | ✓ Points only, sticks from zero | — |
 | Superposed curves separated: offset, stacked panels, small multiples | [T01], [C94] | ✓ `series.stack`, stacked panels on one X, the mosaic | — |
 | Scales: log, reversed (cm⁻¹, binding energy) | [C94] | ✓ | — |
-| A second scale on the opposite axis (nm below, eV above) | [C94] | ✗ | A top X axis as a function of the bottom one (nm ↔ eV ↔ cm⁻¹) |
+| A second scale on the opposite axis (nm below, eV above) | [C94] | ✓ Since 2026-12-17: `graph.topAxis` (nm ↔ eV ↔ cm⁻¹), round numbers where they fall | — |
 | A broken axis | [C94] | ✗ (in the roadmap) | Already planned |
 | Panel letters, the same in every panel | [Nat] | ✓ The mosaic's (a), (b)… | — |
 
 ## 5. What this asks for, in order
 
-1. **A CVD-safe default palette** (Okabe–Ito without yellow, black first).
-   Needs a decision: figures whose recipe sets no colours would change.
-2. **Colour by a value** (time, concentration, temperature) with a
-   sequential map and its colour bar: the kinetic and titration series.
-3. **Checks before export** for the single figure: text and lines at the
+1. ✓ **A CVD-safe default palette** (Okabe–Ito without yellow, black first).
+2. ✓ **Colour by a value** (time, concentration, temperature) with a
+   sequential map and its bar in the legend.
+3. ✓ **Checks before export** for the single figure: text and lines at the
    printed size, with the journal's range; the CVD and grey preview.
-4. **TIFF and EPS**, and the guide corrected for line art (1000–1200 dpi).
-5. **Direct labels** at the end of the curves.
-6. **A second X scale** on the top axis; templates per publisher; a title
-   and description inside the SVG.
+4. ✓ **TIFF**, and the guide corrected for line art (1000–1200 dpi). EPS
+   left out (see §2).
+5. ✓ **Direct labels** at the end of the curves.
+6. ✓ **A second X scale** on the top axis; templates of Nature and
+   Elsevier; a title and description inside the SVG.
+
+Still open: the ACS sizes (once read from the ACS guide), a colour bar
+with ticks (with the contour maps of `docs/design-of-experiments.md`),
+redundant coding (line style that changes with colour), a shaded band for
+a curve's uncertainty, the broken axis.

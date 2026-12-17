@@ -2,6 +2,7 @@ import { state } from '../plot/state.js';
 import { t } from '../i18n.js';
 import { segmented, setSeg, onSeg, switchRow, field, group } from './controls.js';
 import { initStackPanel } from './stackPanel.js';
+import { TOP_UNITS, resolveTopAxis, topAxisPlan } from '../plot/topAxis.js';
 
 // The axis being edited (kept across re-renders).
 let currentAxis = 'x';
@@ -27,6 +28,10 @@ export function initAxesPanel(onUpdate) {
       <div class="cfg-minor-labels">${switchRow({ id: `ax-${axis}-minor-labels`, label: t('axis_show_minor_labels') })}</div>
       ${field({ label: t('axis_format'), forId: `ax-${axis}-format`, control: sel('cfg-format', [['auto', 'axis_format_auto'], ['fixed', 'axis_format_fixed'], ['scientific', 'axis_format_scientific'], ['none', 'axis_format_none']]).replace('<select', `<select id="ax-${axis}-format"`) })}
       ${switchRow({ id: `ax-${axis}-invert`, label: t('axis_invert') })}
+      ${axis === 'x' ? `<div>${field({ label: t('axis_top'), forId: 'ax-x-top', control: `<select id="ax-x-top">${TOP_UNITS.map((u) => `<option value="${u}">${t(u === 'none' ? 'axis_top_none' : `sci.unit.${u}`)}</option>`).join('')}</select>` })}
+        <div class="fig-sub" id="ax-x-top-more">${field({ label: t('axis_top_label'), forId: 'ax-x-top-label', control: `<input type="text" data-tex id="ax-x-top-label" placeholder="${t('legend_auto')}">` })}
+        <p class="field__hint">${t('axis_top_help')}</p>
+        <p class="axis-warn" id="ax-x-top-warn" role="status" hidden></p></div></div>` : ''}
       <p class="axis-warn" id="ax-${axis}-warn" role="status" hidden></p>
       <details class="fig-more"><summary>${t('legend_more_options')}</summary>
         <div class="fig-more__stack">
@@ -79,7 +84,17 @@ export function initAxesPanel(onUpdate) {
     if (every > 1) warn.textContent = t('axis_thinned_note', { n: every });
   };
   if (onDrawn) document.removeEventListener('vispectra:axes', onDrawn);
-  onDrawn = () => { syncWarn('x'); syncWarn('y'); };
+  // A top scale asked for that cannot be drawn: the X unit is missing or does not convert.
+  const syncTopWarn = () => {
+    const warn = container.querySelector('#ax-x-top-warn');
+    if (!warn) return;
+    const asked = resolveTopAxis(state.graphConfig.topAxis);
+    const unit = state.axisDefaults?.xUnit;
+    const off = !!asked && !topAxisPlan(asked, unit);
+    warn.hidden = !off;
+    if (off) warn.textContent = t(unit && unit !== 'unknown' && unit !== asked.unit ? 'axis_top_no_convert' : unit === asked.unit ? 'axis_top_same' : 'axis_top_no_unit', { unit: t(`sci.unit.${unit || 'unknown'}`) });
+  };
+  onDrawn = () => { syncWarn('x'); syncWarn('y'); syncTopWarn(); };
   document.addEventListener('vispectra:axes', onDrawn);
 
   const syncUI = (axis) => {
@@ -88,6 +103,13 @@ export function initAxesPanel(onUpdate) {
     const isLog = conf.scale === 'log10';
 
     group.querySelector('.cfg-label').value = conf.label || '';
+    if (axis === 'x') {
+      const top = resolveTopAxis(state.graphConfig.topAxis);
+      group.querySelector('#ax-x-top').value = top?.unit || 'none';
+      group.querySelector('#ax-x-top-more').hidden = !top;
+      const lab = group.querySelector('#ax-x-top-label');
+      if (document.activeElement !== lab) lab.value = top?.label || '';
+    }
     setSeg(group, `ax-${axis}-scale`, conf.scale);
     group.querySelector('.cfg-mode').value = conf.mode;
     group.querySelector('.cfg-minor').value = conf.minor;
@@ -132,6 +154,16 @@ export function initAxesPanel(onUpdate) {
     };
 
     group.querySelector('.cfg-label').oninput = (e) => handleChange('label', e.target.value);
+    if (axis === 'x') {
+      const setTop = (patch) => {
+        const unit = patch.unit ?? resolveTopAxis(state.graphConfig.topAxis)?.unit ?? 'none';
+        state.graphConfig.topAxis = unit === 'none' ? null : { ...(resolveTopAxis(state.graphConfig.topAxis) || {}), ...patch, unit };
+        syncUI('x');
+        onUpdate();
+      };
+      group.querySelector('#ax-x-top').onchange = (e) => setTop({ unit: e.target.value });
+      group.querySelector('#ax-x-top-label').oninput = (e) => setTop({ label: e.target.value });
+    }
     onSeg(group, `ax-${axis}-scale`, (v) => handleChange('scale', v));
     group.querySelector('.cfg-mode').onchange = (e) => handleChange('mode', e.target.value);
     group.querySelector('.cfg-minor').onchange = (e) => handleChange('minor', parseInt(e.target.value) || 0);

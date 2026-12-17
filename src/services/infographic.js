@@ -29,7 +29,7 @@
 //              (plain, so file names keep their underscores)
 //   source:    {doi: 10.5281/zenodo.…} or {url}: where its data live (the
 //              Link and QR; poster.qr: true prints the QR at the foot)
-//   export:    - { name, format: pdf|svg|png|jpeg, poster: false, transparent,
+//   export:    - { name, format: pdf|svg|png|jpeg|tiff, poster: false, transparent,
 //                 dpi: 300, width_cm }   PNG/JPEG: resolution and print
 //                                        width (else the figure's own size)
 //
@@ -140,7 +140,7 @@ export function parseInfographic(config, { recipeFiles = {} } = {}) {
   const exportList = (Array.isArray(config.export) ? config.export : isObj(config.export) ? [config.export] : []);
   const outputs = exportList.filter(isObj).map((e, k) => ({
     name: str(e.name) || `${str(meta.name) || 'infographic'}${k ? `_${k + 1}` : ''}`,
-    format: ['svg', 'png', 'jpeg', 'pdf'].includes(e.format) ? e.format : 'pdf',
+    format: ['svg', 'png', 'jpeg', 'tiff', 'pdf'].includes(e.format) ? e.format : 'pdf',
     poster: e.poster === true && (!!poster || isObj(config.page)),
     transparent: e.transparent === true,
     dpi: Number.isFinite(e.dpi) && e.dpi >= 72 && e.dpi <= 2400 ? Math.round(e.dpi) : 300,

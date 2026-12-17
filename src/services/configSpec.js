@@ -15,6 +15,7 @@ import { X_UNITS, Y_QUANTITIES } from '../science/index.js';
 import { TEMPLATE_IDS, DEFAULT_SIZES, SIZE_LIMITS } from '../plot/sizes.js';
 import { LEGEND_ALIGNS } from '../plot/legendLayout.js';
 import { COLOR_BY, COLOR_MAPS } from '../plot/colormap.js';
+import { TOP_UNITS } from '../plot/topAxis.js';
 
 export const FRAME_MODES = ['stretch', 'extend', 'crop'];
 export const AXIS_SCALES = ['linear', 'log10'];
@@ -32,7 +33,7 @@ export const GRID_DASHES = ['solid', 'dashed', 'dotted'];
 export const TITLE_ALIGNS = ['center', 'left', 'right'];
 const HEX_COLOR = '^#[0-9a-fA-F]{6}$';
 export const LEGEND_FRAMES = ['none', 'thin', 'default'];
-export const LEGEND_POSITIONS = ['auto', 'top-right', 'top-left', 'bottom-right', 'bottom-left', 'right', 'bottom'];
+export const LEGEND_POSITIONS = ['auto', 'top-right', 'top-left', 'bottom-right', 'bottom-left', 'right', 'bottom', 'direct'];
 export const LEGEND_LAYOUTS = ['vertical', 'horizontal'];
 export const TEMPLATES = [...TEMPLATE_IDS, 'custom'];
 export const MARKERS = ['none', 'auto'];
@@ -113,7 +114,7 @@ export const CONFIG_SECTIONS = {
         type: 'object', desc: 'The legend.',
         props: {
           show: bool('Show the legend.'),
-          position: oneOf(LEGEND_POSITIONS, 'Where the legend goes: a corner of the plot, auto (where it covers the least data), or outside (right, bottom).'),
+          position: oneOf(LEGEND_POSITIONS, 'Where the legend goes: a corner of the plot, auto (where it covers the least data), outside (right, bottom), or direct (the name of each series at the end of its curve).'),
           layout: oneOf(LEGEND_LAYOUTS, 'Entries one under another, or side by side.'),
           columns: int('Columns (0: as many as fit). Outside at the bottom: entries per row.', { min: 0, max: 12 }),
           reverse: bool('The last curve first.'),
@@ -163,6 +164,13 @@ export const CONFIG_SECTIONS = {
           by: oneOf(COLOR_BY, 'Which value: time, conc, temp, or none (the palette).'),
           map: oneOf(COLOR_MAPS, 'The scale: viridis (default), cividis, grey.'),
           reverse: bool('The largest value darkest instead of the smallest.'),
+        },
+      },
+      topAxis: {
+        type: 'object', desc: 'A second X scale on the top axis: the same X in another unit (nm below, eV above). Needs data.x_unit nm, eV or cm-1.',
+        props: {
+          unit: oneOf(TOP_UNITS, 'The unit of the top scale: eV, nm, cm-1, or none.'),
+          label: str('Its title (default: from the unit).'),
         },
       },
       seriesWidthLocked: bool('Every curve takes the master line width.'),

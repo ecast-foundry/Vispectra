@@ -471,7 +471,7 @@
               "type": "boolean"
             },
             "position": {
-              "description": "Where the legend goes: a corner of the plot, auto (where it covers the least data), or outside (right, bottom).",
+              "description": "Where the legend goes: a corner of the plot, auto (where it covers the least data), outside (right, bottom), or direct (the name of each series at the end of its curve).",
               "type": "string",
               "enum": [
                 "auto",
@@ -480,7 +480,8 @@
                 "bottom-right",
                 "bottom-left",
                 "right",
-                "bottom"
+                "bottom",
+                "direct"
               ]
             },
             "layout": {
@@ -672,6 +673,11 @@
             "single_column",
             "double_column",
             "presentation",
+            "nature_single",
+            "nature_double",
+            "elsevier_single",
+            "elsevier_mid",
+            "elsevier_double",
             "custom"
           ]
         },
@@ -783,6 +789,27 @@
             "reverse": {
               "description": "The largest value darkest instead of the smallest.",
               "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "topAxis": {
+          "description": "A second X scale on the top axis: the same X in another unit (nm below, eV above). Needs data.x_unit nm, eV or cm-1.",
+          "type": "object",
+          "properties": {
+            "unit": {
+              "description": "The unit of the top scale: eV, nm, cm-1, or none.",
+              "type": "string",
+              "enum": [
+                "none",
+                "nm",
+                "eV",
+                "cm-1"
+              ]
+            },
+            "label": {
+              "description": "Its title (default: from the unit).",
+              "type": "string"
             }
           },
           "additionalProperties": false
@@ -1445,10 +1472,12 @@
             "svg",
             "png",
             "jpeg",
+            "tiff",
             "pdf",
             "SVG",
             "PNG",
             "JPEG",
+            "TIFF",
             "PDF"
           ]
         },

@@ -274,7 +274,7 @@ export: {format: pdf}
 - \`data.x_unit\`: ${enumOf(RECIPE_SPEC.data.props.x_unit)}. \`data.y_quantity\`: ${enumOf(RECIPE_SPEC.data.props.y_quantity)}. An operation refuses data in the wrong quantity (Tauc needs absorbance, α or Kubelka–Munk), so convert first (\`convert.*\`, \`optical.kubelka_munk\`).
 - Column indices start at 0. Prefer a name pattern (\`x: 'wavelength|nm'\`): it survives a different column order.
 - \`times: header\` reads each series' time from its column name (\`t_30s\`, \`15 min\`); rate constants come out in the inverse of that unit (s⁻¹ here). Without it, set \`data.time_unit\` (${enumOf(RECIPE_SPEC.data.props.time_unit)}).
-- \`graph.template\`: ${enumOf(RECIPE_SPEC.graph.props.template)} (single column = 8.5 cm wide). \`export.format\`: ${enumOf(RECIPE_SPEC.export.props.format)}.
+- \`graph.template\`: ${enumOf({ enum: RECIPE_SPEC.graph.props.template.enum.filter((v) => !/^(nature|elsevier)_/.test(v)) })}, or a journal's (\`nature_single\`…). \`export.format\`: ${enumOf(RECIPE_SPEC.export.props.format)}.
 - Text in titles uses TeX-like markup without dollars: \`E_{g}\`, \`cm^{-1}\`, \`(\\alpha h\\nu)^{2}\`.
 - \`optical.tauc_plot\` turns the figure into the Tauc plot: put the measurement (\`optical.tauc\`) before it.
 - XPS: \`x_unit: eV\` (binding energy), \`axis: {x: {invert: true}}\`; charge with \`correct.x_shift\` (C 1s to 284.8); regions with \`fit.deconvolve\`, \`domain: native\`, \`baseline: shirley\` (fitted with the bands) and \`doublet_split\`/\`doublet_ratio\` for spin–orbit pairs; composition with \`xps.atomic_percent\` and the instrument's RSFs.

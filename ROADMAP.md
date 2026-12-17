@@ -712,6 +712,12 @@ defaults draw what was drawn before.
       magenta are one colour for a protanope), colour by a value with a
       colour bar, checks of text and lines at the printed size, TIFF and
       EPS, direct labels, a second X scale.
+- [x] **What the review asked for** (2026-12-17): the CVD-safe palette,
+      colour by a value, the figure checked before export (text and lines
+      at the printed size, a journal's range) with a colour-vision and grey
+      preview, templates of Nature and Elsevier, TIFF, direct labels, a
+      second X scale on top, a title and description inside the SVG. EPS
+      left out (PDF is accepted; Unicode text would need outlines).
 
 **8. Keeping doors open (decided now, built later):** what has to be right
 early so that later work is not ad hoc.
@@ -962,6 +968,12 @@ a print shop accepts, and that redraws itself when the data change.
 
 ## Further out
 
+- **Design of experiments and mixtures** (proposed 2026-12-17,
+  `docs/design-of-experiments.md`): a table of runs whose responses can
+  come from the spectra; factorial, central composite, Box–Behnken and
+  mixture designs written before the experiment; process and Scheffé
+  models with their ANOVA; ternary plots, contour maps with a colour bar,
+  a 3D surface rotatable on screen, desirability for several responses.
 - Validation of the Windows "Open with" on a real install; serving the
   desktop app on the local network with a QR (phones on the same Wi-Fi).
 - Large data (Raman maps, hundreds of thousands of spectra): the heavy

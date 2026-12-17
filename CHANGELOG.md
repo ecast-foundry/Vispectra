@@ -9,6 +9,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The figure checked before export.** Under Export, the figure says
+  the size it prints at and the sizes it has there ("Printed at 8.9 ×
+  6.7 cm: text 6–7 pt, thinnest line 0.3 pt ✓"), measured on what is
+  drawn, notes and legend included; it warns of text under 5 pt, lines
+  under 0.25 pt and text over a journal's maximum. **See as** shows it
+  with protanopia, deuteranopia, tritanopia or in grey (screen only).
+
+- **A journal's own sizes.** Templates of Nature (8.9 / 18.3 cm, text
+  6–7 pt) and Elsevier (9 / 14 / 19 cm), with their limits in the check.
+
+- **TIFF.** The figure, the poster and the recipes export TIFF (LZW with
+  the horizontal predictor, its dpi written, transparency kept): a plot of
+  2.5 MB raw is about 20 KB. The guide now says that plots are line art
+  (1000–1200 dpi, or vector); 300 dpi is for photographs.
+
+- **Direct labels.** The legend can go next to the curves
+  (`legend: {position: direct}`): each name at the end of its curve, in
+  its colour, spread so none overlaps, with a leader when moved; colour
+  by a value labels the two ends of the scale.
+
+- **A second X scale on top.** `graph: {topAxis: {unit: eV}}` draws the
+  same X in eV, nm or cm⁻¹ on the top axis, round numbers where they fall
+  (E = hc/λ); the Axes panel says why when the X unit is missing.
+
+- **A text alternative inside the figure.** The SVG carries a `<title>`
+  and a `<desc>` (what is plotted against what, the series); the PDF, its
+  title and subject.
+
+- **Design of experiments and mixtures, proposed** for later
+  (`docs/design-of-experiments.md`): run tables whose responses come from
+  the spectra, factorial, response-surface and mixture designs, Scheffé
+  models with ANOVA, ternary and contour plots, a 3D surface rotatable on
+  screen, desirability.
+
 - **Colour by a value.** Series → Colour by time, concentration or
   temperature (`graph: {colorBy: {by: time, map: viridis}}`): each curve
   takes its own value's colour on a sequential scale (viridis, cividis or

@@ -71,6 +71,7 @@ export function figureSVG({ columns, xIndex, yIndices, patch = {}, labels = {}, 
 
   // Axis titles nobody wrote: from the units, in the chosen language.
   state.axisDefaults = {
+    xUnit: units.xUnit || null,
     x: units.xUnit && units.xUnit !== 'unknown' ? t(`sci.unit.${units.xUnit}`) : null,
     y: units.yQuantity && units.yQuantity !== 'unknown' ? t(`sci.qty.${units.yQuantity}`) : null,
   };

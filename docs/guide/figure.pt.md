@@ -33,6 +33,11 @@ Tudo se desfaz com `Ctrl` + `Z`.
 | Revista: duas colunas | 17,8 × 10 cm | 8–9 pt | 1 pt |
 | Apresentação (16:9) | 25,4 × 14,29 cm | 16–18 pt | 2,5 pt |
 
+**De uma revista** lista os tamanhos de uma editora: Nature (uma coluna
+8,9 cm, duas 18,3 cm; texto 6–7 pt, curvas 0,75 pt) e Elsevier (9, 14 e
+19 cm). Com uma delas, a seção de exportar confere a figura com o que essa
+revista pede (Nature: texto de 5 a 7 pt).
+
 A largura e a altura são escritas em **cm**, **in** ou **px** (a unidade
 escolhida é lembrada), com a equivalência nas outras e em pixels na
 resolução de exportação. **Proporção** ajusta a altura à largura (16:9, A4,
@@ -90,6 +95,14 @@ axisColor: '#1e5a9c', plotBackground: '#f4f1e8', gridColor: '#c8b88a'}`.
 
 As linhas da grade podem ser tracejadas ou pontilhadas (`gridDash`), e o
 título, em **Texto**, alinhado à esquerda ou à direita (`titleAlign`).
+
+**Escala em cima** (só X) desenha o mesmo X em outra unidade no eixo de
+cima: comprimento de onda embaixo e energia do fóton em cima, ou número de
+onda. Seus números são valores redondos dessa unidade postos onde caem,
+então não ficam igualmente espaçados (E = hc/λ). Precisa da unidade de X em
+Unidades dos dados (nm, eV ou cm⁻¹); sem ela, o painel diz por que não é
+desenhada. Numa receita: `graph: {topAxis: {unit: eV}}` (e `label:` para
+outro título).
 
 ![A aba Eixos](../img/pt/tab-axes.webp "Eixos: em cima, o eixo que está sendo editado (X ou Y) com seu título, escala e marcas; embaixo, a moldura, as marcas e a grade dos dois.")
 
@@ -176,6 +189,13 @@ entrada por espectro. O destaque continua funcionando: as curvas que ele
 realça tomam a cor da escala, as demais ficam em cinza. Numa receita:
 `graph: {colorBy: {by: time, map: viridis}}`.
 
+**Junto a cada curva** (um lugar da legenda) escreve o nome de cada série
+no fim da sua curva, na sua cor, em vez de um quadro: não é preciso
+emparelhar cores. Os nomes que se sobreporiam são separados, com uma linha
+fina até a sua curva. Ao colorir por um valor, os dois extremos da escala
+são rotulados («0 s», «1800 s»). Numa receita: `graph: {legend: {position:
+direct}}`.
+
 ![A aba Séries](../img/pt/tab-series.webp "Séries: cada série com sua caixinha, cor e estilo; embaixo, os marcadores.")
 
 ![A aba Legenda](../img/pt/tab-legend.webp "Legenda: onde fica (um clique no desenhinho), as entradas em coluna ou em linha e a moldura.")
@@ -209,8 +229,21 @@ como inicial**.
 | **PDF** | Artigos e teses. Vetorial, com as fontes incorporadas (λ, µ, ⁻¹, negrito e itálico saem certos). |
 | **PNG** | Apresentações e documentos; aceita fundo transparente. |
 | **JPEG** | Onde só se aceita foto. |
+| **TIFF** | Revistas que pedem TIFF (Elsevier, ACS). Comprimido com LZW, com seus dpi; aceita fundo transparente. |
 
-Em PNG e JPEG você escolhe a resolução em **dpi**; ela fica escrita no
-arquivo, assim é impresso no tamanho certo. Para uma revista, 300 dpi (600
-se houver linhas finas). O que só serve na tela (a cruz de leitura, as alças
-das notas, os avisos) nunca sai no arquivo.
+Em PNG, JPEG e TIFF você escolhe a resolução em **dpi**; ela fica escrita no
+arquivo, assim é impresso no tamanho certo. Um gráfico é **arte de linha**
+(linhas finas e texto, não uma foto): as revistas pedem 1000–1200 dpi, ou um
+arquivo vetorial (PDF, SVG). 300 dpi é para fotografias; a 300 dpi as linhas
+finas e o texto pequeno saem borrados. O que só serve na tela (a cruz de
+leitura, as alças das notas, os avisos) nunca sai no arquivo.
+
+**Conferida antes de exportar.** Sob o formato, a figura diz em que tamanho
+é impressa e os tamanhos que tem ali: «Impressa a 8,9 × 6,7 cm: texto de
+6–7 pt, linha mais fina de 0,3 pt ✓». Mede o que está desenhado (notas e
+legenda incluídas) e avisa do texto abaixo de 5 pt, das linhas abaixo de
+0,25 pt e do texto acima do máximo de uma revista (Nature, 7 pt).
+
+**Ver como** mostra a figura como alguém com protanopia, deuteranopia ou
+tritanopia a vê, ou impressa em cinza: um jeito de conferir que as curvas
+ainda se distinguem. Só na tela; o arquivo não muda.

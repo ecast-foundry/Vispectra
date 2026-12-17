@@ -1,6 +1,6 @@
 import { state, adjustViewForFrameChange } from '../plot/state.js';
 import { t } from '../i18n.js';
-import { TEMPLATES, TEMPLATE_IDS, templatePatch, SIZE_UNITS, pxToUnit, unitToPx } from '../plot/sizes.js';
+import { TEMPLATES, GENERAL_TEMPLATE_IDS, JOURNAL_TEMPLATE_IDS, templatePatch, SIZE_UNITS, pxToUnit, unitToPx } from '../plot/sizes.js';
 import { segmented, setSeg, onSeg, switchRow, field, group } from './controls.js';
 import { clamp } from '../util/text.js';
 
@@ -80,13 +80,14 @@ export function initFramePanel(onUpdate, { onTemplate = null } = {}) {
   if (!container) return;
   let unit = loadUnit();
 
-  const cards = [...TEMPLATE_IDS, 'custom'].map((id) => `
+  const cards = [...GENERAL_TEMPLATE_IDS, 'custom'].map((id) => `
     <label class="tpl-card"><input type="radio" name="frameTemplate" value="${id}">
       <span class="tpl-card__body"><span class="tpl-card__name">${t(`template_${id}`)}</span>
       <span class="tpl-card__note">${templateNote(id)}</span></span></label>`).join('');
 
   container.innerHTML = `
-    ${group(t('size_for'), `<div class="tpl-cards" role="radiogroup" aria-label="${t('size_for')}">${cards}</div>`)}
+    ${group(t('size_for'), `<div class="tpl-cards" role="radiogroup" aria-label="${t('size_for')}">${cards}</div>
+      ${field({ label: t('template_journal'), forId: 'frameJournal', control: `<select id="frameJournal"><option value="">${t('template_journal_pick')}</option>${JOURNAL_TEMPLATE_IDS.map((id) => `<option value="${id}">${t(`template_${id}`)} · ${templateNote(id)}</option>`).join('')}</select>` })}`)}
     ${group(t('size_group'), `
       ${segmented({ name: 'frameUnit', label: t('size_unit'), options: SIZE_UNITS.map((u) => [u, u]) })}
       <div class="size-wh">
@@ -108,6 +109,7 @@ export function initFramePanel(onUpdate, { onTemplate = null } = {}) {
   const $ = (id) => document.getElementById(id);
   const wIn = $('frameW'), hIn = $('frameH'), equiv = $('frameEquiv'), fitSw = $('frameFit'), fitNote = $('frameFitNote');
   const ratioSel = $('frameRatio');
+  const journalSel = $('frameJournal');
 
   // The size shown: the frame, or the export size when the view follows the window.
   const shownSize = () => (state.frame.fit
@@ -118,6 +120,7 @@ export function initFramePanel(onUpdate, { onTemplate = null } = {}) {
   const show = () => {
     const id = state.graphConfig.template || 'screen';
     setSeg(container, 'frameTemplate', id);
+    journalSel.value = JOURNAL_TEMPLATE_IDS.includes(id) ? id : '';
     setSeg(container, 'frameUnit', unit);
     setSeg(container, 'frameMode', state.frame.mode || 'stretch');
     const [w, h] = shownSize();
@@ -165,6 +168,11 @@ export function initFramePanel(onUpdate, { onTemplate = null } = {}) {
   onSeg(container, 'frameTemplate', (id) => {
     if (id === 'custom') { leaveTemplate(); show(); return; }
     if (!applyTemplate(id)) return;
+    if (onTemplate) onTemplate();
+    else { show(); onUpdate(); }
+  });
+  journalSel.addEventListener('change', () => {
+    if (!journalSel.value || !applyTemplate(journalSel.value)) { show(); return; }
     if (onTemplate) onTemplate();
     else { show(); onUpdate(); }
   });

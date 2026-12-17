@@ -90,6 +90,7 @@
     <link rel="modulepreload" href="src/services/remote.js">
     <link rel="modulepreload" href="src/services/recipe.js">
     <link rel="modulepreload" href="src/ui/framePanel.js">
+    <link rel="modulepreload" href="src/ui/figureChecks.js">
     <link rel="modulepreload" href="src/ui/configPanel.js">
     <link rel="modulepreload" href="src/ui/rangePanel.js">
     <link rel="modulepreload" href="src/ui/appearancePanel.js">
@@ -125,6 +126,7 @@
     <link rel="modulepreload" href="src/services/recipeSchema.js">
     <link rel="modulepreload" href="src/ui/askModal.js">
     <link rel="modulepreload" href="src/plot/renderer.js">
+    <link rel="modulepreload" href="src/plot/richText.js">
     <link rel="modulepreload" href="src/plot/sizes.js">
     <link rel="modulepreload" href="src/plot/stack.js">
     <link rel="modulepreload" href="src/plot/interaction.js">
@@ -140,6 +142,7 @@
     <link rel="modulepreload" href="src/services/svgInline.js">
     <link rel="modulepreload" href="src/services/pdfFonts.js">
     <link rel="modulepreload" href="src/services/raster.js">
+    <link rel="modulepreload" href="src/services/tiff.js">
     <link rel="modulepreload" href="src/plot/markers.js">
     <link rel="modulepreload" href="src/plot/colormap.js">
     <link rel="modulepreload" href="src/science/pipeline/builtins.js">
@@ -156,14 +159,16 @@
     <link rel="modulepreload" href="src/science/pipeline/suggest.js">
     <link rel="modulepreload" href="src/science/optical/axes.js">
     <link rel="modulepreload" href="src/ui/stageOrder.js">
-    <link rel="modulepreload" href="src/plot/richText.js">
     <link rel="modulepreload" href="src/services/numberFormat.js">
     <link rel="modulepreload" href="src/services/batch.js">
     <link rel="modulepreload" href="src/services/filenameMeta.js">
     <link rel="modulepreload" href="src/ui/controls.js">
+    <link rel="modulepreload" href="src/plot/topAxis.js">
     <link rel="modulepreload" href="src/plot/ticks.js">
     <link rel="modulepreload" href="src/citation.js">
     <link rel="modulepreload" href="src/services/safeRegex.js">
+    <link rel="modulepreload" href="src/plot/checks.js">
+    <link rel="modulepreload" href="src/util/vision.js">
     <link rel="modulepreload" href="src/plot/legendLayout.js">
     <link rel="modulepreload" href="src/services/sheets.js">
     <link rel="modulepreload" href="src/ui/pageFonts.js">
@@ -444,6 +449,7 @@
               <option value="svg" data-i18n="export_fmt_svg">SVG (vector)</option>
               <option value="png" data-i18n="export_fmt_png">PNG (image)</option>
               <option value="jpeg" data-i18n="export_fmt_jpeg">JPEG (photo)</option>
+              <option value="tiff" data-i18n="export_fmt_tiff">TIFF (image, LZW)</option>
               <option value="pdf" data-i18n="export_fmt_pdf">PDF (vector)</option>
             </select>
             <label id="exportTransparentLabel" class="export-option">
@@ -460,6 +466,19 @@
               <span data-i18n="export_dpi">dpi</span>
             </label>
           </div>
+          <div class="export-row">
+            <label class="export-option" data-i18n-title="page_vision_help">
+              <span data-i18n="fig_vision">See as</span>
+              <select id="figVision">
+                <option value="" data-i18n="page_vision_normal">Usual</option>
+                <option value="protan" data-i18n="page_vision_protan">Protanopia (no red)</option>
+                <option value="deutan" data-i18n="page_vision_deutan">Deuteranopia (no green)</option>
+                <option value="tritan" data-i18n="page_vision_tritan">Tritanopia (no blue)</option>
+                <option value="grey" data-i18n="page_vision_grey">Grey (printed in black and white)</option>
+              </select>
+            </label>
+          </div>
+          <p id="figChecks" class="field__hint fig-checks" aria-live="polite"></p>
           <button id="botonExportar" type="button" data-i18n="btn_export_graph">Export</button>
         </div>
       </div>

@@ -1,6 +1,8 @@
 import { state } from './state.js';
 import { attachDirectEdit } from './directEdit.js';
 import { render } from './renderer.js';
+import { plainRichText } from './richText.js';
+import { t } from '../i18n.js';
 import { marginsFor } from './sizes.js';
 import { resolveStack, segmentsFor, stackLayout } from './stack.js';
 import { SVG_NS } from '../util/dom.js';
@@ -42,6 +44,27 @@ export function drawPlot(columns, xIndex = 0, yIndices = [1]) {
  * on the figure, the range panel); without it, only the drawing (the
  * command line: plot/headless.js). Returns the render context, or null.
  */
+/**
+ * A text alternative inside the SVG (WCAG 1.1.1), read by screen readers
+ * and kept in the exported file (and, in a PDF, as its title and subject):
+ * <title> the figure's title, or "Absorbance against Wavelength (nm)";
+ * <desc> what is plotted and the names of the series.
+ */
+export function textAlternative(svg, yIndices) {
+  const plain = (s) => plainRichText(String(s ?? '')).trim();
+  const x = plain(state.axisConfig?.x?.label || state.axisDefaults?.x || t('axis_x'));
+  const y = plain(state.axisConfig?.y?.label || state.axisDefaults?.y || t('axis_y'));
+  const names = yIndices.filter((i) => state.overlayConfig?.[i]?.derivedFrom === undefined)
+    .map((i) => plain(state.seriesConfig?.[i]?.label)).filter(Boolean);
+  const shown = names.slice(0, 8).join(', ') + (names.length > 8 ? ', …' : '');
+  const title = document.createElementNS(SVG_NS, 'title');
+  title.textContent = plain(state.graphConfig?.title) || t('figure_alt_title', { y, x });
+  const desc = document.createElementNS(SVG_NS, 'desc');
+  desc.textContent = t('figure_alt_desc', { y, x, n: names.length, series: shown });
+  svg.insertBefore(desc, svg.firstChild);
+  svg.insertBefore(title, svg.firstChild);
+}
+
 export function drawFigure(svg, columns, xIndex = 0, yIndices = [1], { interactive = false } = {}) {
   while (svg.firstChild) svg.removeChild(svg.firstChild);
 
@@ -118,11 +141,13 @@ export function drawFigure(svg, columns, xIndex = 0, yIndices = [1], { interacti
   // Several Y over one X (plot/stack.js): each segment drawn on its own.
   if (resolveStack(state.graphConfig.stack).enabled && yIndices.length > 1) {
     const ctx = drawStacked(svg, dataPoints, ySeries, yIndices, baseWidth, baseHeight, defaultMargin);
+    if (ctx) textAlternative(svg, yIndices);
     if (ctx && interactive) updateRangePanel(ctx);
     return ctx;
   }
 
   const renderCtx = render(svg, dataPoints, ySeries, state.viewLimits, defaultMargin, baseWidth, baseHeight, yIndices, { pathPoints });
+  if (renderCtx) textAlternative(svg, yIndices);
   if (!interactive) return renderCtx;
 
   // Update range panel

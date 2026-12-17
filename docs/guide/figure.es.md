@@ -33,6 +33,11 @@ Todo se deshace con `Ctrl` + `Z`.
 | Revista: doble columna | 17.8 × 10 cm | 8–9 pt | 1 pt |
 | Presentación (16:9) | 25.4 × 14.29 cm | 16–18 pt | 2.5 pt |
 
+**De una revista** lista los tamaños de una editorial concreta: Nature (una
+columna 8.9 cm, dos 18.3 cm; texto 6–7 pt, curvas 0.75 pt) y Elsevier (9, 14
+y 19 cm). Con una de ellas, la sección de exportar revisa la figura contra
+lo que pide esa revista (Nature: texto de 5 a 7 pt).
+
 El ancho y el alto se escriben en **cm**, **in** o **px** (la unidad elegida
 se recuerda), con su equivalencia en las otras y en píxeles a la resolución
 de exportación. **Proporción** ajusta el alto al ancho (16:9, A4, 1:1…).
@@ -92,6 +97,14 @@ un color detrás de los datos y el de la cuadrícula. En una receta:
 Las líneas de la cuadrícula pueden ser discontinuas o punteadas
 (`gridDash`), y el título, en **Texto**, alineado a la izquierda o a la
 derecha (`titleAlign`).
+
+**Escala arriba** (solo X) dibuja la misma X en otra unidad en el eje de
+arriba: longitud de onda abajo y energía del fotón arriba, o número de
+onda. Sus números son valores redondos de esa unidad puestos donde caen,
+así que no quedan igual de espaciados (E = hc/λ). Necesita la unidad de X
+en Unidades de los datos (nm, eV o cm⁻¹); sin ella, el panel dice por qué
+no se dibuja. En una receta: `graph: {topAxis: {unit: eV}}` (y `label:`
+para otro título).
 
 ![La pestaña Ejes](../img/es/tab-axes.webp "Ejes: arriba, el eje que se edita (X o Y) con su título, escala y marcas; abajo, el marco, las marcas y la cuadrícula de los dos.")
 
@@ -179,6 +192,13 @@ sigue funcionando: las curvas que destaca toman el color de su escala y
 las demás quedan en gris. En una receta:
 `graph: {colorBy: {by: time, map: viridis}}`.
 
+**Junto a cada curva** (un lugar de la leyenda) escribe el nombre de cada
+serie al final de su curva, en su color, en lugar de un recuadro: no hay
+que emparejar colores. Los nombres que se encimarían se separan, con una
+línea fina hasta su curva. Al colorear por un valor se rotulan los dos
+extremos de la escala («0 s», «1800 s»). En una receta: `graph: {legend:
+{position: direct}}`.
+
 ![La pestaña Series](../img/es/tab-series.webp "Series: cada serie con su casilla, color y estilo; abajo, los marcadores.")
 
 ![La pestaña Leyenda](../img/es/tab-legend.webp "Leyenda: dónde va (un clic en el dibujito), las entradas en columna o en fila y el marco.")
@@ -212,8 +232,22 @@ encuadre** y no a todos los datos, pon el zoom como lo quieres y pulsa
 | **PDF** | Artículos y tesis. Vectorial, con las fuentes incrustadas (λ, µ, ⁻¹, negrita y cursiva salen bien). |
 | **PNG** | Presentaciones y documentos; admite fondo transparente. |
 | **JPEG** | Donde solo se acepte foto. |
+| **TIFF** | Revistas que piden TIFF (Elsevier, ACS). Comprimido con LZW, con sus ppp; admite fondo transparente. |
 
-En PNG y JPEG eliges la resolución en **ppp** (dpi); queda escrita en el
-archivo, así se imprime al tamaño correcto. Para una revista, 300 ppp (600 si
-hay líneas finas). Lo que solo sirve en pantalla (la cruz de lectura, las
-asas de las notas, los avisos) nunca sale en el archivo.
+En PNG, JPEG y TIFF eliges la resolución en **ppp** (dpi); queda escrita en
+el archivo, así se imprime al tamaño correcto. Una gráfica es **arte de
+línea** (líneas finas y texto, no una foto): las revistas piden 1000–1200
+ppp, o un archivo vectorial (PDF, SVG). 300 ppp es para fotografías; a 300
+ppp las líneas finas y el texto pequeño salen borrosos. Lo que solo sirve en
+pantalla (la cruz de lectura, las asas de las notas, los avisos) nunca sale
+en el archivo.
+
+**Revisada antes de exportar.** Bajo el formato, la figura dice a qué tamaño
+se imprime y los tamaños que tiene ahí: «Impresa a 8.9 × 6.7 cm: texto de
+6–7 pt, línea más fina de 0.3 pt ✓». Mide lo dibujado (notas y leyenda
+incluidas) y avisa del texto bajo 5 pt, de las líneas bajo 0.25 pt y del
+texto sobre el máximo de una revista (Nature, 7 pt).
+
+**Ver como** muestra la figura como la ve alguien con protanopía,
+deuteranopía o tritanopía, o impresa en gris: una forma de comprobar que las
+curvas se siguen distinguiendo. Solo en pantalla; el archivo no cambia.

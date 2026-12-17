@@ -1494,6 +1494,8 @@ body.is-dragging .drop-zone {
 .export-row > select { flex: 1; min-width: 0; }
 .export-row .export-option select { flex: none; width: auto; padding: 2px 4px; }
 .export-row button { flex: 1; }
+.fig-checks { margin: 0; }
+.fig-checks.is-warn { color: var(--c-warning-text); }
 
 @media (min-width: 1100px) {
   body {
