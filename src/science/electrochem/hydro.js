@@ -23,6 +23,7 @@
 import { ScienceError } from '../core/errors.js';
 import { estimate, makeResult } from '../model/result.js';
 import { weightedLine } from '../series/calibration.js';
+import { heteroscedastic } from '../core/linfit.js';
 
 const F = 96485.33212;
 const AMPS = { A: 1, mA: 1e-3, 'µA': 1e-6, nA: 1e-9 };
@@ -43,9 +44,15 @@ export function cottrell(s, p = {}) {
   const x = pts.map(([t]) => 1 / Math.sqrt(t)), y = pts.map(([, i]) => i);
   const L = weightedLine(x, y, x.map(() => 1));
   const diagnostics = [];
+  // The ± of what is reported: robust (HC3) when the noise grows with the
+  // current; the tests below (an offset) keep the ordinary variances.
+  const h = heteroscedastic(x, y, L.m, L.b);
+  const varM = h && h.varA > L.varM ? h.varA : L.varM;
+  const varB = h && h.varA > L.varM ? Math.max(h.varB, L.varB) : L.varB;
+  if (varM !== L.varM) diagnostics.push({ severity: 'info', code: 'SCI_SE_HETEROSCEDASTIC', params: { p: h.p.toExponential(1) } });
   const values = {
-    cottrell_slope: estimate(L.m, { stderr: Math.sqrt(L.varM), unit: 'A·s^½', method: 'i against t^-½, least squares' }),
-    intercept: estimate(L.b, { stderr: Math.sqrt(L.varB), unit: 'A' }),
+    cottrell_slope: estimate(L.m, { stderr: Math.sqrt(varM), unit: 'A·s^½', method: 'i against t^-½, least squares' }),
+    intercept: estimate(L.b, { stderr: Math.sqrt(varB), unit: 'A' }),
     r2: L.r2,
     points: pts.length,
   };
@@ -54,7 +61,7 @@ export function cottrell(s, p = {}) {
     const C = p.conc_mm * 1e-6; // mol/cm³
     const k = n * F * p.area_cm2 * C;
     const D = Math.PI * (L.m / k) ** 2;
-    values.diffusion = estimate(D, { stderr: 2 * D * (Math.sqrt(L.varM) / Math.abs(L.m)), unit: 'cm²/s', method: `Cottrell, n = ${n}, A = ${p.area_cm2} cm², C = ${p.conc_mm} mM` });
+    values.diffusion = estimate(D, { stderr: 2 * D * (Math.sqrt(varM) / Math.abs(L.m)), unit: 'cm²/s', method: `Cottrell, n = ${n}, A = ${p.area_cm2} cm², C = ${p.conc_mm} mM` });
   } else diagnostics.push({ severity: 'info', code: 'SCI_COTTRELL_NO_D', params: {} });
   // Something besides diffusion: an intercept beyond its error and beyond 5 % of the last current.
   const iLast = y[y.length - 1];

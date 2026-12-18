@@ -129,7 +129,8 @@ test('optical.tauc: recovers Eg from nm data, suggests the region, SE covers the
   const noisy = tauc(directGap(3.2, { noise: 0.002 }), { transition: 'direct', fit_range: [3.3, 3.8] });
   const { value, stderr } = noisy.values.band_gap;
   assert.ok(stderr > 0 && Math.abs(value - 3.2) < 4 * stderr + 1e-3, `Eg ${value} ± ${stderr}`);
-  assert.deepEqual(noisy.diagnostics, []);
+  // Noise on α becomes noise on (α·E)² that grows with it: the robust ± is used, and said.
+  assert.deepEqual(noisy.diagnostics.map((d) => d.code), ['SCI_SE_HETEROSCEDASTIC']);
   assert.equal(noisy.plot.xUnit, 'eV');
 });
 

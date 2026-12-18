@@ -90,7 +90,7 @@ function signalWavelength(series, p) {
 export function compareRuns(series, p = {}) {
   const op = 'kinetics.compare';
   const t = requireTimes(series, op);
-  const read = signalReader(series.x, p, op);
+  const read = signalReader(series.x, p, op, series.Y);
   const diagnostics = [];
   const reads = series.Y.map((y) => read(y));
   const edge = reads.map((r, i) => (r.edge ? series.rows[i].label ?? i + 1 : null)).filter((v) => v !== null);
@@ -278,7 +278,7 @@ export function apparentQuantumYield(series, p = {}) {
     qpMethod = `P·λ/(h·c·N_A), ${p.power_mw} mW at ${p.wavelength} nm`;
   } else throw new ScienceError('SCI_MISSING_PARAM', { op, param: 'photon_flux' });
 
-  const read = signalReader(series.x, p, op);
+  const read = signalReader(series.x, p, op, series.Y);
   const s = series.Y.map((y) => read(y).s);
   const c = concentrations(s, p, op).map((v) => v * toMolar); // mol/L
   const lightOn = p.light_on ?? 0;

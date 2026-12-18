@@ -117,7 +117,7 @@ export function bindingTitration(series, p = {}) {
     if (i0 < 0 || i1 - i0 < 2) throw new ScienceError('SCI_TOO_FEW_POINTS', { op, n: Math.max(0, i1 - i0 + 1), required: 3 });
     S = series.Y.map((y) => Array.from(y).slice(i0, i1 + 1));
   } else {
-    const read = signalReader(series.x, { signal: p.signal ?? 'at_x', at: p.at, range: p.range }, op);
+    const read = signalReader(series.x, { signal: p.signal ?? 'at_x', at: p.at, range: p.range }, op, series.Y);
     S = series.Y.map((y) => [read(y).s]);
   }
   const nl = S[0].length;
@@ -248,7 +248,7 @@ export function bindingTitration(series, p = {}) {
 
 export function jobPlot(series, p = {}) {
   const op = 'titration.job';
-  const read = signalReader(series.x, { signal: p.signal ?? 'at_x', at: p.at, range: p.range }, op);
+  const read = signalReader(series.x, { signal: p.signal ?? 'at_x', at: p.at, range: p.range }, op, series.Y);
   const diagnostics = [];
   const rows = series.Y.map((y, i) => ({ label: series.rows[i]?.label ?? i + 1, x: concOf(series, p, i, 'mole_fractions'), s: read(y).s }));
   const noX = rows.filter((r) => r.x === null).map((r) => r.label);

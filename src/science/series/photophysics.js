@@ -80,7 +80,7 @@ function concOf(series, p, i) {
 
 export function sternVolmer(series, p = {}) {
   const op = 'fluorescence.stern_volmer';
-  const read = signalReader(series.x, { signal: p.signal ?? 'max', at: p.at, range: p.range }, op);
+  const read = signalReader(series.x, { signal: p.signal ?? 'max', at: p.at, range: p.range }, op, series.Y);
   const diagnostics = [];
   const rows = series.Y.map((y, i) => {
     const r = read(y);
@@ -120,7 +120,21 @@ export function sternVolmer(series, p = {}) {
     const one = weightedLine(c, y.map((v) => v - 1), w, { throughOrigin: true });
     const useOne = p.through_one ?? true;
     K = useOne ? one.m : free.m;
-    Kse = Math.sqrt(useOne ? one.varM : free.varM);
+    // F₀ divides every point: its error moves them all together, which the
+    // line's scatter does not see. Added by the delta method; with one
+    // blank, its error is the signal's own scatter, read from the
+    // residuals (dF = −r·F/y).
+    const sF0 = (() => {
+      if (F0se !== null) return F0se;
+      const line = useOne ? (cv) => 1 + K * cv : (cv) => free.b + free.m * cv;
+      const dF = pts.map((r, k) => ((y[k] - line(c[k])) * r.F) / y[k]);
+      const dof = dF.length - (useOne ? 1 : 2);
+      return dof > 0 ? Math.sqrt(dF.reduce((a, v) => a + v * v, 0) / dof / blank.length) : null;
+    })();
+    const sumC2 = c.reduce((a, v) => a + v * v, 0);
+    const dKdlnF0 = useOne ? c.reduce((a, v, k) => a + v * y[k], 0) / sumC2 : free.m;
+    const varF0 = sF0 === null ? 0 : (dKdlnF0 * sF0 / F0) ** 2;
+    Kse = Math.sqrt((useOne ? one.varM : free.varM) + varF0);
     values.k_sv = estimate(K, { stderr: Kse, unit: perC, method: useOne ? 'F₀/F = 1 + K·[Q], least squares through 1' : 'F₀/F = b + K·[Q], least squares' });
     values.intercept = estimate(free.b, { stderr: Math.sqrt(free.varB), method: 'free intercept (ideally 1)' });
     values.r2 = useOne ? one.r2 : free.r2;
@@ -205,7 +219,7 @@ export function relativeQuantumYield(series, p = {}) {
   if (!Array.isArray(A) || A.length < n || A.slice(0, n).some((v) => !Number.isFinite(v) || v <= 0)) {
     throw new ScienceError('SCI_QY_ABSORBANCES', { op, n });
   }
-  const read = signalReader(series.x, { signal: 'area', range: p.range }, op);
+  const read = signalReader(series.x, { signal: 'area', range: p.range }, op, series.Y);
   const F = series.Y.map((y) => read(y).s);
   const diagnostics = [];
   const high = A.slice(0, n).map((v, i) => (v > 0.1 ? series.rows[i]?.label ?? i + 1 : null)).filter((v) => v !== null);
@@ -288,7 +302,7 @@ function fitTwoChannels(T, I, one) {
 
 export function thermalQuenching(series, p = {}) {
   const op = 'fluorescence.thermal_quenching';
-  const read = signalReader(series.x, { signal: p.signal ?? 'area', at: p.at, range: p.range }, op);
+  const read = signalReader(series.x, { signal: p.signal ?? 'area', at: p.at, range: p.range }, op, series.Y);
   const diagnostics = [];
   const rows = series.Y.map((y, i) => {
     const r = read(y);

@@ -1454,6 +1454,8 @@ export default {
   'sci.diag.SCI_TREND_SIGN': 'The {model} model needs y values of one sign to start from.',
   'sci.diag.SCI_TREND_NONPOSITIVE_X': '{points} points with x ≤ 0 were left out (the model uses ln x).',
   'sci.diag.SCI_TREND_RESIDUAL_PATTERN': 'The residuals are not random (runs test, p = {p}): the model misses the shape of the data, even with R² = {r2}. Look at the residual plot or try another model.',
+  'sci.diag.SCI_TREND_SE_WIDENED': 'The residuals follow each other, so they carry less information than their number: every ± (and the band) is widened ×{factor} for it (long-run variance). With the model right, this is correlated noise (smoothing, the detector).',
+  'sci.diag.SCI_SE_HETEROSCEDASTIC': 'The scatter of the points grows (or shrinks) along x (Breusch–Pagan, p = {p}): the ± is the robust one (HC3), which does not assume the same noise everywhere.',
   'sci.diag.SCI_TREND_EXTRAPOLATED': 'The curve is drawn outside the fitted data ({from} – {to}): that is extrapolation.',
   'sci.op.series.stack': 'Stack (offset in y)',
   'sci.op.series.stack.help': 'Moves each spectrum up so they do not overlap, as diffractograms or Raman spectra of several samples are compared. The y values are no longer comparable: hide its numbers.',

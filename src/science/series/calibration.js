@@ -56,7 +56,7 @@ const hasConc = (r) => r && r.conc !== undefined && r.conc !== null && Number.is
 
 /** Signals of every row: { s[], edge[], labels[] }. */
 function readAll(series, p, op) {
-  const read = signalReader(series.x, p, op);
+  const read = signalReader(series.x, p, op, series.Y);
   const s = [], edge = [], labels = [];
   series.Y.forEach((y, i) => {
     const r = read(y);

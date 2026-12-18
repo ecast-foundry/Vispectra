@@ -1446,6 +1446,8 @@ export default {
   'sci.diag.SCI_TREND_SIGN': 'O modelo {model} precisa de valores de y de um só sinal para começar.',
   'sci.diag.SCI_TREND_NONPOSITIVE_X': '{points} pontos com x ≤ 0 ficaram de fora (o modelo usa ln x).',
   'sci.diag.SCI_TREND_RESIDUAL_PATTERN': 'Os resíduos não são aleatórios (teste de sequências, p = {p}): o modelo não capta a forma dos dados, mesmo com R² = {r2}. Veja o gráfico de resíduos ou tente outro modelo.',
+  'sci.diag.SCI_TREND_SE_WIDENED': 'Os resíduos seguem uns aos outros, então informam menos do que o seu número diz: cada ± (e a banda) é alargado ×{factor} por isso (variância de longo prazo). Com o modelo certo, é ruído correlacionado (suavização, o detector).',
+  'sci.diag.SCI_SE_HETEROSCEDASTIC': 'A dispersão dos pontos cresce (ou diminui) ao longo de x (Breusch–Pagan, p = {p}): o ± é o robusto (HC3), que não supõe o mesmo ruído em toda parte.',
   'sci.diag.SCI_TREND_EXTRAPOLATED': 'A curva é desenhada fora dos dados ajustados ({from} – {to}): isso é extrapolação.',
   'sci.op.series.stack': 'Empilhar (deslocamento em y)',
   'sci.op.series.stack.help': 'Sobe cada espectro para que não se sobreponham, como se comparam difratogramas ou espectros Raman de várias amostras. Os valores de y deixam de ser comparáveis: oculte os seus números.',

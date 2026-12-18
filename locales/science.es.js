@@ -1446,6 +1446,8 @@ export default {
   'sci.diag.SCI_TREND_SIGN': 'El modelo {model} necesita valores de y de un mismo signo para empezar.',
   'sci.diag.SCI_TREND_NONPOSITIVE_X': '{points} puntos con x ≤ 0 quedaron fuera (el modelo usa ln x).',
   'sci.diag.SCI_TREND_RESIDUAL_PATTERN': 'Los residuales no son aleatorios (prueba de rachas, p = {p}): el modelo no sigue la forma de los datos, aunque R² = {r2}. Revisa la gráfica de residuales o prueba otro modelo.',
+  'sci.diag.SCI_TREND_SE_WIDENED': 'Los residuales se siguen unos a otros, así que informan menos de lo que su número dice: cada ± (y la banda) se ensancha ×{factor} por eso (varianza de largo plazo). Si el modelo es el correcto, es ruido correlacionado (suavizado, el detector).',
+  'sci.diag.SCI_SE_HETEROSCEDASTIC': 'La dispersión de los puntos crece (o baja) a lo largo de x (Breusch–Pagan, p = {p}): el ± es el robusto (HC3), que no supone el mismo ruido en todas partes.',
   'sci.diag.SCI_TREND_EXTRAPOLATED': 'La curva se dibuja fuera de los datos ajustados ({from} – {to}): eso es extrapolar.',
   'sci.op.series.stack': 'Apilar (desplazar en y)',
   'sci.op.series.stack.help': 'Sube cada espectro para que no se encimen, como se comparan los DRX o Raman de varias muestras. Los valores en y dejan de ser comparables: oculta sus números.',

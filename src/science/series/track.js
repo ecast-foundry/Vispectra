@@ -31,7 +31,7 @@ export function bandAt(x, y, i0, i1) {
   }
   const inside = im > i0 && im < i1;
   const v = inside ? capVertex(x, y, im, Math.max(y[im] - lo, 1e-300)) : null;
-  return { x: v ? v.x : x[im], se: v ? v.se : null, height: y[im], area, atEdge: !inside };
+  return { x: v ? v.x : x[im], se: v ? v.se : null, height: v && Number.isFinite(v.y) ? v.y : y[im], area, atEdge: !inside };
 }
 
 export function trackMaximum(series, { range }) {

@@ -48,7 +48,7 @@ function modelRateUnit(model, tu, cu) {
 /** Signal of every row, sorted by time: { t, s, labels, edge }. */
 export function kineticSignal(series, p, op) {
   const t = requireTimes(series, op);
-  const read = signalReader(series.x, p, op);
+  const read = signalReader(series.x, p, op, series.Y);
   const rows = series.Y.map((y, i) => ({ t: t[i], ...read(y), label: series.rows[i].label ?? i + 1 }))
     .sort((a, b) => a.t - b.t);
   const edge = rows.filter((r) => r.edge).map((r) => r.label);

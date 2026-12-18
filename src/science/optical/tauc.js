@@ -11,7 +11,9 @@
 //   Linear region: given as fit_range (eV), or suggested as the
 //   steepest straight window (core/linfit steepestLinearWindow) and
 //   reported with SCI_FIT_RANGE_SUGGESTED so it can be fixed in YAML.
-//   Eg = −b/a, SE from the fit covariance (delta method).
+//   Eg = −b/a, SE from the fit covariance (delta method); with the
+//   window suggested, plus how much Eg moves with its ends (windowSpread):
+//   the choice of window is part of the uncertainty.
 //
 // optical.tauc_baseline_corrected (Makuła, Pacia & Macyk 2018)
 //   A second line is fitted to the sub-gap absorption below the edge
@@ -21,7 +23,7 @@
 
 import { ScienceError } from '../core/errors.js';
 import { axisValue, HC_EV_NM } from '../core/constants.js';
-import { linfit, xIntercept, intersect, steepestLinearWindow } from '../core/linfit.js';
+import { linfit, xIntercept, intersect, steepestLinearWindow, windowSpread, robustFit } from '../core/linfit.js';
 import { rangeIndices } from '../core/grid.js';
 import { estimate, makeResult } from '../model/result.js';
 
@@ -52,19 +54,28 @@ export function energyWindow(E, range, op) {
   return r;
 }
 
+/**
+ * The error of a value read from the region: the fit's own, and, when the
+ * region was suggested, how much the value moves with its ends.
+ */
+export function regionError(u, v, fit, suggested, se, valueOf, sign = 1) {
+  if (se === null || !suggested) return se;
+  return Math.hypot(se, windowSpread(u, v, fit, valueOf, { sign }));
+}
+
 /** Finds or fits the straight part of (u, v); returns { fit, suggested }. */
 export function linearRegion(u, v, p, op, sign = 1, audit = null, what = 'edge') {
   const r6 = (q) => Number(Number(q).toPrecision(6));
   const say = (fit, extra) => audit?.note('AUDIT_LINEAR_WINDOW', { what, from: r6(u[fit.i0]), to: r6(u[fit.i1]), points: fit.n ?? fit.i1 - fit.i0 + 1, r2: r6(fit.r2), slope: r6(fit.a), ...extra });
   const fixed = energyWindow(u, p.fit_range, op);
   if (fixed) {
-    const fit = linfit(u, v, fixed[0], fixed[1]);
+    const fit = robustFit(u, v, linfit(u, v, fixed[0], fixed[1]));
     if (!fit) throw new ScienceError('SCI_TOO_FEW_POINTS', { op, n: fixed[1] - fixed[0] + 1, required: 3 });
     say(fit, { how: 'given' });
     return { fit, suggested: false };
   }
   const stats = {};
-  const fit = steepestLinearWindow(u, v, { minPoints: p.min_points ?? 8, minR2: p.min_r2 ?? 0.99, sign, stats });
+  const fit = robustFit(u, v, steepestLinearWindow(u, v, { minPoints: p.min_points ?? 8, minR2: p.min_r2 ?? 0.99, sign, stats }));
   if (!fit) {
     audit?.note('AUDIT_LINEAR_NONE', { what, tried: stats.tried, min_points: p.min_points ?? 8, min_r2: p.min_r2 ?? 0.99 });
     throw new ScienceError('SCI_NO_LINEAR_REGION', { op, minR2: p.min_r2 ?? 0.99, minPoints: p.min_points ?? 8 });
@@ -125,8 +136,10 @@ export function tauc(s, p = {}, audit = null) {
   const { E, t, k } = taucCurve(s, p, op);
   const { fit, suggested } = linearRegion(E, t, p, op, 1, audit);
   const eg = xIntercept(fit);
+  eg.stderr = regionError(E, t, fit, suggested, eg.stderr, (f) => xIntercept(f).value);
   const region = [E[fit.i0], E[fit.i1]];
   const diagnostics = [];
+  if (fit.hetero !== undefined) diagnostics.push({ severity: 'info', code: 'SCI_SE_HETEROSCEDASTIC', params: { p: fit.hetero.toExponential(1) } });
   if (suggested) diagnostics.push({ severity: 'info', code: 'SCI_FIT_RANGE_SUGGESTED', params: { param: 'fit_range', from: region[0], to: region[1] } });
   if (!(eg.value > E[0] && eg.value < region[0])) {
     diagnostics.push({ severity: 'warn', code: 'SCI_INTERCEPT_OUTSIDE_DATA', params: { value: eg.value, from: E[0], to: region[0] } });
@@ -167,6 +180,8 @@ export function taucBaselineCorrected(s, p = {}, audit = null) {
   }
   if (!(edge.a > base.a)) throw new ScienceError('SCI_LINES_DO_NOT_INTERSECT', { op });
   const eg = intersect(edge, base);
+  eg.stderr = regionError(E, t, edge, suggested, eg.stderr, (f) => intersect(f, base).value);
+  if (eg.stderr !== null && !fixed) eg.stderr = Math.hypot(eg.stderr, windowSpread(E, t, base, (g) => intersect(edge, g).value, { sign: Math.sign(base.a) || 1 }));
   const values = bandGapValues(eg, edge, region, p, k, 'Tauc, edge ∩ sub-gap baseline');
   values.baseline_range = [E[base.i0], E[base.i1]];
   values.baseline_slope = estimate(base.a, { stderr: Math.sqrt(base.varA) });

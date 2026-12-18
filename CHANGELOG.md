@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The ± now holds the true value as often as it says.** Simulated
+  measurements with known true values, run through 25 cases
+  (`tests/science/coverage.test.js`; the table is in ADR-0112), showed
+  five sources of errors too small:
+  - `signal: max` (kinetics, calibration, Stern–Volmer and every series
+    step that reads a band's height) took the highest point, which noise
+    lifts by about one σ: now the vertex of a parabola through the top, on
+    one window for the whole series (47–81 % → 93 %);
+  - Stern–Volmer left out the error of F₀, which moves every point at once
+    (36 % → 90 %);
+  - `fit.trend` on correlated noise (smoothed, or from the detector) is
+    widened by the long-run variance and says so (41 % → 90 %);
+  - Tauc and Urbach with the range suggested: a window could hold 3 real
+    points among holes and give a band gap in the noise; now 8 real points,
+    and the choice of window is part of the ± (65 % → 97 %);
+  - a line whose noise grows along x (Cottrell) uses the robust HC3 ± and
+    says so (35 % → 89 %).
+
 Found by a reader of the repository; each one gave wrong numbers with
 `status: ok` and no warning, against "nothing is guessed in silence".
 

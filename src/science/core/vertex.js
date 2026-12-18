@@ -59,6 +59,10 @@ export function capVertex(x, y, i, prominence, frac = 0.1, sigma = NaN) {
     const v = g1 * g1 * C[4] + g2 * g2 * C[8] + 2 * g1 * g2 * C[5];
     se = v >= 0 ? sx * Math.sqrt(v) : null;
   }
-  return { x: xv, se };
+  // The height at the vertex: the parabola through the top points, not
+  // the highest one (which noise lifts: the maximum of a noisy band is
+  // biased up by about a standard deviation of the noise).
+  const yv = c[0] + c1 * uv + c2 * uv * uv;
+  return { x: xv, se, y: yv };
 }
 
