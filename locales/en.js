@@ -49,6 +49,7 @@ export default {
   'read_error.VAMAS_UNSUPPORTED': "{name}: looks like a VAMAS file (.vms), but it could not be read (damaged, or a part of the standard Vispectra does not read yet). Export it again, or as text columns",
   'read_error.SHIMADZU_UNREADABLE': "{name}: looks like a Shimadzu UVProbe file (.spc, .kin), but it is damaged or holds no spectrum Vispectra can read. In UVProbe, save it as text (.txt) or export it as CSV",
   'read_error.SPC_UNREADABLE': "{name}: looks like an SPC file, but it is damaged or incomplete and could not be read. Export it again from the instrument's program",
+  'read_error.SPC_CUT_SHORT': "{name}: an SPC file cut short. Its header declares {declared} points ({needed} bytes) but the file has {have}: it was probably cut when copied. Copy it again from the instrument's computer",
   xlsx_other_sheets: "{name}: sheet \"{sheet}\" was read. These have numbers too: {others}. To read another one, move it first in the workbook or save it as CSV",
   shared_received: "{n} shared file(s) received.",
   status_files_ready: "{n} file(s) ready",

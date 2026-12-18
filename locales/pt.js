@@ -50,6 +50,7 @@ export default {
   'read_error.VAMAS_UNSUPPORTED': "{name}: parece um arquivo VAMAS (.vms), mas não pôde ser lido (danificado, ou uma parte da norma que o Vispectra ainda não lê). Exporte-o de novo, ou como colunas de texto",
   'read_error.SHIMADZU_UNREADABLE': "{name}: parece um arquivo do Shimadzu UVProbe (.spc, .kin), mas está danificado ou não contém um espectro que o Vispectra possa ler. No UVProbe, salve-o como texto (.txt) ou exporte-o como CSV",
   'read_error.SPC_UNREADABLE': "{name}: parece um arquivo SPC, mas está danificado ou incompleto e não pôde ser lido. Exporte-o de novo pelo programa do equipamento",
+  'read_error.SPC_CUT_SHORT': "{name}: um arquivo SPC cortado. O cabeçalho declara {declared} pontos ({needed} bytes), mas o arquivo tem {have}: provavelmente foi cortado ao copiar. Copie-o de novo do computador do equipamento",
   xlsx_other_sheets: "{name}: foi lida a planilha \"{sheet}\". Também têm números: {others}. Para ler outra, coloque-a primeiro na pasta ou salve como CSV",
   shared_received: "{n} arquivo(s) compartilhado(s) recebido(s).",
   status_files_ready: "{n} arquivo(s) pronto(s)",

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **An SPC file cut inside its data is called cut**, with the points its
+  header declares, the bytes it needs and the bytes it has, and the advice
+  to copy it again (`SPC_CUT_SHORT`). It was "not a text file".
+
 ## [0.4.2] - 2026-12-17
 
 ### Fixed

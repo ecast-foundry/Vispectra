@@ -12,7 +12,7 @@
 // Nothing is sent anywhere: other sites are not touched.
 // ============================================================
 // precache:start
-const VERSION = '49a6b0e6ee6c';
+const VERSION = 'ed8085b6a8cb';
 const SHELL = [
   './',
   'index.html',

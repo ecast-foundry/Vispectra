@@ -66,6 +66,30 @@ function text(bytes, start, length) {
   catch { return new TextDecoder('windows-1252').decode(b).trim(); }
 }
 
+/**
+ * An SPC file cut short: a plausible new-format header whose first
+ * spectrum does not fit in the bytes there are (isSpc says no to it).
+ * → { declared, needed, have } or null.
+ */
+export function spcCutShort(bytes) {
+  if (!bytes || bytes.length < 32) return null;
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b) return null; // "PK": a ZIP
+  const v = bytes[1];
+  if (v !== 0x4b && v !== 0x4c) return null;
+  const le = v === 0x4b;
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const flags = bytes[0];
+  if ((flags & TXYXYS) && (flags & TXVALS)) return null;
+  const npts = dv.getUint32(4, le), nsub = dv.getUint32(24, le);
+  if (npts < 2 || npts > 5e7 || nsub > 1e7) return null;
+  if (!(flags & TXVALS)) {
+    const first = dv.getFloat64(8, le), last = dv.getFloat64(16, le);
+    if (!(Number.isFinite(first) && Number.isFinite(last) && first !== last)) return null;
+  }
+  const needed = 512 + ((flags & TXVALS) ? 4 * npts : 0) + 32 + ((flags & TSPREC) ? 2 : 4) * npts;
+  return needed > bytes.length ? { declared: npts, needed, have: bytes.length } : null;
+}
+
 /** True when the bytes are a Galactic SPC file (new or old format) with a plausible header. */
 export function isSpc(bytes) {
   if (!bytes || bytes.length < 256) return false;

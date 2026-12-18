@@ -24,6 +24,8 @@
 //       READ_XLS_LEGACY (error)   the old binary .xls (Excel 97–2003)
 //       READ_XLSX_EMPTY (error)   a workbook with no numbers in any sheet
 //       READ_XLSX_DAMAGED (error) a cell beyond Excel's limits: damaged
+//       SPC_CUT_SHORT (error)     an SPC whose first spectrum the file does
+//                                 not hold: cut short when copied
 //       READ_ZIP_BROKEN (error)   a .xlsx that could not be unpacked
 //       SHIMADZU_UNREADABLE (error) an OLE2 .spc or .kin that is not a
 //                                 readable UVProbe document
@@ -35,7 +37,7 @@
 // ============================================================
 
 import { isZip, isOle2, isXlsx, readXlsx } from '../formats/xlsx.js';
-import { isSpc, parseSpc } from '../formats/spc.js';
+import { isSpc, parseSpc, spcCutShort } from '../formats/spc.js';
 import { isSpa, parseSpa } from '../formats/spa.js';
 import { isOpus, parseOpus } from '../formats/opus.js';
 import { readCfb } from '../formats/cfb.js';
@@ -92,6 +94,10 @@ export async function readFile(file) {
   if (isSpa(bytes)) return { text: null, decoded: { format: 'spa', ...parseSpa(bytes) }, diagnostics: [] };
   // A Shimadzu instrument's own .spc: told by its exact size and range.
   if (isShimadzuFlat(bytes)) return { text: null, decoded: { format: 'shimadzu', ...parseShimadzuFlat(bytes) }, diagnostics: [] };
+  // An SPC header with less data behind it than it declares: a cut file,
+  // said as such (not "not a text file").
+  const cut = !isZip(bytes) && spcCutShort(bytes);
+  if (cut) return fail('SPC_CUT_SHORT', cut);
   if (isZip(bytes)) {
     if (!isXlsx(bytes)) return fail('READ_BINARY');
     try {

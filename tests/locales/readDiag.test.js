@@ -45,7 +45,7 @@ test('the words fill every placeholder, rows and columns counted from 1', () => 
     const tb = tables[l];
     const t = (k, p = {}) => String(tb[k]).replace(/\{(\w+)\}/g, (m, n) => (p[n] !== undefined ? String(p[n]) : m));
     const has = (k) => k in tb;
-    const params = { index: 4, column: 1, value: 'abc', expected: 3, got: 2, gaps: 2, total: 9, sampled: 9, uniqueCount: 2, commas: 70, max: 64, declared: 10, read: 8, failed: 1, checks: 5, title: 'T', form: 'PEAKTABLE', sheet: 'S', sheets: 2, others: 'B', encoding: 'windows-1252', withTrailing: 1, withoutTrailing: 2, policy: 'trim', pattern: 'n,n', structure: 'n', reason: 'VERIFY_FAILED', example: '17/12/2026', n: 3, proposed: 'thousands', written: '--', part: 'DataSet/Data', count: 2 };
+    const params = { index: 4, column: 1, value: 'abc', expected: 3, got: 2, gaps: 2, total: 9, sampled: 9, uniqueCount: 2, commas: 70, max: 64, declared: 10, read: 8, failed: 1, checks: 5, title: 'T', form: 'PEAKTABLE', sheet: 'S', sheets: 2, others: 'B', encoding: 'windows-1252', withTrailing: 1, withoutTrailing: 2, policy: 'trim', pattern: 'n,n', structure: 'n', reason: 'VERIFY_FAILED', example: '17/12/2026', n: 3, proposed: 'thousands', written: '--', part: 'DataSet/Data', count: 2, needed: 8736, have: 7000 };
     for (const c of emitted()) {
       const s = readDiagText({ code: c, params }, { t, has, name: 'f.csv' });
       assert.doesNotMatch(s, /\{\w+\}/, `${l} ${c}: ${s}`);

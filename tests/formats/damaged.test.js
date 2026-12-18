@@ -74,3 +74,13 @@ for (const f of FILES) {
     assert.deepEqual(problems, []);
   });
 }
+
+test('an SPC cut inside its data is called cut, with what it lacks', async () => {
+  const orig = new Uint8Array(readFileSync(new URL('../../examples/spc/andor_counts_nm.spc', import.meta.url)));
+  const r = await compile(asFile('cut.spc', orig.slice(0, 7000)), {});
+  assert.equal(r.status, 'failed');
+  const d = r.diagnostics.find((x) => x.code === 'SPC_CUT_SHORT');
+  assert.ok(d, JSON.stringify(r.diagnostics.map((x) => x.code)));
+  assert.equal(d.params.have, 7000);
+  assert.ok(d.params.needed > 7000 && d.params.declared === 1024);
+});
