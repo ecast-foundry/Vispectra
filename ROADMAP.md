@@ -446,7 +446,7 @@ architecture.
 - [x] `v0.3.1` (2026-12-16): technique analyses with recipes checked on real data (XRD, fluorescence, XPS, electrochemistry, titrations, photocatalysis), whole-series analysis (MCR-ALS, global fits) (version DOI `10.5281/zenodo.25312915`)
 - [x] `v0.4.0` (2026-12-17): the design workbench (posters, journal figures, graphical abstracts); the record of each step; the report (HTML, Markdown, JSON); the command line, the figure without a browser and an MCP server; projects with several recipes and one bundle (version DOI `10.5281/zenodo.25320730`)
 - [x] `v0.4.1` (2026-12-17): designed experiments (mixtures, process, crossed models, D-optimal, Taguchi with the better way); dates on the X axis; routing by content; packages; JavaScript API; sharing to the installed app; the desktop app's one window, serving to phones and editing pictures elsewhere (version DOI `10.5281/zenodo.25361153`)
-- [x] `v0.4.2` (2026-12-17): checked, not assumed: tables nobody wrote by hand (no number read wrong without a word), the ± against simulated truth (it holds the true value as often as it says), damaged instrument files (never a crash, never `ok`); the figure with its report
+- [x] `v0.4.2` (2026-12-17): checked, not assumed: tables nobody wrote by hand (no number read wrong without a word), the ± against simulated truth (it holds the true value as often as it says), damaged instrument files (never a crash, never `ok`); the figure with its report (version DOI `10.5281/zenodo.25365902`)
 - [x] Zenodo description says what Vispectra does now (`.zenodo.json`,
       2026-12-17; the v0.4.1 record edited by hand)
 - [ ] Stable version `v1.0.0` published in Zenodo without embargo
