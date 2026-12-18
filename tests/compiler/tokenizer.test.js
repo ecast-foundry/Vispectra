@@ -48,10 +48,9 @@ test('tokenize: comma tokens', () => {
   assert.equal(t[3].type, 'comma');
 });
 
-test('tokenize: separator between commas', () => {
+test('tokenize: blanks between commas are one empty cell (R116)', () => {
   const t = tokenize('1, ,3');
-  assert.equal(t.length, 5);
-  assert.equal(t[2].type, 'separator');
+  assert.deepEqual(t.map((k) => k.type), ['number', 'comma', 'gap', 'comma', 'number']);
 });
 
 // --- R12: blanks after a comma belong to the comma ---
@@ -64,10 +63,21 @@ test('tokenize: blanks after a comma are absorbed and the comma is marked spaced
   assert.equal(tokenize('1,5')[1].spaced, false);
 });
 
-test('tokenize: blanks between two commas stay an empty slot', () => {
+test('tokenize: blanks between two commas stay an empty slot, and the comma separates', () => {
   const t = tokenize('1, ,3');
-  assert.equal(t[1].spaced, false);
-  assert.equal(t[2].type, 'separator');
+  assert.equal(t[1].spaced, true);
+  assert.equal(t[2].type, 'gap');
+  assert.equal(t[2].written, false);
+});
+
+test('tokenize: empty cells between tabs or semicolons, and written missing values (R116)', () => {
+  assert.deepEqual(tokenize('1\t\t3').map((k) => k.type), ['number', 'separator', 'gap', 'separator', 'number']);
+  assert.deepEqual(tokenize('1;--;3').map((k) => [k.type, k.raw]), [['number', '1'], ['separator', ';'], ['gap', '--'], ['separator', ';'], ['number', '3']]);
+  assert.deepEqual(tokenize('1;NaN;NaN').map((k) => k.type), ['number', 'separator', 'gap', 'separator', 'gap']);
+  // Not cells: aligned blanks, a word, trailing padding.
+  assert.deepEqual(tokenize('1    3').map((k) => k.type), ['number', 'separator', 'number']);
+  assert.deepEqual(tokenize('1\tVis\t3').map((k) => k.type), ['number', 'separator', 'number']);
+  assert.deepEqual(tokenize('1;2;;;;').map((k) => k.type), ['number', 'separator', 'number', 'separator']);
 });
 
 // --- R112: digits inside a word are text ---

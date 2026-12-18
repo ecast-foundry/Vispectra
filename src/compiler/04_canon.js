@@ -3,6 +3,7 @@
 // ============================================================
 
 import { lex } from './02_lexer.js';
+import { proseLike } from './01_sampling.js';
 
 // Rows of numbers with a cell missing that the body may cross (see below).
 const BRIDGE = 2;
@@ -23,6 +24,7 @@ export function buildCanon(ir, lines, centralBlock) {
   const matchesSample = (i) => {
     const struct = lexLine(i);
     if (struct === '') return false;
+    if (proseLike(lines[i].content)) return false;
     return samplePatterns.has(patternOf(struct));
   };
 
@@ -44,11 +46,20 @@ export function buildCanon(ir, lines, centralBlock) {
     return 0;
   };
 
+  // The start of a sampled row's shape, cut at a separator (R115).
+  const startOfSample = (i) => {
+    const p = patternOf(lexLine(i)).replace(/_$/, '');
+    if (!/[,|]/.test(p)) return false;
+    const bare = lexLine(i).replace(/[nz]/g, '_');
+    return [...samplePatterns].some((sp) => sp.length > bare.length && sp.startsWith(bare) && /[,|]/.test(sp[bare.length]));
+  };
+
   let start = centralBlock.start;
   let end = centralBlock.end;
 
   for (;;) {
     if (start > 0 && matchesSample(start - 1)) { start--; continue; }
+    if (start > 0 && numbersOnly(start - 1) && lexLine(start - 1).includes('v') && !bridge(start, -1)) { start--; continue; }
     const k = start > 0 && numbersOnly(start - 1) ? bridge(start, -1) : 0;
     if (!k) break;
     start -= k;
@@ -56,6 +67,9 @@ export function buildCanon(ir, lines, centralBlock) {
   for (;;) {
     if (end < lines.length && matchesSample(end)) { end++; continue; }
     const k = end < lines.length && numbersOnly(end) ? bridge(end - 1, 1) : 0;
+    // A last row with an empty cell ("400;NaN;0.2", R116) or that ends
+    // early ("430.5;0.1;", R115) is data even with nothing after it.
+    if (!k && end < lines.length && numbersOnly(end) && (lexLine(end).includes('v') || startOfSample(end))) { end++; continue; }
     if (!k) break;
     end += k;
   }
@@ -63,7 +77,7 @@ export function buildCanon(ir, lines, centralBlock) {
   const bodyRows = [];
   for (let i = start; i < end; i++) {
     const struct = lexLine(i);
-    if (struct === '') continue;
+    if (struct === '' || proseLike(lines[i].content)) continue;
     bodyRows.push({ index: i, structure: struct });
   }
 

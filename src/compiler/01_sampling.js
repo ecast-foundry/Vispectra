@@ -97,6 +97,21 @@ export function sample(text, rng = Math.random) {
 // 2026-12-01, slit 2 nm") is not.
 // ------------------------------------------------------------
 const NUMBER = /^[+-]?(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/;
+const MISSING_CELL = /^(-{1,3}|—|NaN|nan|NAN|NA|N\/A|n\/a|null|NULL|\?)$/;
+/**
+ * R118: a line of prose with numbers in it: two or more words, and more
+ * words than numbers ("Line 3: parameter value 3, another 4.5 units",
+ * "Scans: 2, slit 1.0 nm"). Never a row of data, whatever its shape; a
+ * row with a label or a text cell ("Sample_A,0.5,0.6", "1,0.5,Vis,34.2")
+ * has more numbers than words.
+ */
+export function proseLike(content) {
+  const fields = content.replace(/\r$/, '').trim().split(/[,;\t]|\s+/).filter((f) => f !== '' && !MISSING_CELL.test(f));
+  const numbers = fields.filter((f) => NUMBER.test(f)).length;
+  const words = fields.length - numbers;
+  return words >= 2 && words > numbers;
+}
+
 function dataLike(content) {
   const t = content.replace(/\r$/, '').trim();
   if (!t) return false;

@@ -4,7 +4,7 @@
 
 import { readFile } from './compiler/00_reading.js';
 import { readDates } from './compiler/dates.js';
-import { sample } from './compiler/01_sampling.js';
+import { sample, proseLike } from './compiler/01_sampling.js';
 import { detectTrailingCommaPolicy } from './compiler/01b_trailing_comma.js';
 import { lex } from './compiler/02_lexer.js';
 import { buildIR } from './compiler/03_ir.js';
@@ -96,7 +96,8 @@ async function compileOnce(file, options, hold) {
   collect(d01b, { phase: '01b_trailing_comma', fileName: file.name });
 
   // --- Phases 02 + 03 ---
-  const structures = sampleIndices.map((idx) => ({
+  // Prose with numbers in it never gives the shape of a row (R118).
+  const structures = sampleIndices.filter((idx) => !proseLike(lines[idx].content)).map((idx) => ({
     index: idx,
     structure: lex(lines[idx].content).structure,
   }));
@@ -234,33 +235,45 @@ async function compileOnce(file, options, hold) {
       const k = (P.match(/,/g) || []).length;
       const plan = { ...main.plan, pattern: P, commaRoles: main.plan.commaRoles.slice(0, k), short: true };
       for (const idx of block.instances) {
-        if (/\p{L}/u.test(lines[idx].content)) continue;
+        if (hasWords(lines[idx].content)) continue;
         lineToPlan.set(idx, { ...main, plan, short: true });
         shortRows.push(idx);
       }
     }
     // R116: rows with empty cells, read cell by cell against the main
-    // block (split on hard separators; an empty cell stands for one whole
-    // cell of it, with its commas).
-    const mainCells = main.plan.pattern.split('|');
-    const rolesOf = [];
-    let c = 0;
-    for (const cell of mainCells) {
-      const k = (cell.match(/,/g) || []).length;
-      rolesOf.push(main.plan.commaRoles.slice(c, c + k));
-      c += k;
-    }
+    // block: an empty cell stands for one whole cell of it, with its commas.
     for (const block of gapped) {
-      const cells = block.pattern.split('|');
-      const fits = cells.length <= mainCells.length && cells.every((cell, i) => cell === 'v' || cell === mainCells[i]);
-      if (!fits || cells.every((cell) => cell === 'v')) continue;
-      const commaRoles = cells.flatMap((cell, i) => (cell === 'v' ? [] : rolesOf[i]));
-      const plan = { ...main.plan, pattern: block.pattern, commaRoles, short: cells.length < mainCells.length };
+      const fit = alignCells(block.pattern, main.plan.pattern, main.plan.commaRoles);
+      if (!fit) continue;
+      const plan = { ...main.plan, pattern: block.pattern, commaRoles: fit.roles, short: fit.short };
       for (const idx of block.instances) {
+        if (hasWords(lines[idx].content)) continue;
         lineToPlan.set(idx, { ...main, plan, short: true });
         gapRows.push(idx);
       }
     }
+    // R119: a row that starts with commas and no label (",,,0.22,0.5")
+    // starts with empty cells. R13 drops leading commas so a label reads
+    // like the others ("p0A1,4.0"); with no label they are cells, and the
+    // row is read against the main block with them empty. Such rows right
+    // above or below the body belong to it too (a second table beside the
+    // first that starts earlier or ends later).
+    const fitRow = (i) => {
+      if (hasWords(lines[i].content)) return null;
+      const lead = lines[i].content.match(/^\s*(,+)/);
+      const struct = lex(lines[i].content).structure.replace(/[nz]/g, '_');
+      if (!struct || (!lead && !/[v,]/.test(struct))) return null;
+      const pattern = (lead ? 'v,'.repeat(lead[1].length) : '') + struct;
+      const fit = alignCells(pattern, main.plan.pattern, main.plan.commaRoles);
+      // Cut short with nothing marking its empty cells, it may be another
+      // table: that is R115's to judge (at most half the main block).
+      if (fit && fit.short && !lead && !/v|,,|,$/.test(struct)) return null;
+      return fit ? { ...main, plan: { ...main.plan, pattern, commaRoles: fit.roles, short: fit.short, keepLeading: !!lead }, short: true } : null;
+    };
+    const take = (i) => { const f = fitRow(i); if (f) { lineToPlan.set(i, f); gapRows.push(i); } return !!f; };
+    for (let i = body.start; i < body.end; i++) if (!lineToPlan.has(i)) take(i);
+    while (body.start > 0 && !indexHeader(lines[body.start - 1].content) && take(body.start - 1)) body.start--;
+    while (body.end < lines.length && take(body.end)) body.end++;
   }
 
   const segments = [];
@@ -323,8 +336,18 @@ async function compileOnce(file, options, hold) {
   // read as before).
   const lost = [];
   for (let i = body.start; i < body.end; i++) {
-    if (!lineToPlan.has(i) && /\d/.test(lines[i].content) && !/\p{L}/u.test(lines[i].content)) lost.push(i);
+    if (!lineToPlan.has(i) && /\d/.test(lines[i].content) && !hasWords(lines[i].content)) lost.push(i);
   }
+  // And rows of numbers right against the body, above or below it, that
+  // it did not take in (another shape of the same table).
+  // Not a lone number (the last of k counts per row, read by the layout
+  // step from looseRows), nor a header of whole numbers that go up
+  // (column numbers, or the wavelengths of spectra in rows).
+  const numeric = (i) => lex(lines[i].content).structure !== '' && !hasWords(lines[i].content);
+  const counted = (i) => tokenize(lines[i].content).filter((t) => t.type === 'number').length >= 2 && !(i < body.start && indexHeader(lines[i].content));
+  for (let i = body.start - 1; i >= 0 && numeric(i); i--) if (counted(i)) lost.push(i);
+  for (let i = body.end; i < lines.length && numeric(i); i++) if (counted(i)) lost.push(i);
+  lost.sort((a, b) => a - b);
   if (lost.length) {
     collect([{ severity: 'warn', code: 'ROWS_LEFT_OUT', params: { n: lost.length, index: lost[0], example: lines[lost[0]].content.trim().slice(0, 60) } }], { phase: 'main', fileName: file.name });
   }
@@ -450,6 +473,61 @@ function looseRows(lines, body, lineToPlan) {
     out.push({ row: i - body.start, content: lines[i].content });
   }
   return out;
+}
+
+/**
+ * R116: a row pattern with empty cells ('v') against the main block's
+ * pattern. The main pattern is cut into cells at its column boundaries
+ * ('|', and commas whose role is 'sep'); the row must have, cell by cell,
+ * the same cell or a 'v', with the same boundaries. Returns the row's
+ * comma roles, and whether it ends early; or null when it does not fit.
+ */
+function alignCells(row, main, roles) {
+  const cells = [];
+  let cur = { text: '', roles: [] }, k = 0;
+  const bounds = [];
+  for (const ch of main) {
+    if (ch === '|' || (ch === ',' && roles[k] === 'sep')) {
+      if (ch === ',') k++;
+      cells.push(cur); bounds.push(ch); cur = { text: '', roles: [] };
+    } else {
+      if (ch === ',') cur.roles.push(roles[k++]);
+      cur.text += ch;
+    }
+  }
+  cells.push(cur);
+  const out = [];
+  let pos = 0, filled = 0;
+  for (let c = 0; c < cells.length; c++) {
+    if (pos >= row.length) return filled && c > 1 ? { roles: out, short: true } : null;
+    if (row[pos] === 'v') pos++;
+    // An empty cell between two commas (",,") stands for any cell.
+    else if (c < cells.length - 1 && row[pos] === bounds[c] && bounds[c] === ',') { /* empty */ }
+    else if (row.startsWith(cells[c].text, pos)) { out.push(...cells[c].roles); pos += cells[c].text.length; if (cells[c].text) filled++; }
+    else return null;
+    if (c < cells.length - 1) {
+      if (pos >= row.length) return filled && c >= 1 ? { roles: out, short: true } : null;
+      if (row[pos] !== bounds[c]) return null;
+      if (bounds[c] === ',') out.push('sep');
+      pos++;
+    }
+  }
+  return pos === row.length && filled ? { roles: out, short: false } : null;
+}
+
+/** A header of whole numbers that go up: column numbers, or the wavelengths of spectra in rows. */
+function indexHeader(content) {
+  const v = tokenize(content).filter((t) => t.type === 'number').map((t) => t.value);
+  return v.length >= 2 && v.every((x, k) => Number.isInteger(x) && (k === 0 || x > v[k - 1]));
+}
+
+/**
+ * Words between the numbers of a line ("Sample 2", "Vis"): not the
+ * letters inside a number (1.2e-5) nor a written missing value (NaN,
+ * n/a, R116), which the tokenizer reads apart.
+ */
+function hasWords(content) {
+  return tokenize(content).some((t) => t.type === 'separator' && /\p{L}/u.test(t.raw));
 }
 
 /** The label written before the first number of a row, cells joined by a blank. */

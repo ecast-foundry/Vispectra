@@ -16,7 +16,7 @@ diagnostic instead of silently producing corrupt data.
 All phases return a named object, except `08_codegen`, which directly
 mutates `columns` and returns nothing.
 
-For the grammar rules each phase implements (R1–R117; each marked
+For the grammar rules each phase implements (R1–R119; each marked
 implemented, changed or not implemented), see [`rules.md`](rules.md). For what is planned but not yet built, see
 [`../ROADMAP.md`](../ROADMAP.md).
 
@@ -227,8 +227,14 @@ re-processes the file from scratch.
    (rows that end early, R115), at most half its size and with no
    letters, is read with the dominant plan cut to its length, the
    missing cells `null` (`ROWS_SHORT`).
-7. Rows of numbers in the body that no block read are said
-   (`ROWS_LEFT_OUT`, R117), and the status is at best `partial`.
+7. Rows that start with commas and no label (`,,,0.22`, R119) are
+   read with their leading cells empty, and such rows right above or
+   below the body join it.
+8. Rows of numbers in the body (or right against it) that no block read
+   are said (`ROWS_LEFT_OUT`, R117), and the status is at best `partial`.
+
+Prose with numbers in it (R118) is left out of the sample and of the
+body before any of this.
 
 `compile(file, { resolutions, commas })`: `resolutions` answers the
 comma question per block pattern (the dialog's answer); `commas`

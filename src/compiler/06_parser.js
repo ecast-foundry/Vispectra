@@ -33,7 +33,8 @@ export function parseLine(line, plan) {
   // dropped, as the lexer drops them from the structure (02_lexer).
   let tokenIdx = 0;
   while (tokenIdx < tokens.length && tokens[tokenIdx].type === 'separator') tokenIdx++;
-  while (tokenIdx < tokens.length && tokens[tokenIdx].type === 'comma') tokenIdx++;
+  // Unless the plan starts with empty cells (R119, main.js): then they count.
+  if (!plan.keepLeading) while (tokenIdx < tokens.length && tokens[tokenIdx].type === 'comma') tokenIdx++;
   let commaIdx = 0;
   let patternIdx = 0;
 

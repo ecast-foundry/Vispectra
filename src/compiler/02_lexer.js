@@ -49,6 +49,10 @@ export function lex(line) {
   //    - Si es 'none', no hay comas trailing para preservar.
   //    En los tres casos, el lexer las deja tal cual.
 
+  // A line with no number is no row of data, whatever its separators
+  // ("Wavelength (nm), Abs, Ref" is a header, not "|,|,").
+  if (!tokens.some((t) => t.type === 'number')) return { structure: '', spacedCommas: [], diagnostics: [] };
+
   const spacedCommas = structure.flatMap((ch, k) => (ch === ',' ? [spaced[k]] : []));
   return { structure: structure.join(''), spacedCommas, diagnostics: [] };
 }

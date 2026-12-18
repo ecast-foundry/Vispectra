@@ -328,8 +328,10 @@ function countColumns(structure, resolution) {
       pendingHasDot = (ch === 'n');
       i++;
     } else if (ch === 'v') {
+      // An empty cell is a slot, counted where it ends (as 04c does).
       if (pending) return { ok: false };
-      columns++;
+      pending = true;
+      pendingHasDot = true;
       i++;
     } else if (ch === '|') {
       if (pending) { columns++; pending = false; }

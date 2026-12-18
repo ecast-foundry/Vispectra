@@ -36,6 +36,26 @@ Found by a reader of the repository; each one gave wrong numbers with
   row in its columns too (R116; the empty-cell symbol `v` is now emitted).
   Rows of numbers that still cannot be read are said, and the file is
   `partial`, never `ok`.
+- **Checked on tables nobody wrote by hand.** A generator writes random
+  tables whose numbers are known, with every separator, decimal mark,
+  header, footer and empty cell, and the reader must give back each
+  number or say something. On the first 400 it found 54 tables read wrong
+  without a word; fixed in the reader, not in the test:
+  - `, ,` was two columns, not one empty cell (every file with `", "` and
+    an empty cell gained a column);
+  - a header with no number (`Wavelength (nm), Abs`) counted as a row;
+  - letters inside numbers (`1.2e-5`) and `NaN` made rows look like text,
+    so rows with empty cells were dropped, unsaid;
+  - lines of a report (`Line 3: value 3, another 4.5`) gave the shape of
+    the data when they fell in the middle of the file (R118);
+  - a last row with an empty cell, or `NaN` at the end, fell outside;
+  - rows starting with empty cells (`,,,0.22`) and rows of numbers just
+    outside the data were dropped, unsaid (R117, R119). A real CHI
+    potentiostat export now reads 41 rows it used to lose.
+  Then 2,000 tables it had not seen: no number read wrong without a word
+  (96 % simply right, the rest asked about or warned). A metadata table
+  of names (`augite_63-106,augite,63-106`) is no longer "read" into
+  columns of nulls: it says it holds no data.
 
 ### Added
 

@@ -76,11 +76,10 @@ test('empty slot in middle column → v + COLUMN_GAPS', () => {
 test('explicit empty slot between separators → type v', () => {
   const { lines, block } = setup(['1.5, ,3.5', '2.5, ,4.5'], '_,v,_');
   const r = buildBlockCanon(block, lines, null); // no resolution → default all-sep
-  // v5.6: the space between the two commas is a hard separator (|),
-  // decomposing into an extra empty column (n, v, v, n). columns[1]
-  // is still the first empty slot, so its completeness checks are
-  // unchanged.
-  assert.equal(r.canon, 'n,v,v,n');
+  // R116: the blanks between the two commas are one empty cell: three
+  // columns (n, v, n). Before, they lexed as a hard separator and made an
+  // extra empty column (n, v, v, n).
+  assert.equal(r.canon, 'n,v,n');
   assert.equal(r.columns[1].type, 'v');
   assert.equal(r.columns[1].completeness.filled, 0);
   assert.equal(r.columns[1].completeness.total, 2);

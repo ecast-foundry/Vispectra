@@ -34,8 +34,21 @@ async function open(rel) {
 
 const finite = (c) => c.filter(Number.isFinite);
 
+// Tables of names, not of numbers: "augite_63-106,augite,63-106". Read as
+// data they gave columns of nulls and a stray 25 (from "<25") with status
+// ok; now no row reads as data (R118), and the reader says so.
+const NOT_DATA = ['raman/public/minerals_grain_size_metadata.csv'];
+
+test('public: a table of names is not read as data', async () => {
+  for (const f of NOT_DATA) {
+    const text = readFileSync(new URL(f, root), 'utf8');
+    const r = await compile({ name: f, text: async () => text });
+    assert.equal(r.status, 'failed', f);
+  }
+});
+
 test('public: every data file compiles, with no failed rows', async () => {
-  const files = publicFiles();
+  const files = publicFiles().filter((f) => !NOT_DATA.includes(f));
   assert.ok(files.length >= 40, `${files.length} files`);
   for (const f of files) {
     const { r } = await open(f);

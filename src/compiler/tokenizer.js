@@ -29,11 +29,18 @@ export function tokenize(line) {
       // comma plus a hard separator (R12). The blanks are absorbed and the
       // comma is marked: a decimal comma is followed by digits (R4), so a
       // spaced comma can only separate columns (04b, R111).
-      // Blanks between two commas (", ,") stay: they are an empty slot.
+      // Blanks between two commas (", ,") are one empty cell (R116): the
+      // comma separates, and a gap stands for the cell.
       const start = i;
       let j = i + 1;
       while (line[j] === ' ' || line[j] === '\t') j++;
-      const spaced = j > i + 1 && line[j] !== ',';
+      if (j > i + 1 && line[j] === ',') {
+        tokens.push({ type: 'comma', start, end: j, spaced: true });
+        tokens.push({ type: 'gap', raw: '', start: j, end: j, written: false });
+        i = j;
+        continue;
+      }
+      const spaced = j > i + 1;
       i = spaced ? j : i + 1;
       tokens.push({ type: 'comma', start, end: i, spaced });
       continue;
@@ -75,10 +82,25 @@ function splitEmptyCells(tokens) {
   const out = [];
   for (let k = 0; k < tokens.length; k++) {
     const tok = tokens[k];
-    if (tok.type !== 'separator' || tokens[k - 1]?.type !== 'number' || tokens[k + 1]?.type !== 'number') { out.push(tok); continue; }
+    const last = k === tokens.length - 1;
+    if (tok.type !== 'separator' || tokens[k - 1]?.type !== 'number' || (!last && tokens[k + 1]?.type !== 'number')) { out.push(tok); continue; }
     const delims = tok.raw.match(/[\t;]/g) || [];
-    if (delims.length < 2) { out.push(tok); continue; }
     const cells = tok.raw.split(/[\t;]/).map((c) => c.trim());
+    if (last) {
+      // At the end of the line: only written missing values make cells
+      // ("1;NaN;NaN"); bare trailing delimiters are padding (";;;;").
+      const tail = cells.slice(1);
+      if (cells[0] !== '' || !tail.length || !tail.every((c) => c === '' || MISSING.test(c)) || !tail.some((c) => c !== '')) { out.push(tok); continue; }
+      while (tail.length && tail[tail.length - 1] === '') tail.pop();
+      let at = tok.start;
+      tail.forEach((c, n) => {
+        out.push({ type: 'separator', raw: delims[n], start: at, end: at + 1 });
+        out.push({ type: 'gap', raw: c, start: at + 1, end: at + 1, written: c !== '' });
+        at += 1 + c.length;
+      });
+      continue;
+    }
+    if (delims.length < 2) { out.push(tok); continue; }
     const inner = cells.slice(1, -1);
     if (cells[0] !== '' || cells[cells.length - 1] !== '' || !inner.every((c) => c === '' || MISSING.test(c))) { out.push(tok); continue; }
     let at = tok.start;
