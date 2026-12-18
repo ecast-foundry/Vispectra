@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-17
+
 ### Fixed
 
 - **Damaged instrument files say so.** 13 instrument files (SPC, OMNIC,
@@ -108,6 +110,11 @@ Found by a reader of the repository; each one gave wrong numbers with
 
 ### Changed
 
+- **Band heights read differently.** `signal: max` (kinetics,
+  calibration, Stern–Volmer, titrations, every series step that reads a
+  band's height) is now the vertex of a parabola through the top, not the
+  highest point; results of v0.4.1 recipes with `signal: max` move a
+  little (by about the noise), and their ± is now honest. See *Fixed*.
 - **A new title for citing it:** "Vispectra: open, reproducible
   spectroscopy from the instrument's file to the published figure" (it was "A compiler for spectroscopic file
   formats"), the same in the app's citation, CITATION.cff and Zenodo; the

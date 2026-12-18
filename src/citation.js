@@ -21,11 +21,12 @@ export const CITATION = {
   author: 'Castillo, Edgar',
   orcid: '0009-0006-4268-3323',
   github: 'ecast-foundry/Vispectra',
-  version: 'v0.4.1',
+  version: 'v0.4.2',
   year: 2026,
   dateReleased: '2026-12-17',
   license: 'AGPL-3.0',
   // This release's own DOI, and the concept's (always the latest version).
-  zenodoVersion: '10.5281/zenodo.25361153',
+  // Until Zenodo archives v0.4.2, the concept DOI (it resolves to the latest).
+  zenodoVersion: '10.5281/zenodo.23177821',
   zenodoConceptual: '10.5281/zenodo.23177821',
 };
