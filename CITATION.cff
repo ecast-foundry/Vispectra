@@ -14,16 +14,31 @@ authors:
     affiliation: "Independent Researcher"
     orcid: "https://orcid.org/0009-0006-4268-3323"
 keywords:
-  - spectroscopy
-  - uv-vis
-  - xrd
-  - xps
-  - raman
-  - ir
-  - compiler
-  - parser
-  - grammatical inference
-  - visualization
+  - UV-Vis spectroscopy
+  - diffuse reflectance
+  - fluorescence spectroscopy
+  - Raman spectroscopy
+  - FTIR spectroscopy
+  - X-ray diffraction
+  - X-ray photoelectron spectroscopy
+  - electrochemistry
+  - spectral data processing
+  - peak fitting
+  - band gap
+  - Tauc plot
+  - reaction kinetics
+  - calibration
+  - uncertainty quantification
+  - design of experiments
+  - mixture design
+  - response surface methodology
+  - scientific figures
+  - instrument file formats
+  - JCAMP-DX
+  - reproducible research
+  - open science
+  - offline software
+  - Model Context Protocol
 identifiers:
   - type: doi
     value: 10.5281/zenodo.23177821
