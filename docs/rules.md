@@ -1,5 +1,17 @@
 # Vispectra Rules
 
+The grammar rules the compiler (`src/compiler/`, orchestrated by
+`src/main.js`) follows to read a text table. Checked against the code on
+2026-12-17: a rule marked **not implemented** is a design idea the code
+does not carry out, kept for its number; everything else is what the
+code does, with its test in `tests/main.test.js` or `tests/compiler/`.
+
+| Mark | Meaning |
+|---|---|
+| (none) | Implemented as written. |
+| **Changed** | Implemented, but differently from the first wording; the current behaviour is stated. |
+| **Not implemented** | No code does it. Kept so the number is not reused. |
+
 ## 1. Tokens and numbers
 
 - **R1.** Every numeric token is parsed as a real number. No distinction between "integer" and "decimal" as separate types.
@@ -12,17 +24,17 @@
 ## 2. Two-Level Canonical Model
 
 - **R96.** The literal canon (`n`, `z`, `v`, `,`, `|`) does not interpret commas. The comma is a structural character, not a decimal or column separator at this level.
-- **R100.** `v` represents an explicit empty slot and is propagated as `null` to `08_codegen`. It is never injected as `0`.
+- **R100.** `v` represents an explicit empty slot and is propagated as `null` to `08_codegen`. It is never injected as `0`. **Changed:** until R116 the lexer never wrote `v` (empty slots only came from runs of commas and from 04c); now it writes it for an empty cell between tabs or semicolons.
 - **R101.** The abstract canon (`n`, `z`, `i`, `v`) is built **after** disambiguation. It encodes the nature of each column, not of each row.
-- **R102.** Individual gaps (`v` in some rows but not others) do not change the column type. They are reported as `completeness`.
+- **R102.** Individual gaps (`v` in some rows but not others) do not change the column type. They are reported as `completeness` (and `COLUMN_GAPS`).
 - **R103.** Mix of `n` and `z` in the same column → type `i` + `MIXED_NOTATION` diagnostic (info).
 
 ## 3. Lexer rules (literal transcription)
 
-- **R7.** The lexer transcribes a line into `n`, `z`, `v`, `,`, `|`. It does not interpret commas.
+- **R7.** The lexer transcribes a line into `n`, `z`, `v`, `,`, `|`. It does not interpret commas. (`v` only since R116.)
 - **R8.** Numbers are consumed atomically: sign, mantissa, optional exponent.
 - **R9.** `.5` (leading dot followed by digit) is a number.
-- **R10.** An incomplete exponent (`1e`, `1e+`) is not consumed as part of the number; the `e` falls back to a gap.
+- **R10.** An incomplete exponent (`1e`, `1e+`) is not consumed as part of the number; the `e` falls back to a separator (it is a letter).
 - **R11.** Runs of commas are preserved. They are not collapsed.
 - **R12.** Gaps between values with no adjacent comma emit `|` (hard separator). Blanks right after a comma belong to the comma: `1.5, 2.0` is `n,n`, not `n,|n`. Blanks between two commas (`1, ,2`) stay a gap: they are an empty slot.
 - **R13.** Leading and trailing hard separators are ignored, and so are commas before the first number. The parser drops the same tokens as the lexer, so a row that starts with a label (`p0A1,4.0,3.9`) or an empty cell (`,1,2`) reads like the others.
@@ -35,15 +47,15 @@
 - **R16.** A `dec` fusion is valid only if both operands are `/^\d+$/` (no signs, no exponents). Otherwise the row fails with `FUSION_UNSAFE`.
     > **Rationale for R16 (v0.1.1).** Once `04b_disambiguation` has closed the plan with a `dec` role for a comma, the parser has nothing left to guess: the question is not *"is this comma decimal or separator?"* (already answered by R107, R98, or the user in the modal), but *"given that it is decimal, does the concatenation form a valid number?"*. The historical `/^\d+$/` restriction was over-conservative: it rejected `-9,58E-06`, a token no reader would call ambiguous. `Number(...)` is the minimal, principled filter that mirrors what a reader does when parsing the fused text mentally. No heuristic is introduced; a plan-level decision is validated against the token syntax. 
 
-- **R17.** All rows in a block must yield the same number of columns under the chosen resolution. Otherwise `BLOCK_COUNT_MISMATCH`.
+- **R17.** All rows in a block must yield the same number of columns under the chosen resolution. Otherwise `BLOCK_COUNT_MISMATCH` (04c).
 
 ## 5. Prohibitions
 
-- **R44.** `in`, `cn`, `ci`, `ic` → immediate error (structural prohibition). Detected in canon inference (`04_canon`) and at the line level (`07_semantics`).
-- **R45.** Between two value symbols (`n`, `z`, `i`), there must always be at least one separator.
-- **R46.** Comma count varying between lines → error.
-- **R62.** Error if the comma count varies between lines in the same block.
-- **R63.** Error if the canon is not satisfied on a line.
+- **R44.** **Not implemented.** `in`, `cn`, `ci`, `ic` were to be an immediate error in `04_canon` and `07_semantics`; no code checks them (`i` exists only as a column type in 04c, never in a row).
+- **R45.** Between two value symbols there is always at least one separator: true by construction (the tokenizer ends a number where a separator starts), not checked.
+- **R46.** **Changed.** A comma count varying between lines is not an error: lines are grouped into blocks by their pattern (04_canon), and each block is read on its own (R109, R115, R116).
+- **R62.** **Changed.** As R46: within a block the comma count cannot vary, because the block is defined by its pattern.
+- **R63.** A line that does not fit its block's plan fails (`06_parser`, `07_semantics`) and is counted in `failedRows`.
 
 ## 6. Disambiguation rules
 
@@ -54,8 +66,8 @@
 - **R111.** A comma followed by blanks separates columns. A decimal comma is followed by digits (R4), so `35, 39, 24, 30` is four columns and is not asked about. In `1,5, 2,3` the middle comma separates; the other two are still asked about, with `1.5` and `2.3` proposed (R97). One spaced comma in any row of a block fixes that comma for the whole block.
 - **R113.** When the parity reading (R97) of an ambiguous block leaves a single column, and reading every comma as a separator makes the first column whole numbers on a constant step against the line number (an x grid: `100`, `101`, `102`… or channels `1`, `2`, `3`…) while another column varies, that reading is the default. `100,8922` with no header proposes two columns, 100 and 8922: one value per line does not go up by the same whole step on every line. A column of decimal commas such as `0,5123` keeps parity (its whole part does not step). The block stays ambiguous: the user is still asked (R74); R110, when it applies, comes first.
 - **R70.** Do not guess silently.
-- **R71.** If notations are mixed → warn.
-- **R72.** Strict mode (abort) and permissive mode (parse, flag).
+- **R71.** If notations are mixed → said (`MIXED_NOTATION`, info, per column).
+- **R72.** **Not implemented** as two modes. There is one behaviour: parse, flag each problem, and set `status` from the share of failed rows (`ok`, `partial` up to 20 %, `failed` beyond; `maxFailureRatio`).
 - **R73.** If ambiguity persists → error or ask the user.
 - **R74.** Degradation to user intervention is the **default behavior**.
 
@@ -73,9 +85,10 @@
 
 ## 8. Sampling, expansion, and fixation
 
-- **R75.** `terciolines = numlines / 3`, rounded up.
-- **R76.** If `numlines < 3` → `terciolines = numlines`.
-- **R77.** Random sampling of `terciolines` lines within the central third.
+- **R75.** The central block is `[round(n/3), round(2n/3))`, at least one line.
+- **R75b.** When fewer than half of the central block's lines read as data (two or more numbers, more numbers than words), the centre moves to the middle third of the longest run of such lines, if it has three or more. Before (until 2026-12-17) the run had to be twenty lines of numbers only, so fifteen rows under a long report read the report as data.
+- **R76.** **Changed.** No special case for `n < 3`: the block is at least one line.
+- **R77.** **Changed.** Every line of the central block is sampled (in a random order, R79); there is no smaller sample.
 - **R78.** Canon fixation occurs **after** generalization and expansion.
 - **R79.** The sampling `rng` is injectable.
 
@@ -84,10 +97,10 @@
 - **R89.** The tentative canon is built from the central third's lines.
 - **R90.** The canon expands from the center outward.
 - **R91.** Expansion uses `lex` to obtain each line's structure.
-- **R92.** The data body is the contiguous region `[start, end]` where the canon holds.
-- **R93.** Canon failures in the central third are errors (`CENTRAL_DIVERGENCE`).
-- **R94.** If the resulting data body is too small, `BODY_LIMITATION` (warn) is emitted.
-- **R95.** Expansion bounds advance symmetrically.
+- **R92.** The data body is the contiguous region `[start, end)` where a sampled pattern holds, crossing up to two rows of numbers only with another shape (a cell missing) when the data go on after them.
+- **R93.** **Not implemented.** No `CENTRAL_DIVERGENCE`: the central lines are grouped by pattern, and the most frequent decides; `HETEROGENEOUS_STRUCTURES` (warn) says when every sampled line differs.
+- **R94.** **Not implemented.** No `BODY_LIMITATION`.
+- **R95.** **Changed.** The start is moved up first, then the end down; the result is the same region.
 
 ## 10. Hard Separators and Garbage Filtering (v5.6)
 
@@ -96,29 +109,39 @@
 - **R108.** If a block consists solely of text (no numbers), it is classified as a metadata block and discarded.
 - **R109.** The orchestrator identifies the *dominant* block: the one with the most instances (rows), breaking ties by column count. If the dominant block's width equals `maxNumColumns`, smaller blocks are classified as garbage and ignored (their rows are null-padded). Otherwise, all blocks are merged (safety guard: a wide metadata header must not discard a narrow but real data block). The tiebreaker is required for synthetic cases with equal row counts and different widths; without it, the last-iterated block wins and the filter silently disables.
 
-## 11. Out of scope
+## 11. Rows that end early, empty cells, thousands (2026-12-17)
 
-- **R84.** Thousands notation (`1.234,56`).
-- **R85.** Literal missing values (`NaN`, `---`, `>3.0`).
+Found by a reader: each gave wrong numbers with `status: ok` and no word.
+
+- **R114.** A comma between a whole number of 1–3 digits (not starting with 0; or three digits right after another such comma) and a group of exactly three digits, in every row of a block with hard separators, may be a **thousands separator** (role `thou`: `1,200` → 1200; `1,234.5` → 1234.5). When the decimal comma (R107) also fits, the block is asked about (R74), with thousands proposed if the block has a decimal point (`400.5\t1,200`) and the decimal comma otherwise (`THOUSANDS_OR_DECIMAL`, warn). When only thousands fits (`1,234,567`), it is read so and said (`THOUSANDS_READ`). A recipe's `data.commas` (`decimal`, `thousands`, `separator`) answers the question in advance.
+- **R115.** A row whose pattern is the start of the main block's pattern, ending at a separator (`3,0.3,`, `3\t0.3\t`, `3;0,3;`), with no letters, is read with the main block's plan; the missing cells are `null` (`ROWS_SHORT`, warn). A block with more than half as many rows as the main one is another table, not rows cut short.
+- **R116.** Between two numbers, two or more tabs or semicolons with nothing between them, or a written missing value (`--`, `NaN`, `n/a`, `NA`, `null`, `?`), hold empty cells: the tokenizer writes a gap, the lexer `v`. Such rows do not decide the number of columns; they are read cell by cell against the main block (`CELLS_EMPTY`, info). Blanks alone never make a cell (aligned columns), nor does a word (a text cell).
+- **R117.** Rows of numbers inside the body that no block reads are said (`ROWS_LEFT_OUT`, warn), and the file is `partial`, never `ok`.
+
+## 12. Out of scope
+
+- **R84.** Thousands with a dot and a decimal comma (`1.234,56`). (A thousands comma with a decimal point is R114.)
+- **R85.** Literal missing values other than R116's (`>3.0`, `<LOD`), and any outside tabs or semicolons.
 - **R86.** Rows split across multiple lines.
 - **R87.** Units attached to numbers (`250nm`).
 - **R88.** Comments at the end of lines.
 
-## 12. Applied corrections (v5.6 summary)
+## 13. History of the rule groups
 
 | Rule group | Status |
 |---|---|
 | R1-R6 | Maintained. Numeric tokens. |
-| R7-R43 | Retired in v5.0. |
-| R44-R46 | Maintained. Structural prohibitions. |
+| R7-R17 | Maintained (lexer, comma semantics); R18-R43 retired in v5.0. |
+| R44-R46 | R44 not implemented; R46 changed (blocks by pattern). |
 | R48-R56 | Reformulated. Parser walks a `plan`. |
 | R57-R59 | Retired in v5.0. |
-| R60-R69 | Maintained. Diagnostics. |
-| R70-R74 | Maintained. R74 is now the default behavior. |
-| R75-R79 | Maintained. Sampling. |
-| R89-R95 | Maintained. Center-out expansion. |
+| R60-R69 | R62, R63 kept (see §5); the others retired. |
+| R70-R74 | Maintained, except R72 (one behaviour, no modes). R74 is the default behavior. |
+| R75-R79 | Maintained, R75b added, R76-R77 changed. Sampling. |
+| R89-R95 | Maintained, except R93-R94 (not implemented). Center-out expansion. |
 | R96-R105 | New in v5.0. Literal canon, block disambiguation, abstract canon. |
 | R106-R109 | New in v5.6. Hard separators (`|`), automatic decimal assignment, and smart block filtering/padding in `main.js`. |
 | R110 | New. A header that names the columns proposes the default reading of an ambiguous block. |
 | R113 | New. An x grid of whole numbers proposes reading the commas as separators when parity would leave one column. |
 | R111-R112 | New. A comma followed by blanks is a separator; digits inside a word are text. Found with public instrument files (CHI potentiostat, Rigaku, Cary exports). |
+| R114-R117 | New (2026-12-17). Thousands separators asked about; rows that end early and empty cells kept in their columns; rows left out said. |

@@ -16,8 +16,8 @@ diagnostic instead of silently producing corrupt data.
 All phases return a named object, except `08_codegen`, which directly
 mutates `columns` and returns nothing.
 
-For the grammar rules each phase implements (R1–R112), see
-[`rules.md`](rules.md). For what is planned but not yet built, see
+For the grammar rules each phase implements (R1–R117; each marked
+implemented, changed or not implemented), see [`rules.md`](rules.md). For what is planned but not yet built, see
 [`../ROADMAP.md`](../ROADMAP.md).
 
 ## Two-Level Canonical Model
@@ -33,8 +33,8 @@ No comma is interpreted at this level.
 |---|---|
 | `n` | Number with a decimal point |
 | `z` | Number without a decimal point (integer) |
-| `v` | Explicit empty slot |
-| `,` | Literal comma (can be decimal or separator) |
+| `v` | Explicit empty slot: an empty cell, or a written missing value (`--`, `NaN`), between two tabs or semicolons (R116) |
+| `,` | Literal comma (decimal, thousands or column separator) |
 | `\|` | Hard column separator (`;`, space, tab, etc.) |
 
 Examples:
@@ -45,6 +45,7 @@ Examples:
 | `350,0;0,523;0,001` | `z,z\|z,z\|z,z` |
 | `1,,3` | `z,,z` |
 | `1, ,3` | `z,\|,z` |
+| `1\t\t3`, `1;--;3` | `z\|v\|z` |
 
 The literal canon is produced by `02_lexer`. It contains no heuristics.
 
@@ -72,7 +73,7 @@ disambiguation phase has fixed the comma roles.
     [00_reading]         -> text + diagnostics
         |
         v
-    [01_sampling]        -> lines, centralBlock, sample + diagnostics
+    [01_sampling]        -> lines, centralBlock (R75, R75b), sample + diagnostics
         |
         v
     [01b_trailing_comma] -> lines normalized + policy (preserve/trim/none)
@@ -87,7 +88,7 @@ disambiguation phase has fixed the comma roles.
     [04_canon]           -> literal canon + blocks (by comma pattern) + body
         |
         v
-    [04b_disambiguation] -> per-block resolutions (R107 / R98 / enumer.) + hasAmbiguity
+    [04b_disambiguation] -> per-block resolutions (R114 / R107 / R98 / enumer.) + hasAmbiguity
         |
         v
     [04c_block_canon]    -> per-block abstract canon (n / z / i / v)
@@ -132,9 +133,11 @@ disambiguation phase has fixed the comma roles.
 
 - **Function**: `lex(line)`
 - **Input**: string (raw line).
-- **Output**: `{ structure: string, diagnostics: [diag] }`.
+- **Output**: `{ structure: string, spacedCommas: boolean[], diagnostics: [diag] }`.
 - **Does**: transcribes the line into `n`, `z`, `v`, `,`, `|`. Consumes
-  numbers atomically. Emits `|` for hard separators (`;`, space, tab).
+  numbers atomically. Emits `|` for hard separators (`;`, space, tab),
+  and `v` for each empty cell the tokenizer found between two tabs or
+  semicolons (R116).
   Preserves trailing `,` (per R13). Trims trailing `|` (decorative in
   instrument exports).
 - **Does NOT**: interpret commas, apply parity, fuse values.
@@ -146,16 +149,22 @@ disambiguation phase has fixed the comma roles.
 - **Input**: blocks from `04_canon`, all lines.
 - **Output**: `{ blocks, hasAmbiguity, diagnostics }`.
 - **Does**: for each block, determines the set of valid comma
-  resolutions (`dec` / `sep`) and whether user intervention is needed.
-  Decision order:
-  1. **R107** (hard separator present): all commas are `dec`. Validate
+  resolutions (`dec` / `sep` / `thou`) and whether user intervention is
+  needed. A comma followed by blanks is always `sep` (R111). Decision
+  order:
+  1. **R114** (hard separator present, every comma between a whole
+     number of 1–3 digits and a group of three): thousands is possible.
+     If the decimal comma also fits, the block is ambiguous (asked;
+     thousands proposed when the block has a decimal point). If only
+     thousands fits, it is the resolution (`THOUSANDS_READ`).
+  2. **R107** (hard separator present): all commas are `dec`. Validate
      the `allDec` resolution structurally; if it does not compose (e.g.
      `z,|,z`), the block is garbage.
-  2. **R98** (no hard separator, some `n` present): commas can only be
+  3. **R98** (no hard separator, some `n` present): commas can only be
      `sep` (a dot-decimal `n` cannot be fused with a comma).
-  3. **MAX_COMMAS** guard: if `commaCount > 20`, fall back to `allSep`
+  4. **MAX_COMMAS** guard: if `commaCount > 20`, fall back to `allSep`
      with a `TOO_MANY_COMMAS` warning (prevents 2^k blowup).
-  4. Otherwise, enumerate all `2^k` combinations and filter by
+  5. Otherwise, enumerate all `2^k` combinations and filter by
      structural compatibility across every row of the block.
 - **Does NOT**: apply the resolution (that's `05_fixation`), or build
   the abstract canon (that's `04c_block_canon`).
@@ -183,7 +192,10 @@ disambiguation phase has fixed the comma roles.
   role `sep` finalizes the pending slot. `,` with role `dec` consumes
   the comma and the next number, then fuses them (R16): the fusion is
   valid iff `Number(leftRaw + '.' + rightRaw)` returns a finite number.
-  `|` consumes a hard separator and finalizes.
+  `,` with role `thou` fuses `leftRaw + rightRaw` when the right part is
+  a group of three digits (R114). `|` consumes a hard separator and
+  finalizes. A plan marked `short` (R115) may give fewer values than
+  columns; the caller fills the rest with `null`.
 - **Does NOT**: resolve ambiguity, apply heuristics, decide comma roles.
 - **Depends on**: `tokenizer.js` (token stream with `raw` preserved).
 
@@ -208,6 +220,20 @@ re-processes the file from scratch.
 4. Otherwise (dominant block is narrower than `maxNumColumns`), all
    blocks are merged. This is the safety guard: a wide metadata header
    must not discard a narrow but real data block.
+5. Blocks with an empty cell (`v`, R116) take no part in 1–4 when other
+   blocks exist: they are read cell by cell with the dominant block's
+   plan, their empty cells `null` (`CELLS_EMPTY`).
+6. A skipped block whose pattern is the start of the dominant one
+   (rows that end early, R115), at most half its size and with no
+   letters, is read with the dominant plan cut to its length, the
+   missing cells `null` (`ROWS_SHORT`).
+7. Rows of numbers in the body that no block read are said
+   (`ROWS_LEFT_OUT`, R117), and the status is at best `partial`.
+
+`compile(file, { resolutions, commas })`: `resolutions` answers the
+comma question per block pattern (the dialog's answer); `commas`
+(`decimal` | `thousands` | `separator`, a recipe's `data.commas`)
+answers it for every block that would be asked.
 
 **CompileResult:**
 

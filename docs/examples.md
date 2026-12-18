@@ -10,7 +10,7 @@ and `examples/<technique>/public/`.
 
 ## Reference material
 
-- [`rules.md`](rules.md) — the parser rules (R1–R112) these cases illustrate.
+- [`rules.md`](rules.md) — the parser rules (R1–R117) these cases illustrate.
 - [`architecture.md`](architecture.md) — phase contracts and pipeline.
 - `tests/compiler/` — unit tests for each phase.
 - `examples/uv-vis/instrument/`, `examples/reflectance/instrument/` — five

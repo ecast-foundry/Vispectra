@@ -1,11 +1,13 @@
-# Vispectra Processing Rules (Planned)
+# Vispectra Processing Rules
 
-> **Status:** spec. Not yet implemented. The mathematical engine described
-> here is Area 3 of [`../ROADMAP.md`](../ROADMAP.md) and is planned for
-> `v0.2.0-alpha`. The compiler itself (parsing) is stable; this document
-> describes what will *consume* the parsed columns.
+> **Status:** the principles the scientific module (`src/science/`,
+> Area 3 of [`../ROADMAP.md`](../ROADMAP.md), built since `v0.2.0`)
+> follows. Written before it as its spec; the operations themselves, with
+> their parameters, are listed from the code in
+> [`operations.md`](operations.md), and the decisions behind them are the
+> ADRs in [`adr/`](adr/README.md) (ADR-0101 onwards).
 
-While parser rules (R1–R112, see [`rules.md`](rules.md)) dictate how to
+While parser rules (R1–R117, see [`rules.md`](rules.md)) dictate how to
 *read* a file, processing rules (P1–P99) dictate how to *treat* the
 extracted data.
 
@@ -26,63 +28,49 @@ Every processing operation must be defined by a configuration file
 (YAML/JSON). Manual UI adjustments are permitted for exploration but
 must be exportable to a configuration file for reproducibility.
 
-The YAML v2 schema already serializes the visual state (see
-[`architecture.md`](architecture.md#configuration-system-yaml)). The
-scientific pipeline will extend it with a `pipeline:` block:
+A recipe or a saved config carries the treatment as a `pipeline:` list
+(each step an operation id with its parameters; ids and defaults in
+[`operations.md`](operations.md)):
 
     pipeline:
-      - type: smooth_savgol
+      - type: smooth.savgol
         window: 11
         order: 3
-      - type: baseline
-        method: linear
-        anchors: [[350, 0.5], [800, 0.2]]
-      - type: normalize
-        method: max_peak
+      - type: baseline.arpls
+        lambda: 1e5
+      - type: normalize.max
 
 ## P3. Baseline Correction
 
-*To be defined when the mathematical engine is implemented.*
-
-Current prototype (`src/processor.js`): linear interpolation between two
-anchor points. Interactive anchors (click on plot) are planned for
-`v0.2.0`.
+Offset, polynomial (ModPoly / IModPoly), AsLS, arPLS, airPLS, rubber
+band and a spline through anchors chosen on the plot, among others (`baseline.*` in
+[`operations.md`](operations.md)); golden tests against pybaselines.
 
 ## P4. Smoothing
 
-*To be defined when the mathematical engine is implemented.*
-
-Current prototype (`src/processor.js`): Gaussian only. Savitzky-Golay
-is planned for `v0.2.0`.
+Savitzky–Golay, Whittaker–Eilers, median (despike) and Gaussian
+(`smooth.*`); derivatives by Savitzky–Golay (`derivative.savgol`).
 
 ## P5. Pure Functions and Immutability
 
-All mathematical operations implemented in `src/processor.js` must be
-pure functions. They receive an array of numbers (or an array of
-columns) and return a **new** array with the transformed data. They must
-never mutate the original input.
-
-This mirrors the contract already enforced in `services/pipeline.js`
-(immutable math pipeline) and `services/config.js` (pure readers).
+Every operation (`src/science/`, registered in `science/index.js`) is a
+pure function: it receives the spectrum and returns a new one, with its
+results and their errors; it never mutates the input, and `null` means
+"no datum", never 0. `services/pipeline.js` runs the steps in order and
+keeps a record of what each did. (`src/processor.js` is the first
+prototype, kept for the pipeline's legacy smoothing.)
 
 ## P6. Technique-Agnosticism
 
-The processing engine does not know if it is processing Raman, UV-Vis,
-or XRD. It only applies mathematical transformations (smoothing,
-derivatives, normalization) to numerical arrays. The scientist is
-responsible for choosing the appropriate operations for their specific
-technique.
+The treatments (smoothing, baselines, normalization, derivatives) do not
+know the technique. The analyses do: XRD, Raman, fluorescence, XPS,
+electrochemistry and UV-Vis have their own (`science/*`), each offered
+only where its units fit. The scientist chooses; values are suggested,
+never applied for them (ADR-0107).
 
-## P7. Core Mathematical Operations
+## P7. Operations
 
-Initial engine targets (see `ROADMAP.md` Area 3 for the full list):
-
-- **Smoothing:** Moving Average, Gaussian (existing), Savitzky-Golay
-  (planned).
-- **Normalization:** Min-Max (0 to 1), Max-Peak (divide by the maximum
-  value), Area, Vector.
-- **Baseline:** Linear (two anchor points), Polynomial (planned).
-- **Derivatives:** First and second (Savitzky-Golay based, planned).
-- **Peak detection:** With prominence (planned).
-
-All operations are pure functions in `src/processor.js`.
+85 operations in all, listed from the code in
+[`operations.md`](operations.md): treatments, single-spectrum analyses
+and band fitting, series and kinetics, calibration, the technique
+analyses and designed experiments.
