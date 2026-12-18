@@ -25,6 +25,13 @@ Um arquivo com vários espectros abre com todos eles. Um `.zip`,
 `.tar.gz` ou `.gz` abre com os arquivos que traz (`.rar` e `.7z` não:
 descompacte-os antes).
 
+Um arquivo de instrumento **danificado** (cortado ao copiar, um setor
+ruim) é lido até onde vai e marcado como *parcial*, dizendo o que estava
+errado: cortado, valores que nenhum instrumento escreve (1e37, «não é um
+número»), um eixo x que volta ou salta, um JCAMP cujas linhas não batem
+com o cabeçalho. O que nenhum leitor pode ver é um bit que muda um pouco
+um valor: os formatos não trazem soma de verificação.
+
 **Vários arquivos de uma vez** (escolhidos ou soltos juntos): pergunta
 uma vez se vão **juntos**, como curvas de uma figura, ou **cada um** na sua
 figura (propõe juntos para até 12 arquivos de um mesmo tipo). Com receitas

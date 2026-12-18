@@ -151,14 +151,17 @@ export function decodeXppYY(lines) {
     }
     // The Y check: after a line in DIF form, the first ordinate repeats
     // the last one of that line.
+    // The line's abscissa is then that repeated point's (check: true).
+    let check = false;
     if (endsInDif && rows.length && ys.length) {
       const before = rows[rows.length - 1].y.at(-1);
       checks++;
       if (!(Math.abs(ys[0] - before) <= 1e-9 * Math.max(1, Math.abs(before)))) checkFailures++;
       ys.shift();
+      check = true;
     }
     endsInDif = lastKind === 'dif';
-    rows.push({ x0: first.value, y: ys });
+    rows.push({ x0: first.value, y: ys, check });
   }
   return { rows, checks, checkFailures };
 }
@@ -256,10 +259,33 @@ function seriesFromXppYY(lines, { firstX, lastX, nPoints, deltaX = null, xFactor
     // x runs from it point by point (some writers put a point index, not
     // x, at the start of each line); without it, from each line's abscissa.
     let dx = deltaX ?? (nPoints > 1 && firstX !== null && lastX !== null ? (lastX - firstX) / (nPoints - 1) : null);
-    if (dx === null && rows.length > 1 && rows[0].y.length) dx = ((rows[1].x0 - rows[0].x0) * xFactor) / rows[0].y.length;
+    // From the lines' own abscissas, first to last (one line's count can
+    // be off by its check point).
+    if (dx === null && rows.length > 1) {
+      const before = rows.slice(0, -1).reduce((a, r) => a + r.y.length, 0);
+      if (before) dx = ((rows.at(-1).x0 - rows[0].x0) * xFactor) / before;
+    }
     x = [];
     if (firstX !== null && dx !== null) for (let i = 0; i < yRaw.length; i++) x.push(firstX + i * dx);
     else for (const r of rows) r.y.forEach((_, j) => x.push(r.x0 * xFactor + j * (dx ?? 0)));
+  }
+  // X-check: each line starts with the abscissa of its first point (or,
+  // for some writers, its index). A line that disagrees with the x made
+  // from the header by more than half a step: the header or the lines are
+  // damaged, or the header does not belong to the data.
+  if (rows.length > 1 && x.length > 1) {
+    const step = Math.abs(x[1] - x[0]) || Math.abs(x.at(-1) - x[0]) / (x.length - 1);
+    let at = 0, bad = 0;
+    for (const r of rows) {
+      const i = r.check ? at - 1 : at;
+      if (i >= 0 && i < x.length && Number.isFinite(r.x0)) {
+        const okX = Math.abs(r.x0 * xFactor - x[i]) <= 0.5 * step + 1e-9 * Math.abs(x[i]);
+        const okIndex = Math.abs(r.x0 - i) < 0.5 || Math.abs(r.x0 - (i + 1)) < 0.5;
+        if (!okX && !okIndex) bad++;
+      }
+      at += r.y.length;
+    }
+    if (bad) diagnostics.push({ severity: 'warn', code: 'JCAMP_X_CHECK_FAILED', params: { failed: bad, checks: rows.length } });
   }
   return { x, y: yRaw.map((v) => v * yFactor), diagnostics };
 }

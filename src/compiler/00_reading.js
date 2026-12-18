@@ -23,6 +23,7 @@
 //       XLSX_SHEET (info|warn)    an Excel workbook: which sheet was read
 //       READ_XLS_LEGACY (error)   the old binary .xls (Excel 97–2003)
 //       READ_XLSX_EMPTY (error)   a workbook with no numbers in any sheet
+//       READ_XLSX_DAMAGED (error) a cell beyond Excel's limits: damaged
 //       READ_ZIP_BROKEN (error)   a .xlsx that could not be unpacked
 //       SHIMADZU_UNREADABLE (error) an OLE2 .spc or .kin that is not a
 //                                 readable UVProbe document
@@ -76,7 +77,12 @@ export async function readFile(file) {
   if (isOle2(bytes)) {
     let streams = null;
     try { streams = readCfb(bytes); } catch { /* damaged: said below */ }
-    if (streams && isUvprobe(streams)) return { text: null, decoded: { format: 'shimadzu', ...parseUvprobe(streams) }, diagnostics: [] };
+    if (streams && isUvprobe(streams)) {
+      let decoded;
+      try { decoded = parseUvprobe(streams); } catch { return fail('SHIMADZU_UNREADABLE'); }
+      if (streams.short.length) (decoded.diagnostics ||= []).push({ severity: 'warn', code: 'FILE_TRUNCATED', params: { part: streams.short.slice(0, 3).join(', ') } });
+      return { text: null, decoded: { format: 'shimadzu', ...decoded }, diagnostics: [] };
+    }
     return fail(/\.(spc|kin)$/i.test(file.name || '') ? 'SHIMADZU_UNREADABLE' : 'READ_XLS_LEGACY');
   }
   // An instrument's SPC file: sniffed by its bytes, not its extension
@@ -92,7 +98,7 @@ export async function readFile(file) {
       const { rows, sheet, diagnostics } = await readXlsx(bytes);
       return { text: null, sheet: { rows, name: sheet }, diagnostics };
     } catch (err) {
-      return fail(err.message === 'xlsx_empty' ? 'READ_XLSX_EMPTY' : 'READ_ZIP_BROKEN');
+      return fail(err.message === 'xlsx_empty' ? 'READ_XLSX_EMPTY' : err.message === 'xlsx_damaged' ? 'READ_XLSX_DAMAGED' : 'READ_ZIP_BROKEN');
     }
   }
 

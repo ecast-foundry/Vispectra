@@ -25,6 +25,13 @@ A file with several spectra opens with all of them. A `.zip`, `.tar.gz`
 or `.gz` opens with the files inside (`.rar` and `.7z` do not: unpack
 them first).
 
+A **damaged** instrument file (cut short when copied, a bad sector) is
+read as far as it goes and marked *partial*, with what was wrong: cut
+short, values no instrument writes (1e37, not-a-number), an x axis that
+turns back or jumps, a JCAMP whose lines disagree with its header. What
+no reader can see is a bit that moves one value a little: the formats
+carry no checksum.
+
 **Several files at once** (chosen or dropped together): it asks once
 whether they go **together**, as curves of one figure, or **each** as its
 own figure (together is proposed for up to 12 files of one kind). With

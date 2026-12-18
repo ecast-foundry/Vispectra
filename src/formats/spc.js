@@ -79,7 +79,8 @@ export function isSpc(bytes) {
     const flags = bytes[0];
     const npts = dv.getUint32(4, le), nsub = dv.getUint32(24, le);
     if (nsub > 1e7) return false;
-    if (flags & TXYXYS) return true;
+    // XYXY (each subfile its own x): fnpts is a directory offset, not a count.
+    if ((flags & TXYXYS) && (flags & TXVALS)) return true;
     if (npts < 1 || npts > 5e7) return false;
     const first = dv.getFloat64(8, le), last = dv.getFloat64(16, le);
     if (!(flags & TXVALS) && !(Number.isFinite(first) && Number.isFinite(last))) return false;
@@ -224,6 +225,9 @@ function parseNew(bytes, warn) {
 
   let pos = 512;
   let common = null;
+  // More points than the file could hold at two bytes each: a damaged
+  // header (0xFFFFFFFF would build an axis of four billion points).
+  if (!xyxy && fnpts > (bytes.length - 512) / 2) throw new Error('npts past the end');
   if (!xyxy) {
     if (flags & TXVALS) {
       if (pos + 4 * fnpts > bytes.length) throw new Error('x array past the end');

@@ -418,14 +418,24 @@ function compileJcamp(text, collect, file, log, diagnostics) {
  * already mapped (SPC) or from the file's XUNITS/YUNITS (JCAMP-DX).
  */
 function compileSeries(series, dj, format, collect, file, log, diagnostics) {
-  collect(dj, { phase: format, fileName: file.name });
   const table = toTable(series);
+  const odd = implausible(table.columns, table.header);
+  if (odd) dj = [...dj, { severity: 'warn', code: 'VALUES_IMPLAUSIBLE', params: odd }];
+  const back = series.map((s) => (s.x ? xAgainst(s.x) : 0)).reduce((a, v) => a + v, 0);
+  if (back) dj = [...dj, { severity: 'warn', code: 'X_NOT_MONOTONIC', params: { count: back } }];
+  // Not-a-number where the file holds numbers: never in an x axis; in a
+  // binary format's values neither (JCAMP's "?" is a missing value).
+  const holes = series.reduce((a, s) => a + count(s.x, (v) => !Number.isFinite(v)) + (BINARY.has(format) ? count(s.y, (v) => !Number.isFinite(v)) : 0), 0);
+  if (holes) dj = [...dj, { severity: 'warn', code: 'VALUES_NOT_NUMBERS', params: { count: holes } }];
+  collect(dj, { phase: format, fileName: file.name });
   const rows = table.columns[0]?.length ?? 0;
   const failed = !rows || dj.some((d) => d.severity === 'error');
+  // A damaged file read as far as it goes is not 'ok'.
+  const damaged = dj.some((d) => DAMAGE.has(d.code));
   collect([{ severity: 'info', code: `${format.toUpperCase()}_READ`, params: { series: series.length, points: rows, layout: table.layout } }], { phase: format, fileName: file.name });
   const first = series[0];
   return finalize({
-    status: failed ? 'failed' : 'ok',
+    status: failed ? 'failed' : damaged ? 'partial' : 'ok',
     columns: failed ? null : table.columns,
     body: { start: 1, end: 1 + rows },
     canonLiteral: '',
@@ -438,7 +448,66 @@ function compileSeries(series, dj, format, collect, file, log, diagnostics) {
   });
 }
 
+const BINARY = new Set(['spc', 'spa', 'opus', 'shimadzu']);
+const count = (arr, f) => (arr ? Array.prototype.reduce.call(arr, (a, v) => a + (f(v) ? 1 : 0), 0) : 0);
+const DAMAGE = new Set(['VALUES_NOT_NUMBERS', 'SPC_TRUNCATED', 'SHIMADZU_TRUNCATED', 'FILE_TRUNCATED', 'VALUES_IMPLAUSIBLE', 'JCAMP_X_CHECK_FAILED', 'X_NOT_MONOTONIC']);
+
+/**
+ * Numbers no instrument writes, in a file read by its format: bytes read
+ * as numbers where the file is damaged. Beyond 1e30, nonzero below 1e-30,
+ * or (relative) 10⁸ times the column's 99th percentile. Said, not changed.
+ * Text files get the absolute bounds only (1e37 is VAMAS's "no value").
+ * → { column, count, example } for the worst column, or null.
+ */
+export function implausible(columns, header = [], { relative = true } = {}) {
+  let worst = null;
+  columns.forEach((col, j) => {
+    const mags = [];
+    for (const v of col) if (v !== null && Number.isFinite(v) && v !== 0) mags.push(Math.abs(v));
+    if (!mags.length && col.every((v) => v === null || Number.isFinite(v))) return;
+    // The percentile needs a few values; the absolute bounds do not.
+    const sorted = [...mags].sort((a, b) => a - b);
+    const p99 = mags.length >= 3 ? sorted[Math.min(sorted.length - 1, Math.floor(0.99 * sorted.length))] : Infinity;
+    const bad = col.filter((v) => v !== null && (!Number.isFinite(v) || (v !== 0 && (Math.abs(v) > 1e30 || Math.abs(v) < 1e-30 || (relative && Math.abs(v) > 1e8 * p99)))));
+    if (bad.length && (!worst || bad.length > worst.count)) {
+      worst = { column: header[j] ?? `${j + 1}`, count: bad.length, example: Number(bad[0]).toPrecision(3) };
+    }
+  });
+  return worst;
+}
+
+/**
+ * Steps of an instrument's x axis that go against its direction, stand
+ * still, or jump a thousand typical steps: a few are damage (a value
+ * flipped, a block zeroed); a
+ * sweep that comes back (a voltammogram) turns about half, and is not
+ * counted. → how many, or 0.
+ */
+export function xAgainst(x) {
+  const d = [];
+  for (let i = 1; i < x.length; i++) if (Number.isFinite(x[i]) && Number.isFinite(x[i - 1])) d.push(x[i] - x[i - 1]);
+  if (d.length < 3) return 0;
+  const sorted = [...d].sort((a, b) => a - b);
+  const mid = sorted[Math.floor(d.length / 2)];
+  const dir = Math.sign(mid);
+  if (!dir) return 0;
+  // Against the direction, standing still, or a jump a thousand typical
+  // steps long (an axis that falls to zero where the file was cut).
+  const bad = d.filter((v) => Math.sign(v) !== dir || Math.abs(v) > 1000 * Math.abs(mid)).length;
+  return bad <= 0.2 * d.length ? bad : 0;
+}
+
 function finalize(partial) {
+  // A text file: the absolute bounds (implausible) also apply.
+  if ((partial.format ?? 'text') === 'text' && partial.columns && partial.status !== 'failed') {
+    const odd = implausible(partial.columns, [], { relative: false });
+    if (odd) {
+      const d = { severity: 'warn', code: 'VALUES_IMPLAUSIBLE', params: { phase: '07_semantics', ...odd } };
+      partial.log?.add(d);
+      partial.diagnostics.push(d);
+      if (partial.status === 'ok') partial.status = 'partial';
+    }
+  }
   return {
     status: partial.status,
     columns: partial.columns,

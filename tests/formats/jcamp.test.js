@@ -30,7 +30,7 @@ test('one line in the five forms of the standard gives the same ordinates', () =
 
 test('SQZ and DIF carry more digits; an E is SQZ in a compressed table, an exponent in a plain one', () => {
   assert.deepEqual(tokenizeData('65535b020M4j96').map((t) => [t.kind, t.value]), [['affn', 65535], ['sqz', -2020], ['dif', 44], ['dif', -196]]);
-  assert.deepEqual(decodeXppYY(['1.0E02 2.5E-1 3']).rows[0], { x0: 100, y: [0.25, 3] });
+  assert.deepEqual(decodeXppYY(['1.0E02 2.5E-1 3']).rows[0], { x0: 100, y: [0.25, 3], check: false });
   // E is SQZ 5 here (E5 would be 55); F repeats the 6 that ended the line before.
   assert.deepEqual(decodeXppYY(['10EJ', '12FJ']).rows.map((r) => r.y), [[5, 6], [7]]);
 });
@@ -41,6 +41,15 @@ test('Y check: after a line in DIF form, the first ordinate repeats the last one
   assert.deepEqual([ok.checks, ok.checkFailures], [1, 0]);
   const bad = decodeXppYY(['1AJJ', '4DJ']);
   assert.equal(bad.checkFailures, 1);
+});
+
+test('X check: a header whose step disagrees with the lines\' abscissas is said', () => {
+  const body = ['##TITLE=t', '##JCAMP-DX=4.24', '##XUNITS=1/CM', '##YUNITS=ABSORBANCE', '##FIRSTX=100', '##LASTX=106', '##NPOINTS=7', '##XFACTOR=1', '##YFACTOR=1'];
+  const data = ['##XYDATA=(X++(Y..Y))', '100 1 2 3', '103 4 5 6', '106 7', '##END='];
+  assert.deepEqual(parseJcamp([...body, ...data].join('\n')).diagnostics.filter((d) => d.code === 'JCAMP_X_CHECK_FAILED'), []);
+  // LASTX damaged: the x made from the header no longer meets the lines.
+  const damaged = parseJcamp([...body.map((l) => l.replace('LASTX=106', 'LASTX=160')), ...data].join('\n'));
+  assert.ok(damaged.diagnostics.some((d) => d.code === 'JCAMP_X_CHECK_FAILED'));
 });
 
 test('write then read: DIFDUP round trip, runs and negative values included', () => {

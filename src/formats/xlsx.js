@@ -140,6 +140,10 @@ function columnOf(ref) {
  * The cells of a worksheet: rows of (number | string | null), and how
  * many of them are numbers.
  */
+// Excel's own limits: a cell beyond them is a damaged sheet (a row
+// numbered in the billions would build an array that fills the memory).
+const MAX_ROWS = 1048576, MAX_COLS = 16384;
+
 export function readSheet(xml, strings) {
   const rows = [];
   let numbers = 0;
@@ -147,12 +151,14 @@ export function readSheet(xml, strings) {
   for (const rm of xml.matchAll(tag('row'))) {
     const r = Number(attr(rm[1], 'r'));
     const at = Number.isInteger(r) && r > 0 ? r - 1 : next;
+    if (at >= MAX_ROWS) throw new Error('xlsx_damaged');
     next = at + 1;
     const row = [];
     let col = 0;
     for (const cm of (rm[2] ?? '').matchAll(tag('c'))) {
       const ref = attr(cm[1], 'r');
       const c = ref ? columnOf(ref) : col;
+      if (!(c >= 0 && c < MAX_COLS)) throw new Error('xlsx_damaged');
       col = c + 1;
       const type = attr(cm[1], 't') || 'n';
       const body = cm[2] ?? '';
@@ -271,7 +277,7 @@ function sheetList(workbook, rels) {
 /**
  * The first sheet that has numbers: its rows, its name, and a
  * diagnostic naming the others with numbers.
- * Throws Error('zip' | 'inflate' | 'xlsx_empty').
+ * Throws Error('zip' | 'inflate' | 'xlsx_empty' | 'xlsx_damaged').
  */
 export async function readXlsx(bytes) {
   const zip = unzip(bytes);

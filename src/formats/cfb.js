@@ -30,7 +30,10 @@ export function isCfb(bytes) {
   return !!bytes && bytes.length >= 512 && SIGNATURE.every((b, i) => bytes[i] === b);
 }
 
-/** Every stream of a Compound File, by its path; throws on a damaged file. */
+/**
+ * Every stream of a Compound File, by its path; throws on a damaged file.
+ * streams.short: the paths of streams the file ends inside of.
+ */
 export function readCfb(bytes) {
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const u32 = (o) => dv.getUint32(o, true);
@@ -57,13 +60,23 @@ export function readCfb(bytes) {
     for (let s = start; s !== END && s !== NONE && s < table.length && out.length <= table.length; s = table[s]) out.push(s);
     return out;
   };
+  // A stream whose sectors run past the end of the file (a file cut
+  // short) is cut where its bytes end, not padded with zeros, and its
+  // path goes to streams.short.
+  let short = false;
   const join = (sectors, unit, at, length) => {
-    const out = new Uint8Array(Math.min(length, sectors.length * unit));
-    sectors.forEach((s, i) => {
-      const from = at(s), n = Math.min(unit, out.length - i * unit);
-      if (n > 0) out.set(bytes.subarray(from, Math.min(from + n, bytes.length)), i * unit);
-    });
-    return out;
+    const want = Math.min(length, sectors.length * unit);
+    if (want < length) short = true;
+    const out = new Uint8Array(want);
+    let got = 0;
+    for (let i = 0; i < sectors.length && got === i * unit && got < want; i++) {
+      const from = at(sectors[i]), n = Math.min(unit, want - i * unit);
+      const avail = Math.max(0, Math.min(from + n, bytes.length) - from);
+      out.set(bytes.subarray(from, from + avail), i * unit);
+      got += avail;
+    }
+    if (got < want) short = true;
+    return got < want ? out.subarray(0, got) : out;
   };
   const regular = (start, length) => join(chain(start, fat), size, sectorAt, length);
 
@@ -91,17 +104,24 @@ export function readCfb(bytes) {
   for (let i = 0; i + 4 <= mf.length; i += 4) miniFat.push(new DataView(mf.buffer, mf.byteOffset).getUint32(i, true));
   const mini = (start, length) => {
     const sectors = chain(start, miniFat);
-    const out = new Uint8Array(Math.min(length, sectors.length * miniSize));
-    sectors.forEach((s, i) => {
-      const n = Math.min(miniSize, out.length - i * miniSize);
-      if (n > 0) out.set(miniStream.subarray(s * miniSize, s * miniSize + n), i * miniSize);
-    });
-    return out;
+    const want = Math.min(length, sectors.length * miniSize);
+    if (want < length) short = true;
+    const out = new Uint8Array(want);
+    let got = 0;
+    for (let i = 0; i < sectors.length && got === i * miniSize && got < want; i++) {
+      const s = sectors[i], n = Math.min(miniSize, want - i * miniSize);
+      const avail = Math.max(0, Math.min(s * miniSize + n, miniStream.length) - s * miniSize);
+      out.set(miniStream.subarray(s * miniSize, s * miniSize + avail), i * miniSize);
+      got += avail;
+    }
+    if (got < want) short = true;
+    return got < want ? out.subarray(0, got) : out;
   };
 
   // Walk the tree: each storage's children are its child and that child's siblings.
   const streams = new Map();
   const seen = new Set();
+  streams.short = [];
   const walk = (id, prefix) => {
     if (id === NONE || id >= entries.length || seen.has(id)) return;
     seen.add(id);
@@ -109,8 +129,11 @@ export function readCfb(bytes) {
     walk(e.left, prefix);
     walk(e.right, prefix);
     const path = prefix + e.name;
-    if (e.type === 2) streams.set(path, e.size < cutoff ? mini(e.start, e.size) : regular(e.start, e.size));
-    else if (e.type === 1) walk(e.child, path + '/');
+    if (e.type === 2) {
+      short = false;
+      streams.set(path, e.size < cutoff ? mini(e.start, e.size) : regular(e.start, e.size));
+      if (short) streams.short.push(path);
+    } else if (e.type === 1) walk(e.child, path + '/');
   };
   walk(root.child, '');
   return streams;

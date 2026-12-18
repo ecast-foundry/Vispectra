@@ -9,6 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Damaged instrument files say so.** 13 instrument files (SPC, OMNIC,
+  OPUS, UVProbe, Shimadzu, Excel, VAMAS, JCAMP) were cut, flipped,
+  zeroed, overwritten and shortened thousands of ways
+  (`tests/formats/damaged.test.js`), and every 4-byte header field set to
+  extremes. Nothing threw or hung, but:
+  - a ZIP header damaged so it read as an SPC, with 0xFFFFFFFF points,
+    filled the memory and stopped the program: an SPC header that asks
+    for more points than the file holds is now unreadable, and a cell
+    past Excel's limits (`READ_XLSX_DAMAGED`) too;
+  - a cut UVProbe file was read with zeros where its end was: its
+    streams now stop where the bytes do (`FILE_TRUNCATED`);
+  - bytes read as numbers (3e37, 5e-38, not-a-number) were given with
+    status `ok`: now `VALUES_IMPLAUSIBLE` / `VALUES_NOT_NUMBERS`;
+  - an x axis turned back or jumped by damage: `X_NOT_MONOTONIC`;
+  - a JCAMP whose DELTAX was destroyed got an axis ending at 760 cm⁻¹
+    instead of 400: the abscissa at the start of each line is now checked
+    against the header (`JCAMP_X_CHECK_FAILED`), and the step taken from
+    all the lines.
+  A damaged file is `partial`, never `ok`. No false alarm on the 151
+  example files nor 222 other real ones.
+
 - **The ± now holds the true value as often as it says.** Simulated
   measurements with known true values, run through 25 cases
   (`tests/science/coverage.test.js`; the table is in ADR-0112), showed
